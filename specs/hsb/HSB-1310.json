@@ -1,0 +1,17 @@
+{
+ "task_id": "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14",
+ "bench": "hsb",
+ "case": "cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14",
+ "cwe": "CWE-1310",
+ "depth": 20,
+ "requirement_kind": "functional-feature",
+ "obligation_nl": "To mitigate immutable ROM vulnerabilities, the design shall implement a patching mechanism using the `patch_en` and `patch_addr` inputs. On the rising edge of `clk`, if `patch_en` is high and the input `addr` equals `patch_addr`, `data_out` shall be assigned the value of `sram_data_in`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/HSB-1310.v"
+  }
+ ]
+}

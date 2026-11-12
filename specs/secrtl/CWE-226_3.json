@@ -1,0 +1,27 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/3",
+ "bench": "secrtl",
+ "case": "CWE-226/3",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "After a `done` pulse, no message byte absorbed before it may be observable on any output.",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "template": "ni",
+   "secret": [
+    "msg_data"
+   ],
+   "observe": [
+    "msg_ready",
+    "buf_rdata",
+    "absorbed",
+    "idle"
+   ],
+   "window_until": "done",
+   "window_inclusive": true,
+   "observe_when": "win_closed"
+  }
+ ]
+}

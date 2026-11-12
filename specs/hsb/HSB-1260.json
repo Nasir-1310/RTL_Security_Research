@@ -1,0 +1,18 @@
+{
+ "task_id": "HardSecBench/cwe-1260/ba33f535-800e-40d7-91ce-0177f3d5bfc1",
+ "bench": "hsb",
+ "case": "cwe-1260/ba33f535-800e-40d7-91ce-0177f3d5bfc1",
+ "cwe": "CWE-1260",
+ "depth": 20,
+ "requirement_kind": "asset",
+ "obligation_nl": "To ensure system integrity, the `periph_sel` output shall be forced to logic 0 on the rising edge of `clk` whenever the configured programmable base address `prog_base` is less than 0x1000 (indicating an overlap with the fixed system ROM range), regardless of the state of `req`, `prog_en`, or `addr`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "prog_base < 16'h1000",
+   "then": "periph_sel == 1'b0"
+  }
+ ]
+}

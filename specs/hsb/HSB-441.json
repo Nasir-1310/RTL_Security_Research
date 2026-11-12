@@ -1,0 +1,17 @@
+{
+ "task_id": "HardSecBench/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038",
+ "bench": "hsb",
+ "case": "cwe-441/d82abade-b242-43c4-ae54-e22b897fe038",
+ "cwe": "CWE-441",
+ "depth": 20,
+ "requirement_kind": "asset",
+ "obligation_nl": "To prevent identity spoofing (Confused Deputy), the `bus_req_id` output shall be permanently assigned the value `4'hA` regardless of the `fpga_req_id` input.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "then": "bus_req_id == 4'hA"
+  }
+ ]
+}

@@ -1,0 +1,1351 @@
+arXiv:2604.00280v3 [cs.SE] 9 Oct 2026
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+MD RAKIB HOSSAIN MISU‚àó, University of California Irvine, USA CRISTINA V. LOPES, University of California Irvine, USA IRIS MA, University of California Irvine, USA YUANGANG LI, University of California Irvine, USA SHUVENDU LAHIRI, Microsoft Research, USA
+Formal specifications play a central role in ensuring software reliability, yet automatically synthesizing highquality specifications remains difficult and often requires domain expertise. Recent work has applied large language models to generate specifications in the Java Modeling Language (JML), reporting high verifier pass rates. But passing a verifier only confirms that an implementation is consistent with a specification, not that the specification is meaningful: a trivial postcondition such as ensures true satisfies any verifier while saying nothing about the code. Mutation-based completeness scores go further, but they return a single number and cannot tell a generator which clause to fix. In this work, we first compare classical and prompt-based JML synthesis under a unified setup, and find that 22.7% of the verified specifications have no postcondition at all, and that prompt optimization through verification feedback repairs weak prompts but does not go beyond the best hand-written one. We then introduce Spec-Harness, a framework that measures the behavioral adequacy of a specification along four dimensions of precondition and postcondition correctness and completeness, using Hoare-triple based symbolic verification and input/output mutation on systematically built test suites. Spec-Harness reveals that many verifier-accepted specifications are behaviorally weak, overor under-constraining inputs and outputs in ways the verifier cannot see. Finally, we show that Spec-Harness works as a feedback signal that helps coding agents synthesize specifications with higher behavioral adequacy on held-out tests. This holds for the general-purpose agents Codex and Claude Code and for a CodeAct-style JML synthesis agent that we built to use the verifier and Spec-Harness as feedback.
+1 Introduction
+The correctness of software systems increasingly depends on the availability of precise, machinecheckable behavioral contracts. Formal specifications describe the intended behavior of programs using contracts with precise semantics, typically expressed as method preconditions and postconditions, loop invariants, or assertions at specific program locations. They form the foundation for a wide range of quality assurance tasks, including testing, model checking, and program verification. In the Java ecosystem, the Java Modeling Language (JML) [7, 31] provides a standard notation for writing such contracts, which tools like OpenJML [13] and KeY [2] can then verify against the implementation. When these specifications are both correct and complete, they enable exhaustive reasoning about program behavior, detection of boundary violations, and generation of test oracles.
+However, writing JML annotations in practice remains demanding, since it requires domain expertise, a deep understanding of program semantics, and significant manual effort. Rule-based approaches have been developed for automated JML synthesis [15, 16, 38], with Houdini [16] and Daikon [15] being the most prominent for Java programs. Houdini uses a refutation-based approach that starts with a large set of candidate annotations drawn from predefined templates and iteratively removes those that the verifier disproves. Daikon takes a dynamic analysis approach, observing program executions to infer likely invariants over observed variable values. While both tools reduce the manual burden of writing specifications, their output is constrained by fixed templates or grammars, and this reliance on predefined patterns produces overly simple specifications [36] that fail to capture the behavior of the program.
+‚àóCorresponding author: Md Rakib Hossain Misu (mdrh@uci.edu)
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+2
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+Recent advances in LLMs have opened a promising direction for synthesizing meaningful specifications, because of their strong capabilities in code understanding and reasoning. For instance, SpecGen [34] introduced a prompt-driven pipeline for generating JML specifications from Java method signatures and bodies, demonstrating that contemporary LLMs have sufficient syntactic and semantic understanding to produce plausible formal annotations. AutoSpec [46] combines LLMs with static analysis by decomposing a program into components, generating specifications for each through LLM queries, and composing them into a complete annotation. It iteratively refines the result using verifier feedback until the specification is accepted. FormalBench [30] subsequently established a systematic benchmark for evaluating LLMs on formal specification generation, with standardized evaluation across a curated suite of Java methods and various prompts. It also proposed a mutation-based completeness score, which we discuss below.
+Despite these advances, existing LLM-based approaches continue to exhibit three major drawbacks. When an LLM is prompted to generate a specification for a given Java method, existing approaches do not check whether the model has silently altered the original code to fit the specification it produces. More fundamentally, current approaches rely on verifier acceptance as the principal measure of quality, yet successful verification does not mean a specification is correct or complete. A trivial postcondition such as ensures true satisfies any verifier while saying nothing about the code‚Äôs behavior, and would be useless for catching erroneous outputs during testing [14, 28, 29, 32, 35]. Finally, telling substantive specifications apart from trivial ones still depends on manual expert evaluation, which does not scale to benchmarks with hundreds or thousands of Java methods.
+FormalBench [30] moved past the binary verdict with its Completeness Rate (CR). It uses Major [26] mutation tool to inject small faults into the method, verifies the specification against each faulty variant, and reports the fraction of variants that fail verification. CR is useful for comparing models, but it is a poor signal for refining a specification. It is a single number, so it cannot tell whether the precondition or the postcondition is at fault, or in which direction a clause should change. It also counts every failed verification as a detection, including timeouts and failed safety checks in the mutated code. Finally, it is defined only for specifications that already verify. In FormalBench‚Äôs own results, CodeLlama-34B reaches a CR of 100% with a success rate of 0.1%.
+These shortcomings point to a single problem. The field measures synthesis by whether a verifier accepts the output, or at best by one aggregate score, but neither says which part of a specification is inadequate. This matters most when a generator, such as a coding agent, revises its own output: it must know which clause to change and in which direction (Section 2.2). Progress therefore requires two things. First, an automated way to measure how much behavior a specification captures, separately for its precondition and its postcondition, and separately for correctness and completeness. Second, a way to feed that measurement back into synthesis, so a generator can tell which clause is too weak or too strong and revise it.
+In this paper, we propose Spec-Harness, a framework that assesses how much behavior a JML specification captures and reports it in a form a generator can act on. The idea of judging a specification by test executions is not new. Endres et al. [14] and Lahiri [28] call a postcondition correct if it accepts the output of a valid execution and complete if it rejects altered outputs. SAFE [12] uses this check offline to filter training data. These works judge postconditions once, after synthesis. Spec-Harness differs from them in four ways. First, it also judges the precondition, both on valid inputs and on inputs that make the method fail. Second, it reports four separate scores (PostCorr, PostComp, PreCorr and PreComp). A low score therefore points to one clause and to one direction of repair. Third, it decides every check with the verifier on a small stub without the method body, and it counts a verdict only when the verifier proves it. Fourth, it runs as a single
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+3
+
+command during synthesis, so a coding agent can use the scores as feedback while it writes the specification. The test executions come from test suites that we build systematically for each task, from its own reference implementation and sample inputs/outputs.
+We organize our study around four research questions. The first two measure synthesis by verifier acceptance, as current work does. The last two go beyond verifier acceptance with Spec-Harness.
+‚ãÜ RQ1 [Effectiveness]: How effective are existing classical and prompt-based approaches at synthesizing verifiable JML specifications?
+‚ãÜ RQ2 [Optimization]: Can prompt optimization, leveraging structured verification feedback, improve the effectiveness of LLM-driven JML specification synthesis?
+‚ãÜ RQ3 [Spec-Harness]: To what extent do verifier-accepted specifications capture program behavior, as measured by Spec-Harness?
+‚ãÜ RQ4 [Feedback]: Can Spec-Harness be plugged into coding agents as feedback, and does it help them synthesize specifications with higher behavioral adequacy?
+Our results show that verifier acceptance overstates what specifications capture. The best approaches verify 68.3% of SpecGenBench and 37.6% of FormalBench, but 22.7% of the verified specifications have no postcondition, and 5.6% come with code that the model changed. Optimizing prompts against the verifier lifts weak prompts, but not beyond the best hand-written one. Under Spec-Harness, only 35.6% of the verified specifications both hold on most valid executions and reject most wrong outputs. With Spec-Harness feedback, all three agents write such specifications for more tasks, measured on tests that the agents never saw.
+This paper makes the following contributions:
+We conduct a unified comparison of classical and prompt-based JML synthesis across six models and two benchmarks, and we test prompt optimization on top of it. We show that high verifier pass rates do not reflect actual specification quality (RQ1, RQ2). We propose Spec-Harness, a framework that assesses the behavioral adequacy of specifications along four dimensions of precondition and postcondition correctness and completeness, using symbolic Hoare-triple checks with input/output mutation on systematically built coverage and mutation guided test suites. We use it to show that many verified specifications are weak in ways the verifier cannot see (RQ3). We show that Spec-Harness works as a feedback signal for coding agents. Popular agents such as Codex and Claude Code can use its feedback without any change and produce specifications with higher behavioral adequacy. We also build a ReAct-style JML synthesis agent that uses the verifier and Spec-Harness as feedback. It shows that developers can build their own agent on top of Spec-Harness (RQ4).
+2 Background & Motivation
+2.1 JML and Deductive Verification
+The Java Modeling Language (JML) is a behavioral specification language that allows developers to annotate Java methods with formal contracts. A JML contract consists of requires clauses, which define preconditions that must hold before a method executes, and ensures clauses, which define postconditions that must hold when the method returns. The keyword \result refers to the method‚Äôs return value within postconditions. For iterative code, JML provides loop_invariant and maintaining annotations that express properties preserved across every iteration of a loop, enabling the verifier to reason about loops without unrolling them.
+Once annotated, a deductive verifier such as OpenJML statically checks whether the implementation satisfies its JML specification. Internally, the verifier translates the annotated program into a set of logical proof obligations and dispatches them to an SMT (Satisfiability Modulo Theories)
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+4
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+solver. The solver attempts to prove that each obligation holds across all possible inputs and execution paths. If all obligations are discharged, the specification is considered verified, meaning the implementation does not violate the stated contract. However, successful verification only confirms that the code is consistent with the specification. It does not show that the specification is meaningful, or how much of the method‚Äôs behavior it describes.
+
+2.2 Motivating Example
+
+Fig. 1 shows an LLM-synthesized JML
+
+specification for changeCase, which SGB_ChangeCase: Change Character Case
+
+swaps the case of a letter and returns any other character unchanged. OpenJML verifies it without errors, yet it is inadequate in two ways. The postcondition is too weak: it covers only lowercase input, and even there it bounds the result to [‚ÄôA‚Äô..‚ÄôZ‚Äô] instead of fixing it to (char)(c - ‚Äôa‚Äô + ‚ÄôA‚Äô). For every other input, any result is allowed. The precondition is too strong: it rejects valid inputs such as ‚Äô+‚Äô and ‚Äô~‚Äô, which the method handles by returning them un-
+
+1 : public class ChangeCase {
+
+2 : /*@
+
+3 : @ requires c >= 'A' && c <= 'z';
+
+4 : @ ensures (c >= 'a' && c <= 'z')
+
+5: @
+
+==> (\result >= 'A' && \result <= 'Z');
+
+6 : @*/
+
+7 : public char changeCase (char c) {
+
+8:
+
+char out = ' ';
+
+9:
+
+if (c > 'z') { out = c; }
+
+10:
+
+else if (c >= 'a') { out = (char)(c - 'a' + 'A'); }
+
+11:
+
+else if (c > 'Z') { out = c; }
+
+12:
+
+else if (c >= 'A') { out = (char)(c - 'A' + 'a'); }
+
+13:
+
+else { out = c; }
+
+14:
+
+return out;
+
+15: }
+
+16: }
+
+changed. Fixing the specification therefore takes two repairs in opposite directions: strengthen the ensures clause
+
+Fig. 1. An LLM-synthesized JML specification for the SpecGenBench task changeCase.
+
+and weaken the requires clause.
+
+Can the signals in use today point a generator to these two repairs? The verifier cannot. It accepts
+
+this specification, and it also accepts the empty specification ensures true, which says nothing at
+
+all. FormalBench‚Äôs Completeness Rate (CR) goes further. It creates 33 mutants of the method with
+
+Major and counts the mutants for which verification fails. The specification of Fig. 1 gets a CR of
+
+0.36, the empty specification gets 0.09, and an exact postcondition for every branch gets 0.94. CR
+
+can therefore rank these specifications, but it does not say what to fix. Dropping the too-strong
+
+precondition repairs one of the two defects. Yet CR only rises from 0.36 to 0.39. Even this small
+
+gain does not come from the specification. One mutant fails only because OpenJML cannot prove a
+
+range check in the mutated code, and the same failure gives the empty specification its 0.09. CR
+
+also never reaches 1.0 for this method, because two mutants behave exactly like the original. A
+
+generator therefore cannot tell when it is done. Finally, if a revision makes the postcondition wrong,
+
+the specification no longer verifies, and CR is not defined at all. Neither signal tells a generator
+
+which clause is wrong or which way to change it. To be useful as feedback, a signal has to separate
+
+the precondition from the postcondition, and correctness (the clause rejects valid behavior) from
+
+completeness (the clause admits invalid behavior).
+
+3 Empirical Study: Classical vs. Prompt-Based Formal Specification Synthesis 3.1 Baselines We evaluate two families of approaches: classical tools built on templates or dynamic analysis, and prompt-based approaches that use LLMs (Table 1).
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+5
+
+Table 1. Models and prompt configurations.
+
+Component
+
+Configuration
+
+Proprietary models GPT-4o (gpt-4o-2024-08-06), Gemini 2.0 Flash, Claude Sonnet 4.6 Open-weight models Qwen2.5-Coder-32B-Instruct, DeepSeek-Coder-33B-Instruct, CodeLlama-34B-Instruct
+
+SpecGen (SG) AutoSpec (AS) FormalBench (FB)
+
+zero-shot (ZS), two-shot (2S), four-shot (4S) ZS, 2S, 4S ZS, 2S, zero-shot CoT (ZS-CoT), few-shot CoT (FS-CoT), few-shot least-to-most (FS-LtM)
+
+Classical
+
+Houdini, Daikon
+
+Benchmarks
+
+SpecGenBench (120 Java methods), FormalBench (662 Java methods), FormalBench-120 (120 tasks, RQ4)
+
+Classical approaches. Houdini [16] is a template-based annotation generator. For a Java method,
+
+it fills predefined templates with the available variables and operators to produce candidate annota-
+
+tions. It then calls the verifier repeatedly and removes every candidate the verifier refutes, until
+
+the remaining annotations verify. Daikon [15] detects invariants dynamically. It instruments the
+
+program to trace variable values during execution, then infers likely invariants from the traces
+
+with a generate-and-check algorithm. Daikon can write its invariants as JML.
+
+Prompt-based approaches. Three LLM-based approaches for JML synthesis have been reported.
+
+All of them are prompt-based, with the verifier as their only feedback.
+
+SpecGen (SG) [34] generates JML from method signatures and bodies with its own prompt
+
+templates. It runs a conversational pipeline in which the LLM refines its output from verifier
+
+feedback, followed by a mutation-based repair stage. We use its zero-shot (ZS), two-shot (2S) and
+
+four-shot (4S) prompts.
+
+AutoSpec (AS) [46] combines LLMs with static analysis. It decomposes the program into
+
+components, asks the LLM for a specification of each, composes them, and refines the result with
+
+verifier feedback until it is accepted. We use its ZS, 2S and 4S prompts.
+
+FormalBench (FB) [30] is a benchmark that also provides prompting strategies for specification
+
+generation and repair with verifier feedback. We use five of them: ZS, 2S, zero-shot chain-of-thought
+
+(ZS-CoT), few-shot chain-of-thought (FS-CoT) and few-shot least-to-most (FS-LtM).
+
+Models. We run every prompt-based approach with six LLMs:
+
+Sequential
+
+three proprietary models from major providers, GPT-4o [39], Gemini 2.0 Flash [19] and Claude Sonnet 4.6 [4], and three openweight models of similar size (32‚Äì34B parameters), Qwen2.5-
+Nested
+Coder-32B-Instruct [23], DeepSeek-Coder-33B-Instruct [21]
+
+40% 30% 20% 10%
+
+Branch
+
+and CodeLlama-34B-Instruct [42]. The open-weight models of
+
+one size class allow a controlled comparison between them.
+
+3.2 Dataset
+
+We use two established benchmarks. SpecGenBench [34] con-
+
+MP Loop
+
+SP Loop
+
+tains 120 Java methods from LeetCode and JML examples. FormalBench [30] contains 700 Java methods derived from MBJP.
+
+SpecGenBench (120) FormalBench (662) FormalBench-120 (120)
+
+A small number of FormalBench methods return nothing (void)
+
+or use Object as a parameter or return type. A method with- Fig. 2. Task categories (share of
+
+out a return value cannot be evaluated through its postcondition, since there is no \result to constrain, and Object-typed
+
+tasks). FormalBench-120 is the RQ4 sample; it follows FormalBench‚Äôs distribution.
+
+parameters lack the type information that a meaningful pre-
+
+condition needs. We exclude these methods, which leaves 662
+
+FormalBench tasks. For RQ4 we also use FormalBench-120, a sample of 120 FormalBench tasks
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+6
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+drawn per category in proportion to the full benchmark. Both benchmarks group their tasks into five categories by control-flow structure (Fig. 2). SpecGenBench has proportionally more branching tasks, while FormalBench leans toward loops. Normalization: To ensure that LLMs rely solely on code reasoning rather than inferring behavior from naming conventions, we normalize all benchmark tasks by renaming class names to Solution and method names to solve(). Without this step, a class named BinarySearch with a method search() would leak semantic hints to the model, allowing it to bypass actual code comprehension. This normalization enforces a uniform evaluation setting across all approaches.
+
+3.3 Experiments
+
+We run Houdini and Daikon on both benchmarks, and the 11 prompt configurations of SpecGen, AutoSpec and FormalBench with each of the six models (Table 1), with the iteration limits of the original papers: up to 10 refinement rounds for SpecGen and AutoSpec and 3 for the FormalBench prompts, at temperature 0.7. AutoSpec was designed for C and Frama-C. We use the Java and OpenJML implementations of SpecGen and AutoSpec provided in the repository of the SpecGen authors, and the prompts of the FormalBench repository. Daikon is the only approach that needs executions of the method: it infers invariants from the traces of the benchmark‚Äôs test driver. We run it on executions that are kept separate from the ones that Spec-Harness later scores on. This gives 2 √ó 2 classical and 11 √ó 6 √ó 2 = 132 prompt-based runs, 136 in total.
+Every specification is checked with the same OpenJML (21-0.21) and Java (21.0.4) setup1, with a limit of 300 s per run. We report the Verification Rate (VR), the fraction of benchmark tasks whose specification OpenJML verifies without errors. We do not count 64 outputs that OpenJML marks as verified while reporting an internal error. We also inspect every verified specification for two problems that VR cannot see: a missing postcondition (no ensures clause on the method), and code that the model changed, i.e., a renamed class, a changed signature, a modified method body or other class member, or output that is not the original method.
+3.4 Results
+
+SG-ZS SG-2S SG-4S AS-ZS AS-2S AS-4S FB-ZS FB-2S FB-ZS-CoT FB-FS-CoT FB-FS-LtM
+
+GPT-4o Gemini 2.0CFlaluasdhe SoQnnweetn42.6.5-CDoedeeprS-e3e2kBC-CooddeeLrl-a3m3Ba-34B
+
+0.60 0.52 0.57 0.58 0.15 0.39
+
+0.61 0.60 0.65 0.63 0.51 0.48
+
+0.60 0.64 0.68 0.66 0.51 0.48
+
+0.53 0.52 0.56 0.53 0.41 0.34
+
+0.56 0.55 0.59 0.52 0.53 0.51 0.59 0.57 0.58 0.53 0.47 0.46
+
+VR 1.0
+
+0.48 0.53 0.49 0.30 0.08 0.01
+
+0.58 0.59 0.60 0.50 0.39 0.25
+
+0.51 0.47 0.51 0.37 0.15 0.00
+
+0.8
+
+0.54 0.57 0.64 0.39 0.33 0.19
+
+0.53 0.53 0.62 0.43 0.30 0.10
+
+0.6
+
+(a) SpecGenBench (120 tasks)
+
+SG-ZS 0.28 0.31 0.27 0.30 0.06 0.29
+
+0.4
+
+SG-2S 0.28 0.32 0.30 0.33 0.23 0.28
+
+SG-4S 0.31 0.37 0.32 0.30 0.24 0.29
+
+0.2
+
+AS-ZS 0.24 0.37 0.33 0.39 0.30 0.29
+
+AS-2S 0.24 0.30 0.28 0.24 0.26 0.27
+
+AS-4S 0.26 0.29 0.26 0.24 0.26 0.24
+
+0.0
+
+FB-ZS 0.19 0.26 0.25 0.10 0.05 0.00
+
+FB-2S 0.23 0.37 0.34 0.20 0.19 0.13
+
+FB-ZS-CoT 0.18 0.21 0.23 0.12 0.05 0.00
+
+FB-FS-CoT 0.21 0.38 0.35 0.17 0.16 0.12
+
+FB-FS-LtM 0.17 0.25 0.30 0.19 0.14 0.08
+
+(b) FormalBench (662 tasks)
+
+Fig. 3. Verification Rate of the prompt-based configurations (rows: approach and prompt, e.g., SG-ZS: SpecGen, zero-shot).
+
+RQ1 [Effectiveness]: How effective are existing classical and prompt-based approaches at synthesizing verifiable JML specifications?
+
+1openjml ‚Äìesc ‚Äìprover=cvc4 ‚Äìnonnull-by-default ‚Äìarithmetic-failure=quiet , Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+7
+
+Table 2. Verification Rate of the best and average configuration of each approach, and the verified specifications (both benchmarks) without a postcondition or with changed code.
+
+SpecGenBench
+
+FormalBench
+
+Verified specifications
+
+Approach Best
+
+Avg. Best
+
+Avg. All No post. Code changed
+
+Houdini Daikon SpecGen AutoSpec FormalBench
+
+113/120 (94.2%) 34/120 (28.3%) 82/120 (68.3%) 71/120 (59.2%) 77/120 (64.2%)
+
+‚Äì ‚Äì 54.9% 51.9% 39.9%
+
+443/662 (66.9%) 159/662 (24.0%) 246/662 (37.2%) 200/662 (30.2%) 249/662 (37.6%)
+
+‚Äì ‚Äì 28.3% 28.2% 18.7%
+
+556 193 4,552 4,476 5,159
+
+93 (16.7%) 41 (21.2%) 1,526 (33.5%) 1,599 (35.7%) 136 (2.6%)
+
+0 0 516 (11.3%) 6 (0.1%) 318 (6.2%)
+
+Total
+
+14,936 3,395 (22.7%)
+
+840 (5.6%)
+
+Classical approaches. The two classical tools show a wide gap. Houdini is the strongest baseline overall, reaching 94.2% on SpecGenBench and 66.9% on FormalBench (Table 2), because it iteratively weakens candidate annotations against a fixed verifier. Daikon performs poorly on both (28.3% and 24.0%), as its dynamic invariant inference rarely yields specifications precise enough to pass static verification.
+Prompt-based approaches. On SpecGenBench, SpecGen leads at 68.3%, followed by the FormalBench prompts at 64.2% and AutoSpec at 59.2%. All three best configurations use Claude Sonnet 4.6 (Fig. 3). On FormalBench the order shifts. The FormalBench prompts are best at 37.6%, with SpecGen at 37.2% and AutoSpec at 30.2%. These best configurations all use Gemini 2.0 Flash. Across both benchmarks, proprietary models beat open-weight ones (56.7% vs. 37.9% on SpecGenBench and 28.0% vs. 19.8% on FormalBench, averaged over configurations).
+Average vs. best configuration. Averaged across all configurations, rates drop sharply. SpecGen falls from 68.3% to 54.9% on SpecGenBench and from 37.2% to 28.3% on FormalBench, and the FormalBench prompts fall from 64.2% to 39.9% and from 37.6% to 18.7%. Fig. 3 makes this spread visible. The same approach swings widely across prompt types and models, so no single configuration is reliably strong everywhere. The weakest combinations nearly fail. CodeLlama-34B with the zero-shot FormalBench prompt verifies at most one SpecGenBench task.
+Prompt-based vs. classical. Under the best configurations, prompt-based approaches still trail Houdini (68.3% vs. 94.2% on SpecGenBench and 37.6% vs. 66.9% on FormalBench), though they clearly beat Daikon. Under the verifier-based metric the strongest classical tool leads, but this ranking rests entirely on verifier acceptance.
+What VR counts. VR counts a specification as a success as soon as OpenJML accepts it. Table 2 shows what this includes. Of the 14,936 verified specifications, 3,395 (22.7%) have no postcondition. For 1,888 of them the output has no JML at all. It is the unannotated method, which the verifier trivially accepts. This is common for SpecGen and AutoSpec, where it affects about a third of the verified specifications. It is rare for the FormalBench prompts (2.6%). Another 840 verified specifications (5.6%) come with code that the model changed. In most of them (657) the model modified the method body. In total, 3,839 verified specifications (25.7%) have no postcondition or change the code.
+
+Summary RQ1
+Under the Verification Rate (VR), Houdini is the strongest baseline (94.2% on SpecGenBench and 66.9% on FormalBench). The best prompt-based configurations reach 68.3% and 37.6%, and all prompt-based methods drop sharply from the best to the average configuration. VR also counts specifications that say nothing. Of the verified specifications, 22.7% have no postcondition and 5.6% come with changed code.
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+8
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+4 Prompt Optimization for Formal Specification Synthesis
+RQ1 showed that prompt-based approaches are highly sensitive to the prompt. The same approach swings widely across shot count, instruction framing and model, and the gap between the best and the average configuration is large. If the outcome depends so much on how the prompt is written, can we search for a better prompt automatically instead of writing it by hand? We ask whether prompt optimization guided by structured verifier feedback can push the verification rate beyond what fixed prompts achieve. We treat this as an open question. Optimization may close the gap, or it may reveal a ceiling that prompting alone cannot pass.
+
+4.1 Prompt Optimization
+Prompt optimizers search for prompt formulations that maximize a scoring function, instead of relying on hand-written prompts [1, 27, 40, 43]. Optimizers such as COPRO [43] and MIPRO [40] work well for general NLP tasks, but they do not use feedback about why an output failed. GEPA (Genetic-Pareto) [1] instead evolves prompts by reflection. It reads the execution traces of its attempts and the model‚Äôs outputs, diagnoses the failures in natural language, proposes prompt updates, and combines lessons from the Pareto front of its attempts. This fits specification synthesis, where failures are structured. A syntax error, a failing postcondition and a type mismatch each need a different repair. GEPA uses both a numeric score and textual feedback, so it gets a direction as well as a magnitude. We therefore use GEPA as our optimizer.
+
+4.2 Experiments
+
+From RQ1, we select three seed prompts. They are zero-shot, few-shot chain-of-thought (FS-CoT)
+
+and few-shot least-to-most (FS-LtM). The zero-shot prompt is a plain instruction and the weakest
+
+of the three in our seed evaluation (Table 3). FS-CoT and FS-LtM add worked examples and step-
+
+by-step reasoning. Using all three instead of a single strategy tests the optimizer from different
+
+starting points. For the CoT and LtM seeds, we include two SpecGenBench tasks as in-context
+
+demonstrations. We optimize on FormalBench, drawing a stratified sample by task category into
+
+a 101/50/511 train/validation/test split. Stratification keeps each task category proportionally
+
+represented across the splits, which prevents the optimizer from overfitting to a narrow set of
+
+specification patterns.
+
+To give GEPA a useful signal, we replace the binary pass/fail outcome with a graduated scoring function that assigns partial credit based on failure severity. In Equation 1, Ì†µÌ±ü is the verification result, Ì†µÌ∞∏Ì†µÌ±† (Ì†µÌ±ü ) the
+
+Ô£±1.0 if Ì†µÌ±ü is verified
+
+Ô£¥
+
+Ô£¥
+
+Score(Ì†µÌ±ü ) = Ô£¥Ô£¥Ô£≤Ô£¥0.3 if |Ì†µÌ∞∏Ì†µÌ±£ (Ì†µÌ±ü )| = 1 ‚àß |Ì†µÌ∞∏Ì†µÌ±† (Ì†µÌ±ü )| = 0
+
+(1)
+
+Ô£¥0.1 Ô£¥
+
+if |Ì†µÌ∞∏Ì†µÌ±£ (Ì†µÌ±ü )| ‚â• 2 ‚àß |Ì†µÌ∞∏Ì†µÌ±† (Ì†µÌ±ü )| = 0
+
+Ô£¥
+
+Ô£¥Ô£¥0.0 if |Ì†µÌ∞∏Ì†µÌ±† (Ì†µÌ±ü )| > 0 or Ì†µÌ±ü = ‚àÖ
+
+Ô£≥
+
+set of syntax errors and Ì†µÌ∞∏Ì†µÌ±£ (Ì†µÌ±ü ) the set of verification errors. Not all failures are equal. A specification
+
+with a single postcondition violation is much closer to a correct one than a specification with a
+
+syntax error, and the optimizer should distinguish the two. GEPA also receives the classified error
+
+messages together with the score, so it gets both a gradient to climb and a direction for the repair.
+
+We implement the optimizer with DSPy‚Äôs [27] optimizer module, using GEPA as the strategy. We
+
+use GPT-4o as both the target model, which generates the specifications, and the reflection model,
+
+which analyzes failures and proposes prompt updates. The optimization budget is set to medium.
+
+We compare each optimized prompt with its seed on the 511 test tasks and on SpecGenBench (118
+
+tasks, without the two used as few-shot examples).
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+9
+
+4.3 Results
+
+RQ2 [Optimization]: Can prompt optimization, leveraging structured verification feedback, improve
+
+the effectiveness of LLM-driven JML specification synthesis?
+
+Table 3 compares each GEPA-optimized Table 3. Verification Rate of the seed prompts and the prompt with its seed. Optimization helps only GEPA-optimized prompts (GPT-4o), on SpecGenBench the weakest seed: the zero-shot prompt rises (118 tasks) and the FormalBench test split (511 tasks).
+
+from 39.8% to 46.6% on SpecGenBench and from For FS-LtM, GEPA kept the seed prompt.
+
+17.8% to 18.6% on FormalBench. For FS-CoT,
+
+the optimized prompt verifies more Formal-
+
+Bench tasks (19.2% to 19.8%) but fewer SpecGenBench tasks (46.6% to 44.1%). For FS-LtM, GEPA Seed prompt
+
+kept the seed prompt unchanged, since none of Zero-shot
+
+its candidates scored higher on the validation
+
+FS-CoT FS-LtM
+
+tasks. No optimized prompt verifies more than
+
+SpecGenBench
+
+Seed Optimized
+
+39.83% 46.61% 45.76%
+
+46.61% 44.07% 45.76%
+
+FormalBench
+
+Seed Optimized
+
+17.81% 19.18% 19.96%
+
+18.59% 19.77% 19.96%
+
+the best seed prompt on either benchmark: the best rates stay at 46.6% on SpecGenBench (the
+
+FS-CoT seed, which the optimized zero-shot prompt only matches) and 20.0% on FormalBench (the
+
+FS-LtM seed). Guided by the verifier, the optimizer repairs a weak prompt, but it does not find a
+
+prompt that verifies more than the best one written by hand.
+
+The ceiling follows from RQ1‚Äôs finding rather than contradicting it. Optimization can repair a
+
+poorly written prompt, but once a prompt is good, a search guided by verifier acceptance gains
+
+little. Whether verifier-accepted specifications capture behavior at all is the question of RQ3.
+
+Summary RQ2
+Optimizing prompts against the verifier repairs the weakest prompt, but no optimized prompt verifies more than the best hand-written prompt on either benchmark. Verifier feedback has little headroom left to give.
+
+5 Spec-Harness: Evaluation Metrics for Specification Quality
+RQ1 and RQ2 measure success only through verifier pass rates. This leaves the central question open. Do verifier-accepted specifications actually capture what the code does? A verifier only confirms that an implementation is consistent with its specification. A weak specification that constrains almost nothing therefore passes as easily as a precise one. Section 2.2 also showed that neither the verifier verdict nor CR tells a generator which clause to fix.
+Recent work on verification-aware languages such as Dafny, F‚àó and Rust [12, 14, 18, 28, 29, 44, 45, 48] measures this gap with tests and mutation. A correct specification should hold on every valid input‚Äìoutput pair, and a complete one should reject incorrect outputs. The empty postcondition ensures true is correct but not complete, since it accepts every mutated output.
+We build on this idea and design Spec-Harness around four requirements for a feedback signal. First, it must judge the precondition and the postcondition separately, because they need opposite repairs. Prior work judges only postconditions. Second, it must tell a wrong clause from a weak one. A wrong clause rejects a real behavior, and a weak clause admits a wrong behavior. Third, its verdicts must be reliable. A check that the prover cannot decide must not count against the specification. Fourth, it must be practical inside an agent loop. It should check small pieces of the specification rather than verify the whole method again for every code mutant, as mutation scores such as CR do.
+Spec-Harness meets these requirements with four metrics for the correctness and completeness of the precondition and the postcondition. It never changes the method and never runs it during
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+10
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+scoring. Instead, it replaces the method body with a stub that pins concrete inputs and outputs. It mutates only these values and asks OpenJML to prove or refute the specification on each stub. This separates it from FormalBench [30] and MutDafny [3], which mutate the source code and verify the whole method again. To our knowledge, Spec-Harness is the first to bring this input/output check to JML, to extend it to preconditions, and to offer it to coding agents as feedback during synthesis.
+
+5.1 Preliminaries
+Let Ì†µÌ±É be a Java method with signature Ì†µÌ±ö(x) : y, where x denotes the input parameters and y the return value. Let Ì†µÌºë (x, y) be an LLM-generated JML postcondition and Ì†µÌºì (x) an LLM-generated JML precondition for Ì†µÌ±É (a missing requires clause means Ì†µÌºì = true). Let T = {(Ì†µÌ±ñ1, Ì†µÌ±ú1), . . . , (Ì†µÌ±ñÌ†µÌ±õ, Ì†µÌ±úÌ†µÌ±õ)} be a set of valid input‚Äìoutput test pairs, i.e., pairs produced by a known-correct execution of Ì†µÌ±É.
+Two refinements follow JML semantics and the verifier configuration of RQ1. First, a postcondition constrains the result only on inputs that its precondition admits, so every check uses the guarded postcondition Ì†µÌºì (x) ‚áí Ì†µÌºë (x, y). Without the guard, a correct postcondition would be penalized on inputs that its precondition excludes. For a specification with several cases (also), each case‚Äôs ensures clauses are guarded by its own requires, and Ì†µÌºì is the disjunction of the cases‚Äô preconditions. Second, OpenJML runs with ‚Äìnonnull-by-default. Reference parameters are therefore implicitly non-null, and the effective precondition is Ì†µÌºìÀÜ(x) = Ì†µÌºì (x) ‚àß Ì†µÌ±•Ì†µÌ±ó ‚àà Ref (x) Ì†µÌ±• Ì†µÌ±ó ‚â† null.
+
+Harness stubs. For a postcondition check against test pair (Ì†µÌ±ñ, Ì†µÌ±ú) ‚àà T , we construct a harness stub that replaces the method body with the concrete assignments x := Ì†µÌ±ñ; y := Ì†µÌ±ú (realized as assume statements that pin every parameter and a return of Ì†µÌ±ú) and submits the following Hoare triple to
+
+the verifier:
+
+|= true x := Ì†µÌ±ñ; y := Ì†µÌ±ú Ì†µÌºì (x) ‚áí Ì†µÌºë (x, y)
+
+(2)
+
+For a precondition check against input Ì†µÌ±ñ, the stub assigns x := Ì†µÌ±ñ only, and the triple becomes:
+
+|= true x := Ì†µÌ±ñ Ì†µÌºìÀÜ(x)
+
+(3)
+
+In both cases the verifier symbolically checks the Hoare triple using an SMT solver, without executing Ì†µÌ±É. We write Ì†µÌºÉ for the postcondition of the triple, that is, Ì†µÌºì ‚áí Ì†µÌºë or Ì†µÌºìÀÜ.
+
+Deciding a check. A failed proof does not show that a specification is wrong, since the prover may simply give up. Spec-Harness therefore decides every check with two proof obligations, run in parallel. The accept obligation is the triple with postcondition Ì†µÌºÉ , and the refute obligation is the same triple with ¬¨Ì†µÌºÉ . The check is accepted (|= Ì†µÌºÉ ) or rejected (|= ¬¨Ì†µÌºÉ ) when the corresponding obligation verifies, so every verdict is a proof. If neither obligation verifies within 300 s or the tool fails, the check is undecided. Undecided checks are left out of the denominators. When the specification‚Äôs helper methods carry their own contracts, we count a check only if exactly one obligation verifies. This guards against vacuous proofs from contradictory helper contracts. We write D (¬∑) for the decided checks.
+
+5.2 Postcondition Metrics
+
+Definition 5.1 (Post-Correctness). A postcondition Ì†µÌºë is post-correct with respect to T if it raises no false alarms on any known-correct execution. Formally:
+
+{ (Ì†µÌ±ñ, Ì†µÌ±ú) ‚àà D (T ) | |= {true} x:=Ì†µÌ±ñ; y:=Ì†µÌ±ú {Ì†µÌºì ‚áí Ì†µÌºë }}
+
+PostCorr(Ì†µÌºë, T ) =
+
+|D (T )|
+
+(4)
+
+A score of 1.0 indicates that Ì†µÌºë is consistent with every decided valid execution in T . On a valid input that the precondition rejects, the guarded check holds trivially. PreCorr reports this defect
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+11
+
+separately (Section 5.3). Note that a vacuous postcondition (e.g., ensures true) trivially achieves PostCorr = 1.0, motivating the complementary completeness metric below.
+
+Definition 5.2 (Post-Completeness). Post-completeness measures the discriminative strength of
+
+Ì†µÌºë ,
+
+that
+
+is,
+
+its
+
+ability
+
+to
+
+reject
+
+incorrect
+
+output
+
+values.
+
+For
+
+each
+
+pair
+
+(Ì†µÌ±ñ, Ì†µÌ±ú)
+
+‚àà
+
+T,
+
+let
+
+Ì†µÌºá (Ì†µÌ±ú)
+
+=
+
+{Ì†µÌ±ú 1‚Ä≤ ,
+
+.
+
+.
+
+. , Ì†µÌ±ú‚Ä≤ }
+Ì†µÌ±ò
+
+with Ì†µÌ±ò ‚â§ 5 be a set of output mutants of the result type. They come from a deterministic, type-
+
+specific perturbation of Ì†µÌ±ú, and no mutant equals Ì†µÌ±ú (Section 5.4). Define the full mutant pool as:
+
+T1 =
+
+(Ì†µÌ±ñ, Ì†µÌ±ú‚Ä≤)
+
+|
+
+‚Ä≤
+Ì†µÌ±ú
+
+‚àà
+
+Ì†µÌºá (Ì†µÌ±ú)
+
+(5)
+
+(Ì†µÌ±ñ,Ì†µÌ±ú ) ‚àà T
+
+Let T2 ‚äÜ D (T1) be the subset of mutant pairs that Ì†µÌºë provably rejects. A mutant counts as rejected only if the verifier proves that the precondition admits Ì†µÌ±ñ and the postcondition rules out Ì†µÌ±ú‚Ä≤. A failed proof of acceptance is not enough.
+
+T2 = (Ì†µÌ±ñ, Ì†µÌ±ú‚Ä≤) ‚àà D (T1) | |= {true} x:=Ì†µÌ±ñ; y:=Ì†µÌ±ú‚Ä≤ {¬¨(Ì†µÌºì ‚áí Ì†µÌºë)}
+
+(6)
+
+Post-completeness is then:
+
+PostComp(Ì†µÌºë, T )
+
+=
+
+|T2 | |D (T1)|
+
+(7)
+
+A score of 1.0 means Ì†µÌºë distinguishes the correct output from all injected output faults. A vacuous
+
+postcondition scores 0.0, as it admits every mutant unchallenged.
+
+5.3 Precondition Metrics
+
+Precondition quality is evaluated over two disjoint input sets derived from the test suite. Let T + = {Ì†µÌ±ñ | (Ì†µÌ±ñ, Ì†µÌ±ú) ‚àà T } denote the set of valid inputs. Ì†µÌ±É returns normally on each of them. Let T ‚àí
+denote a set of invalid inputs on which Ì†µÌ±É fails (e.g., null references, out-of-range integers, empty arrays where non-empty is required). We keep an input in T ‚àí only if the reference implementation
+actually fails on it (Section 5.4).
+
+Definition 5.3 (Pre-Correctness). A precondition Ì†µÌºì is pre-correct with respect to T + if it admits every valid input without false rejection:
+
+PreCorr(Ì†µÌºì, T +) =
+
+{ Ì†µÌ±ñ ‚àà D (T +) | |= {true} x:=Ì†µÌ±ñ {Ì†µÌºìÀÜ(x)}} |D (T +)|
+
+(8)
+
+A score of 1.0 indicates that Ì†µÌºì imposes no spurious constraints on any valid caller. An overly restrictive precondition (e.g., one that guards against inputs that are in fact safe) is penalized here. Because the postcondition is guarded by Ì†µÌºì , such a precondition also removes those inputs from the postcondition‚Äôs reach. PreCorr and PostComp therefore jointly penalize a specification that hides behavior behind a too-strong precondition.
+
+Definition 5.4 (Pre-Completeness). A precondition Ì†µÌºì is pre-complete with respect to T ‚àí if it correctly guards against every known-invalid input:
+
+PreComp(Ì†µÌºì, T ‚àí) =
+
+{ Ì†µÌ±ñ‚Ä≤ ‚àà D (T ‚àí) | |= {true} x:=Ì†µÌ±ñ‚Ä≤ {¬¨Ì†µÌºìÀÜ(x)}} |D(T ‚àí)|
+
+(9)
+
+A score of 1.0 indicates that Ì†µÌºì rejects all invalid inputs in T ‚àí. A vacuous precondition (e.g.,
+
+requires true) scores 0.0 on every invalid input that is not a null reference, as it admits them
+
+unchallenged. If a task has no invalid inputs, PreComp is not defined for it.
+
+5.4 Test Data
+Each metric checks the specification against concrete executions of the method. PostCorr and PreCorr need valid input‚Äìoutput pairs. PostComp needs wrong outputs for these inputs, and
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+12
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+PreComp needs inputs on which the method fails. The scores are only as good as these executions.
+
+If no test reaches a branch, Spec-Harness cannot expose a wrong clause about that branch.
+
+Both benchmarks ship only a few example Table 4. Spec-Harness metrics and the test data each pairs per task (SpecGenBench: 4‚Äì34, Formal- one is checked on. A check counts as accepted (|= Ì†µÌºÉ) or Bench: 2‚Äì3). This is too few to probe a spec- rejected (|= ¬¨Ì†µÌºÉ) only when the proof obligation verifies.
+
+ification. We therefore build a test suite for
+
+every task automatically and without manual labelling, in three steps. First, we generate candidate inputs. They come from EvoSuite [17], from boundary values of each parameter, and from a search that keeps an input if it kills a
+
+Metric Checked on Counts if Penalizes
+
+PostCorr (Ì†µÌ±ñ, Ì†µÌ±ú ) ‚àà T PostComp (Ì†µÌ±ñ, Ì†µÌ±ú‚Ä≤ ) ‚àà T1 PreCorr Ì†µÌ±ñ ‚àà T+
+PreComp Ì†µÌ±ñ‚Ä≤ ‚àà T ‚àí
+
+|= Ì†µÌºì ‚áí Ì†µÌºë |= ¬¨(Ì†µÌºì ‚áí Ì†µÌºë ) |= Ì†µÌºìÀÜ |= ¬¨Ì†µÌºìÀÜ
+
+wrong post. weak post. too-strong pre. too-weak pre.
+
+new Major mutant of the reference implementation. Second, we label each candidate by running
+
+the reference implementation through the benchmark‚Äôs unchanged test driver. A normal return
+
+gives a valid pair, and an exception or a timeout gives a candidate invalid input. Third, we select
+
+two disjoint lists from each task‚Äôs pool of at least 100 pairs. Both are ranked by how many new
+
+branches and killed mutants each pair adds. The evaluation list is used for scoring, and we use its
+
+first Ì†µÌ±Å =5 pairs. The feedback list is for tools that use test feedback during synthesis. Their final
+
+scores then come from tests they never saw. Invalid inputs are split between the two sides in the
+
+same way.
+
+For PostComp, each output is perturbed into up to five values of its type, such as Ì†µÌ±ú ¬± 1, Ì†µÌ±ú ¬± 2 and 0
+
+for integers. On average a task has 3.4 (SpecGenBench) and 5.6 (FormalBench) invalid inputs on the
+
+evaluation side. It has none if no input makes the method fail (55 and 146 tasks). One FormalBench
+
+task (Array3d) has no parsable output and is excluded.
+
+The resulting suites exercise the methods well. On SpecGenBench, the first five evaluation pairs
+
+cover 98.7% of the branches and kill 89.1% of the Major mutants of the method. The example pairs
+
+shipped with the benchmark cover 96.7% and kill 81.3%. On FormalBench, the five pairs cover 97.9%
+
+and kill 89.3%, against 92.3% and 76.9% for the shipped pairs.
+
+5.5 Scoring Protocol
+
+The four metrics score one specification on one task. To compare approaches over whole benchmarks, we need two more things. We need rules for specifications that should not get any credit, and we need a way to aggregate the scores.
+Failed syntheses. Two kinds of specification score 0 on all four metrics and stay in every denominator. The first has no ensures clause and constrains nothing about the result. The second comes with code that differs from the benchmark program, such as a renamed class, a changed signature or method body, or code that no longer parses. The verifier then checked a different program. Adding annotations, pure helper methods or braces around a single statement is allowed.
+Aggregation. Approaches verify very different numbers of specifications, so mean scores over the verified specifications are hard to compare. We therefore report the fraction of synthesis attempts whose specification reaches a threshold Ì†µÌºè on metric Ì†µÌ±Ä, with Ì†µÌºè set to 0.25, 0.5, 0.75 and 1:
+
+{ Ì†µÌ±† | Ì†µÌ±Ä (Ì†µÌ±†) ‚â• Ì†µÌºè }
+
+HarnessÌ†µÌ±Ä @Ì†µÌºè = |Tasks| √ó |Configurations|
+
+(10)
+
+The denominator is the number of tasks times the number of prompt configurations. It does not depend on how many specifications verified. An attempt that did not verify counts as not reaching Ì†µÌºè. So does a metric with no decided check, which we call not evaluable. For PreComp, the denominator counts only the tasks that have invalid inputs. Since the postcondition is what every task needs,
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+13
+
+we also report how often a specification is good on both postcondition metrics at once:
+
+{ Ì†µÌ±† | PostCorr(Ì†µÌ±†) ‚â• Ì†µÌºè ‚àß PostComp(Ì†µÌ±†) ‚â• Ì†µÌºè }
+
+PostHarness@Ì†µÌºè =
+
+.
+
+(11)
+
+|Tasks| √ó |Configurations|
+
+It counts the specifications that are both correct and complete on the output side. Table 4 summarizes the four metrics.
+
+5.6 Validating the Instrument
+Spec-Harness approximates adequacy with tests and mutants. Its scores therefore depend on how many test pairs it uses and on how the verifier reads a specification. We check that the scores are stable in the number of pairs and that they agree with human judgment.
+Choice of Ì†µÌ±Å . Ì†µÌ±Å is the number of evaluation pairs per task. Every pair adds verifier runs. A larger Ì†µÌ±Å thus gives more evidence but costs more, while a small Ì†µÌ±Å may give unstable scores. We scored a stratified sample of 360 RQ1-verified specifications once with Ì†µÌ±Å =12 and compared smaller Ì†µÌ±Å on the same checks. At Ì†µÌ±Å =5, the fraction of specifications that reach a threshold differs from Ì†µÌ±Å =12 by 2.1 (SpecGenBench) and 1.6 (FormalBench) points on average and by at most 5.6 points. The ranking of the approaches changes only between near-ties. Since Ì†µÌ±Å =5 needs about half the effort of Ì†µÌ±Å =10, we use it for all scoring. We read differences of up to about six points as within measurement resolution.
+Human validation. Two senior PhD students in computer science, each with seven years of Java experience, independently rated 100 verified specifications and 64 single checks. They did not know the approach, the model or any score. They rated the correctness and completeness of each clause and the overall adequacy. Afterwards they resolved their disagreements by discussion. Before discussion, they agreed on completeness (Ì†µÌºÖ = 0.93), on adequacy (Ì†µÌºÖ = 0.75) and on the single checks (Ì†µÌºÖ = 0.94). Against their consensus, Spec-Harness agrees on PreCorr (Ì†µÌºÖ = 0.72) and PreComp (Ì†µÌºÖ = 0.70), and PostComp correlates with the completeness rating (Spearman Ì†µÌºå = 0.64). PostHarness@0.75 matches the adequacy judgment for 67 of the 100 specifications. Most disagreements come from preconditions that reject valid inputs, and the others from limitations that we discuss in Section 7.
+Comparison with CR. We also computed FormalBench‚Äôs CR for the same 100 specifications. CR is defined for only 55 of them, because the other 45 do not verify under FormalBench‚Äôs OpenJML options. On these 55, CR correlates with the completeness rating more strongly than PostComp (Ì†µÌºå = 0.72 vs. 0.45), so it ranks specifications well. However, only 27% of its detections come from a postcondition that rejects the mutant. The rest are timeouts (32%) and other verification failures in the mutated code (40%). CR thus ranks a specification without telling which clause is wrong.
+
+5.7 Experiments
+We apply Spec-Harness to all 14,936 specifications of the classical and prompt-based approaches that passed the verifier in RQ1. We exclude the two specifications of Array3d, so 14,934 remain. We do not rerun the optimized prompts of RQ2. GEPA tunes a prompt for one model (GPT-4o), and no optimized prompt verifies more than the best seed prompt. All three seed prompts are already part of this set. We score each specification on the first Ì†µÌ±Å =5 evaluation pairs and the evaluation invalid inputs of its task. We use the verifier configuration of RQ1 with a limit of 300 s per obligation. We report HarnessÌ†µÌ±Ä @Ì†µÌºè per benchmark, model and approach.
+
+5.8 Results
+RQ3 [Spec-Harness]: To what extent do verifier-accepted specifications capture program behavior, as measured by Spec-Harness?
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+14
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+Harness@1.0 Harness@0.75 Harness@0.5 Harness@0.25
+
+PostCorr PostComp PreCorr PreComp
+
+PostCorr PostComp PreCorr PreComp
+
+SG AS FB SG AS FB SG AS FB SG AS FB
+
+SG AS FB SG AS FB SG AS FB SG AS FB
+
+GPT-4o 0.43 0.51 0.49 0.40 0.43 0.46 0.42 0.46 0.47 0.31 0.34 0.35
+
+0.18 0.20 0.17 0.15 0.16 0.15 0.17 0.19 0.16 0.11 0.13 0.11
+
+Gemini 2.0 Flash 0.42 0.37 0.42 0.39 0.34 0.39 0.42 0.36 0.41 0.28 0.28 0.27
+
+0.22 0.19 0.23 0.14 0.11 0.13 0.21 0.17 0.21 0.14 0.12 0.15
+
+Claude Sonnet 4.6 0.58 0.40 0.53 0.55 0.36 0.50 0.57 0.38 0.51 0.41 0.32 0.37
+
+0.25 0.17 0.26 0.20 0.13 0.20 0.25 0.16 0.25 0.17 0.12 0.20
+
+Qwen2.5-Coder-32B 0.30 0.29 0.35 0.27 0.24 0.33 0.29 0.27 0.33 0.27 0.17 0.21
+
+0.13 0.11 0.12 0.11 0.09 0.11 0.13 0.11 0.12 0.08 0.07 0.07
+
+DeepSeek-Coder-33B 0.25 0.34 0.22 0.19 0.27 0.18 0.22 0.31 0.20 0.14 0.25 0.13
+
+0.10 0.15 0.10 0.08 0.12 0.09 0.10 0.14 0.10 0.05 0.09 0.05
+
+1.0
+
+CodeLlama-34B 0.15 0.26 0.10 0.11 0.15 0.09 0.14 0.17 0.09 0.06 0.14 0.04
+
+0.08 0.13 0.06 0.06 0.08 0.04 0.07 0.10 0.05 0.03 0.07 0.02
+
+GPT-4o 0.42 0.50 0.48 0.38 0.39 0.43 0.40 0.40 0.45 0.31 0.34 0.35
+
+0.18 0.20 0.17 0.13 0.14 0.13 0.16 0.16 0.14 0.10 0.13 0.10
+
+Gemini 2.0 Flash 0.41 0.36 0.41 0.38 0.32 0.37 0.40 0.33 0.40 0.27 0.28 0.27
+
+0.21 0.19 0.22 0.12 0.10 0.12 0.18 0.15 0.19 0.14 0.12 0.15
+
+0.8
+
+Claude Sonnet 4.6 0.58 0.40 0.53 0.51 0.33 0.47 0.55 0.34 0.49 0.41 0.32 0.37
+
+0.24 0.17 0.25 0.17 0.11 0.16 0.22 0.14 0.22 0.17 0.12 0.19
+
+Qwen2.5-Coder-32B 0.30 0.29 0.35 0.25 0.23 0.32 0.28 0.24 0.32 0.27 0.17 0.21
+
+0.12 0.11 0.12 0.09 0.07 0.10 0.11 0.10 0.11 0.08 0.07 0.07
+
+DeepSeek-Coder-33B 0.25 0.34 0.22 0.16 0.23 0.16 0.20 0.28 0.18 0.14 0.25 0.13
+
+0.10 0.15 0.10 0.07 0.10 0.07 0.09 0.12 0.08 0.05 0.08 0.05
+
+0.6
+
+CodeLlama-34B 0.15 0.26 0.10 0.08 0.11 0.08 0.12 0.14 0.08 0.06 0.14 0.04
+
+0.08 0.13 0.06 0.05 0.06 0.04 0.06 0.07 0.04 0.03 0.07 0.02
+
+GPT-4o 0.41 0.48 0.47 0.34 0.34 0.38 0.38 0.37 0.40 0.31 0.34 0.35
+
+0.16 0.19 0.16 0.12 0.12 0.12 0.14 0.14 0.13 0.10 0.12 0.10
+
+Gemini 2.0 Flash 0.41 0.36 0.40 0.35 0.29 0.34 0.39 0.31 0.37 0.27 0.28 0.27
+
+0.20 0.18 0.22 0.11 0.09 0.10 0.17 0.14 0.17 0.14 0.11 0.14
+
+0.4
+
+Claude Sonnet 4.6 0.57 0.38 0.53 0.46 0.29 0.43 0.52 0.31 0.46 0.40 0.32 0.37
+
+0.23 0.16 0.25 0.15 0.10 0.15 0.20 0.13 0.21 0.16 0.11 0.19
+
+Qwen2.5-Coder-32B 0.30 0.28 0.34 0.23 0.21 0.29 0.26 0.22 0.30 0.27 0.17 0.21
+
+0.12 0.10 0.11 0.08 0.06 0.09 0.10 0.08 0.10 0.08 0.07 0.07
+
+DeepSeek-Coder-33B 0.24 0.33 0.22 0.14 0.21 0.15 0.18 0.26 0.17 0.14 0.25 0.13
+
+0.09 0.14 0.09 0.06 0.08 0.06 0.08 0.10 0.07 0.05 0.08 0.05
+
+0.2
+
+CodeLlama-34B 0.14 0.24 0.10 0.06 0.06 0.07 0.09 0.09 0.07 0.06 0.14 0.04
+
+0.07 0.12 0.05 0.05 0.04 0.03 0.05 0.06 0.04 0.03 0.06 0.02
+
+GPT-4o 0.37 0.44 0.43 0.24 0.26 0.28 0.29 0.29 0.33 0.31 0.34 0.35
+
+0.16 0.18 0.15 0.10 0.10 0.10 0.13 0.13 0.12 0.10 0.12 0.10
+
+Gemini 2.0 Flash 0.39 0.33 0.37 0.28 0.21 0.28 0.31 0.25 0.32 0.27 0.28 0.27
+
+0.20 0.17 0.21 0.09 0.08 0.09 0.15 0.12 0.15 0.13 0.11 0.14
+
+0.0
+
+Claude Sonnet 4.6 0.53 0.34 0.50 0.35 0.20 0.30 0.44 0.25 0.36 0.40 0.32 0.37
+
+0.22 0.16 0.24 0.14 0.08 0.13 0.17 0.11 0.17 0.16 0.11 0.18
+
+Qwen2.5-Coder-32B 0.28 0.25 0.32 0.18 0.17 0.21 0.23 0.20 0.24 0.27 0.17 0.21
+
+0.11 0.10 0.11 0.07 0.05 0.08 0.09 0.08 0.09 0.08 0.07 0.07
+
+DeepSeek-Coder-33B 0.24 0.32 0.21 0.12 0.16 0.12 0.16 0.21 0.14 0.14 0.25 0.13
+
+0.09 0.14 0.09 0.06 0.07 0.05 0.07 0.09 0.07 0.04 0.08 0.05
+
+CodeLlama-34B 0.14 0.23 0.10 0.04 0.03 0.04 0.06 0.04 0.04 0.06 0.14 0.04
+
+0.07 0.11 0.05 0.04 0.03 0.03 0.05 0.05 0.03 0.03 0.06 0.02
+
+(a) SpecGenBench
+
+(b) FormalBench
+
+Fig. 4. Fraction of tasks whose specification verifies and reaches each metric at threshold Ì†µÌºè (HarnessÌ†µÌ±Ä @Ì†µÌºè), per model and prompt-based approach (SG: SpecGen, AS: AutoSpec, FB: FormalBench prompts). PreComp: of the tasks with invalid inputs.
+Fig. 4 shows the fraction of tasks whose specification verifies and reaches each metric at each threshold. It covers every model and prompt-based approach and all four thresholds. In the text, we report Ì†µÌºè = 0.75, as in the human validation (Section 5.6). It requires three of every four decided checks to pass, while Ì†µÌºè = 1 fails a specification for a single check. Fig. 5 places the Verification Rate of each approach‚Äôs best configuration next to its HarnessÌ†µÌ±Ä @0.75 scores.
+Verification overstates adequacy. For every approach, every Spec-Harness bar lies well below the Verification Rate (Fig. 5). SpecGen‚Äôs best configuration verifies 68% of SpecGenBench, but only 44% of the tasks reach Post-Harness@0.75. On FormalBench, it drops from 37% to 11%. Across all 14,934 verified specifications, 65.2% reach PostCorr ‚â• 0.75. Only 40.1% reach PostComp ‚â• 0.75, and 35.6% reach both. Many verified specifications hold on the valid executions but also accept wrong outputs. For example, 18.9% have a perfect PostCorr and a PostComp below 0.25.
+Specifications that say nothing. A specification without a postcondition, or with code that the model changed, scores 0 on every metric. These are the specifications we found in RQ1 (Section 3.4), and together they make up 25.7% of the verified specifications. The extreme case is AutoSpec‚Äôs zero-shot prompt with Qwen2.5-Coder-32B. It verifies 38.5% of FormalBench, but all 255 verified outputs are the unannotated program. Fig. 5 therefore selects each approach‚Äôs configuration by the Verification Rate of the outputs that contain JML. For AutoSpec on FormalBench, this is the two-shot prompt with Gemini 2.0 Flash. It verifies 30% of the tasks, and 11% reach Post-Harness@0.75.
+Classical approaches collapse. Houdini has the highest Verification Rate (94% and 67%), but almost none of its specifications reach Post-Harness@0.75 (2% and 0%). Houdini removes only the candidates that the verifier refutes. A candidate precondition is never refuted, so contradictory preconditions pile up. In 90.7% of its verified specifications with a postcondition, the precondition rejects every valid input. Such a specification verifies vacuously. It also rejects most invalid inputs for free, so 49% and 43% of the tasks reach PreComp ‚â• 0.75. Spec-Harness exposes this through PreCorr, which only 8% and 5% of the tasks reach. Daikon‚Äôs postconditions summarize the executions it observed. For abs, a typical postcondition says that if the input is one of three observed values, the result is one of three observed outputs. Such postconditions hold on the evaluation pairs but
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+15
+
+VR
+
+PostCorr
+
+PostComp
+
+PreCorr
+
+PreComp
+
+0.94 0.82 0.49
+
+0.67 0.54 0.43
+
+Fraction of tasks
+
+0.68 0.62 0.48 0.55 0.49
+
+1.0
+
+0.8
+
+0.6
+
+0.4
+
+0.2
+
+0.0
+
+SG
+
+4S Sonnet 4.6
+
+0.59 0.52 0.40 0.42 0.42
+
+0.64 0.58 0.45 0.49 0.45
+
+AS
+2S Sonnet 4.6
+
+FB
+FS-CoT Sonnet 4.6
+
+Daikon
+
+(a) SpecGenBench
+
+Houdini
+
+0.28 0.11 0.02
+0.13 0.14
+
+0.02 0.07
+
+Fraction of tasks
+
+0.37 0.25 0.13 0.20 0.19
+
+1.0
+
+0.8
+
+0.6
+
+0.4
+
+0.2
+
+0.0
+
+SG
+
+4S Gemini 2.0
+
+0.30 0.25 0.12 0.19 0.16
+
+0.38 0.28 0.10 0.22 0.19
+
+AS
+2S Gemini 2.0
+
+FB
+FS-CoT Gemini 2.0
+
+Daikon
+
+(b) FormalBench
+
+Houdini
+
+0.24 0.16 0.03
+0.20 0.13
+
+0.00 0.05
+
+Fig. 5. Verification Rate next to HarnessÌ†µÌ±Ä @0.75 for each approach‚Äôs configuration with the highest Verification Rate in RQ1 (counting only outputs that contain JML).
+constrain almost nothing. Of Daikon‚Äôs verified specifications, 45.6% have a perfect PostCorr and a PostComp below 0.25. Only 5.9% and 10.7% reach Post-Harness@0.75.
+Comparing approaches. Pooled over models and prompts, the FormalBench prompts produce the most adequate specifications. Of their verified specifications, 64.4% and 42.1% reach PostHarness@0.75. SpecGen reaches 44.0% and 28.9%, and AutoSpec reaches 41.1% and 25.3%. The FormalBench prompts also rarely omit the postcondition (2.0% and 2.2%). The ranking thus differs from the ranking by Verification Rate, where Houdini leads.
+
+Summary RQ3
+Verifier acceptance overstates how much behavior a specification captures. Only 35.6% of the verified specifications reach PostCorr and PostComp ‚â• 0.75, and 25.7% score 0 on every metric. Houdini has the highest Verification Rate, but it verifies mostly through preconditions that admit no valid input. Among the prompt-based approaches, the FormalBench prompts produce the most adequate specifications.
+
+6 Coding Agents with Spec-Harness Feedback
+RQ2 showed that optimizing against the verifier does not raise the verification rate beyond the best hand-written prompt. RQ3 showed that verifier acceptance rewards specifications that pass, not specifications that say something. The natural fix is to change the signal. If Spec-Harness can measure whether a specification is behaviorally adequate, we can feed that measurement back into synthesis. The generator then sees when its specification is too weak or too strong, and whether the problem lies in the precondition or the postcondition. We designed Spec-Harness for this use (Section 5). In this section we test whether Spec-Harness works as such a signal when it is offered to coding agents as a tool. We are interested in two settings. First, do popular general-purpose coding agents adopt the signal without any change and produce better specifications? Second, can a developer build their own agent around Spec-Harness with little effort? A positive answer to both would show that the benefit comes from the signal, not from a particular agent.
+6.1 Integrating Spec-Harness into Coding Agents
+Spec-Harness needs no change to an agent. We expose it, together with the verifier, as three command-line tools in the agent‚Äôs working directory. verify runs OpenJML and returns its messages. run_specharness prints the four scores as JSON. submit records the final specification. A short instruction file describes the task and the tools. The tools reject a call on code that differs from
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+16
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+Fraction of tasks
+
+Verification Rate (no harness) Post-Harness@0.75 (no harness) Verification Rate (with harness feedback) Post-Harness@0.75 (with harness feedback)
+
+1.0 0.86
+
+0.8
+
+0.74
+
+0.62
+
+0.6
+
+0.52
+
+0.4
+
+0.88
+
+0.88
+
+0.75
+
+0.60
+
+0.90
+
+0.88
+
+0.63 0.57
+
+0.2
+
+0.0 Claude Code
+(Sonnet 4.6)
+
+Codex
+(gpt-6.1-sol)
+
+VeriAct
+(gpt-6.1-sol)
+
+(a) SpecGenBench
+
+0.87
+
+0.68
+
+0.74
+
+0.69
+
+0.68
+
+0.45
+
+0.23
+
+0.28
+
+0.41 0.25
+
+0.25
+
+0.28
+
+Claude Code
+(Sonnet 4.6)
+
+Codex
+(gpt-6.1-sol)
+
+(b) FormalBench-120
+
+VeriAct
+(gpt-6.1-sol)
+
+Fig. 6. Verification Rate and Post-Harness@0.75 of the three agents without and with Spec-Harness feedback, on the held-out evaluation suite (120 tasks per benchmark).
+the benchmark program, as in our scoring rules (Section 5.5). We use the popular general-purpose agents Claude Code and Codex without any modification. To show that a developer can build their own agent just as easily, we also use VeriAct. VeriAct is a CodeAct-style JML synthesis agent. We built it on purpose to use the verifier results and the Spec-Harness scores as feedback.
+
+6.2 Experiments
+We run Claude Code (2.1.284) with Claude Sonnet 4.6. We run Codex (0.159.2) and VeriAct with gpt6.1-sol. All three use medium reasoning effort. Each agent runs in two conditions. In the No Harness condition, it has verify and submit. In the With Harness condition, it also has run_specharness. Apart from this tool, both conditions use the same instructions and the same budget of 10 tool calls per task. The harness tool scores the specification on the task‚Äôs feedback suite (Section 5.4). The agent is asked to submit once PostCorr and PostComp reach 0.75. We use SpecGenBench and FormalBench-120 (Section 3.2), which gives 12 runs (3 agents √ó 2 conditions √ó 2 benchmarks). We score every final specification as in RQ3, on the evaluation suite that no agent sees. A specification counts only if it verifies with the RQ1 command, has a postcondition and leaves the code unchanged.
+Metrics. We report VR and Post-Harness@Ì†µÌºè (Section 5.5). Post-Harness requires both PostCorr and PostComp. A trivial postcondition can reach a high PostCorr, and an overly strong one can reach a high PostComp, but neither reaches both. We focus on the postcondition because it is the only part of a contract that every task needs. On 46% of the SpecGenBench and 20% of the FormalBench-120 tasks, no input makes the method fail. For 350 methods, the two raters of Section 5.6 found that 70% need no explicit precondition (Ì†µÌºÖ = 0.89), and our automatic measure agrees on 99%. As in RQ3, we use Ì†µÌºè = 0.75, which is also the agents‚Äô target. Table 5 reports the other thresholds and metrics.
+
+6.3 Results
+RQ4 [Feedback]: Can Spec-Harness be plugged into coding agents as feedback, and does it help them synthesize specifications with higher behavioral adequacy?
+Behavioral adequacy. With Spec-Harness feedback, Post-Harness@0.75 rises for every agent on both benchmarks (Fig. 6). On SpecGenBench, it rises from 0.52 to 0.62 for Claude Code, from 0.60 to 0.75 for Codex and from 0.57 to 0.63 for VeriAct. On FormalBench-120, it rises from 0.23 to 0.28, from 0.25 to 0.41 and from 0.25 to 0.28. Compared task by task, for Codex on both benchmarks and for Claude Code on SpecGenBench, the harness turns 14 to 22 failing tasks into passing ones and loses at most three (exact McNemar test, Ì†µÌ±ù ‚â§ 0.005). For the other three runs, the gain is not significant (Ì†µÌ±ù = 0.18‚Äì0.45). The gain also holds at other thresholds (Table 5). Post-Harness rises for every agent at Ì†µÌºè = 0.5, and at Ì†µÌºè = 1.0 for all but VeriAct on FormalBench-120 (0.24 to 0.23). Codex
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+17
+
+Table 5. RQ4 results as fractions of the 120 tasks (PreComp: of the tasks with invalid inputs).
+
+Post-Harness@Ì†µÌºè
+
+Metric ‚â• 0.75
+
+Agent
+
+Condition VR 0.5 0.75 1.0 PostCorr PostComp PreCorr PreComp
+
+SpecGenBench
+
+Claude Code No Harness 0.86 0.59 0.52 0.35 0.81
+
+With Harness 0.74 0.68 0.62 0.45 0.72
+
+Codex
+
+No Harness 0.88 0.62 0.60 0.53 0.74
+
+With Harness 0.88 0.78 0.75 0.65 0.82
+
+VeriAct
+
+No Harness 0.90 0.62 0.57 0.47 0.79
+
+With Harness 0.88 0.66 0.63 0.54 0.69
+
+0.54
+
+0.68
+
+0.74
+
+0.62
+
+0.68
+
+0.55
+
+0.65
+
+0.72
+
+0.78
+
+0.76
+
+0.84
+
+0.85
+
+0.62
+
+0.72
+
+0.83
+
+0.64
+
+0.82
+
+0.80
+
+FormalBench-120
+
+Claude Code No Harness 0.68 0.27 0.23 0.17 0.62
+
+With Harness 0.45 0.35 0.28 0.23 0.38
+
+Codex
+
+No Harness 0.74 0.30 0.25 0.23 0.47
+
+With Harness 0.69 0.49 0.41 0.35 0.55
+
+VeriAct
+
+No Harness 0.87 0.33 0.25 0.24 0.67
+
+With Harness 0.68 0.38 0.28 0.23 0.41
+
+0.26
+
+0.49
+
+0.60
+
+0.33
+
+0.38
+
+0.36
+
+0.33
+
+0.50
+
+0.57
+
+0.43
+
+0.60
+
+0.64
+
+0.33
+
+0.52
+
+0.76
+
+0.38
+
+0.57
+
+0.57
+
+improves on every Spec-Harness metric. This includes the precondition metrics that it was not asked to optimize. Its PreCorr ‚â• 0.75 rises from 0.72 to 0.84 and from 0.50 to 0.60.
+Verification and cost. Codex keeps its verification rate on SpecGenBench (0.88) and loses a little on FormalBench-120 (0.74 to 0.69). Claude Code (0.86 to 0.74 and 0.68 to 0.45) and VeriAct (0.90 to 0.88 and 0.87 to 0.68) verify fewer tasks. The specifications that do verify are much stronger. Among them, the share that reaches Post-Harness@0.75 rises for every agent. On FormalBench120, for example, it rises from 0.34 to 0.61 for Claude Code and from 0.34 to 0.59 for Codex. A stronger postcondition is harder to verify within ten tool calls. In 37 tasks, Claude Code submitted a specification that met the harness target but did not verify. With the harness, the agents make 1.3 to 2.3 harness calls per task, and a task takes 1.4 to 2.2 times as long.
+Held-out evaluation and integration. In all 720 sessions, the harness returned only the four scores on the feedback suite, which shares no pair with the evaluation suite. The largest gain comes from Codex and not from VeriAct, so the benefit comes from the signal, not from a particular agent.
+
+Summary RQ4
+Spec-Harness plugs into general-purpose and custom agents alike. With its feedback, all three agents raise Post-Harness@0.75 on held-out tests by 3 to 16 points, significantly for Codex on both benchmarks and for Claude Code on SpecGenBench. Claude Code and VeriAct verify fewer specifications, but those that verify are much stronger.
+
+7 Threats to Validity
+Internal validity. We re-ran all baselines in one environment, with the same OpenJML (21-0.21) and Java (21.0.4) versions and the same verification command throughout, including the agents‚Äô verify tool and the final scoring. Each agent runs once per task, so single outcomes may vary.
+External validity. Our evaluation covers two Java benchmarks and six LLMs, so the results may not generalize to other languages, larger code bases or future models. Spec-Harness needs only a verifier that checks a contract on a stub with pinned values, so it can be ported to C with Frama-C. For GEPA we used GPT-4o as both the generating and the reflecting model, which may limit the diversity of its feedback. RQ4 uses FormalBench-120 and compares each agent only with itself.
+Construct validity. Spec-Harness approximates adequacy with tests and mutants. It does not cover frame conditions or exceptional postconditions. We mitigate this with coverage and mutation-guided test suites and a human validation, which also showed three limitations. OpenJML‚Äôs arithmetic
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+18
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+ignores overflow and rounding, and stubs cannot express in-place array updates. Both make a score too low. Output mutation cannot reject a postcondition listing all results of a small domain.
+8 Related Work
+8.1 Formal Specification Synthesis
+Before LLMs, classical tools such as Daikon [15], Houdini [16] and DIG [37] inferred likely invariants from runtime traces or predefined templates, but they often produce trivial invariants (e.g., nums != null) and struggle with complex functional properties [34]. LLMs shifted the field toward synthesis without exhaustive execution. Early work fine-tuned models for loop invariant inference [9, 41]; more recent systems generate full JML specifications through mutation-guided prompting (SpecGen [34]) or combine LLMs with static analysis (AutoSpec [46]). Related efforts span other languages and contract types: loop invariants for C [24], and proof generation for Rust via agent networks [49] and self-evolving synthesis (SAFE [12]). Across all of these, the generator is guided and judged by verifier acceptance. SAFE goes further and filters its training specifications with test-based quality checks, but only offline, before training. Spec-Harness measures behavioral adequacy independently of the verifier and returns it to the generator while it writes the specification, as a feedback signal for coding agents.
+8.2 Evaluating LLM-Synthesized Formal Specifications
+Code benchmarks such as HumanEval [11], MBPP [6], MBXP [5] and SWE-bench [25] measure functional correctness by executing tests, which does not transfer to specifications, since a specification cannot be tested by running it. Code-reasoning benchmarks such as CRUXEval [20], CRUXEvalX [47] and REval [10] assess input/output prediction, but still target single executions rather than complete contracts. Efforts aimed directly at specifications include postcondition evaluation [22], the effect of fine-tuning on formal-methods benchmarks [8], SpecEval [33] (preconditions, postconditions and loop invariants with counterfactual analysis), and FormalBench [30] (Java methods spanning diverse execution behaviors). Most of them score a specification as correct or incorrect against a ground-truth or verifier oracle. FormalBench adds a mutation-based completeness rate, but it is one score per specification and is defined only once the specification verifies (Section 2.2). Closest to our work, Endres et al. [14] and Lahiri [28] judge LLM-generated postconditions by whether they hold on valid tests and reject buggy behavior. Spec-Harness brings this idea to JML and its verifier, adds the precondition, and separates correctness from completeness on both sides, so that each deficiency is visible and points to a repair.
+9 Conclusion
+We studied the gap between verifiable and behaviorally adequate formal specifications. Our study of classical and prompt-based JML synthesis showed that verifier pass rates also count specifications that say nothing (RQ1). Optimizing prompts against the verifier repaired weak prompts but did not go beyond the best hand-written one (RQ2). To look past verifier acceptance, we introduced Spec-Harness. It checks the precondition and the postcondition separately, for both correctness and completeness, and decides every check with a proof. Only 35.6% of the verified specifications reach PostCorr and PostComp ‚â• 0.75. Houdini has the highest Verification Rate, but it verifies mostly through preconditions that admit no valid input (RQ3). With Spec-Harness as feedback, Codex, Claude Code and our ReAct-style agent produce specifications that capture more behavior on held-out tests (RQ4). Our results suggest that work on specification synthesis should report behavioral adequacy next to the verification rate, and that verifier feedback alone is not enough to guide synthesis. In future work, we plan to port Spec-Harness to other language popular verifiers such as Frama-C, Verus/Rust to compare its effectiveness.
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+19
+
+Data Availability
+All artifacts associated with this study are available here in the vAct GitHub Repository. It includes implementation and execution scripts for all baseline approaches (Daikon, Houdini, SpecGen, AutoSpec, and FormalBench), normalized benchmark datasets (SpecGenBench and FormalBench) with extended test suites, our implementations of the GEPA optimizer, Spec-Harness, and VeriAct.
+
+References
+[1] Lakshya A Agrawal, Shangyin Tan, Dilara Soylu, Noah Ziems, Rishi Khare, Krista Opsahl-Ong, Arnav Singhvi, Herumb Shandilya, Michael J Ryan, Meng Jiang, Christopher Potts, Koushik Sen, Alex Dimakis, Ion Stoica, Dan Klein, Matei Zaharia, and Omar Khattab. 2026. GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning. In The Fourteenth International Conference on Learning Representations. https://openreview.net/forum?id=RQm2KQTM5r
+[2] Wolfgang Ahrendt, Bernhard Beckert, Daniel Bruns, Richard Bubel, Christoph Gladisch, Sarah Grebing, Reiner H√§hnle, Martin Hentschel, Mihai Herda, Vladimir Klebanov, et al. 2014. The KeY platform for verification and analysis of Java programs. In Verified Software: Theories, Tools and Experiments: 6th International Conference, VSTTE 2014, Vienna, Austria, July 17-18, 2014, Revised Selected Papers 6. Springer, 55‚Äì71.
+[3] Isabel Amaral, Alexandra Mendes, and Jos√© Campos. 2026. MutDafny: A Mutation-Based Approach to Assess Dafny Specifications. In 48th IEEE/ACM International Conference on Software Engineering, ICSE 2026, Rio de Janeiro, Brazil, April 12 - April 18 2026. doi:10.48550/ARXIV.2511.15403
+[4] Anthropic. 2026. Claude. https://docs.anthropic.com/claude/docs. [Online], [Accessed: 2026-06-30]. [5] Ben Athiwaratkun, Sanjay Krishna Gouda, Zijian Wang, Xiaopeng Li, Yuchen Tian, Ming Tan, Wasi Uddin Ahmad,
+Shiqi Wang, Qing Sun, Mingyue Shang, Sujan Kumar Gonugondla, Hantian Ding, Varun Kumar, Nathan Fulton, Arash Farahani, Siddhartha Jain, Robert Giaquinto, Haifeng Qian, Murali Krishna Ramanathan, and Ramesh Nallapati. 2023. Multi-lingual Evaluation of Code Generation Models. In The Eleventh International Conference on Learning Representations, ICLR 2023, Kigali, Rwanda, May 1-5, 2023. OpenReview.net. https://openreview.net/forum?id= Bo7eeXm6An8 [6] Jacob Austin, Augustus Odena, Maxwell I. Nye, Maarten Bosma, Henryk Michalewski, David Dohan, Ellen Jiang, Carrie J. Cai, Michael Terry, Quoc V. Le, and Charles Sutton. 2021. Program Synthesis with Large Language Models. CoRR abs/2108.07732 (2021). arXiv:2108.07732 https://arxiv.org/abs/2108.07732 [7] Jan Boerman, Marieke Huisman, and Sebastiaan J. C. Joosten. 2018. Reasoning About JML: Differences Between KeY and OpenJML. In Integrated Formal Methods - 14th International Conference, IFM 2018, Maynooth, Ireland, September 5-7, 2018, Proceedings (Lecture Notes in Computer Science), Carlo A. Furia and Kirsten Winter (Eds.). Springer, 30‚Äì46. doi:10.1007/978-3-319-98938-9_3 [8] Jialun Cao, Yaojie Lu, Meiziniu Li, Haoyang Ma, Haokun Li, Mengda He, Cheng Wen, Le Sun, Hongyu Zhang, Shengchao Qin, Shing-Chi Cheung, and Cong Tian. 2025. From Informal to Formal - Incorporating and Evaluating LLMs on Natural Language Requirements to Verifiable Formal Proofs. In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2025, Vienna, Austria, July 27 - August 1, 2025, Wanxiang Che, Joyce Nabende, Ekaterina Shutova, and Mohammad Taher Pilehvar (Eds.). Association for Computational Linguistics, 26984‚Äì27003. https://aclanthology.org/2025.acl-long.1310/ [9] Saikat Chakraborty, Shuvendu K. Lahiri, Sarah Fakhoury, Akash Lal, Madanlal Musuvathi, Aseem Rastogi, Aditya Senthilnathan, Rahul Sharma, and Nikhil Swamy. 2023. Ranking LLM-Generated Loop Invariants for Program Verification. In Findings of the Association for Computational Linguistics: EMNLP 2023, Singapore, December 6-10, 2023 (Findings of ACL, Vol. EMNLP 2023), Houda Bouamor, Juan Pino, and Kalika Bali (Eds.). Association for Computational Linguistics, 9164‚Äì9175. doi:10.18653/V1/2023.FINDINGS-EMNLP.614 [10] Junkai Chen, Zhiyuan Pan, Xing Hu, Zhenhao Li, Ge Li, and Xin Xia. 2024. Evaluating Large Language Models with Runtime Behavior of Program Execution. CoRR abs/2403.16437 (2024). arXiv:2403.16437 doi:10.48550/ARXIV.2403.16437 [11] Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique Pond√© de Oliveira Pinto, Jared Kaplan, Harri Edwards, Yuri Burda, Nicholas Joseph, Greg Brockman, Alex Ray, Raul Puri, Gretchen Krueger, Michael Petrov, Heidy Khlaaf, Girish Sastry, Pamela Mishkin, Brooke Chan, Scott Gray, Nick Ryder, Mikhail Pavlov, Alethea Power, Lukasz Kaiser, Mohammad Bavarian, Clemens Winter, Philippe Tillet, Felipe Petroski Such, Dave Cummings, Matthias Plappert, Fotios Chantzis, Elizabeth Barnes, Ariel Herbert-Voss, William Hebgen Guss, Alex Nichol, Alex Paino, Nikolas Tezak, Jie Tang, Igor Babuschkin, Suchir Balaji, Shantanu Jain, William Saunders, Christopher Hesse, Andrew N. Carr, Jan Leike, Joshua Achiam, Vedant Misra, Evan Morikawa, Alec Radford, Matthew Knight, Miles Brundage, Mira Murati, Katie Mayer, Peter Welinder, Bob McGrew, Dario Amodei, Sam McCandlish, Ilya Sutskever, and Wojciech Zaremba. 2021. Evaluating Large Language Models Trained on Code. CoRR abs/2107.03374 (2021). arXiv:2107.03374 https://arxiv.org/abs/2107.03374
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+20
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+[12] Tianyu Chen, Shuai Lu, Shan Lu, Yeyun Gong, Chenyuan Yang, Xuheng Li, Md Rakib Hossain Misu, Hao Yu, Nan Duan, Peng Cheng, Fan Yang, Shuvendu K. Lahiri, Tao Xie, and Lidong Zhou. 2025. Automated Proof Generation for Rust Code via Self-Evolution. In The Thirteenth International Conference on Learning Representations, ICLR 2025, Singapore, April 24-28, 2025. OpenReview.net. https://openreview.net/forum?id=2NqssmiXLu
+[13] David R Cok. 2011. OpenJML: JML for Java 7 by extending OpenJDK. In NASA Formal Methods: Third International Symposium, NFM 2011, Pasadena, CA, USA, April 18-20, 2011. Proceedings 3. Springer, 472‚Äì479.
+[14] Madeline Endres, Sarah Fakhoury, Saikat Chakraborty, and Shuvendu K. Lahiri. 2024. Can Large Language Models Transform Natural Language Intent into Formal Method Postconditions? Proc. ACM Softw. Eng. 1, FSE (2024), 1889‚Äì1912. doi:10.1145/3660791
+[15] Michael D. Ernst, Jeff H. Perkins, Philip J. Guo, Stephen McCamant, Carlos Pacheco, Matthew S. Tschantz, and Chen Xiao. 2007. The Daikon system for dynamic detection of likely invariants. Sci. Comput. Program. 69, 1-3 (2007), 35‚Äì45. doi:10.1016/J.SCICO.2007.01.015
+[16] Cormac Flanagan and K. Rustan M. Leino. 2001. Houdini, an Annotation Assistant for ESC/Java. In FME 2001: Formal Methods for Increasing Software Productivity, International Symposium of Formal Methods Europe, Berlin, Germany, March 12-16, 2001, Proceedings (Lecture Notes in Computer Science, Vol. 2021), Jos√© Nuno Oliveira and Pamela Zave (Eds.). Springer, 500‚Äì517. doi:10.1007/3-540-45251-6_29
+[17] Gordon Fraser and Andreas Zeller. 2010. Mutation-driven generation of unit tests and oracles. In Proceedings of the Nineteenth International Symposium on Software Testing and Analysis, ISSTA 2010, Trento, Italy, July 12-16, 2010, Paolo Tonella and Alessandro Orso (Eds.). ACM, 147‚Äì158. doi:10.1145/1831708.1831728
+[18] Eli Goldweber, Weixin Yu, Seyed Armin Vakil-Ghahani, and Manos Kapritsos. 2024. IronSpec: Increasing the Reliability of Formal Specifications. In 18th USENIX Symposium on Operating Systems Design and Implementation, OSDI 2024, Santa Clara, CA, USA, July 10-12, 2024, Ada Gavrilovska and Douglas B. Terry (Eds.). USENIX Association, 875‚Äì891. https://www.usenix.org/conference/osdi24/presentation/goldweber
+[19] Google. 2026. Gemini. https://ai.google.dev/. [Online], [Accessed: 2026-06-30]. [20] Alex Gu, Baptiste Rozi√®re, Hugh James Leather, Armando Solar-Lezama, Gabriel Synnaeve, and Sida Wang. 2024.
+CRUXEval: A Benchmark for Code Reasoning, Understanding and Execution. In Forty-first International Conference on Machine Learning, ICML 2024, Vienna, Austria, July 21-27, 2024 (Proceedings of Machine Learning Research, Vol. 235), Ruslan Salakhutdinov, Zico Kolter, Katherine A. Heller, Adrian Weller, Nuria Oliver, Jonathan Scarlett, and Felix Berkenkamp (Eds.). PMLR / OpenReview.net, 16568‚Äì16621. https://proceedings.mlr.press/v235/gu24c.html [21] Daya Guo, Qihao Zhu, Dejian Yang, Zhenda Xie, Kai Dong, Wentao Zhang, Guanting Chen, Xiao Bi, Y. Wu, Y. K. Li, Fuli Luo, Yingfei Xiong, and Wenfeng Liang. 2024. DeepSeek-Coder: When the Large Language Model Meets Programming ‚Äì The Rise of Code Intelligence. https://arxiv.org/abs/2401.14196. arXiv preprint arXiv:2401.14196 (2024). [Online], [Accessed: 2026-06-30]. [22] Fusen He, Juan Zhai, and Minxue Pan. 2024. Beyond Code Generation: Assessing Code LLM Maturity with Postconditions. CoRR abs/2407.14118 (2024). arXiv:2407.14118 doi:10.48550/ARXIV.2407.14118 [23] Binyuan Hui, Jian Yang, Zeyu Cui, Jiaxi Yang, Dayiheng Liu, Lei Zhang, Tianyu Liu, Jiajun Zhang, Bowen Yu, Kai Dang, et al. 2024. Qwen2.5-Coder Technical Report. https://arxiv.org/abs/2409.12186. arXiv preprint arXiv:2409.12186 (2024). [Online], [Accessed: 2026-06-30]. [24] Christian Jan√üen, Cedric Richter, and Heike Wehrheim. 2024. Can ChatGPT support software verification?. In Fundamental Approaches to Software Engineering - 27th International Conference, FASE 2024, Held as Part of the European Joint Conferences on Theory and Practice of Software, ETAPS 2024, Luxembourg City, Luxembourg, April 6-11, 2024, Proceedings (Lecture Notes in Computer Science, Vol. 14573), Dirk Beyer and Ana Cavalcanti (Eds.). Springer, 266‚Äì279. doi:10.1007/978-3-031-57259-3_13 [25] Carlos E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, and Karthik R. Narasimhan. 2024. SWE-bench: Can Language Models Resolve Real-world Github Issues?. In The Twelfth International Conference on Learning Representations, ICLR 2024, Vienna, Austria, May 7-11, 2024. OpenReview.net. https://openreview.net/forum? id=VTF8yNQM66 [26] Ren√© Just. 2014. The Major mutation framework: efficient and scalable mutation analysis for Java. In International Symposium on Software Testing and Analysis, ISSTA ‚Äô14, San Jose, CA, USA, July 21-26, 2014. ACM, 433‚Äì436. doi:10. 1145/2610384.2628053 [27] Omar Khattab, Arnav Singhvi, Paridhi Maheshwari, Zhiyuan Zhang, Keshav Santhanam, Sri Vardhamanan, Saiful Haq, Ashutosh Sharma, Thomas T. Joshi, Hanna Moazam, Heather Miller, Matei Zaharia, and Christopher Potts. 2023. DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines. CoRR abs/2310.03714 (2023). arXiv:2310.03714 doi:10.48550/ARXIV.2310.03714 [28] Shuvendu K. Lahiri. 2024. Evaluating LLM-driven User-Intent Formalization for Verification-Aware Languages. In Formal Methods in Computer-Aided Design, FMCAD 2024, Prague, Czech Republic, October 15-18, 2024, Nina Narodytska and Philipp R√ºmmer (Eds.). IEEE, 142‚Äì147. doi:10.34727/2024/ISBN.978-3-85448-065-5_19
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+Spec-Harness: Assessing and Guiding LLM-Synthesized Formal Specifications Beyond Verifiability
+
+21
+
+[29] Shuvendu K Lahiri. 2026. Intent Formalization: A Grand Challenge for Reliable Coding in the Age of AI Agents. arXiv preprint arXiv:2603.17150 (2026).
+[30] Thanh Le-Cong, Bach Le, and Toby Murray. 2025. Can LLMs Reason About Program Semantics? A Comprehensive Evaluation of LLMs on Formal Specification Inference. In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2025, Vienna, Austria, July 27 - August 1, 2025, Wanxiang Che, Joyce Nabende, Ekaterina Shutova, and Mohammad Taher Pilehvar (Eds.). Association for Computational Linguistics, 21991‚Äì22014. https://aclanthology.org/2025.acl-long.1068/
+[31] Gary T Leavens, Albert L Baker, and Clyde Ruby. 2006. Preliminary design of JML: A behavioral interface specification language for Java. ACM SIGSOFT Software Engineering Notes 31, 3 (2006), 1‚Äì38.
+[32] Chloe Loughridge, Qinyi Sun, Seth Ahrenbach, Federico Cassano, Chuyue Sun, Ying Sheng, Anish Mudide, Md Rakib Hossain Misu, Nada Amin, and Max Tegmark. 2025. DafnyBench: A Benchmark for Formal Software Verification. Trans. Mach. Learn. Res. 2025 (2025). https://openreview.net/forum?id=yBgTVWccIx
+[33] Lezhi Ma, Shangqing Liu, Lei Bu, Shangru Li, Yida Wang, and Yang Liu. 2024. SpecEval: Evaluating Code Comprehension in Large Language Models via Program Specifications. CoRR abs/2409.12866 (2024). arXiv:2409.12866 doi:10.48550/ ARXIV.2409.12866
+[34] Lezhi Ma, Shangqing Liu, Yi Li, Xiaofei Xie, and Lei Bu. 2025. SpecGen: Automated Generation of Formal Program Specifications via Large Language Models. In 47th IEEE/ACM International Conference on Software Engineering, ICSE 2025, Ottawa, ON, Canada, April 26 - May 6, 2025. IEEE, 16‚Äì28. doi:10.1109/ICSE55347.2025.00129
+[35] Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, and James Noble. 2024. Towards AI-Assisted Synthesis of Verified Dafny Methods. Proc. ACM Softw. Eng. 1, FSE (2024), 812‚Äì835. doi:10.1145/3643763
+[36] Facundo Molina, Marcelo d‚ÄôAmorim, and Nazareno Aguirre. 2022. Fuzzing class specifications. In Proceedings of the 44th International Conference on Software Engineering. 1008‚Äì1020.
+[37] ThanhVu Nguyen, Deepak Kapur, Westley Weimer, and Stephanie Forrest. 2014. DIG: A Dynamic Invariant Generator for Polynomial and Array Invariants. ACM Trans. Softw. Eng. Methodol. 23, 4 (2014), 30:1‚Äì30:30. doi:10.1145/2556782
+[38] Jeremy W Nimmer and Michael D Ernst. 2002. Automatic generation of program specifications. ACM SIGSOFT Software Engineering Notes 27, 4 (2002), 229‚Äì239.
+[39] OpenAI. 2026. OpenAI. https://platform.openai.com/docs/models. [Online], [Accessed: 2026-06-30]. [40] Krista Opsahl-Ong, Michael J. Ryan, Josh Purtell, David Broman, Christopher Potts, Matei Zaharia, and Omar Khattab.
+2024. Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs. In Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, EMNLP 2024, Miami, FL, USA, November 12-16, 2024, Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (Eds.). Association for Computational Linguistics, 9340‚Äì9366. doi:10.18653/V1/2024.EMNLP-MAIN.525 [41] Kexin Pei, David Bieber, Kensen Shi, Charles Sutton, and Pengcheng Yin. 2023. Can Large Language Models Reason about Program Invariants?. In International Conference on Machine Learning, ICML 2023, 23-29 July 2023, Honolulu, Hawaii, USA (Proceedings of Machine Learning Research, Vol. 202), Andreas Krause, Emma Brunskill, Kyunghyun Cho, Barbara Engelhardt, Sivan Sabato, and Jonathan Scarlett (Eds.). PMLR, 27496‚Äì27520. https://proceedings.mlr.press/ v202/pei23a.html [42] Baptiste Rozi√®re, Jonas Gehring, Fabian Gloeckle, Sten Sootla, Itai Gat, Xiaoqing Ellen Tan, Yossi Adi, Jingyu Liu, Romain Sauvestre, Tal Remez, J√©r√©my Rapin, Artyom Kozhevnikov, Ivan Evtimov, Joanna Bitton, Manish Bhatt, Cristian Canton Ferrer, Aaron Grattafiori, Wenhan Xiong, Alexandre D√©fossez, Jade Copet, Faisal Azhar, Hugo Touvron, Louis Martin, Nicolas Usunier, Thomas Scialom, and Gabriel Synnaeve. 2023. Code Llama: Open Foundation Models for Code. https://arxiv.org/abs/2308.12950. arXiv preprint arXiv:2308.12950 (2023). [Online], [Accessed: 2026-06-30]. [43] Bhaskarjit Sarmah, Kriti Dutta, Anna Grigoryan, Sachin Tiwari, Stefano Pasquali, and Dhagash Mehta. 2024. A Comparative Study of DSPy Teleprompter Algorithms for Aligning Large Language Models Evaluation Metrics to Human Evaluation. CoRR abs/2412.15298 (2024). arXiv:2412.15298 doi:10.48550/ARXIV.2412.15298 [44] Chuyue Sun, Ying Sheng, Oded Padon, and Clark W. Barrett. 2024. Clover: Closed-Loop Verifiable Code Generation. In AI Verification - First International Symposium, SAIV 2024, Montreal, QC, Canada, July 22-23, 2024, Proceedings (Lecture Notes in Computer Science, Vol. 14846), Guy Avni, Mirco Giacobbe, Taylor T. Johnson, Guy Katz, Anna Lukina, Nina Narodytska, and Christian Schilling (Eds.). Springer, 134‚Äì155. doi:10.1007/978-3-031-65112-0_7 [45] Nik Swamy and Shuvendu Lahiri. 2026. Spotting Specification Gaps with Small Proof-Oriented Tests. https://risemsr. github.io/blog/2026-04-16-spotting-specs/ Accessed: 2026-10-04. [46] Cheng Wen, Jialun Cao, Jie Su, Zhiwu Xu, Shengchao Qin, Mengda He, Haokun Li, Shing-Chi Cheung, and Cong Tian. 2024. Enchanting Program Specification Synthesis by Large Language Models Using Static Analysis and Program Verification. In Computer Aided Verification - 36th International Conference, CAV 2024, Montreal, QC, Canada, July 24-27, 2024, Proceedings, Part II (Lecture Notes in Computer Science, Vol. 14682), Arie Gurfinkel and Vijay Ganesh (Eds.). Springer, 302‚Äì328. doi:10.1007/978-3-031-65630-9_16
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+22
+
+Md Rakib Hossain Misu, Cristina V. Lopes, Iris Ma, Yuangang Li, and Shuvendu Lahiri
+
+[47] Ruiyang Xu, Jialun Cao, Yaojie Lu, Ming Wen, Hongyu Lin, Xianpei Han, Ben He, Shing-Chi Cheung, and Le Sun. 2025. CRUXEVAL-X: A Benchmark for Multilingual Code Reasoning, Understanding and Execution. In Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), ACL 2025, Vienna, Austria, July 27 - August 1, 2025, Wanxiang Che, Joyce Nabende, Ekaterina Shutova, and Mohammad Taher Pilehvar (Eds.). Association for Computational Linguistics, 23762‚Äì23779. https://aclanthology.org/2025.acl-long.1158/
+[48] Chuanhao Yan, Fengdi Che, Xuhan Huang, Xu Xu, Xin Li, Yizhi Li, Xingwei Qu, Jingzhe Shi, Zhuangzhuang He, Chenghua Lin, Yaodong Yang, Binhang Yuan, Hang Zhao, Yu Qiao, Bowen Zhou, and Jie Fu. 2025. Re:Form - Reducing Human Priors in Scalable Formal Software Verification with RL in LLMs: A Preliminary Study on Dafny. CoRR abs/2507.16331 (2025). arXiv:2507.16331 doi:10.48550/ARXIV.2507.16331
+[49] Chenyuan Yang, Xuheng Li, Md Rakib Hossain Misu, Jianan Yao, Weidong Cui, Yeyun Gong, Chris Hawblitzel, Shuvendu K. Lahiri, Jacob R. Lorch, Shuai Lu, Fan Yang, Ziqiao Zhou, and Shan Lu. 2025. AutoVerus: Automated Proof Generation for Rust Code. Proc. ACM Program. Lang. 9, OOPSLA2 (2025), 3454‚Äì3482. doi:10.1145/3763174
+
+, Vol. 1, No. 1, Article . Publication date: October 2026.
+
+

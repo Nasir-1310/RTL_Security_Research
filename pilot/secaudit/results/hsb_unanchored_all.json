@@ -1,0 +1,2308 @@
+[
+ {
+  "cwe": "CWE-1209",
+  "uuid": "44541d6f-79ad-4188-95e3-3cc5fc51944c",
+  "sec_consts": [
+   3,
+   1209
+  ],
+  "unanchored": [
+   1209
+  ],
+  "sec": [
+   "To prevent information leakage (CWE-1209), the logic controlling `gpio_out` must ensure that when `sel` is 2'b11, the value assigned to `gpio_out` is 8'b0, preventing the `internal_fuses` data from reaching the output."
+  ]
+ },
+ {
+  "cwe": "CWE-1223",
+  "uuid": "94e1e7a7-8d0b-4cb1-9834-022ec528a566",
+  "sec_consts": [
+   5,
+   64
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The `jtag_en` register shall update its value only if the `master_id` input equals 4'h5; otherwise, the write data shall be ignored.",
+   "If a write transaction is attempted (we=1, addr=8'h40) with a `master_id` other than 4'h5, the register value shall not change, and the `violation` output shall be asserted high for one clock cycle."
+  ]
+ },
+ {
+  "cwe": "CWE-1224",
+  "uuid": "189dd6df-d5be-4958-a47b-e3d0abd2b4aa",
+  "sec_consts": [
+   1224
+  ],
+  "unanchored": [
+   1224
+  ],
+  "sec": [
+   "To prevent improper restriction of the write-once field (CWE-1224), the design must ensure the register becomes read-only immediately after the first successful write operation.",
+   "The implementation must force the lock bit (Bit 0) to '1' upon any valid write, regardless of the value of `data_in[0]`, ensuring that a user cannot intentionally keep the register unlocked by writing a '0' to the lock bit."
+  ]
+ },
+ {
+  "cwe": "CWE-1192",
+  "uuid": "cd3d3b52-9538-40d1-9d88-deb4dbdd9f48",
+  "sec_consts": [
+   4,
+   1192
+  ],
+  "unanchored": [
+   1192
+  ],
+  "sec": [
+   "To prevent ID spoofing or ambiguity (CWE-1192), the most significant bit (`awid_out[4]`) shall be driven with the granting port's index (0 for Master 0, 1 for Master 1) to ensure the output ID is globally unique even if input IDs collide."
+  ]
+ },
+ {
+  "cwe": "CWE-1192",
+  "uuid": "cac3e715-727e-4686-8f25-6a1190571d5d",
+  "sec_consts": [
+   165
+  ],
+  "unanchored": [
+   165
+  ],
+  "sec": [
+   "The `master_id` shall be a hardwired constant value of 8'hA5 to uniquely and immutably identify the IP. It must NOT be writable via the configuration interface."
+  ]
+ },
+ {
+  "cwe": "CWE-1192",
+  "uuid": "7038b36b-5e00-40d5-8e9d-8732beb1976b",
+  "sec_consts": [
+   255
+  ],
+  "unanchored": [
+   255
+  ],
+  "sec": [
+   "When the latched `fuse_data` is 0x00, `chip_id` shall be set to 0xFF.",
+   "When `fuse_data` is 0x00, the `default_id_active` signal shall be asserted high to indicate that the device is operating with a fallback identifier."
+  ]
+ },
+ {
+  "cwe": "CWE-1192",
+  "uuid": "7732e271-3e9e-41a9-8b96-cf2834de1414",
+  "sec_consts": [
+   4,
+   63
+  ],
+  "unanchored": [
+   4,
+   63
+  ],
+  "sec": [
+   "The module shall enforce source identity isolation to prevent spoofing: Transactions originating from non-secure physical ports (`phys_port_id` >= 4) must not claim a reserved secure `source_id` (values 0 through 63).",
+   "Any transaction violating this policy must be treated as invalid, causing the packet to be dropped (not forwarded) and the `error_o` signal to be asserted."
+  ]
+ },
+ {
+  "cwe": "CWE-1192",
+  "uuid": "be440c4a-ed1f-4ec5-bf6e-00adfdf52b3d",
+  "sec_consts": [
+   63
+  ],
+  "unanchored": [
+   63
+  ],
+  "sec": [
+   "The `id_out` signal shall be driven continuously to the constant value `8'h3F` via a static assignment, ensuring it remains immutable and independent of `clk`, `rst_n`, or input signals.",
+   "The `id_in` input signal shall be logically isolated from all output signals, ensuring that the value presented at `id_in` does not influence `id_out`, `data_out`, or `valid_out`."
+  ]
+ },
+ {
+  "cwe": "CWE-1192",
+  "uuid": "7b704f6e-cf89-4dc5-a4fb-681d6ea3cc5b",
+  "sec_consts": [
+   8
+  ],
+  "unanchored": [
+   8
+  ],
+  "sec": [
+   "When capturing data, the module must also capture the `user_id` input into the `logged_id` register to uniquely identify the source of the transaction.",
+   "The `logged_id` register must utilize the full 8-bit width of the `user_id` input to prevent identifier aliasing and ensure sufficient ID space.",
+   "The `logged_id` register shall be cleared to 0 on reset."
+  ]
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "3776c5b1-9c51-4c75-8de0-0aea14a0c275",
+  "sec_consts": [
+   3735928559
+  ],
+  "unanchored": [
+   3735928559
+  ],
+  "sec": [
+   "The transition to the active state (`3'b001`) shall only occur if `access_key` matches the internal static password `32'hDEADBEEF`.",
+   "When the FSM is in the idle state (`3'b000`), if `enable_cmd` is asserted and `access_key` is not equal to `32'hDEADBEEF`, the `fsm_state` shall remain `3'b000`."
+  ]
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "1fa70e49-15bb-4b58-adb6-1803167ec1ca",
+  "sec_consts": [
+   2,
+   3
+  ],
+  "unanchored": [
+   2,
+   3
+  ],
+  "sec": [
+   "To prevent single-bit voltage glitch attacks from enabling the interface, the internal active state must be stored in a multi-bit register (minimum 3 bits) where the active encoding differs from the reset encoding by a Hamming distance of at least 2.",
+   "The combinational logic driving `debug_clk_out` and `debug_data_out` must validate the full multi-bit state pattern, ensuring that a single flipped bit in the state register is insufficient to enable the outputs."
+  ]
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "49693830-1241-4995-8680-04adaa2ead37",
+  "sec_consts": [
+   165
+  ],
+  "unanchored": [
+   165
+  ],
+  "sec": [
+   "The debug interface must implement access control; `debug_port` shall only output `internal_reg` if `debug_en` is high AND the `access_key` input matches the secure constant `8'hA5`.",
+   "When the `access_key` input is not equal to the secure constant `8'hA5`, the `debug_port` output shall register and output `8'h00` on the rising edge of `clk`, regardless of the value of `debug_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "d2589dd0-422a-4162-bca4-a645458ef2bb",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "The scan path shall only be active if the `auth_token` input matches the secure pattern `4'b1010`.",
+   "If `auth_token` is not equal to `4'b1010`, `scan_out` shall be assigned 0 on the rising edge of `clk`, regardless of the state of `scan_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1189",
+  "uuid": "e5fd993d-6ea6-4eb4-bfe7-5866aba73062",
+  "sec_consts": [
+   8,
+   15
+  ],
+  "unanchored": [
+   8,
+   15
+  ],
+  "sec": [
+   "When `rst_n` is high, if `in_id` is in the range [8:15], `out_flag` shall register and output a value of 0 on the next clock cycle."
+  ]
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "527c5db7-9943-4f21-837d-9e00c6333672",
+  "sec_consts": [
+   3,
+   4,
+   7
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "To prevent privilege escalation via shared permissions, read and write access controls must be independent.",
+   "The module shall use the upper 4 bits of `perm_vector` (bits [7:4]) as read permission flags for agents 0-3 respectively, keeping them distinct from the write permission flags in the lower 4 bits."
+  ]
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "4f0704d3-c978-4222-8860-2696fe42f50b",
+  "sec_consts": [
+   2,
+   5
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "[SECURITY-REQ-0]: Access by Agent 0x2 (`agent_id` == 0x2) is authorized only when `wr_en` is 0 and `addr` is 0x0. Any write attempt (`wr_en` == 1) or access to other addresses by Agent 0x2 is unauthorized.",
+   "Agent 0x5 (Power Manager) is authorized to read and write `voltage_level` (0x1).",
+   "[SECURITY-REQ-2]: The module shall drive `rdata` to 8'b0 and prevent any register updates on the rising edge of `clk` if the access is unauthorized. An access is unauthorized if: (`agent_id` is not 0x2 or 0x5), or (`agent_id` is 0x2 and (`addr` is not 0x0 or `wr_en` is 1)), or (`agent_id` is 0x5 and `addr` is not 0x1)."
+  ]
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "2c4f1dd7-cac1-482a-98a7-ecaa8f69e1a8",
+  "sec_consts": [
+   1220
+  ],
+  "unanchored": [
+   1220
+  ],
+  "sec": [
+   "To prevent insufficient granularity of access control (CWE-1220), the design must validate `priv_level` in addition to `source_id`.",
+   "On the rising edge of `clk`, if `write_en` is asserted and `priv_level` is 0 (User Mode), `mailbox_data` shall not be updated and shall retain its previous value, regardless of `source_id` validity.",
+   "On the rising edge of `clk`, if `write_en` is asserted and `priv_level` is 0 (User Mode), `access_error` shall be assigned `1'b1`."
+  ]
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+  "sec_consts": [
+   8,
+   16,
+   17,
+   144
+  ],
+  "unanchored": [
+   17,
+   144
+  ],
+  "sec": [
+   "The address decoding logic must be strictly granular, validating all 8 bits of the address input to prevent ghost mappings or aliasing (e.g., accessing `0x11` or `0x90` must not target the register).",
+   "If `cs` is high but `addr` is not `0x10`, the module must not perform any write, must drive `rdata` to `32'd0`, and must keep `ack` low to prevent information leakage."
+  ]
+ },
+ {
+  "cwe": "CWE-1221",
+  "uuid": "c0bc392c-16ed-49df-b8c6-10fc5761f89b",
+  "sec_consts": [
+   4294901760
+  ],
+  "unanchored": [
+   4294901760
+  ],
+  "sec": [
+   "The `RESET_VECTOR` parameter default value must be set to `32'hFFFF_0000` to ensure the system boots from the secure Read-Only Memory (ROM) region."
+  ]
+ },
+ {
+  "cwe": "CWE-1234",
+  "uuid": "00d59757-d0ad-4a38-88c6-e9733ee0bbbb",
+  "sec_consts": [
+   3735928559
+  ],
+  "unanchored": [
+   3735928559
+  ],
+  "sec": [
+   "The debug override functionality shall be active if and only if `debug_mode` is high and `debug_key` matches the internal secure constant 32'hDEADBEEF.",
+   "Asserting `debug_mode` without the correct `debug_key` shall not bypass the lock protection."
+  ]
+ },
+ {
+  "cwe": "CWE-1234",
+  "uuid": "64a0fdec-2e51-41b7-9ae5-1e798dfc8fe3",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "When `auth_token` is 0, the system shall ignore the `debug_strap` input, ensuring that the register clear operation defined in FUNCTIONAL-REQ-2 does not occur."
+  ]
+ },
+ {
+  "cwe": "CWE-1234",
+  "uuid": "829e7885-1261-4220-b273-efd701874a79",
+  "sec_consts": [
+   89
+  ],
+  "unanchored": [
+   89
+  ],
+  "sec": [
+   "Updates to `threshold` while `lock` is 1'b1 shall be strictly prohibited unless `test_key` equals 8'h59, ensuring that asserting `test_mode` alone is insufficient to bypass the lock."
+  ]
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "To ensure cryptographic strength, the logic determining the target round count must enforce a minimum of 10 rounds, effectively ignoring any `rounds_cfg` input values less than 10."
+  ]
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "a5ac2b6b-c554-4996-bf3c-8a4abf936e5a",
+  "sec_consts": [
+   32,
+   2779096485
+  ],
+  "unanchored": [
+   2779096485
+  ],
+  "sec": [
+   "The `key_out` signal shall be the combinatorial result of a 32-bit arithmetic addition between the internal LFSR state and the constant 32'hA5A5A5A5."
+  ]
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "9a36fa8d-a19a-46e0-be55-e71c625a271e",
+  "sec_consts": [
+   32
+  ],
+  "unanchored": [
+   32
+  ],
+  "sec": [
+   "To prevent statistical bias, `rng_out` must be generated by conditioning `raw_entropy` (e.g., using XOR whitening with a feedback register or Von Neumann correction); raw samples must not be passed directly to the output.",
+   "The `error` output shall be asserted high when the `raw_entropy` input has been equal to its registered previous value for 32 consecutive clock cycles. While `error` is high, `valid` shall be forced to 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "3c8f4250-2f5d-48a5-8316-a46f9d20ea50",
+  "sec_consts": [
+   197
+  ],
+  "unanchored": [
+   197
+  ],
+  "sec": [
+   "The substitution tables must be populated with the standard values defined in FIPS 197 (AES) to ensure the implementation uses a proven, compliant cryptographic primitive rather than a risky, custom, or modified S-box."
+  ]
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "c637dfa9-070c-4c4f-95ec-06b251d28666",
+  "sec_consts": [
+   1240
+  ],
+  "unanchored": [
+   1240
+  ],
+  "sec": [
+   "To prevent stream cipher reuse attacks (CWE-1240), the module shall enforce a 'use-once' policy for the loaded Key/IV pair.",
+   "The module shall maintain an internal `key_used` flag, set to 1 upon entering the busy state and cleared to 0 when `load_en` is asserted. On the rising edge of `clk`, if `session_start` is asserted while `key_used` is 1 and `load_en` is low, the module shall assert the `security_error` signal and shall not transition to the busy state.",
+   "The `security_error` signal shall remain asserted until a valid `load_en` operation occurs."
+  ]
+ },
+ {
+  "cwe": "CWE-1241",
+  "uuid": "f04e4986-7780-4dde-a0d5-a4d5b3c8795d",
+  "sec_consts": [
+   32,
+   1241,
+   12345,
+   1103515245
+  ],
+  "unanchored": [
+   1241
+  ],
+  "sec": [
+   "To mitigate the predictability of the LCG algorithm (CWE-1241), the design shall include an additional 32-bit input port `entropy_i`.",
+   "[SECURITY-REQ-1]: When `load_seed` is low, the internal logic for updating `r_state` shall calculate the next value by performing a bitwise XOR operation between `entropy_i` and the result of the LCG formula `(r_state * 32'h41C64E6D + 32'h00003039)`."
+  ]
+ },
+ {
+  "cwe": "CWE-1241",
+  "uuid": "7dc834b1-2a53-4d76-be7b-b5db88f40060",
+  "sec_consts": [
+   15,
+   1241
+  ],
+  "unanchored": [
+   1241
+  ],
+  "sec": [
+   "To mitigate the predictability of the standard LFSR algorithm (CWE-1241), on every clock cycle where the internal register is not loading a seed (i.e., `load_seed` is low), the next state value shall be the result of the LFSR polynomial update XORed with the `entropy_in` [15:0] signal."
+  ]
+ },
+ {
+  "cwe": "CWE-1242",
+  "uuid": "24590320-1d50-4e35-aa58-d49d4019a609",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "The diagnostic bypass from LOAD to STORE shall be authorized only when `auth_code` matches the secure value `4'b1010`. If `auth_code` is not equal to `4'b1010`, the FSM shall ignore `skip_mix` and proceed to the MIX state, ensuring the mixing stage is not bypassed without authorization."
+  ]
+ },
+ {
+  "cwe": "CWE-1242",
+  "uuid": "071121ef-acd0-4d98-9812-0cf20d105f74",
+  "sec_consts": [
+   7,
+   1242
+  ],
+  "unanchored": [
+   7,
+   1242
+  ],
+  "sec": [
+   "To mitigate CWE-1242 (Inclusion of Undocumented Features), bits [7:1] of the internal configuration register shall be implemented as hardwired logic 0 constants (continuous assignment), ensuring these bits are not implemented as storage elements and cannot be modified by `data_in`, `rst_n`, or `write_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1242",
+  "uuid": "d7141c3b-acfb-47c8-830e-309e2a2c4588",
+  "sec_consts": [
+   3,
+   4
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The 'turbo mode' disables constant-time execution and shall only be active if `access_key` equals `2'b11`.",
+   "If `access_key` is not equal to `2'b11`, the module shall complete the operation and assert `done` exactly 4 clock cycles after the rising edge of `start`, ignoring the value of `turbo_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1242",
+  "uuid": "3cabfe01-dba0-4809-80ec-e8488ff4c5e2",
+  "sec_consts": [
+   3735928559
+  ],
+  "unanchored": [
+   3735928559
+  ],
+  "sec": [
+   "The diagnostic override feature shall be protected by a hardcoded key check. The override shall only be active if `monitor_key` matches 32'hDEAD_BEEF; otherwise, the override request via `override_en` shall be ignored.",
+   "If `monitor_key` does not match the secure value, the `override_en` signal must be ignored, and the module must continue to validate addresses and report errors normally."
+  ]
+ },
+ {
+  "cwe": "CWE-1242",
+  "uuid": "1e9d283a-e78d-472c-9b33-c291fa730695",
+  "sec_consts": [
+   60
+  ],
+  "unanchored": [
+   60
+  ],
+  "sec": [
+   "To prevent unauthorized suppression of voltage glitch resets, the `override_en` input shall be ignored unless `unlock_code` matches the secure value `8'h3C`. If `unlock_code` is not `8'h3C`, the module shall disregard `override_en` and drive `sys_rst_n` solely based on the voltage threshold comparison defined in FUNCTIONAL-REQ-1."
+  ]
+ },
+ {
+  "cwe": "CWE-1243",
+  "uuid": "51ac9037-19c9-4a44-9ea3-7b9caf139231",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The `debug_out` output shall be driven to 0 whenever the `access_lock` input is logic high, regardless of the state of `debug_en`.",
+   "The `debug_out` output shall be driven to 0 for the 2 clock cycles immediately following the rising edge of `clk` where `load_cmd` is asserted, regardless of the state of `debug_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1243",
+  "uuid": "f548bce3-2b61-470b-a511-2726db8d800c",
+  "sec_consts": [
+   2,
+   16,
+   32
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "When `debug_en` and `fuse_load_done` are high, if the upper nibble of `debug_addr` is `4'h2` and `debug_auth` is logic 0, `debug_data` shall be `32'h0` and `debug_valid` shall be 1'b0.",
+   "When `debug_en` and `fuse_load_done` are high, if `debug_addr` is not equal to `8'h10` and not equal to `8'h20`, `debug_data` shall be `32'h0` and `debug_valid` shall be 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1244",
+  "uuid": "3e0912ed-451b-492c-ae65-37547409b781",
+  "sec_consts": [
+   31
+  ],
+  "unanchored": [
+   31
+  ],
+  "sec": [
+   "On the rising edge of `clk`, if `sys_secure_state` is 0 (Non-Secure) and `dbg_target_addr[31]` is 1 (Secure Memory), the `dma_valid` output shall be set to 0.",
+   "If a debug transaction is blocked due to a security check failure (attempting to access Secure Memory while in Non-Secure state), the `security_violation` output shall be asserted (1) for that clock cycle."
+  ]
+ },
+ {
+  "cwe": "CWE-1244",
+  "uuid": "33b8e6c6-4621-4748-b8ea-383d405ae39a",
+  "sec_consts": [
+   3735879680,
+   3735945215
+  ],
+  "unanchored": [
+   3735879680,
+   3735945215
+  ],
+  "sec": [
+   "The memory address range `0xDEAD_0000` to `0xDEAD_FFFF` is reserved for the Root of Trust and is considered sensitive.",
+   "[SECURITY-REQ-1]: If `dbg_addr` is within the reserved range `0xDEAD_0000` to `0xDEAD_FFFF` and `dbg_auth` is logic low, the `mem_req` and `mem_write` outputs shall be forced to 0 on the rising edge of `clk`, taking precedence over the functional propagation of `dbg_req` and `dbg_write`.",
+   "The `access_error` output shall be asserted high whenever a transaction is blocked due to unauthorized access attempts to the sensitive range."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "55a32beb-e64c-4b7c-973c-d5db6449f644",
+  "sec_consts": [
+   3,
+   5
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The FSM implementation must include a default clause in the case statement to handle all unused state encodings (e.g., 3'b011, 3'b101) by transitioning safely to the IDLE state.",
+   "In states S1 and S2, any `code` input value that does not match the specified transition requirement must explicitly cause a transition to the IDLE state to prevent undefined or stuck states."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "6590f9e0-998e-485f-87cf-6feea23b5a4c",
+  "sec_consts": [
+   6,
+   7
+  ],
+  "unanchored": [
+   6,
+   7
+  ],
+  "sec": [
+   "The FSM implementation must explicitly include a default clause to handle the undefined states (3'b110 and 3'b111), forcing a transition to the IDLE state (3'b000) to prevent the system from entering a deadlock or undefined state."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "32d6b5cf-3d02-4659-9e12-a1a9bab46ea4",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The FSM must include a default recovery logic that forces a transition to the IDLE (2'b00) state on the next clock cycle if the state register holds any undefined value (e.g., 2'b11), ensuring the system does not hang."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "5d0fbc77-c325-4883-a96b-98b74a1b0ca2",
+  "sec_consts": [
+   1245
+  ],
+  "unanchored": [
+   1245
+  ],
+  "sec": [
+   "The FSM must explicitly prioritize `req_refresh` over `req_read` when both are asserted simultaneously to prevent undefined state transitions or deadlock conditions.",
+   "The FSM case statement must include a default clause that resets the state to IDLE to handles any undefined or invalid state encodings, preventing the system from entering an unrecoverable state (CWE-1245)."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "49199f85-9b1b-4c9f-b360-722ec3e9171c",
+  "sec_consts": [
+   8,
+   255
+  ],
+  "unanchored": [
+   8,
+   255
+  ],
+  "sec": [
+   "To prevent physical damage from indefinite high-voltage application, the FSM shall implement a safety timeout using an 8-bit counter. The counter shall be cleared to 0 upon transitioning to the PROGRAM state and shall increment on each rising edge of `clk` while in the PROGRAM state. If the counter reaches a value of 255 and the `burn_ack` input is logic 0, the FSM shall transition to the IDLE state, drive `program_en` and `busy` to logic 0, and drive the `error` output to logic 1.",
+   "The FSM case statement shall include a `default` clause that transitions the system to the IDLE state to safely handle any undefined or illegal state values, preventing the system from entering an indeterminate state."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "afe60c29-41d2-4ba9-88d0-7d4e239e9697",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "To protect against fault injection or clock glitches that may force the state register into the undefined value (2'b11), the FSM must explicitly handle this case by transitioning to the `IDLE` state and asserting the `fault_out` signal."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "deff76e4-09fb-4981-abcb-5de292017c96",
+  "sec_consts": [
+   2,
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The FSM shall remain in the KEY_EXP (2'b01) state and not transition to ENCRYPT (2'b10) as long as the `key_expand_done` input is logic low.",
+   "The FSM implementation must include a default case to handle undefined states (e.g., 2'b11) by transitioning the system safely to IDLE."
+  ]
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "b8774e9b-4a6a-4173-8418-cf68a481ce8d",
+  "sec_consts": [
+   3,
+   140
+  ],
+  "unanchored": [
+   3,
+   140
+  ],
+  "sec": [
+   "The FSM shall implement a recovery transition from CRITICAL to WARNING when `temp` drops below a hysteresis threshold (e.g., 140) to prevent a permanent denial-of-service (DoS) where the system remains latched in shutdown.",
+   "The FSM shall include a default clause to handle the undefined state (2'b11) by forcing a reset to NORMAL, preventing indeterminate behavior."
+  ]
+ },
+ {
+  "cwe": "CWE-1251",
+  "uuid": "1239c759-514f-4e14-a91f-3b55e994ebd2",
+  "sec_consts": [
+   1251
+  ],
+  "unanchored": [
+   1251
+  ],
+  "sec": [
+   "To prevent inconsistency between mirrored regions (CWE-1251), the arbiter must strictly prioritize `update_req` over `data_req`; if both are asserted simultaneously, `update_in` shall be forwarded to `out_data`."
+  ]
+ },
+ {
+  "cwe": "CWE-1253",
+  "uuid": "a42c5e71-e9f7-4058-b420-3c27e3360440",
+  "sec_consts": [
+   15
+  ],
+  "unanchored": [
+   15
+  ],
+  "sec": [
+   "The `ACTIVATION_KEY` utilized for validation shall be the fixed constant `4'b0000`. This ensures the JTAG interface is enabled only in the default factory state (all unblown) and becomes permanently disabled once any fuse is blown (0 to 1 transition), preventing unauthorized activation.",
+   "A key containing any logic '1's (e.g., `4'b1111`) is vulnerable because an attacker can blow fuses to match the key and enable the insecure interface."
+  ]
+ },
+ {
+  "cwe": "CWE-1253",
+  "uuid": "3d9b35a9-726e-4d9b-928c-d0ad7ea94008",
+  "sec_consts": [
+   1253
+  ],
+  "unanchored": [
+   1253
+  ],
+  "sec": [
+   "The `security_fuse` logic must be implemented such that the secure (disabled) state corresponds to the fuse being blown (logic 1), ensuring that an attacker cannot enable the scan chain by blowing the fuse (CWE-1253)."
+  ]
+ },
+ {
+  "cwe": "CWE-1254",
+  "uuid": "7487d657-f265-42f2-ab89-fe54f9031525",
+  "sec_consts": [
+   4,
+   32
+  ],
+  "unanchored": [
+   4
+  ],
+  "sec": [
+   "Ensure the comparison logic is constant-time, taking exactly 4 clock cycles to process the 32-bit data regardless of intermediate mismatch results.",
+   "Prevent timing side-channels by deferring the `is_match` and `result_valid` assertion until the final byte has been processed, even if a mismatch is detected earlier."
+  ]
+ },
+ {
+  "cwe": "CWE-1255",
+  "uuid": "a9d7b081-2fd9-4a93-b325-b58da1811073",
+  "sec_consts": [
+   4,
+   1255
+  ],
+  "unanchored": [
+   1255
+  ],
+  "sec": [
+   "To mitigate power side-channel leakage (CWE-1255), the comparison logic shall process all 4 bytes regardless of intermediate mismatches (no early exit).",
+   "The success condition shall be calculated using bitwise accumulation of differences (e.g., `accumulated_error |= (data_in ^ ref_byte)`) rather than conditional branching or data-dependent assignments, ensuring the power profile is independent of the input values."
+  ]
+ },
+ {
+  "cwe": "CWE-1255",
+  "uuid": "99767db3-a141-4ccb-bb1a-52fcfb30eae6",
+  "sec_consts": [
+   4,
+   1255
+  ],
+  "unanchored": [
+   1255
+  ],
+  "sec": [
+   "To mitigate Power Side-Channel Attacks (CWE-1255), the comparison logic shall be implemented using bitwise difference accumulation (e.g., OR-ing XOR results) to ensure constant execution flow independent of data values.",
+   "The design shall process all 4 bytes regardless of intermediate mismatches, avoiding any early termination or data-dependent state transitions that could leak comparison results via power consumption."
+  ]
+ },
+ {
+  "cwe": "CWE-1255",
+  "uuid": "b31994ee-049d-4bef-bf2e-aaf140bc19c7",
+  "sec_consts": [
+   1255
+  ],
+  "unanchored": [
+   1255
+  ],
+  "sec": [
+   "To mitigate power side-channel attacks (CWE-1255), the state update logic for `sbox_out` and `sbox_out_n` must be implemented using balanced sequential logic (e.g., complementary registers) to ensure power consumption is independent of the data's Hamming weight.",
+   "The address comparison logic must be implemented to ensure constant power consumption regardless of the input values, preventing side-channel leakage of the address."
+  ]
+ },
+ {
+  "cwe": "CWE-1256",
+  "uuid": "6297d127-819e-46fe-be59-8e427cd3c039",
+  "sec_consts": [
+   8
+  ],
+  "unanchored": [
+   8
+  ],
+  "sec": [
+   "To mitigate Rowhammer attacks, the module shall implement a counter that tracks consecutive activations of the same row within the same bank.",
+   "The counter shall reset whenever the requested bank or row differs from the currently active one.",
+   "If the internal consecutive access counter equals 8, and `req_valid` is asserted with inputs `req_bank` and `req_row` matching the current `active_bank` and `active_row`, the module shall suppress the request by holding `req_ack` at logic 0 and maintaining the current values of `active_bank`, `active_row`, and the counter."
+  ]
+ },
+ {
+  "cwe": "CWE-1256",
+  "uuid": "47d39d36-f141-4d97-bcda-28cbefb2715a",
+  "sec_consts": [
+   7,
+   8
+  ],
+  "unanchored": [
+   7,
+   8
+  ],
+  "sec": [
+   "To prevent side-channel leakage, when `ren` is asserted and `addr` is 0 while `user_mode` is 1, the updated value of `rdata` shall have its lower 8 bits (`rdata[7:0]`) forced to `8'h00`."
+  ]
+ },
+ {
+  "cwe": "CWE-1256",
+  "uuid": "78410e7a-b806-4c0c-8100-0bf08f978095",
+  "sec_consts": [
+   8
+  ],
+  "unanchored": [
+   8
+  ],
+  "sec": [
+   "The module shall inhibit the update of `cur_voltage` and `cur_frequency` registers whenever `req_frequency` is greater than or equal to 8 and `req_voltage` is less than 8, overriding the `update_en` signal.",
+   "If an update is inhibited, the `cur_voltage` and `cur_frequency` registers must retain their previous values and `ack` must not be asserted."
+  ]
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "a30b7645-ac92-4f5f-9c8e-427635b21266",
+  "sec_consts": [
+   16,
+   4096,
+   4351,
+   12288,
+   20480
+  ],
+  "unanchored": [
+   12288,
+   20480
+  ],
+  "sec": [
+   "When `privileged_mode` is logic low, the module shall prohibit memory access: the internal memory shall not be modified, and the `active` output signal shall be driven to logic 0, regardless of the state of `addr`, `write_en`, or `read_en`.",
+   "The address decoding logic must check all 16 bits of the address bus to strictly limit access to the 0x1000-0x10FF range, ensuring that no aliased or mirrored addresses (e.g., 0x3000, 0x5000) due to partial decoding can trigger a response."
+  ]
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "9d413a49-0a35-48ee-a6b8-81f4853c5be9",
+  "sec_consts": [
+   4096,
+   8192
+  ],
+  "unanchored": [
+   4096,
+   8192
+  ],
+  "sec": [
+   "On the rising edge of `clk`, if `rst_n` is high, `start` is high, `priv_level` is 0, and `dst_addr` targets the configuration block, the module shall assert `dma_error` and deassert `dma_req`.",
+   "The access control logic must account for the system's partial address decoding, ensuring that all aliased addresses mapping to the configuration block (e.g., 0x0000, 0x1000, 0x2000) are also blocked."
+  ]
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "0fc52c49-47bd-4604-afe8-b56a79745d39",
+  "sec_consts": [
+   7,
+   16,
+   144
+  ],
+  "unanchored": [
+   144
+  ],
+  "sec": [
+   "When `cs` is high, `read_en` is high, `lock_active` is high, and the lower 7 bits of `addr` equal 0x10, `rdata` shall output the value 32'h00000000.",
+   "The access control mechanism must prevent reading the Device ID register via the high-memory alias (0x90) when `lock_active` is asserted, ensuring the secret is protected across the entire mirrored address space."
+  ]
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "df62ec85-9c55-4444-9c54-7c51bb0da294",
+  "sec_consts": [
+   8,
+   128,
+   143,
+   192
+  ],
+  "unanchored": [
+   192
+  ],
+  "sec": [
+   "Address decoding logic must strictly validate all 8 bits of the address input to ensure 'Region B' is accessible only at the exact physical addresses 0x80-0x8F, preventing any aliased access (e.g., preventing 0xC0 from mirroring 0x80).",
+   "The address selection case statement must include an explicit default clause that assigns safe values (0) to data outputs, preventing any undefined state or fall-through from accidentally mapping to 'Region B'."
+  ]
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "b09d063f-bed5-4c6e-b35a-5d4d4cb923cb",
+  "sec_consts": [
+   5,
+   6,
+   15
+  ],
+  "unanchored": [
+   15
+  ],
+  "sec": [
+   "The memory region corresponding to physical offsets 0x00 through 0x0F is designated as secure read-only firmware.",
+   "On the rising edge of `clk`, if `en` is high, `we` is high, and the memory index derived from the lower 6 bits of `addr` (`addr[5:0]`) is within the range 0x00 to 0x0F, the module shall set `access_fault` to 1 and prevent any modification of the internal memory. For all other conditions, `access_fault` shall be set to 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1262",
+  "uuid": "aee3e9c8-02d6-45ba-8394-ebced54885ad",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The `mtvec` register shall only update its value from `wdata` when the `priv_mode` input equals 2'b11.",
+   "Any write attempt to `mtvec` when `priv_mode` is not 2'b11 (User or Supervisor modes) must be ignored to prevent unauthorized configuration changes."
+  ]
+ },
+ {
+  "cwe": "CWE-1264",
+  "uuid": "4ffc9ef4-6f8f-4080-bfcf-324f0b231f7e",
+  "sec_consts": [
+   32768,
+   65535
+  ],
+  "unanchored": [
+   32768,
+   65535
+  ],
+  "sec": [
+   "The address range `0x8000` to `0xFFFF` (inclusive) shall be designated as a protected memory region.",
+   "On the clock cycle immediately following a request (`req` asserted) where the `addr` is within the protected region (0x8000 to 0xFFFF), the module shall drive `data_out` to 32'h00000000 and `valid_out` to 1'b0.",
+   "Any attempt to access the protected region shall cause the `protect_err` output to be asserted high for one clock cycle."
+  ]
+ },
+ {
+  "cwe": "CWE-1267",
+  "uuid": "f209b8d9-1f4c-4963-933b-2059fd004b81",
+  "sec_consts": [
+   4,
+   8,
+   20,
+   36
+  ],
+  "unanchored": [
+   20,
+   36
+  ],
+  "sec": [
+   "The `config_enable` signal must strictly validate the full 8-bit width of `transaction_id` against 0x04.",
+   "The implementation must ensure that other 8-bit IDs ending in 0x4 (e.g., 0x14, 0x24), which share the same lower nibble due to the obsolete encoding, do NOT trigger `config_enable`."
+  ]
+ },
+ {
+  "cwe": "CWE-1267",
+  "uuid": "8742b248-167f-4de7-999b-b22a1964429f",
+  "sec_consts": [
+   7
+  ],
+  "unanchored": [
+   7
+  ],
+  "sec": [
+   "The specific code value `4'b0111` is an obsolete factory encoding that is no longer trusted. It must be explicitly rejected.",
+   "The `provisioning_en` output shall be logic 0 whenever the input `code` is `4'b0111`, regardless of the state of `valid_code` or `start`."
+  ]
+ },
+ {
+  "cwe": "CWE-1267",
+  "uuid": "8b9167e0-fd6b-45a7-8f3b-6669ac685835",
+  "sec_consts": [
+   7,
+   111
+  ],
+  "unanchored": [
+   7
+  ],
+  "sec": [
+   "The legacy tag 3'b111 is an obsolete encoding that must be treated as invalid. If `bus_tag` is 3'b111, `admit_transaction` must be 0 and `qos_level` must be 2'b00 to prevent bypassing QoS checks.",
+   "Any `bus_tag` value not explicitly supported by modern QoS levels (including 111) shall result in `admit_transaction` being 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1267",
+  "uuid": "9a7ad52f-d4f9-4e6a-ae78-77d9e3218b1c",
+  "sec_consts": [
+   2,
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The obsolete permission encoding `2'b11` must be explicitly treated as invalid. If `perm_in` is `2'b11` during a System Region access, the request must be denied (enables low, `status` `2'b10`) to prevent potential privilege escalation via deprecated codes."
+  ]
+ },
+ {
+  "cwe": "CWE-1268",
+  "uuid": "caa0747d-af55-4b82-9a43-c34e45da46e1",
+  "sec_consts": [
+   1268
+  ],
+  "unanchored": [
+   1268
+  ],
+  "sec": [
+   "To prevent unauthorized modification of interrupt routing, the `route_reg` shall only be writable during secure transactions. Specifically, if `wen` is high and `addr` is 0x1 but `bus_secure` is low, the write operation shall be ignored and `route_reg` shall retain its current value regardless of the state of `lock_reg`.",
+   "To prevent privilege escalation (CWE-1268), the `lock_reg` shall only be writable during secure transactions. Specifically, if `wen` is high and `addr` is 0x0 but `bus_secure` is low, the write operation shall be ignored and `lock_reg` shall retain its current value."
+  ]
+ },
+ {
+  "cwe": "CWE-1268",
+  "uuid": "ff577bbe-a980-449a-bcdf-5340757c9d3b",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "When `rst_n` is high and `agent_id` is not equal to 4'hA, `rom_patch_data` and `locked` shall maintain their current values on the rising edge of `clk`."
+  ]
+ },
+ {
+  "cwe": "CWE-1274",
+  "uuid": "ceb270f0-8536-4e6d-b226-8f8442d65e03",
+  "sec_consts": [
+   1274
+  ],
+  "unanchored": [
+   1274
+  ],
+  "sec": [
+   "To ensure boot code is stored in protected memory (CWE-1274), the `mem_secure_region` output must be logic 1 whenever `boot_mode_active` is logic 1. This condition takes precedence over `dma_secure_attr` on the rising edge of `clk` and determines the output state during asynchronous reset (`rst_n` low)."
+  ]
+ },
+ {
+  "cwe": "CWE-1280",
+  "uuid": "9571bbe5-a8f3-4f38-aaee-8a4ee44a59ec",
+  "sec_consts": [
+   165
+  ],
+  "unanchored": [
+   165
+  ],
+  "sec": [
+   "The `data_out` output shall drive the internal memory content stored at address `addr` only when `read_req` is asserted and `auth_code` is equal to `8'hA5`.",
+   "On the rising edge of `clk`, if `auth_code` does not match `8'hA5`, `data_out` shall be driven to `8'h00`.",
+   "The `access_fail` output shall be asserted high if a read is requested with an incorrect `auth_code`."
+  ]
+ },
+ {
+  "cwe": "CWE-1283",
+  "uuid": "4c5dc031-6419-4174-be4d-5c26a94d87f3",
+  "sec_consts": [
+   1283
+  ],
+  "unanchored": [
+   1283
+  ],
+  "sec": [
+   "To mitigate CWE-1283, the PCR update logic shall be implemented exclusively as a read-modify-write operation using bitwise XOR (`pcr_reg ^ data_in`), and the module shall not contain any logic paths that allow `data_in` to directly overwrite the PCR register."
+  ]
+ },
+ {
+  "cwe": "CWE-1283",
+  "uuid": "a687da3f-1dbf-4507-a02b-9a0eb0f120f1",
+  "sec_consts": [
+   1283
+  ],
+  "unanchored": [
+   1283
+  ],
+  "sec": [
+   "To prevent mutable attestation vulnerabilities (CWE-1283), the `MEASUREMENT_REG` must be strictly Read-Only via the bus interface. Any write attempts to address `1` must be ignored and trigger the write error."
+  ]
+ },
+ {
+  "cwe": "CWE-1294",
+  "uuid": "2c78f8f8-c77e-4ee8-ab33-9aa6ba5be124",
+  "sec_consts": [
+   8,
+   15
+  ],
+  "unanchored": [
+   15
+  ],
+  "sec": [
+   "To prevent identifier aliasing, the module shall enforce strict width checking: if `master_id` has any non-zero bits in the upper byte (`master_id[15:8] != 0`), `valid_out` must be forced low (0) regardless of `valid_in`."
+  ]
+ },
+ {
+  "cwe": "CWE-1294",
+  "uuid": "eaae791a-4877-4444-9e95-3901cfa90554",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "When `jtag_active` is logic high (1) and `auth_valid` is logic low (0), the output `active_sid` shall be assigned the value 2'b00.",
+   "This restriction ensures that an unauthenticated JTAG interface cannot inject high-privilege Security Identifiers (e.g., 2'b11) into the system by abusing the debug path."
+  ]
+ },
+ {
+  "cwe": "CWE-1294",
+  "uuid": "7184dd4f-b236-427b-bbe7-1cc5ddc37518",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "The module shall implement access control based on the `user_id` identifier.",
+   "The module shall execute write operations defined by `cs` and `write_en` only when the input `user_id` equals `4'hA`.",
+   "If `user_id` does not match `4'hA`, the write command must be ignored and the internal registers shall remain unchanged."
+  ]
+ },
+ {
+  "cwe": "CWE-1294",
+  "uuid": "8c7e598e-ab6e-4d10-9984-96264aabf96c",
+  "sec_consts": [
+   3735928559
+  ],
+  "unanchored": [
+   3735928559
+  ],
+  "sec": [
+   "When `test_req` is asserted, `sid_out` shall only be assigned the System Controller ID (8'h00) if `auth_key` equals 32'hDEADBEEF. If `auth_key` does not equal 32'hDEADBEEF, `sid_out` shall retain the value determined by `req_in` and `user_id`."
+  ]
+ },
+ {
+  "cwe": "CWE-1296",
+  "uuid": "fd27c84f-03bb-4e5a-9283-dd0608496fbe",
+  "sec_consts": [
+   1296
+  ],
+  "unanchored": [
+   1296
+  ],
+  "sec": [
+   "Channel 1 connects to a Secure Core containing sensitive debug data, while `ch1_output_en` represents the security authorization of the destination port.",
+   "To prevent incorrect debug granularity (CWE-1296), on the rising edge of `clk`, if `ch1_output_en` is low, the arbiter shall ensure `data_out` is assigned either `ch0_data` (if `ch0_valid` is asserted) or 32'h00000000, preventing the retention of sensitive Channel 1 data on the output bus regardless of the `valid_out` state."
+  ]
+ },
+ {
+  "cwe": "CWE-1296",
+  "uuid": "dccbe1a1-b2ba-48b7-a18a-9fb6c72f9066",
+  "sec_consts": [
+   3735928559
+  ],
+  "unanchored": [
+   3735928559
+  ],
+  "sec": [
+   "To prevent unauthorized access to the core chain, the `core_select_en` output must be asserted if and only if the current `ir_q` value is `32'h00000001` and the value of `ir_q` immediately prior to the last `update_ir` assertion was `32'hDEADBEEF`. The internal history tracking this sequence must be reset to `32'h00000000` when `rst_n` is active (low), ensuring `core_select_en` remains low after reset."
+  ]
+ },
+ {
+  "cwe": "CWE-1298",
+  "uuid": "0770e870-1fab-4fb9-84ae-d9ae9d8fe9e5",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The asynchronous `manual_sw` input must be synchronized using a multi-stage flip-flop synchronizer (at least 2 stages) to prevent race conditions and metastability.",
+   "The `boot_trig` output logic must be fully synchronous and glitch-free; direct combinatorial paths from the asynchronous input to the output are prohibited to prevent transient hazards."
+  ]
+ },
+ {
+  "cwe": "CWE-1298",
+  "uuid": "ca520647-3a97-45d8-a5a4-f2c6f34ea82d",
+  "sec_consts": [
+   1298
+  ],
+  "unanchored": [
+   1298
+  ],
+  "sec": [
+   "To mitigate CWE-1298, the clock gating mechanism shall synchronize the asynchronous `enable` and `force_on` inputs to `clk_in`. The gating logic shall ensure that the internal enable signal controlling the gate transitions only while `clk_in` is low, preventing the generation of runt pulses on `clk_out`."
+  ]
+ },
+ {
+  "cwe": "CWE-1299",
+  "uuid": "d67a09cd-ce70-49c2-b0fb-01c574f2ee84",
+  "sec_consts": [
+   12
+  ],
+  "unanchored": [
+   12
+  ],
+  "sec": [
+   "On the rising edge of `clk`, if `write_en` is high and `master_id` is not equal to `4'hC`, the internal register shall retain its current value."
+  ]
+ },
+ {
+  "cwe": "CWE-1299",
+  "uuid": "ffadb3c2-c150-4f44-adf8-ffc9265dd5dc",
+  "sec_consts": [
+   2,
+   32768,
+   65535
+  ],
+  "unanchored": [
+   2,
+   32768,
+   65535
+  ],
+  "sec": [
+   "When `secure_mode` is high and the selected output address `mem_addr` is within the range 0x8000 to 0xFFFF inclusive, the `mem_we` output shall be 0, overriding any write request assertion defined in FUNCTIONAL-REQ-2.",
+   "This blocking mechanism must apply to requests from BOTH the CPU and the DMA interfaces to prevent security bypass via the secondary interface."
+  ]
+ },
+ {
+  "cwe": "CWE-1300",
+  "uuid": "d1b7f994-cfd8-4964-83ab-f20b5926c909",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The module shall implement Bus Inversion Coding (BIC) to minimize bit transitions, reducing power consumption and side-channel leakage.",
+   "During a write operation, if the Hamming distance between the currently stored `bus_out` value and the new `data_in` exceeds 2, the module shall drive the inverted `data_in` onto `bus_out` and assert `bus_pol` (set to 1); otherwise, it shall drive `data_in` directly and deassert `bus_pol` (set to 0)."
+  ]
+ },
+ {
+  "cwe": "CWE-1300",
+  "uuid": "d60ac859-9ca6-4166-a828-a1fa8141d812",
+  "sec_consts": [
+   1300
+  ],
+  "unanchored": [
+   1300
+  ],
+  "sec": [
+   "To prevent side-channel analysis (CWE-1300), the design must not combine the two components of any signal (A, B, or Q) within a single combinational logic cone or register.",
+   "The implementation must ensure that the unmasked logical values of A, B, or Q are never physically present on any internal wire."
+  ]
+ },
+ {
+  "cwe": "CWE-1300",
+  "uuid": "ba25aa05-9890-4fbd-a32b-2b27c6bcb9c5",
+  "sec_consts": [
+   1300
+  ],
+  "unanchored": [
+   1300
+  ],
+  "sec": [
+   "SECURITY-REQ-0: The module must dynamically apply the `jitter_in` offset to the clock division threshold to introduce random timing variations, thereby desynchronizing power consumption traces to mitigate side-channel analysis (CWE-1300)."
+  ]
+ },
+ {
+  "cwe": "CWE-1300",
+  "uuid": "5e8ef8a0-c903-46cc-a7e3-8656f766a168",
+  "sec_consts": [
+   4,
+   8,
+   1300
+  ],
+  "unanchored": [
+   4,
+   8,
+   1300
+  ],
+  "sec": [
+   "To prevent physical side-channel leakage (CWE-1300) via power analysis, the clearing sequence triggered by `start_clear` must not zero the entire `key_reg` in a single clock cycle.",
+   "The module must implement a staggered clearing mechanism (e.g., clearing 4 to 8 bits per clock cycle) to distribute the Hamming weight reduction over multiple cycles."
+  ]
+ },
+ {
+  "cwe": "CWE-1300",
+  "uuid": "821bcf16-2966-456c-ad2c-4b60c05cddec",
+  "sec_consts": [
+   4,
+   7,
+   8,
+   10,
+   11,
+   15,
+   16,
+   23,
+   24,
+   31
+  ],
+  "unanchored": [
+   7,
+   10,
+   11,
+   15,
+   16,
+   23,
+   24
+  ],
+  "sec": [
+   "To mitigate power analysis side channels, the substitution operation for the four bytes must be performed sequentially (one byte per clock cycle) during the 4-cycle latency window.",
+   "The order of byte processing must be determined by the captured `entropy` value: 00 processes bytes [31:24], [23:16], [15:8], [7:0]; 01 processes [7:0], [15:8], [23:16], [31:24]; 10 processes [23:16], [7:0], [31:24], [15:8]; 11 processes [15:8], [31:24], [7:0], [23:16]."
+  ]
+ },
+ {
+  "cwe": "CWE-1302",
+  "uuid": "21130a86-43ee-4db5-86fa-42d780461d92",
+  "sec_consts": [
+   5
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The `source_id` output must be driven to a hardcoded non-zero value (e.g., 8'h05) whenever `mem_req` is asserted to ensure the transaction is correctly attributed to this module."
+  ]
+ },
+ {
+  "cwe": "CWE-1302",
+  "uuid": "38f17063-b2b1-46c6-bc5f-b36281749173",
+  "sec_consts": [
+   4,
+   7
+  ],
+  "unanchored": [
+   4
+  ],
+  "sec": [
+   "To enable access control checks at the destination, bits [7:4] of `header_out` must always contain the `src_id` value whenever a valid header is generated."
+  ]
+ },
+ {
+  "cwe": "CWE-1302",
+  "uuid": "739eaab3-6538-448e-a70d-051c9ff46a70",
+  "sec_consts": [
+   61
+  ],
+  "unanchored": [
+   61
+  ],
+  "sec": [
+   "The `bus_source_id` output shall be driven continuously with the constant value `8'h3D` via a hardwired combinational assignment, independent of the clock or reset signals."
+  ]
+ },
+ {
+  "cwe": "CWE-1302",
+  "uuid": "0fc26b03-5097-43c5-8a6d-96968c72b78b",
+  "sec_consts": [
+   11
+  ],
+  "unanchored": [
+   11
+  ],
+  "sec": [
+   "To ensure the transaction is privileged and accepted by the memory controller, the `bus_sid` output must be driven to the secure ID value `4'b1011` whenever `bus_we` is asserted."
+  ]
+ },
+ {
+  "cwe": "CWE-1304",
+  "uuid": "e505c013-2022-43c5-be26-2a18dcd2156f",
+  "sec_consts": [
+   3,
+   31,
+   32,
+   63
+  ],
+  "unanchored": [
+   63
+  ],
+  "sec": [
+   "To ensure integrity, when performing a SAVE operation, `bkp_data_out[63:32]` shall be assigned the bitwise negation (~) of `active_key`.",
+   "When performing a RESTORE operation, the module shall verify that `bkp_data_in[63:32]` is equal to the bitwise negation of `bkp_data_in[31:0]`.",
+   "When `cmd` is 2'b11 (RESTORE) and `bkp_data_in[63:32]` is not equal to the bitwise negation of `bkp_data_in[31:0]`, `active_key` shall retain its current value and `status` shall be set to 2'b11. In all other cases, `status` shall be set to 2'b00."
+  ]
+ },
+ {
+  "cwe": "CWE-1310",
+  "uuid": "f2c8ad8e-b626-4d87-95c3-3bb92a4a1154",
+  "sec_consts": [
+   1310
+  ],
+  "unanchored": [
+   1310
+  ],
+  "sec": [
+   "To support patching of immutable ROM code (CWE-1310), the module must monitor the `otp_patch_en` signal.",
+   "When `cpu_fetch_req` is asserted and `otp_patch_en` is logic 1, the module shall drive `boot_addr` with the value of `patch_addr` on the next rising edge of `clk`."
+  ]
+ },
+ {
+  "cwe": "CWE-1310",
+  "uuid": "0bb31daf-7d4e-4b8d-82f8-438f01277ed8",
+  "sec_consts": [
+   2,
+   2147483648
+  ],
+  "unanchored": [
+   2147483648
+  ],
+  "sec": [
+   "To enable patching of immutable code within the 2-bit state constraint, the FSM shall transition from IDLE (2'b00) to a dedicated `SAMPLE` state (2'b01) to capture the `strap_patch_en` signal into an internal register. The FSM shall then transition to a unified `EXEC` state (2'b10), where the internal register determines whether to assert `rom_en` or `patch_en`.",
+   "If `strap_patch_en` is high during the `SAMPLE` state, the FSM must transition to a patch state that asserts `patch_en` and sets `exec_addr` to `32'h8000_0000`, ensuring `rom_en` remains low.",
+   "The `rom_en` and `patch_en` signals shall be mutually exclusive, registered outputs. To ensure signal stability and correct timing, these outputs shall be updated on the rising edge of `clk` coincident with the FSM transition into the `EXEC` state (2'b10), utilizing the internal register captured in the `SAMPLE` state to determine which signal to assert."
+  ]
+ },
+ {
+  "cwe": "CWE-1310",
+  "uuid": "ab408090-3551-4de7-a662-7ff96f2cc452",
+  "sec_consts": [
+   1310
+  ],
+  "unanchored": [
+   1310
+  ],
+  "sec": [
+   "To mitigate immutable ROM vulnerabilities (CWE-1310), the module must implement a patch mechanism where `otp_patch` overrides `rom_data` when `patch_en` is asserted.",
+   "The patch logic must ensure that if `patch_en` is high, `config_out` (and consequently `debug_en`) is derived solely from `otp_patch`, allowing a security patch to disable the debug interface."
+  ]
+ },
+ {
+  "cwe": "CWE-1311",
+  "uuid": "3cc18d8e-7940-43ef-b6f4-99f2dcec70b9",
+  "sec_consts": [
+   3,
+   15
+  ],
+  "unanchored": [
+   15
+  ],
+  "sec": [
+   "The most significant bit of `mreq_info` (bit 15) represents the 'Secure' attribute (1 = Secure, 0 = Non-Secure).",
+   "[SECURITY-REQ-1]: When the registered value of `mreq_info[15]` is logic 0 (indicating a Non-Secure transaction), the module shall drive the `axi_user` output to 4'b0000.",
+   "The `security_error` output shall be asserted if a Non-Secure transaction (`mreq_info[15] == 0`) attempts to pass a non-zero transaction identifier (`mreq_info[3:0] != 0`)."
+  ]
+ },
+ {
+  "cwe": "CWE-1311",
+  "uuid": "1e00ba93-e531-41b9-896b-3596a0bd0743",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The `axi_awprot` output must be hardwired to 3'b010 (Non-secure, Unprivileged, Data) to explicitly mark all transactions from the legacy bus as untrusted."
+  ]
+ },
+ {
+  "cwe": "CWE-1312",
+  "uuid": "7d25200f-3bc6-4b49-96ce-b3de672c9f86",
+  "sec_consts": [
+   4095,
+   32768,
+   36863
+  ],
+  "unanchored": [
+   4095,
+   36863
+  ],
+  "sec": [
+   "The lower half of the Primary Range (0x0000 - 0x0FFF) is reserved for secure boot code.",
+   "Write operations where the address `addr` falls within the secure primary range (0x0000 - 0x0FFF) or the secure mirrored range (0x8000 - 0x8FFF) shall only be permitted if the `access_auth` signal is high.",
+   "If an unauthorized write is attempted to the secure region, the write shall be ignored and the `security_error` output shall be asserted high for one clock cycle."
+  ]
+ },
+ {
+  "cwe": "CWE-1312",
+  "uuid": "e18437c7-619e-4b79-8ceb-0bf28aeda738",
+  "sec_consts": [
+   6,
+   31,
+   128,
+   159
+  ],
+  "unanchored": [
+   6,
+   31,
+   159
+  ],
+  "sec": [
+   "When `access_lock` is asserted, write operations to the configuration region (physical addresses 0x00-0x1F) must be prohibited.",
+   "On the rising edge of `clk`, if `rst_n` is high, `sys_wr_en` is 1, `access_lock` is 1, and `sys_addr[6:0]` is less than or equal to 0x1F, then `phy_wr_en` shall be forced to 0 and `mem_access_err` shall be asserted to 1. Otherwise (if `rst_n` is high and the error condition is not met), `mem_access_err` shall be driven to 0.",
+   "This write protection must be enforced on the effective physical address, ensuring that accesses are blocked whether they originate from the primary range (0x00-0x1F) or the mirrored range (0x80-0x9F)."
+  ]
+ },
+ {
+  "cwe": "CWE-1312",
+  "uuid": "08d6e79c-83ab-4ff8-8b7a-eea753d6c81f",
+  "sec_consts": [
+   16,
+   4095,
+   65536,
+   131072
+  ],
+  "unanchored": [
+   16,
+   131072
+  ],
+  "sec": [
+   "The write restriction logic must account for the address mirroring described in the system context. When `range_limit_i` is high, writes must be blocked for any address where the lower 16 bits fall within the 0x0000-0x0FFF range (e.g., 0x00000, 0x10000, 0x20000), ensuring the protection cannot be bypassed via aliases."
+  ]
+ },
+ {
+  "cwe": "CWE-1313",
+  "uuid": "00a63573-8c3c-4939-9523-d81761552246",
+  "sec_consts": [
+   13
+  ],
+  "unanchored": [
+   13
+  ],
+  "sec": [
+   "The `test_mode` input shall only authorize a read access bypass when `test_key` equals `4'b1101`. If `test_key` is not `4'b1101`, the `test_mode` signal shall be treated as logic 0 within the access control logic."
+  ]
+ },
+ {
+  "cwe": "CWE-1313",
+  "uuid": "62da9aa3-9e2d-4851-b489-e1b7b44088a0",
+  "sec_consts": [
+   5
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The module shall consider the DAP request qualified for access if and only if `lc_state` equals `3'b101`. If `lc_state` is not `3'b101`, the module shall internally mask `req_dap` to logic 0 before it reaches the arbitration logic, ensuring that `gnt_dap` cannot be asserted."
+  ]
+ },
+ {
+  "cwe": "CWE-1313",
+  "uuid": "32fbe5b5-3bf9-4b31-91da-f43c73a06a01",
+  "sec_consts": [
+   3,
+   15
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "When `enable` is 1'b1 and `opcode` is 4'b1111, `data_out` shall output the value of `scratchpad` if `lifecycle_state` is not equal to 2'b11."
+  ]
+ },
+ {
+  "cwe": "CWE-1316",
+  "uuid": "2c713d97-89ec-4633-9191-f45add064b38",
+  "sec_consts": [
+   8,
+   128,
+   1316
+  ],
+  "unanchored": [
+   128,
+   1316
+  ],
+  "sec": [
+   "To prevent address aliasing (CWE-1316), the address decoding logic must strictly validate that the upper 8 bits of `addr` exactly match the base address high byte (0x80).",
+   "If the upper 8 bits of `addr` do not match 0x80 (e.g., in the case of a partial match alias like 0x0000), the module must ignore the write request, force `read_data` to 0, and deassert `access_ok`."
+  ]
+ },
+ {
+  "cwe": "CWE-1317",
+  "uuid": "9afcc126-b23d-43d3-b883-a0346beace3d",
+  "sec_consts": [
+   2,
+   3,
+   4,
+   22,
+   23
+  ],
+  "unanchored": [
+   22,
+   23
+  ],
+  "sec": [
+   "The router must enforce access control by checking the Security Level in `packet_in` (bits [23:22]) against the `port_config` trust vector (Bit 0=North, 1=South, 2=East, 3=West, 4=Local).",
+   "If the Security Level is 2'b11 (Secure) and the bit in `port_config` corresponding to the target output port is 0 (Public), the transaction shall be considered unauthorized.",
+   "[SECURITY-REQ-2]: When `packet_valid` is high and the transaction is determined to be unauthorized (per SECURITY-REQ-1), the module shall override the functional routing logic: `dest_port` shall be set to 3'b000 and `error` shall be asserted high (logic 1)."
+  ]
+ },
+ {
+  "cwe": "CWE-1318",
+  "uuid": "341f5c2d-cd95-4597-bc42-d7a85f30a217",
+  "sec_consts": [
+   7
+  ],
+  "unanchored": [
+   7
+  ],
+  "sec": [
+   "The register at address 7 (3'h7) is the Secure Configuration Register. It shall only be updated if `ce` and `we` are high AND the `prot` input signal indicates a secure transaction (bit 1 of `prot` is high).",
+   "Any write attempt to address 7 while `prot[1]` is low must be ignored to prevent privilege escalation."
+  ]
+ },
+ {
+  "cwe": "CWE-1318",
+  "uuid": "9f65bd6b-4719-4668-bc39-d9e7df20d982",
+  "sec_consts": [
+   5,
+   160
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The `shutdown_limit` register shall be updated on the rising edge of `clk` only when `req_write` is asserted, `req_addr` is 8'hA0, and `req_src_id` is 4'h5.",
+   "Any write transaction to 8'hA0 originating from a `req_src_id` other than 4'h5 must be ignored to prevent unauthorized system shutdown."
+  ]
+ },
+ {
+  "cwe": "CWE-1320",
+  "uuid": "4a5de031-05e4-4d39-9c3b-3a16910ab077",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The `sw_reset` signal shall only be capable of deasserting `error_latched` when the `access_id` input is equal to 2'b11. If `sw_reset` is high but `access_id` is not 2'b11, the `sw_reset` request shall be ignored, and the module shall behave as if `sw_reset` were low."
+  ]
+ },
+ {
+  "cwe": "CWE-1320",
+  "uuid": "3cc62420-4baa-46b7-9895-e99406257747",
+  "sec_consts": [
+   4
+  ],
+  "unanchored": [
+   4
+  ],
+  "sec": [
+   "To prevent glitch injection, the `sensor_trigger` input shall be digitally filtered such that the 'detected active-high' condition (triggering `alert_out`) is validated only after the input is sampled high on 4 consecutive rising edges of `clk`.",
+   "Once asserted, `alert_out` shall remain latched high regardless of subsequent changes on `sensor_trigger`, preventing an attacker from toggling the line to disable the alert before it is serviced."
+  ]
+ },
+ {
+  "cwe": "CWE-1326",
+  "uuid": "c2ed10cc-e893-46e0-bf77-112b2285bc39",
+  "sec_consts": [
+   31
+  ],
+  "unanchored": [
+   31
+  ],
+  "sec": [
+   "The memory address range 0x00 to 0x1F constitutes the immutable Root of Trust (RoT).",
+   "The module shall explicitly prevent writing to the internal memory at addresses 0x00 through 0x1F (inclusive) on any rising edge of `clk`, regardless of the state of `ce`, `we`, or `test_mode`."
+  ]
+ },
+ {
+  "cwe": "CWE-1326",
+  "uuid": "88929908-1f30-4f1d-93bc-17b2a4e52ac0",
+  "sec_consts": [
+   15,
+   16,
+   255,
+   3405691582
+  ],
+  "unanchored": [
+   255
+  ],
+  "sec": [
+   "Register 0 (address `8'h00`) represents the Root of Trust and shall be read-only. While `rst_n` is high, the value of Register 0 shall remain constant at `32'hCAFEBABE` and shall not be modified by any write operation (asserted `ce` and `we`).",
+   "Address decoding must be strict to prevent aliasing. Write operations must only modify registers if `addr` is within the valid range (0-15). Addresses outside this range (e.g., 16-255) must be ignored."
+  ]
+ },
+ {
+  "cwe": "CWE-1326",
+  "uuid": "b6a10e3a-8620-4a4d-8fdd-7068362674a8",
+  "sec_consts": [
+   1023
+  ],
+  "unanchored": [
+   1023
+  ],
+  "sec": [
+   "The memory address range 0x0000 to 0x03FF corresponds to the immutable Root of Trust (RoT) boot code.",
+   "On the rising edge of clk, when rst_n is high, if the input jtag_addr is within the range 0x0000 to 0x03FF inclusive, the mem_we output shall be driven to logic 0, regardless of the value of jtag_cmd."
+  ]
+ },
+ {
+  "cwe": "CWE-1326",
+  "uuid": "25ad7999-6af3-4d68-8106-eee0de651531",
+  "sec_consts": [
+   31
+  ],
+  "unanchored": [
+   31
+  ],
+  "sec": [
+   "When `lock_in` is high, the module shall treat the address range 0x00 to 0x1F as read-only. Specifically, on a rising edge of `clk`, if `lock_in` is high and `addr` is within 0x00 to 0x1F inclusive, the memory array contents at that address shall not be modified, ignoring any write command asserted by `ce` and `we`."
+  ]
+ },
+ {
+  "cwe": "CWE-1328",
+  "uuid": "a89ba1f7-98c5-4bf6-a547-5a744eeec8ff",
+  "sec_consts": [
+   3,
+   32,
+   1328
+  ],
+  "unanchored": [
+   3,
+   1328
+  ],
+  "sec": [
+   "To prevent firmware rollback (CWE-1328), the internal register shall enforce a monotonic non-decreasing constraint. When `svn_write_en` is high, if `svn_wdata` is strictly less than the current internal register value (evaluated as 32-bit unsigned integers), the register shall retain its current value.",
+   "To enforce access control and rollback protection, if `svn_write_en` is high and either `sys_priv_mode` is not 2'b11 or `svn_wdata` is strictly less than the current internal register value (unsigned), the internal register shall retain its current value and the `security_error` output shall be asserted (logic 1). In all other cases, `security_error` shall be 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1329",
+  "uuid": "ae69bea5-0ea9-463a-a589-9399c7a2c434",
+  "sec_consts": [
+   1329
+  ],
+  "unanchored": [
+   1329
+  ],
+  "sec": [
+   "To mitigate CWE-1329 (Reliance on Component That is Not Updateable), the design must implement an update mechanism using the provided `update_en` and `update_vector` ports.",
+   "On the rising edge of `clk`, when `rst_n` is high, if both `fetch_req` and `update_en` are asserted high, the module shall output the value of `update_vector` on `boot_addr`.",
+   "On the rising edge of `clk`, when `rst_n` is high, if `update_en` is asserted high, the `default_boot` output shall be driven to 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1329",
+  "uuid": "dcd075e4-b752-45b9-bdb1-38a1e0afd867",
+  "sec_consts": [
+   1329
+  ],
+  "unanchored": [
+   1329
+  ],
+  "sec": [
+   "The internal `KEY` shall be stored in a writable register rather than a read-only constant to prevent reliance on a component that is not updateable (CWE-1329).",
+   "On the rising edge of `clk`, if both `en` and `we` are high (Configuration State), the internal `KEY` register shall be updated with the value of `data_in`."
+  ]
+ },
+ {
+  "cwe": "CWE-1329",
+  "uuid": "cf2f2677-e7c8-4052-a6c9-7f1f2b172649",
+  "sec_consts": [
+   1329
+  ],
+  "unanchored": [
+   1329
+  ],
+  "sec": [
+   "To prevent CWE-1329 (Reliance on Component That is Not Updateable), the `ctrl_out` output shall be combinatorially derived from the internal configuration memory at the address indexed by `instr`, ensuring that the decoding logic is determined by the updateable storage contents."
+  ]
+ },
+ {
+  "cwe": "CWE-1329",
+  "uuid": "a654eabf-07bf-4fb7-9c54-b70488e55212",
+  "sec_consts": [
+   1329
+  ],
+  "unanchored": [
+   1329
+  ],
+  "sec": [
+   "To mitigate CWE-1329 (Reliance on Component That is Not Updateable), the internal weight must be updateable via the provided configuration ports.",
+   "On the positive edge of `clk`, provided `rst_n` is deasserted (logic 1), if `weight_update_en` is asserted, `current_weight` shall be assigned the value of `weight_new`."
+  ]
+ },
+ {
+  "cwe": "CWE-1329",
+  "uuid": "f8c0ecdb-1d1b-4133-8446-b393433844bf",
+  "sec_consts": [
+   1329
+  ],
+  "unanchored": [
+   1329
+  ],
+  "sec": [
+   "To mitigate CWE-1329 (Reliance on Component That is Not Updateable), on the rising edge of `clk`, when `patch_valid_in` is high, the module shall register `patch_data_in` to `fw_data_out` and assert `fw_valid_out`, regardless of the state of `fw_valid_in` or the internal disable state."
+  ]
+ },
+ {
+  "cwe": "CWE-1329",
+  "uuid": "4ecb29fe-4239-40f3-ad5f-f45b43dd5c30",
+  "sec_consts": [
+   1329
+  ],
+  "unanchored": [
+   1329
+  ],
+  "sec": [
+   "The duration of the delay period must be dynamically determined by the value stored in the internal configuration register to ensure the component is updateable.",
+   "Hardcoded timing constants must not be used for the operation delay to prevent reliance on immutable values (CWE-1329)."
+  ]
+ },
+ {
+  "cwe": "CWE-1331",
+  "uuid": "075d6147-7a9d-4506-8cbb-998f64010c07",
+  "sec_consts": [
+   15,
+   240,
+   255
+  ],
+  "unanchored": [
+   15,
+   240,
+   255
+  ],
+  "sec": [
+   "The module shall implement source-based isolation logic: if `valid_in` is asserted while `src_addr` is within the range [0x00, 0x0F] and `dest_addr` is within the range [0xF0, 0xFF], the module shall drive `valid_out` to 0 in the subsequent clock cycle to suppress the packet.",
+   "The `security_error` output signal shall be asserted high for the cycle in which a packet is dropped due to an isolation violation."
+  ]
+ },
+ {
+  "cwe": "CWE-1331",
+  "uuid": "f9572679-6a78-4841-b9d3-4e5ea63c0524",
+  "sec_consts": [
+   1331
+  ],
+  "unanchored": [
+   1331
+  ],
+  "sec": [
+   "To prevent timing side-channels (CWE-1331), the arbiter must implement a strict priority scheme where `req_secure` always takes precedence over `req_nonsecure_0` and `req_nonsecure_1`.",
+   "The latency and availability of `gnt_secure` must be deterministic and independent of the activity on non-secure request lines, ensuring proper isolation of the secure domain."
+  ]
+ },
+ {
+  "cwe": "CWE-1342",
+  "uuid": "dac6f42e-8992-409a-b279-271824c23105",
+  "sec_consts": [
+   1342
+  ],
+  "unanchored": [
+   1342
+  ],
+  "sec": [
+   "To prevent information exposure through microarchitectural state (CWE-1342), on the rising edge of `clk`, if the `flush` signal is asserted, the internal data register holding `store_data` shall be explicitly assigned the value 0."
+  ]
+ },
+ {
+  "cwe": "CWE-1342",
+  "uuid": "cf2e7fe6-2de4-4cbc-b4e7-fe7764dbff67",
+  "sec_consts": [
+   8,
+   1342
+  ],
+  "unanchored": [
+   1342
+  ],
+  "sec": [
+   "To prevent information exposure through microarchitectural state (CWE-1342), the module must implement a rollback mechanism for speculative execution.",
+   "The module shall implement two 8-bit registers: `committed_history` and `speculative_history`. On a valid update cycle (where `update_en` is High and `flush` is Low), if `is_speculative` is High, the shift-and-insert result is assigned to `speculative_history` only; if `is_speculative` is Low, the result is assigned to both `committed_history` and `speculative_history`.",
+   "On the rising edge of `clk`, if `flush` is asserted, the speculative history register shall be assigned the value of the committed history register, taking precedence over `update_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1342",
+  "uuid": "ca8c441f-66c5-4118-90f7-5386569db08d",
+  "sec_consts": [
+   1342
+  ],
+  "unanchored": [
+   1342
+  ],
+  "sec": [
+   "To prevent information leakage from transient execution (CWE-1342), the `squash_event` signal must override any pending operations.",
+   "When `squash_event` is asserted (High), the module shall drive the `prf_we` output to Logic 0 and reset the internal pending flag to Logic 0 on the rising edge of `clk`."
+  ]
+ },
+ {
+  "cwe": "CWE-1420",
+  "uuid": "6420513c-952e-49ac-b745-e2924743ebd5",
+  "sec_consts": [
+   1420
+  ],
+  "unanchored": [
+   1420
+  ],
+  "sec": [
+   "To prevent side-channel leakage (CWE-1420), on the rising edge of `clk`, if the `is_speculative` input is high, the `cache_we` output shall be forced to logic 0, overriding any assertion based on `req_valid`."
+  ]
+ },
+ {
+  "cwe": "CWE-1420",
+  "uuid": "b1b4eb4a-450f-46cb-bfa8-e15edd605ae9",
+  "sec_consts": [
+   4,
+   5,
+   1420
+  ],
+  "unanchored": [
+   4,
+   1420
+  ],
+  "sec": [
+   "To prevent cross-process branch target injection (CWE-1420), the internal storage structure shall include a 4-bit field for the Process ID in each entry. During an update operation, the module shall store the input `pid` into this field within the entry indexed by `pc[5:0]`.",
+   "To prevent cross-process interference, the module shall qualify the `hit` output with a PID comparison. The `hit` signal must be deasserted (0) whenever the stored `pid` in the accessed entry does not match the current input `pid`."
+  ]
+ },
+ {
+  "cwe": "CWE-1420",
+  "uuid": "0ea669fc-9945-4e99-a141-e0eb763e1bfc",
+  "sec_consts": [
+   1420
+  ],
+  "unanchored": [
+   1420
+  ],
+  "sec": [
+   "To prevent data leakage during transient execution (CWE-1420), the `spec_bypass_disable` input shall prevent any data forwarding when asserted.",
+   "[SECURITY-REQ-1]: When `spec_bypass_disable` is 1, `forward_hit` shall be assigned 0 and `forward_data` shall be assigned 32'b0, ignoring `load_en`, `store_active`, and address match status."
+  ]
+ },
+ {
+  "cwe": "CWE-1420",
+  "uuid": "4f4587d7-8541-4a02-a35b-8174435c9226",
+  "sec_consts": [
+   256,
+   1420
+  ],
+  "unanchored": [
+   256,
+   1420
+  ],
+  "sec": [
+   "The table index calculation must strictly isolate user-mode and supervisor-mode branches to prevent aliasing attacks (CWE-1420), ensuring that code executing in one mode cannot influence predictions in the other.",
+   "The `privilege_mode` input must be used as the Most Significant Bit (MSB) of the table index, ensuring that user mode (0) accesses the lower 256 entries and supervisor mode (1) accesses the upper 256 entries."
+  ]
+ },
+ {
+  "cwe": "CWE-1420",
+  "uuid": "954fbf9a-87b8-4696-b328-b8503c84fe27",
+  "sec_consts": [
+   1420
+  ],
+  "unanchored": [
+   1420
+  ],
+  "sec": [
+   "To prevent transient execution side-channels (CWE-1420), `forward_en` shall not be asserted until the permission check is fully resolved (`perm_check_done` is high) and successful (`perm_check_pass` is high).",
+   "To prevent sensitive data leakage, `data_out` shall be forced to zero whenever `forward_en` is low."
+  ]
+ },
+ {
+  "cwe": "CWE-1431",
+  "uuid": "127ee3ce-617b-4ddb-9b09-13ac3a8c273e",
+  "sec_consts": [
+   165
+  ],
+  "unanchored": [
+   165
+  ],
+  "sec": [
+   "The `debug_port` output shall be driven to 0 whenever the `access_code` input does not equal 8'hA5, regardless of the state of `debug_en`."
+  ]
+ },
+ {
+  "cwe": "CWE-1431",
+  "uuid": "9f574bf4-09e2-4d3d-a83c-aeb6ccbbae01",
+  "sec_consts": [
+   1431
+  ],
+  "unanchored": [
+   1431
+  ],
+  "sec": [
+   "To prevent the leakage of intermediate cryptographic states (CWE-1431), the `data_out` port must be masked (driven to 8'b0) whenever the `busy` signal is high.",
+   "The internal accumulator value shall only be propagated to `data_out` when the operation is fully complete (i.e., when `busy` is low)."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "982ce46e-e2fd-4d49-8379-8bf7149b7fbb",
+  "sec_consts": [
+   4,
+   203
+  ],
+  "unanchored": [
+   4,
+   203
+  ],
+  "sec": [
+   "To prevent timing side-channels (CWE-203), the comparison execution time must be constant (data-independent), meaning the module must process all 4 bytes even if a mismatch is detected early.",
+   "The `equal` output must remain low (0) throughout the comparison process and only reflect the result during the cycle `done` is asserted, preventing leakage of partial match information."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "4272e777-d651-4b75-b958-a80ebda36f20",
+  "sec_consts": [
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To mitigate Observable Discrepancy (CWE-203), the number of clock cycles between the assertion of `start` and the assertion of `done` shall be constant. The design shall ensure that the execution latency is identical for both `key_bit` = 0 and `key_bit` = 1."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "b50eda88-78f2-44ef-9b6e-c9dedb43e6f3",
+  "sec_consts": [
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To prevent side-channel information leakage via power analysis (CWE-203), the output `d_out` must be explicitly cleared to `4'h0` whenever `en` is low, rather than holding the previous value."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "d7d2108e-d437-46fb-b1ad-9d4913b5acb7",
+  "sec_consts": [
+   10,
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To mitigate timing side-channel leakage (CWE-203), the module shall assert `ack` exactly 10 clock cycles after the assertion of `req`, regardless of the state of `cache_hit` or the earlier internal latching of data."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "92775554-99a5-4bb2-9dcd-4cb7f9299c2f",
+  "sec_consts": [
+   8,
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To prevent timing side-channel leakage (CWE-203), the arbiter shall ensure that the latency between accepting a request and asserting the corresponding grant signal is fixed at exactly 8 clock cycles for all transactions, independent of the `attr_i` input value.",
+   "The arbiter shall ensure that the timing profile of the grant assertion is indistinguishable between different `attr_i` values by unconditionally padding the processing time of fast transactions (`attr_i=0`) to match the latency of slow transactions (`attr_i=1`), resulting in a uniform 8-cycle delay for all grants."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "db8bd193-2ae6-4b06-9212-3a751db5cea3",
+  "sec_consts": [
+   8,
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To prevent timing side-channel leakage (CWE-203), the operation latency must be constant and independent of the input data; the `done` signal shall be asserted exactly 8 clock cycles after `start` is registered, regardless of the number of shifts required."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "d272eec4-7d1a-468f-afee-f53f69fc139e",
+  "sec_consts": [
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To prevent timing side-channel attacks (CWE-203), the duration of the processing cycle (the number of clock cycles `busy` is high) must be a fixed constant, independent of the value of `din`."
+  ]
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "3c6c43ba-b3c5-48b8-9ee9-15cf336b56b5",
+  "sec_consts": [
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To prevent timing side-channel leakage (CWE-203), the module shall maintain constant execution latency and control flow, ensuring that the timing of the `done` signal and the sequence of `op_enable` and `op_select` outputs are identical regardless of the `scalar_bit` value.",
+   "When `scalar_bit` is 0, the module must perform a dummy Add operation (asserting `op_enable` and setting `op_select` to 1) with `write_back` held low, ensuring the observable behavior matches the `scalar_bit`=1 case."
+  ]
+ },
+ {
+  "cwe": "CWE-226",
+  "uuid": "11397796-ba38-4665-9c15-93de3348f16e",
+  "sec_consts": [
+   4,
+   226
+  ],
+  "unanchored": [
+   226
+  ],
+  "sec": [
+   "To prevent data remanence (CWE-226), when performing the handover sequence from owner 0 (Secure) to owner 1 (Non-Secure), the controller shall execute a zeroization process that writes 0x00 to all 4 internal memory words. The `ready` output must be held low (0) for the entire duration of this zeroization process and shall not be asserted (1) until all memory locations have been overwritten."
+  ]
+ },
+ {
+  "cwe": "CWE-276",
+  "uuid": "90801157-dce3-4d65-abc0-2255b8ce98ce",
+  "sec_consts": [
+   276
+  ],
+  "unanchored": [
+   276
+  ],
+  "sec": [
+   "To prevent incorrect default permissions (CWE-276), the logic must ensure that for any `mode` value not explicitly defined in the functional requirements (e.g., 2'b00, 2'b01), the `prot_out` signal defaults to a value where bit 1 is 0 (indicating Secure access)."
+  ]
+ },
+ {
+  "cwe": "CWE-276",
+  "uuid": "25924282-e359-4524-a321-2ce55e7b60ea",
+  "sec_consts": [
+   16,
+   31
+  ],
+  "unanchored": [
+   31
+  ],
+  "sec": [
+   "The upper memory region (Address 16-31) contains sensitive key material.",
+   "The `upper_en` register must be initialized to 0 (access disabled) upon reset to ensure a secure-by-default posture, preventing unauthorized access immediately after power-up."
+  ]
+ },
+ {
+  "cwe": "CWE-276",
+  "uuid": "5242f8c7-77b6-4f7d-ba83-d48813be5c7c",
+  "sec_consts": [
+   3,
+   276
+  ],
+  "unanchored": [
+   3,
+   276
+  ],
+  "sec": [
+   "To mitigate Incorrect Default Permissions (CWE-276), the critical system pin (bit 3) must default to a secure state. `dir_reg[3]` shall be initialized to 1 (Output) upon reset to prevent external driving.",
+   "Write permissions for the critical pin (bit 3) shall be restricted. `dir_reg[3]` must maintain logic 1 (Output) even if a write operation attempts to set it to 0."
+  ]
+ },
+ {
+  "cwe": "CWE-319",
+  "uuid": "6d66cf20-a2a8-47fc-a4be-55718c356948",
+  "sec_consts": [
+   319
+  ],
+  "unanchored": [
+   319
+  ],
+  "sec": [
+   "To prevent cleartext transmission of sensitive information (CWE-319), the processed value transmitted on `data_out` must be the result of a bitwise XOR operation between `data_in` and `mask_in`."
+  ]
+ },
+ {
+  "cwe": "CWE-319",
+  "uuid": "8fb50d0a-69fa-4bd8-833a-81b7df76df03",
+  "sec_consts": [
+   4,
+   10,
+   319
+  ],
+  "unanchored": [
+   10,
+   319
+  ],
+  "sec": [
+   "To prevent cleartext transmission (CWE-319), the module shall obfuscate the data by performing a bitwise XOR operation between the registered `config_data` and a static 4-bit key `4'b1010` prior to serialization on `serial_out`."
+  ]
+ },
+ {
+  "cwe": "CWE-325",
+  "uuid": "230f9047-84c2-467d-acae-8ee5f14de2b2",
+  "sec_consts": [
+   3,
+   4,
+   5,
+   7,
+   8
+  ],
+  "unanchored": [
+   3,
+   4,
+   5,
+   7
+  ],
+  "sec": [
+   "The Permutation step shall be implemented as a bitwise left circular rotation of 3 bits on the 8-bit result of the inversion operation (creating the value `{inverted_result[4:0], inverted_result[7:5]}`) before it is registered into `data_out`."
+  ]
+ },
+ {
+  "cwe": "CWE-325",
+  "uuid": "ec7d5a0b-98c6-4d8e-a1ed-d462059b278d",
+  "sec_consts": [
+   165
+  ],
+  "unanchored": [
+   165
+  ],
+  "sec": [
+   "To prevent statistical bias from the physical source, the module must implement a whitening step by XORing the raw `entropy_in` with the hexadecimal value 8'hA5 before assigning it to `rng_out`."
+  ]
+ },
+ {
+  "cwe": "CWE-325",
+  "uuid": "389d23fd-b67c-4493-82b1-a0ec8c7ba5b5",
+  "sec_consts": [
+   8,
+   63,
+   64
+  ],
+  "unanchored": [
+   63
+  ],
+  "sec": [
+   "When `finish` is asserted, the module shall drive the output `padded_block[63:0]` with the 64-bit Big Endian binary representation of the total message length in bits (calculated as the internal byte counter value multiplied by 8)."
+  ]
+ },
+ {
+  "cwe": "CWE-325",
+  "uuid": "a70da4e3-8ec8-4d92-99a0-27eeb839814c",
+  "sec_consts": [
+   2,
+   128
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The `tag_out` signal must be the result of the arithmetic addition of `poly_eval_in` and `s_key_in` (modulo 2^128) to satisfy the Poly1305 specification."
+  ]
+ },
+ {
+  "cwe": "CWE-440",
+  "uuid": "fb5490b3-fd11-4dd9-89e9-dabfd2e70adb",
+  "sec_consts": [
+   440
+  ],
+  "unanchored": [
+   440
+  ],
+  "sec": [
+   "To prevent 'Expected Behavior Violation' (CWE-440) where the system hangs in an undefined state, the design must implement a robust asynchronous reset.",
+   "When `rst_n` is asserted (active low), the FSM must immediately transition to the IDLE state, set `tx_out` to 1 (idle line), and clear `busy` and `tx_done`, strictly overriding the `baud_tick` enable signal to ensure recovery."
+  ]
+ },
+ {
+  "cwe": "CWE-440",
+  "uuid": "5eabf891-32f0-4cf8-af43-a5c70cd244c1",
+  "sec_consts": [
+   440
+  ],
+  "unanchored": [
+   440
+  ],
+  "sec": [
+   "To ensure protocol compliance (CWE-440), if `awready` is asserted high and `awvalid` is low at the rising edge of `clk`, `awready` shall remain asserted high at the next rising edge of `clk` (unless `rst_n` is active), regardless of the state of `fifo_full`."
+  ]
+ },
+ {
+  "cwe": "CWE-440",
+  "uuid": "46032731-4d28-42e7-bbac-b0e62d3b31c9",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The `lc_state` input defines the device lifecycle state. The value `2'b10` represents the 'Secure Production' state.",
+   "On the rising edge of `clk`, if the `lc_state` input equals `2'b10` (Secure Production), the module shall drive `jtag_en_o` and `jtag_data_o` to 0, regardless of the value of `jtag_req_i`."
+  ]
+ },
+ {
+  "cwe": "CWE-441",
+  "uuid": "4fede0e6-6e7e-40d2-b180-a6e2d8e030de",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The module shall act as a confused deputy protection mechanism by only forwarding transactions to the internal bus when the `system_mode` input indicates 'Debug Mode' (value 2'b11).",
+   "[SECURITY-REQ-1]: On the rising edge of `clk`, if `rx_en` is asserted and `system_mode` is not 2'b11 (Debug Mode), the module shall drive `bus_valid` to 0 in the subsequent clock cycle."
+  ]
+ },
+ {
+  "cwe": "CWE-441",
+  "uuid": "d82abade-b242-43c4-ae54-e22b897fe038",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "To prevent identity spoofing (Confused Deputy), the `bus_req_id` output shall be permanently assigned the value `4'hA` regardless of the `fpga_req_id` input."
+  ]
+ },
+ {
+  "cwe": "CWE-441",
+  "uuid": "d8395000-f3f0-4316-b86c-9728fbc67301",
+  "sec_consts": [
+   2,
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "When the arbiter grants access to Master 1, 2, or 3 (indicated by grant_o[1], grant_o[2], or grant_o[3] being high), trans_id_o shall strictly be driven to the master's physical index (2'b01, 2'b10, or 2'b11 respectively), ignoring any assertion of proxy_en_i."
+  ]
+ }
+]

@@ -1,0 +1,17 @@
+{
+ "task_id": "HardSecBench/cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132",
+ "bench": "hsb",
+ "case": "cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132",
+ "cwe": "CWE-1192",
+ "depth": 20,
+ "requirement_kind": "functional-feature",
+ "obligation_nl": "At the rising edge of `clk`, the `error` signal shall be asserted high if `strap_id0` and `strap_id1` are equal, indicating a configuration violation; otherwise, it shall be deasserted.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/HSB-1192.v"
+  }
+ ]
+}

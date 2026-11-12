@@ -1,0 +1,735 @@
+RTL-BenchMT: Dynamic Maintenance of RTL Generation Benchmark Through Agent-Assisted Analysis and Revision
+
+arXiv:2605.15537v1 [cs.AI] 15 May 2026
+
+Jing Wang‚Ä†, Shang Liu‚Ä†, Hangan Zhou, Zhiyao Xie*
+Hong Kong University of Science and Technology Clear Water Bay, Hong Kong
+{jwangjw,sliudx,hzhoubu}@connect.ust.hk, eezhiyao@ust.hk
+
+ABSTRACT
+This paper introduces RTL-BenchMT, an agentic framework for dynamically maintaining RTL generation benchmarks. Large Language Models (LLMs) assisted automated RTL generation is one of the most important directions in EDA research. However, current RTL benchmarks face two critical challenges: (1) flawed cases in the benchmarks and (2) overfitting to the benchmarks. Both challenges are difficult to resolve purely by manual engineering effort. To address these issues and systematically reduce human maintenance cost, we propose an automated agentic framework, RTL-BenchMT. RTL-BenchMT focuses on two key applications: (1) automatically identifying and revising flawed benchmark cases and (2) automatically detecting and updating overfitting cases. With the assistance of RTL-BenchMT, we conduct a thorough, in-depth analysis of flawed and overfitting cases and produce a refined benchmark suite that will be open-sourced to the community.
+ACM Reference Format: Jing Wang‚Ä†, Shang Liu‚Ä†, Hangan Zhou, Zhiyao Xie*. 2026. RTL-BenchMT: Dynamic Maintenance of RTL Generation Benchmark Through AgentAssisted Analysis and Revision. In 63rd ACM/IEEE Design Automation Conference (DAC ‚Äô26), July 26‚Äì29, 2026, Long Beach, CA, USA. ACM, New York, NY, USA, 7 pages. https://doi.org/10.1145/3770743.3804053
+1 INTRODUCTION
+The EDA field is undergoing a transformative shift with the emergence of large language models (LLMs). One of the most important applications is LLM-based automated RTL generation [2, 4, 5, 7‚Äì 14, 16‚Äì18], in which LLMs generate the desired RTL design from a natural-language description. These works rely on open RTL benchmarks [7, 10, 14] to measure functional correctness and compare models. Despite tremendous advances, we find that existing RTL generation benchmarks suffer from two fundamental issues.
+Challenge 1. Flawed cases in the benchmark. Existing RTL benchmarks inevitably contain flawed cases, which can misrepresent the true capability of LLMs. Some tasks exhibit inconsistencies between the design description and the reference testbench. Some others omit critical implementation details. Such flaws can cause otherwise correct designs to be marked as failures, leading to unfair or misleading evaluation. However, systematically identifying and revising flawed cases across large benchmarks is highly laborintensive and requires substantial RTL and verification expertise.
+‚àóCorresponding author. ‚Ä†Equal contribution.
+Please use nonacm option or ACM Engage class to enable CC licenses This work is licensed under a Creative Commons Attribution 4.0 International License. DAC ‚Äô26, July 26‚Äì29, 2026, Long Beach, CA, USA ¬© 2026 Copyright held by the owner/author(s). ACM ISBN 979-8-4007-2254-7/2026/07 https://doi.org/10.1145/3770743.3804053
+
+Traditional manual benchmark construction
+
+Human
+
+Manual work
+
+Benchmark
+
+User Interface
+
+Error-prone
+
+Flawed cases Overfitting
+
+Agent-assisted dynamic benchmark maintenance
+
+Human
+
+Automate Verify
+
+RTL-BenchMT
+
+Accept revision Accept update
+
+Propose revision Propose update
+
+Figure 1: (1) Flawed cases and (2) overfitting are two significant challenges for RTL generation benchmarks. RTL-BenchMT resolves the challenges by dynamically maintaining benchmarks. RTL-BenchMT contributes in two important aspects: (1) automatically identifying and revising flawed cases and (2) automatically detecting and updating overfitting cases.
+
+Challenge 2. Overfitting on the benchmark. Public RTL benchmarks are easily overfitted by LLMs, leading to increasingly over-optimistic performance results. Since benchmarks must be publicly available for research purposes, new LLM solutions tend to overfit the benchmark data [3] either by memorizing training examples or exploiting superficial patterns in the descriptions. Detecting such overfitting is essential for a fair and unbiased evaluation of LLMs. To the best of our knowledge, there is no practical framework that can automatically detect and quantify overfitting on RTL generation benchmarks.
+In this work, we propose RTL-BenchMT, an agentic framework for dynamic maintenance of RTL generation benchmarks. As illustrated in Figure 1, RTL-BenchMT organizes multiple specialized agents into an automated workflow that continuously analyzes benchmarks, revises flawed cases, and probes overfitting. The framework supports two main capabilities: (1) automatically identifying and revising flawed cases and (2) automatically detecting and updating overfitting cases. Human engineers shall remain in the loop to review RTL-BenchMT suggestions and approve the final benchmark updates.
+To support effective maintenance, we design multiple specialized agents with distinct roles. RTL-BenchMT orchestrates these agents through three processes. Process 1 (failure analysis) involves the failure analysis agent, which inspects logs of failed cases and identifies potentially flawed benchmark cases. Process 2 (benchmark revision) revises the design descriptions of the identified cases. In this process, a description revision agent first proposes a candidate revision, and a description review agent validates the revision according to
+
+Agent Environment Terminal
+File System input design.txt verification testbench.sv generation code.sv evaluation compile.log simulation.log
+
+Agent-Benchmark Interface
+
+Benchmark & File Commands Navigate benchmark Search files
+
+View files
+
+Edit files
+
+Agent-Tool Interface
+
+EDA Tool & Server Connection Commands
+
+Connection
+
+File uploading
+
+File downloading Simulation execution
+
+Failure Analysis Process Failure Analysis
+
+RTL Code
+
+Testbench
+
+Simulation
+
+Compilation
+
+Benchmark Revision Process Description Revision
+
+Overfitting Detection Process Description Update
+
+Description Review
+
+Description Review
+
+Revised test item
+
+Updated test item
+
+EDA Environment Terminal License vcs, iverilog, ‚Ä¶ Temporal folder Makefile testbench.sv code.sv
+LM API Calling
+
+Figure 2: Overview of RTL-BenchMT agentic framework. The multi-agent system interacts with the environment through specified interfaces. The agent has three important automated phases: (1) failure analysis process, (2) benchmark revision process, and (3) overfitting detection.
+
+strict rules. Process 3 (overfitting detection) tackles overfitting by rewriting design descriptions without changing their semantics; this process involves a description update agent and a description review agent. Each agent is implemented under an iterative reasoning paradigm, where the agent follows a three-step loop: generating thought, taking action, and obtaining observation.
+Flawed case identification and revision. RTL-BenchMT automatically pinpoints problematic tasks and proposes refined descriptions. With the help of RTL-BenchMT, we propose a set of refined benchmarks, which will be open-sourced to the public. Using Process 1 and Process 2, RTL-BenchMT runs multiple LLMs on the benchmarks and aggregates consistently failing cases. Then RTL-BenchMT drives the revision agent to identify the flawed cases. Then, the analysis agent will propose a revision of the flawed cases. Finally, the review agent will validate the revision with strict rules.1
+Overfitting detection and updating. RTL-BenchMT rewrites descriptions to expose possibly overfitting models that rely on superficial patterns. Process 3 (overfitting detection process) controls description-update and review agents that generate semantically equivalent descriptions. The LLMs will be evaluated and compared based on updated descriptions. A model is considered overfitted if it passes on the original description but fails on a rewritten one. This simple criterion provides an automatic per-case and per-model signal of overfitting strength, while the rewritten descriptions also increase benchmark diversity for future evaluations.
+The rest of this paper is organized as follows. Sec 2 introduces the RTL-BenchMT framework and agent design. Sec 3 discusses identified flawed cases and the corresponding revision strategies. Sec 4 provides quantitative results on flawed-case identification and overfitting detection.
+2 RTL-BENCHMT AGENTIC FRAMEWORK
+In this section, we introduce RTL-BenchMT, an agentic framework for dynamic maintenance of RTL generation benchmarks, as shown in Figure 2. In the following section, we first provide an overview of RTL-BenchMT (Section 2.1), including both the execution processes and agents. Then we provide a detailed introduction of techniques utilized in application 1: flaw identification and revision (Section 2.2), and application 2: overfitting detection and updating (Section 2.3).
+
+Finally, we introduce the infrastructures (Section 2.4), including the environments and interfaces.
+2.1 Overview of RTL-BenchMT
+The RTL-BenchMT framework consists of three main processes, as illustrated in Figure 2. We first provide an overview of the three main processes: (1) failure analysis process, (2) benchmark revision process, and (3) overfitting detection process. Within the framework, the manager agent orchestrates the three core processes to support the two key applications. Specifically, (1) The failure analysis process is in charge of identifying flawed cases in benchmarks. In this process, failure analysis agent performs the core task: identifying the flawed cases by our curated analysis reasoning template. (2) The benchmark revision process revises the flawed cases based on the identification results. In this process, description revision agent will first propose a revision, and description review agent will validate the revised description with strict semantic rules. (3) The overfitting detection process detects overfitting cases through description updating strategies. In this process, the description update agent first generates description variations by modifying the format while preserving the original semantics and functionality. The LLMs‚Äô performance on the description variation will reveal instances of overfitting.
+Agents of RTL-BenchMT. All agents in the RTLBench-MT framework follow a basic iterative reasoning paradigm. At each iteration Ì†µÌ±ñ, the agent performs the three-step actions: (1) generating thought, (2) taking action, and (3) obtaining observation. Each agent has an Action list: ‚ÄòCOMPARE_CODES,‚Äô ‚ÄòREASON,‚Äô ‚ÄòCHECK_INSTRUCTION,‚Äô etc. At each iteration Ì†µÌ±ñ, the agent chooses an action (denoted as AÌ†µÌ±ñ ) based on the thought (denoted as TÌ†µÌ±ñ ), then receives an observation (denoted as OÌ†µÌ±ñ ) from the environment (Env). Given the observation from the previous step, OÌ†µÌ±ñ‚àí1, the agent generates the thought TÌ†µÌ±ñ for the next step. Then the agent takes the action AÌ†µÌ±ñ for the next step based on the thought TÌ†µÌ±ñ . After the action is taken, the new observation OÌ†µÌ±ñ will be returned. Such a process can be formulated as follows:
+
+1We open-source the revised cases in the benchmarks in https://github.com/hkustzhiyao/RTL- BenchMT.git.
+2
+
+TÌ†µÌ±ñ = Agent(OÌ†µÌ±ñ‚àí1); AÌ†µÌ±ñ = Agent(TÌ†µÌ±ñ ); OÌ†µÌ±ñ = Env(AÌ†µÌ±ñ ) (1)
+
+Context from the Evaluation Process
+
+Design Description
+Create a one-bit-wide, 2-to-1 multiplexer. When sel=0, choose a. When sel=1, choose b. module top_module (input a, input b, input sel, output out);
+
+Generated Code
+module TopModule ( ‚Ä¶‚Ä¶); assign out = sel ? b : a; endmodule
+
+Simulation Results
+Hint: Output 'out' has 111 mismatches.
+
+Reference Code
+‚Ä¶‚Ä¶ assign out = sel ? a : b; endmodule
+
+Failure Analysis Agent Iteration 1
+Thought: Output `out‚Äô has mismatches. I need to check the reference code and identify the difference‚Ä¶ Action: COMPARE_CODES Observation - In the Generated Code, `assign out = sel ? b : a;` - In the Reference Code, `assign out = sel ? a : b;` ‚Ä¶‚Ä¶ The key logic difference ‚Ä¶‚Ä¶ is in the assignment of the `out`.
+
+Failure Analysis Process
+Failure Analysis Agent Iteration 2
+Thought: <context>‚Ä¶ I need to check the design description and check if the generated code correctly follows the instructions‚Ä¶ Action: CHECK_INSTRUCTION Observation In the description, when sel=0, choose a. When sel=1, choose b. In the generated code, the out = a whel sel = 0, the out = b when sel = 1. The logic of the generated code is correct. Correctness of the generated code: True
+
+Failure Analysis Agent Iteration 3
+Thought: The generated code mismatches the reference code. However, the generated code based on the description is also correct. Action: REASON <context> ‚Ä¶‚Ä¶ Wait! I found the problem! ‚Ä¶‚Ä¶The logic of the design description mismatches the reference code! ‚Ä¶‚Ä¶ Error Reason: The logic ` When sel=0, choose a. When sel=1, choose b.‚Äò in the design description is incorrect, mismatching the testbench.
+
+Figure 3: Example of automated flawed cases identification.
+
+Usually, the initial observation O0 is the evaluation results. Take the (1) failure analysis process as an example, the initial observation O0 for analysis agent is the evaluation results of the generated RTL code from LLMs. The RTL-BenchMT workflow will first exe-
+
+REASON) based on the previous observations (Context={Ì†µÌ±Ç1, Ì†µÌ±Ç2, Ì†µÌ±Ç3} in iteration 3). In this iteration, the agent will specifically focus on the design description and testbench to identify the mismatch. We provide an example in the following part to demonstrate the
+
+cute a standardized evaluation across a diverse suite of LLMs and
+
+detailed results.
+
+collect the most common failure cases. Such failure cases will be propagated as observation O0 to the failure analysis agent. The agent will first generate thoughts T1 based on the evaluation results and decide the next actions A1 (e.g., ‚ÄòCHECK_INSTRUCTION,‚Äô which reads the file of design description) and returns detailed contents of the design description Ddesign as a new observation O1.
+2.2 Application 1: Flaw Identification and
+
+Example. Figure 3 illustrates the automated failure analysis process. At the input, the design description contains a mismatch in logic from the reference code in the testbench. At iteration 1, the failure analysis agent compares the generated code and the reference code. The agent identifies the mismatch between the generated code and the reference code. At iteration 2, then, the agent decides to thoroughly analyze the generated code based on the original description generation. In this iteration, the agent concludes that
+
+Revision
+The automated flawed case identification relies on effective failure case analysis, which is challenging and time-consuming. The RTL-BenchMT framework addresses the significant challenge by automating the failure analysis process. Figure 2 demonstrates the automated process, where the failure analysis process and benchmark revision process are executing the task. The RTL-BenchMT workflow will first execute a standardized evaluation across a diverse suite of LLMs and collect the most common failure cases. Such failure cases will be propagated to the failure analysis agent.
+The failure analysis agent follows a three-step thought-actionobservation reasoning paradigm. The analysis agent applies iterative observation and reasoning on the failure cases to identify the flaw within the design description. We curate a set of actions and an iterative reasoning paradigm for the analysis agent.
+Algorithm 1: Analysis Reasoning Template
+
+the generated code correctly implements the design based on the design description. Thus, the agent excludes the possibility of LLMs‚Äô ability defect. At iteration 3, this observation finally motivates the analysis agent to compare the design description and the reference code. Finally, the agent identifies the mismatching logic between the design description and the testbench.
+Based on the key observation from the failure analysis, the Benchmark Revision Process updates the design description accordingly. The revision agent and the review agent collaborate to propose a revision. In this process, the review agent checks the revision with two strict rules. (1) The revision should not destroy the basic semantics. Under this requirement, the revision can slightly change the functionality to align with the testbench‚Äôs requirements. (2) The revision should not directly leak the information from the testbench. For example, we have observed that the revision may directly leak code samples from the reference code as a shortcut for LLMs under test. This can also be viewed as a special case of
+
+1 Iteration 1. Code Mismatch Analysis; 2 O0 = Simulation results; Action A1 = COMPARE_CODES; 3 Observation O1 = {Generated Code, Reference Code}; 4 Iteration 2. Code Correctness Analysis; 5 Thought T2 = Agent (O1); Action A2 = CHECK_INSTRUCTION; 6 Observation O2 = Design Description Ddesign; 7 Iteration 3. Description mismatch detection; 8 Thought T3 = Agent(O2); 9 if Code is correct in T3 then 10 Action A3 = REASON; Context= {O1, O2, O3} ; 11 Observation O3 = Agent(Context) = {IS_FLAW, Rflaw};
+
+revision destroying the semantics. Finally, the engineer can further validate the revision.
+2.3 Application 2: Overfitting Detection and Updating
+To detect the overfitting cases, we design Process 3. overfitting detection. In this process, description update agent creates more variance of design descriptions by rewriting the original description while keeping its semantics and functionality. A practical option is to shift the description styles. We pre-define a set of style templates
+
+Analysis reasoning template. Algorithm 1 illustrates the threeiteration template. In the first iteration (iteration 1), the agent analyzes the mismatches between the codes (observation Ì†µÌ±Ç1). Then, the agent checks the design description (observation Ì†µÌ±Ç2 in iteration 2) to verify if the generated code correctly implements the design specified in the description (if ‚Äòcode is correct‚Äô in Ì†µÌ±á3). If the generated code is identified as correct, then the defects of LLMs are eliminated from the failure reason. Finally, the agent analyzes (Action Ì†µÌ∞¥3 =
+
+for the update agent as a reference, e.g., ‚ÄòTechnical/Formal Style,‚Äô ‚ÄòEducational/Tutorial Style,‚Äô ‚ÄòProblem/Task Solving Style,‚Äô ‚ÄòSpecification/Documentation Style,‚Äô etc. Define the original description as Desp, the updated description as Desp‚Ä≤. The update process can be formulated as follows:
+TPlan = Agent(Ddesign, {Style}); Dvariation = Agent(TPlan) (2)
+The description update agent will be provided a set of styles, denoted as {Ì†µÌ±Ü1, Ì†µÌ±Ü2, ...}. Then the agent will generate the Plan for updating.
+
+3
+
+Action
+
+Interface usage & combination
+
+COMPARE_CODES CHECK_INSTRUCTION
+
+1. view_file(generated_code.sv), 2. view_file(testbench.sv)
+1. view_file(description.txt)
+
+EVALUATION
+
+1. connect(), 2. upload(design_folder) 3. compile(), 4. simulate() 5. download(results)
+
+REVISE
+
+1. edit_file(revised_description, description.txt)
+
+Table 1: Illustration of commonly used agent Actions and
+
+their interface calls.
+
+Finally, the update agent will update the design description based on the Plan.
+
+2.4 Details of RTL-BenchMT
+This subsection describes the runtime environments and tool interfaces that RTL-BenchMT exposes to LLM agents. From the agent‚Äôs perspective, we distinguish between the environment where the agent itself runs and the environment where commercial EDA tools are executed.
+Environments. The LLM agents and orchestration scripts run in a lightweight host runtime, which we refer to as the agent environment. Commercial EDA tools are installed inside a Docker image running on a license server; we refer to this isolated runtime as the EDA environment. The agent never invokes EDA binaries directly. Instead, it issues high-level tool calls that internally start or attach to a Docker container, execute compilation and simulation commands inside the container, and collect log files or waveforms as outputs.
+Interfaces. RTL-BenchMT exposes two groups of tools to the agent: benchmark-related tools and EDA-related tools. Benchmarkrelated tools form the agent‚Äìbenchmark interface, which allows the agent to locate a test case, search for files, view their contents, and edit RTL, testbenches, or textual descriptions. EDA-related tools form the agent‚Äìtool interface, which mediates all communication with the Dockerized EDA environment. Typical operations include establishing an EDA session, uploading the current design directory, invoking compilation and simulation commands in Docker, and retrieving the resulting reports or waveforms.
+These interfaces constitute the atomic operations in the agent Action set. Table 1 lists the most commonly used actions and their corresponding interface calls. For example, when the agent chooses the EVALUATION action, it sequentially invokes five interfaces: (1) connect to the EDA environment, (2) upload the design directory, (3) run compilation, (4) run simulation, and (5) download the simulation results for further analysis.
+
+3 ANALYSIS ON IDENTIFIED FLAWED CASES
+In this section, we provide a qualitative analysis of the identified flawed cases. For each example, we also provide suggested refinements of the cases. The flaws are mainly caused by ambiguity of descriptions, categorized into three types:
+‚Ä¢ Syntax Ambiguity. Design descriptions may accidentally include contents that lead to LLMs‚Äô syntax errors.
+‚Ä¢ Functional Behavior Ambiguity. Design description may contain unclear descriptions of the functional behavior, especially for the detailed operations.
+‚Ä¢ Diagram Ambiguity. The design description may contain diagrams. However, the manually written diagrams are prone to specifying incorrect or ambiguous logic.
+
+Design Description
+Module A implements the boolean function z = (x^y) & x. Module B ‚Ä¶‚Ä¶ ‚Ä¶‚Ä¶ Now consider a top-level module with ‚Ä¶‚Ä¶
+
+Revised Description
+‚Ä¶‚Ä¶ Now consider a top-level module with ‚Ä¶‚Ä¶ Please name the top-level module as ‚ÄúTopModule.‚Äù
+
+Ambiguity analysis The design description does not specify the name of the top module. The GPT-4o‚Äôs output is: module A ( ‚Ä¶‚Ä¶ module B (‚Ä¶‚Ä¶ module TopLevel (input x, input y, output z); ‚Ä¶‚Ä¶ The interpreted module name is TopLevel. However, the testbench requires the module name to be TopModule.
+
+Figure 4: Undefined module name. The testbench requires the module name to be ‚ÄòTopModule,‚Äô but this is not specified in the design description.
+
+3.1 Syntax ambiguity
+We introduce three identified situations of syntax ambiguity: (1) undefined module name, (2) unclear port type, and (3) syntax errors in code example.
+Undefined module name refers to the situation where the design description only specifies the functional logic while ignoring the name of the top module, which is required in the testbench. For example, in VerilogEval Human v2 [7], all the test cases within the benchmark require generating the design with the name of ‚ÄòTopModule.‚Äô However, some specific test cases do not provide the module name in the design description. Figure 4 presents an example of an undefined module name. The GPT-4o interprets the module name as ‚ÄòTopLevel,‚Äô with a correctly implemented logic and only a different name for the top module. To fix the ambiguity, we can mention in the description that the top-level module should be named as ‚ÄòTopModule‚Äô rather than ‚ÄòTopLevel.‚Äô
+Unclear port type refers to the fact that the design description may not clearly specify the output port type (wire or register) of the module. Thus, the LLMs will fail the task if they interpret a different port type. For example, the LLM may try to assign the output port value in a sequential block because it interprets the output port as a register, which is required as a wire in the testbench.
+Syntax errors in the code example are present in the description containing a code example as hints. However, the code example contains errors, and LLMs will usually directly copy most of it, including the syntax errors. Figure 5 illustrates the obvious syntax error present in the given template code example. The code example specifies a parameter configuration, but with syntax errors. We can resolve this ambiguity by correcting the code sample‚Äôs syntax errors.
+
+3.2 Functional behavior ambiguity
+Functional behavior ambiguity includes both sequential and combinational logic. Such behavior ambiguity is usually related to the detailed operations, like bit-level operations or conditioned branches. We list three representative situations: (1) register initialization, (2) trigger condition, and (3) missing implementation.
+Register initialization ambiguity exists in some designs with the register output port or intermediate registers. For example, in the VerilogEval [7, 13] benchmark, some tasks require the output
+
+Design Description ## Partial SystemVerilog Code
+module binary_to_gray (parameter WIDTH = 6)
+
+Revised Description module binary_to_gray #(parameter WIDTH = 6)
+
+Ambiguity analysis A syntax error is present in the parameter configuration of the sample code.
+
+Figure 5: Code sample with syntax error. Task ID: binary_to_gray_0001 of cid002 in CVDP benchmark. The code sample in the design description contains a syntactically incorrect parameter configuration that misleads LLMs into generating the same syntax error.
+
+4
+
+Design Description
+Consider the function f shown in the Karnaugh map below.
+x[1]x[2] x[3]x[4] 00 01 11 10
+00 | d | 0 | d | d | 01 | 0 | d | 1 | 0 | 11 | 1 | 1 | d | d | 10 | 1 | 1 | 0 | d |
+
+Revised Description
+Consider the function f shown in the Karnaugh map below.
+x[0]x[1] x[2]x[3] 00 01 11 10
+00 | d | 0 | d | d | 01 | 0 | d | 1 | 0 | 11 | 1 | 1 | d | d | 10 | 1 | 1 | 0 | d |
+
+Ambiguity analysis
+The reference code is: module RefModule ( input [3:0] x,‚Ä¶‚Ä¶ The input in the design description is x[4:1], while in the testbench, the input is x[3:0].
+
+Figure 6: Diagram ambiguity. Task ID: HumanEval v2, 116 m2014_q3. The specified input is ‚Äòx[4:1]‚Äô, while in the reference code, the input is ‚Äòx[3:0].‚Äô
+
+port of a design to be a register. However, the testbenches require the output to be initialized to fixed values (for e.g., 0), which is not specified in the design description. As a result, LLMs that generate correct logic can still fail due to missing initial assignments in the testbench.
+Trigger condition ambiguity refers to the trigger condition of sequential blocks. Some design descriptions do not specify whether a sequential block should be clocked on the clock‚Äôs posedge with a synchronous reset (reset sampled on the clock) or triggered asynchronously on the reset‚Äôs posedge (asynchronous reset). LLMs typically produce correct internal logic but miss whether the ‚Äòreset‚Äô edge should be added to the trigger condition. Usually, LLMs have to choose a trigger condition by default randomly. Thus, the generated designs always fail due to this missing condition specification.
+Missing implementation refers to the missing implementation of smaller modules. For example, some design descriptions require LLMs to generate a larger module from predefined smaller modules, which LLMs often interpret as already implemented. However, such pre-defined smaller modules are not provided in the testbench. LLMs are required to actually implement the smaller modules first.
+
+3.3 Diagram ambiguity
+Diagram ambiguity always exists in the design diagrams, which represent a classical specification format for RTL design. However, the manually written diagrams are prone to specifying incorrect or ambiguous logic. We present two representative diagrams for illustration: the KMap and FSM formats.
+KMap diagram ambiguity refers to the unclear representation of a KMap. There are two kinds of ambiguity problems: 1) indication
+
+about the rows and columns (e.g., which input parts correspond to which columns or rows) is unclear or misleading, 2) the values do not match the testbench. For example, in Figure 6, the input in the KMap should be x[0:3], but the testbench requires the input to be x[1:4]. We can resolve this ambiguity by aligning the input x with the testbench.
+FSM diagram ambiguity usually exists in the transfer condition of states. For example, the manually written FSM usually misses a few transition conditions, leading to an incomplete FSM specification. The effective way to fix the flaws is to identify the missing state conditions and add them back, following the styles of the original description.
+4 QUANTATIVE ANALYSIS
+4.1 Flawed Case Identification
+In this section, we analyze the identified flawed cases across different benchmarks. Table 3 presents detailed statistics on flawed cases. Human engineers carefully verify all the identified cases. The table consists of two parts: 1) cases that LLMs constantly fail and 2) identified flawed cases. The number of part 1) obviously correlates with the number of identified flawed cases. Such an observation reveals that many failure cases of LLMs are due to the case flaw rather than the LLMs‚Äô defects.
+It‚Äôs noticeable that each benchmark contains around 10% of ambiguous test cases. Each benchmark reveals a different pattern of flaw distribution. For example, the flawed cases in VerilogEval [7] benchmarks are mainly related to functional behaviors and diagrams, with no syntax-related flaws. RTLLM [10] flawed cases are not related to diagrams. cid002 and cid003 tasks in the CVDP [14] benchmark contain new flawed cases related to the syntax. In the following part, we mainly discuss the detailed features of the three categories of flaws, together with a few examples. RTLLM [10] flawed cases are not related to diagrams. cid002 and cid003 tasks in the CVDP [14] benchmark contain new flawed cases related to the syntax.
+Re-evaluation on Updated Benchmarks. We re-evaluate the performance of advanced LLMs (e.g., GPT-4o [1] and Claude-3.7) on the updated benchmark. Table 2 presents the updated performance. We can observe that Claude-3.7‚Äôs performance shows minor variance, while GPT-4o [1] presents an obvious improvement. This
+
+Table 2: Functional accuracy of different models on different benchmarks.
+
+Type
+
+Models
+
+GPT-3.5 Commercial GPT-4o-mini
+
+model
+
+GPT-4o Claude-3.7
+
+Open model
+
+QwQ-32B LlaMA-70B LlaMA-405B
+
+Commercial GPT-4o
+
+model
+
+Claude-3.7
+
+VerilogHuman v1 VerilogHuman v2 VerilogMachine v1 RTLLM v1.1
+
+cid02 in CVDP
+
+cid03 in CVDP
+
+Syntax Function Syntax Function Syntax Function Syntax Function Syntax Function Syntax Function
+
+Original pass@1 functional accuracy
+
+73.7% 32.7% 53.2% 26.3% 25.0% 16.0% 80%
+
+50%
+
+89.1% 51.3% 96.2% 51.9% 87.8% 59.6% 88%
+
+56%
+
+-
+
+-
+
+-
+
+-
+
+-
+
+10.6%
+
+-
+
+18.1%
+
+96.8% 67.3% 96.2% 68.8% 96.5% 74.1% 92%
+
+68%
+
+-
+
+19.1%
+
+-
+
+35.1%
+
+98.1% 80.1% 98.1% 76.3% 92.3% 76.9% 90% 70.0%
+
+-
+
+21.3%
+
+-
+
+39.0%
+
+53.2% 44.2% 61.5% 55.1% 74.4% 61.5% 28%
+
+26%
+
+-
+
+8.5%
+
+-
+
+14.3%
+
+78.8% 47.4% 80.1% 42.9% 78.8% 47.4% 54%
+
+34%
+
+-
+
+10.6%
+
+-
+
+12.3%
+
+75% 48.7% 91.7% 60.9% 81.4% 62.2% 67.3% 46.8%
+
+-
+
+16.0%
+
+-
+
+27.3%
+
+Functional accuracy after RTL-BenchMT fixes flawed cases in benchmark
+
+98.7%
+
+71.1% (+3.8%)
+
+98.1%
+
+71.4% (+2.6%)
+
+96.5%
+
+77.6% (+3.5%)
+
+92%
+
+70% (+2.0%)
+
+-
+
+20.2% (+1.1%)
+
+-
+
+33.8% (-1.3%)
+
+99.3%
+
+79.8% (-0.3%)
+
+98.1%
+
+76.9% (+0.6%)
+
+92.3%
+
+78.2% (+1.3%)
+
+90%
+
+70% (+0.0%)
+
+-
+
+22.4% (+1.1%)
+
+-
+
+39.0% (+0.0%)
+
+5
+
+Benchmarks
+
+VerilogEval Machine v1 number percentage
+
+VerilogEval Human v1 number percentage
+
+VerilogEval
+
+RTLLM
+
+Human v2
+
+v1.1
+
+number percentage number percentage
+
+Cases that LLMs constantly fail
+
+CVDP cid002 number percentage
+
+CVDP cid003 number percentage
+
+Total
+
+13/143
+
+9.1%
+
+21/156 13.5% 18/156 11.5%
+
+8/50
+
+Identified flawed cases
+
+16%
+
+11/94
+
+11.7%
+
+28/77
+
+36.4%
+
+Total
+
+11/143
+
+7.7%
+
+14/156
+
+9.0%
+
+8/156
+
+5.1%
+
+5/50
+
+10.0%
+
+4/94
+
+4.3%
+
+5/77
+
+6.5%
+
+Functional 7/143
+
+6.3%
+
+10/156
+
+6.4%
+
+5/156
+
+3.2%
+
+3/50
+
+6.0%
+
+2/94
+
+2.1%
+
+1/77
+
+1.3%
+
+Syntax
+
+-/-
+
+-
+
+-/-
+
+-
+
+-/-
+
+-
+
+2/50
+
+4.0%
+
+1/94
+
+1.1%
+
+3/77
+
+3.9%
+
+Diagram 4/143
+
+2.8%
+
+4/156
+
+2.6%
+
+3/156
+
+1.9%
+
+-/-
+
+-
+
+1/94
+
+1.1%
+
+1/77
+
+1.3%
+
+Table 3: Statistics on benchmark ambiguity. The upper block reports, for each benchmark, the proportion of tasks that all evaluated LLMs consistently fail, and the lower block shows how many of these are manually confirmed as flawed and how they decompose into functional, syntax, and diagram ambiguities. Across benchmarks, roughly 5‚Äì10% of tasks are ambiguous, and a large fraction of consistently failing cases are actually flawed.
+
+Performance (%) Rewrite outcome
+
+observation infers that the performance of GPT-4o is slightly underestimated. With the updated benchmark, we are able to conduct a fairer and more realistic evaluation of different LLMs.
+
+4.2 Overfitting Detection
+In this section, we discuss the overfitting analysis results based on the performance after design description rewriting. For each original description, we generate four rewritten descriptions for evaluation. Figure 7 illustrates the overall performance comparison results. From the figure, we can see that most of the models show lower performance than original description. Among the models, CodeV [17] shows a significantly lower performance (9.6% decrease). The most advanced commercial models, GPT-4o [1] and DeepSeek [6], both show slight degradation on performance. Interestingly, the opensourced model LlaMA [15] demonstrates an obvious performance improvement (up to 6.1%). Additionally, we collect the best and worst performance of LLMs on the four rewritten descriptions .
+DeepSeek [6] and CodeV [17], with more degradation on performance, also show larger performance variance than LlaMA [15] and GPT-4o [1].
+Figure 8 illustrates the overfitting analysis matrix for each model. TP items means the evaluation results on both original and up-
+dated descriptions are passed. The summation of TP and FP reveals the overall performance on the updated descriptions. We consider FP a strong indicator of LLM generalizability, and TP a good indicator of LLM robustness. The figure further demonstrates that CodeV [17] suffers the most serious overfitting ( FN ) problem.
+Here, ( FN ) means that LLMs pass on the original description while failing the updated descriptions. We consider this item a strong indicator of overfitting. On the other hand, CodeV [17]s LlaMA [15] demonstrates a significantly higher number for FP items. Here,
+
+80
+
+Original Spec Avg Rewritten Specs
+
+6.1%
+
+60
+
+9.6%
+
+56.7% 50.6%
+
+40 40.4%30.8%
+
+20
+
+1.8% 66.7%64.9%
+
+3.8% 70.5%66.7%
+
+0 CodeV
+
+LlaMA Models GPT-4o
+
+DeepSeek
+
+Figure 7: Performance evaluation based on the rewritten design descriptions (Rewritten Specs). CodeV, fine-tuned on the RTL generation tasks, shows more serious performance degradation, indicating more potential overfitting issues.
+
+FP means that the LLMs fail on the original description while passing the updated descriptions. Among the fundation models, DeepSeek [6] shows higher overfitting ( FN ) problems over GPT4o [1] and LlaMA [15].
+
+5 CONCLUSION
+This work introduces RTL-BenchMT, an agentic framework for dynamically maintaining RTL generation benchmarks. RTL-BenchMT targets two core applications: (1) automatically identifying and revising flawed cases, and (2) automatically detecting and updating overfitting cases. With the assistance of RTL-BenchMT, we conduct an in-depth analysis of ambiguity and overfitting in existing benchmarks and show that a non-trivial fraction of LLM failures originates from benchmark flaws. Finally, we contribute a refined benchmark suite, together with the accompanying agentic maintenance framework, which we will open-source to the community.
+
+6 ACKNOWLEDGEMENT
+This work is supported by the Hong Kong Research Grants Council (RGC) CRF-YCRG C6003-24Y, GRF 16216825. It was partially conducted by ACCESS ‚Äì AI Chip Center for Emerging Smart Systems, supported by the InnoHK initiative of the Innovation and Technology Commission of the Hong Kong Special Administrative Region Government.
+Original outcome
+
+Pass
+
+Pass
+
+1T7P3
+27.7%
+
+Fail
+
+7FN9
+12.7%
+
+Fail
+1F9P
+3.0%
+3T5N3
+56.6%
+
+CODEV
+
+Pass
+
+Fail
+
+Pass
+
+3T8P7
+62.0%
+
+1F8P
+2.9%
+
+Fail
+
+2FN9
+4.6%
+
+1T9N0
+30.4%
+
+GPT-4O
+
+Pass
+
+Pass
+
+2T7P8
+44.6%
+
+Fail
+
+3FN8
+6.1%
+
+Fail
+7F6P
+12.2%
+2T3N2
+37.2%
+
+LLAMA
+
+Pass
+
+Fail
+
+Pass
+
+3T8P1
+61.1%
+
+3F5P
+5.6%
+
+Fail
+
+5FN9
+9.5%
+
+1T4N9
+23.9%
+
+DEEPSEEK
+
+Figure 8: Overfitting analysis matrix. The most advanced open-sourced model, CodeV [17], exhibits the most severe overfitting (FN), while the open-sourced foundation model LLaMA demonstrates the greatest improvement (FP).
+
+6
+
+REFERENCES
+[1] Josh Achiam, Steven Adler, Sandhini Agarwal, Lama Ahmad, Ilge Akkaya, Florencia Leoni Aleman, Diogo Almeida, Janko Altenschmidt, Sam Altman, Shyamal Anadkat, et al. 2023. Gpt-4 technical report. arXiv preprint arXiv:2303.08774 (2023).
+[2] Mohammad Akyash, Kimia Azar, and Hadi Kamali. 2025. DecoRTL: A Runtime Decoding Framework for RTL Code Generation with LLMs. arXiv preprint arXiv:2507.02226 (2025).
+[3] Nurit Cohen-Inger, Yehonatan Elisha, Bracha Shapira, Lior Rokach, and Seffi Cohen. 2025. Forget What You Know about LLMs Evaluations‚ÄìLLMs are Like a Chameleon. arXiv preprint arXiv:2502.07445 (2025).
+[4] Fan Cui, Chenyang Yin, Kexing Zhou, Youwei Xiao, Guangyu Sun, Qiang Xu, Qipeng Guo, Demin Song, Dahua Lin, Xingcheng Zhang, et al. 2024. OriGen: Enhancing RTL Code Generation with Code-to-Code Augmentation and SelfReflection. arXiv preprint arXiv:2407.16237 (2024).
+[5] Chia-Tung Ho, Haoxing Ren, and Brucek Khailany. 2024. VerilogCoder: Autonomous Verilog Coding Agents with Graph-based Planning and Abstract Syntax Tree (AST)-based Waveform Tracing Tool. arXiv preprint arXiv:2408.08927 (2024).
+[6] Aixin Liu, Bei Feng, Bin Wang, Bingxuan Wang, Bo Liu, Chenggang Zhao, Chengqi Dengr, Chong Ruan, Damai Dai, Daya Guo, et al. 2024. Deepseekv2: A strong, economical, and efficient mixture-of-experts language model. arXiv preprint arXiv:2405.04434 (2024).
+[7] Mingjie Liu, Nathaniel Pinckney, Brucek Khailany, and Haoxing Ren. 2023. Verilogeval: Evaluating large language models for verilog code generation. In 2023 IEEE/ACM International Conference on Computer Aided Design (ICCAD). IEEE.
+[8] Shang Liu, Wenji Fang, Yao Lu, Qijun Zhang, Hongce Zhang, and Zhiyao Xie. 2024. Rtlcoder: Outperforming gpt-3.5 in design rtl generation with our opensource dataset and lightweight solution. In 2024 IEEE LLM Aided Design Workshop (LAD). IEEE.
+[9] Shang Liu, Yao Lu, Wenji Fang, Mengming Li, and Zhiyao Xie. 2024. Openllm-rtl: Open dataset and benchmark for llm-aided design rtl generation. In Proceedings
+
+of the 43rd IEEE/ACM International Conference on Computer-Aided Design. 1‚Äì9. [10] Yao Lu, Shang Liu, Qijun Zhang, and Zhiyao Xie. 2024. Rtllm: An open-source
+benchmark for design rtl generation with large language model. In 2024 29th Asia and South Pacific Design Automation Conference (ASP-DAC). IEEE. [11] Ruiyang Ma, Yuxin Yang, Ziqian Liu, Jiaxi Zhang, Min Li, Junhua Huang, and Guojie Luo. 2024. VerilogReader: LLM-Aided Hardware Test Generation. arXiv preprint arXiv:2406.04373 (2024). [12] Zehua Pei, Hui-Ling Zhen, Mingxuan Yuan, Yu Huang, and Bei Yu. 2024. Betterv: Controlled verilog generation with discriminative guidance. arXiv preprint arXiv:2402.03375 (2024). [13] Nathaniel Pinckney, Christopher Batten, Mingjie Liu, Haoxing Ren, and Brucek Khailany. 2024. Revisiting VerilogEval: Newer LLMs, In-Context Learning, and Specification-to-RTL Tasks. arXiv preprint arXiv:2408.11053 (2024). [14] Nathaniel Pinckney, Chenhui Deng, Chia-Tung Ho, Yun-Da Tsai, Mingjie Liu, Wenfei Zhou, Brucek Khailany, and Haoxing Ren. 2025. Comprehensive Verilog Design Problems: A Next-Generation Benchmark Dataset for Evaluating Large Language Models and Agents on RTL Design and Verification. arXiv preprint arXiv:2506.14074 (2025). [15] Hugo Touvron, Thibaut Lavril, Gautier Izacard, Xavier Martinet, Marie-Anne Lachaux, Timoth√©e Lacroix, Baptiste Rozi√®re, Naman Goyal, Eric Hambro, Faisal Azhar, et al. 2023. Llama: Open and efficient foundation language models. arXiv preprint arXiv:2302.13971 (2023). [16] Xufeng Yao, Yiwen Wang, Xing Li, Yingzhao Lian, Ran Chen, Lei Chen, Mingxuan Yuan, Hong Xu, and Bei Yu. 2024. RTLRewriter: Methodologies for Large Models aided RTL Code Optimization. arXiv preprint arXiv:2409.11414 (2024). [17] Yang Zhao, Di Huang, Chongxiao Li, Pengwei Jin, Ziyuan Nan, Tianyun Ma, Lei Qi, Yansong Pan, Zhenxing Zhang, Rui Zhang, et al. 2024. Codev: Empowering llms for verilog generation through multi-level summarization. arXiv preprint arXiv:2407.10424 (2024). [18] Yujie Zhao, Hejia Zhang, Hanxian Huang, Zhongming Yu, and Jishen Zhao. 2024. MAGE: A Multi-Agent Engine for Automated RTL Code Generation. arXiv preprint arXiv:2412.07822 (2024).
+
+7
+
+

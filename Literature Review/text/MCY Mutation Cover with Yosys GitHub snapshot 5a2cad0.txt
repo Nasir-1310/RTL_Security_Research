@@ -1,0 +1,862 @@
+MCY: Mutation Cover with Yosys (GitHub: https://github.com/YosysHQ/mcy), snapshot of commit 5a2cad0cbefceb7f23051c08348bd23128fd1046 (Tue Aug 4 14:41:38 2026 +0200)
+
+===== README.md =====
+# Mutation Cover with Yosys
+
+MCY is a new tool to help digital designers and project managers understand and improve testbench coverage.
+
+*If you have a testbench, and it fails, you know you have a problem. But if it passes, you know nothing if you don’t know what your testbench is actually testing for.*
+
+![MCY Overview Diagram](https://github.com/YosysHQ/mcy/raw/main/docs/images/mcy.png)
+
+Given a self checking testbench, MCY generates 1000s of mutations by modifying individual signals in a post synthesis netlist. These mutations are then filtered using Formal Verification techniques, keeping only those that can cause an important change in the design’s output.
+
+All mutated designs are run against the testbench to check that the testbench will detect and fail for a relevant mutation. The testbench can then be improved to get 100% complete coverage.
+
+`mcy gui` can be used to explore the results and find where coverage needs improvement.
+
+![MCY GUI Screenshot](https://github.com/YosysHQ/mcy/raw/main/docs/images/mcy-gui.png)
+
+`mcy dash` provides at a glance overview as the tool runs. It is browser-based to easily take advantage of cloud compute.
+
+![MCY Dash Screenshot](https://github.com/YosysHQ/mcy/raw/main/docs/images/mcy-dash.png)
+
+**For more information please contact contact@yosyshq.com**
+
+## Getting Started
+### Installing Tabby CAD Suite or OSS CAD Suite
+
+MCY is part of the [Tabby CAD Suite](https://www.yosyshq.com/tabby-cad-datasheet) and the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build)! The easiest way to use MCY is to install the binary software suite, which contains all required dependencies.
+
+* [Contact YosysHQ](https://www.yosyshq.com/contact) for a [Tabby CAD Suite](https://www.yosyshq.com/tabby-cad-datasheet) Evaluation License and download link
+* OR go to https://github.com/YosysHQ/oss-cad-suite-build/releases to download the free OSS CAD Suite
+* Follow the [Install Instructions on GitHub](https://github.com/YosysHQ/oss-cad-suite-build#installation)
+
+Make sure to get a Tabby CAD Suite Evaluation License if you need features such as industry-grade SystemVerilog and VHDL parsers!
+
+For more information about the difference between Tabby CAD Suite and the OSS CAD Suite, please visit https://www.yosyshq.com/tabby-cad-datasheet.
+
+### Installing from Source
+
+Install [SBY](http://symbiyosys.readthedocs.io/) and its dependencies first.
+
+Install MCY:
+
+```
+sudo make install
+```
+
+Install requirements:
+
+```
+pip install click flask
+```
+
+Run an example project (may run for a while):
+
+```
+cd examples/bitcnt
+mcy init
+mcy run -j8
+```
+
+The examples additionally require Icarus Verilog (https://github.com/steveicarus/iverilog) to run the testbench under test.
+
+## Documentation
+
+The full MCY documentation can be found at https://mcy.readthedocs.io/.
+
+See also [YosysHQ AppNote 400: Introduction to Mutation Coverage with Yosys (MCY)](https://yosyshq.readthedocs.io/projects/ap400/en/latest/)
+
+## Short Tutorial
+
+Create a new directory with a `config.mcy` file. For example:
+
+```
+[options]
+size 100
+
+[script]
+read_verilog verilog/picorv32.v
+prep -top picorv32
+
+[files]
+picorv32.v
+
+[logic]
+if result("sim_simple") == "FAIL":
+    tag("COVERED")
+    return
+
+if result("eq_sim3 10") == "FAIL":
+    tag("UNCOVERED")
+    return
+
+if result("eq_bmc") == "FAIL":
+    tag("UNCOVERED")
+    return
+
+if result("eq_sim3 500") == "FAIL":
+    tag("UNCOVERED")
+    return
+
+tag("NOC")
+
+[report]
+if tags("!NOC"):
+    print("Coverage: %.2f%%" % (100.0*tags("COVERED")/tags("!NOC")))
+
+[test sim_simple]
+maxbatchsize 10
+expect PASS FAIL
+run bash $PRJDIR/scripts/sim_simple.sh
+
+[test eq_bmc]
+maxbatchsize 10
+expect PASS FAIL
+run bash $PRJDIR/scripts/eq_bmc.sh
+
+[test eq_sim3]
+maxbatchsize 10
+expect TIMEOUT FAIL
+run bash $PRJDIR/scripts/eq_sim3.sh
+```
+
+Create the referenced files and run `mcy init`.
+
+This will create a `database/` directory, run the Yosys script and create
+`database/design.il`, create `size` mutations and store them in `database/db.sqlite3`.
+
+Running `mcy reset` re-runs the `[logic]` section for all mutations, imports
+additional mutations if the value of the `size` option has been increased,
+resets the "running" status of all tests, removes the `tasks/` directory, and
+prints some statistics.
+
+Running `mcy status` prints the statistics from `mcy reset` but will
+not make any changes to the database.
+
+Running `mcy list` will list all mutations and their current tags.
+
+Running `mcy list --details` will print more details for each mutation.
+
+Running `mcy run -j8` will run the mutation cover analysis, with a maximum
+of 8 concurently running jobs.
+
+Running `mcy task [-v] [-k] <test> <id_or_tag>..` will (re-)run the specified
+test with the given mutations. This is mostly used during development of test
+scripts. `-v` displays the command and its output on the console, and with `-k`
+the task directory `tasks/<task_id>` will not be removed when the task
+completes.
+
+Running `mcy source <filename>` prints the original HDL source, annotated with
+coverage information. (This is hardcoded to use the tags `COVERED` and
+`UNCOVERED`.) This is using the copy of the specified source file that was
+placed in the database on `mcy init`. (This requires a `[files]` corresponding
+entry in the config file.) Use `mcy source <attr_filename> <fs_filename>`
+to use a source file from the file system instead.
+
+Running `mcy dash` launches a web-based dashboard that can be used to launch
+jobs and monitor progress.
+
+Running `mcy gui` launches a GUI application that can be used to investigate
+the database.
+
+Finally, `mcy purge` removes the `database/` and `tasks/` directories.
+
+### Logic
+
+The `[logic]` section contains python code that defines how MCY should
+run the individual tests. The following special functions are available:
+
+`tag(tagname)`: Mark the current mutation with the specified tag
+
+`result(test_with_args)`: Run the specified test and return the
+result, or use a cached result if the test had been run previously.
+
+`rng(N)`: Return a deterministic pseudo-random integer in the range 0..N-1.
+
+### Report
+
+The `[report]` section contains python code for printing a report based
+on the data collect via the tagging mechanism described above.
+
+`tags()` returns the total number of mutations that have any tag assigned
+to them.
+
+`tags("FOO")` returns the number of mutations that have the tag `FOO` assigned.
+
+`tags("!FOO")` returns the number of mutations that have at least one tag
+assigned, but not the `FOO` tag.
+
+### Tests
+
+Each test has its own configuration file section, `[test testname]`.
+
+If `maxbatchsize` is set to a value > 1 then MCY will automatically create
+batches of up to the specified number of mutations, and then pass them all
+to a single invocation of the test. (The default `maxbatchsize` value is `1`.)
+
+Running the test means running the command specified with `run`, with any
+additional arguments to the test appended to the command.
+
+The command is run in the `tasks/<taskid>` subdirectory, with the environment
+variable `TASK` set to the task id, `TASKDIR` set to the directory, and `PRJDIR`
+set to the project directory.
+
+The environment variable `KEEPDIR` will be set to `1` if the task is run with
+`mcy task -k`, and `0` otherwise. This can be used for example to only create
+VCD traces if the task directory is kept.
+
+The command is then given an input in `input.txt`, formatted as following:
+
+```
+1 <mutation_1>
+2 <mutation_2>
+3 <mutation_3>
+...
+```
+
+And it will procude an output in `output.txt`, formatted as following:
+
+```
+1 <result_1>
+2 <result_2>
+3 <result_3>
+...
+```
+
+The numbers are not mutation IDs but a task-local numbering, starting fresh
+at 1 for each task. The order of the output lines does not matter.
+
+The environment variable `MUTATIONS` contains the list of mutation IDs for the
+task. This is mostly useful for debug purposes. Ideally a test should not
+need to know the mutation IDs of the mutations it tests.
+
+Standard output of the command will be redirected to `logfile.txt`, unless
+the command is run from `mcy task -v`. Standard error always stays connected
+to the console.
+
+A test with `expect` setting will cause a runtime error if the test returns
+anything else than one of the expected values.
+
+===== docs/source/methodology.rst =====
+Methodology
+===========
+
+This section describes the principles underlying MCY which should be kept in mind during project setup.
+
+The idea behind MCY is to test how good your test suite is at detecting errors in your design, by deliberately introducing modifications (small "mutations" that change the value of a single bit in the design) and checking if they are caught. However, it is not guaranteed that a mutation will break the design: if e.g. the value of the bit only changes on cycles where an associated ``valid`` signal is low, the design still functions as intended and the test suite would be correct in passing it.
+
+.. topic:: Prerequisite: your test suite is passing on the original design
+
+	It is not possible to measure mutation coverage for a failing design. If your original design is already broken, breaking it further by introducing a mutation cannot make a detectable change to the test status.
+
+Many coverage tools would simply make you pick an arbitrary "target coverage rate" lower than 100% based on your intuition or experience, to account for those cases where the mutation does not make a relevant difference. With MCY, you will set up a formal equivalence check that serves as the "truth" about whether a mutation affects the functioning of your design. If the equivalence check can find a valid combination of inputs for which the output of the mutated design differs from the original, but the test suite passes the design anyway, then the test suite is not set up to catch this type of incorrect behavior. The goal then becomes to reach 100% coverage.
+
+.. topic:: Equivalence check
+
+	Setting up the formal equivalence check requires a little upfront effort, as you will need to specify which variations in input and output signals are a functional difference according to your design specification, but this is generally not too hard if your interfaces are well specified. In contrast to full formal verification, it is much easier to say that, for example, if the mutated design outputs ``5`` where the original returns ``3``, at least one of the values must be wrong, than it is to write formal properties that calculate that the result *should* be ``42`` based on inputs that might have been entered over several previous cycles.
+
+However, for the core MCY engine there is no difference in how to run this test compared to the other tests in your test suite, so there is no special handling baked into the configuration file format to guide you in setting your project up correctly. If a single author is writing both the test suite and the equivalence test, the distinction between the two may become blurred. When setting up the equivalence test and especially when writing the ``[logic]`` section of the configuration, it is crucial that you keep this core idea at the forefront of your mind:
+
+.. topic:: Fundamental Principle
+
+	The equivalence check is the reference standard against which your test suite is compared.
+	It will tell you whether there is a relevant behavior change to be found in a mutated design, and your test suite is judged by whether it accurately detects this change or not.
+
+.. note::
+
+	This is **not** saying that a design that passes equivalence check is correct, or a design that fails equivalence is buggy. Since most likely the original design is not perfectly bug-free, being equivalent to it cannot tell you anything about correctness.
+
+	What this serves to determine is whether **your testbench is capable of detecting the kind of changes in behavior** that the mutation introduced.
+
+When starting an MCY project, it is recommended to start by using this "naive" logic directly, and keeping the number of mutations small. As you gain confidence that the setup is working, you can progressively add optimizations that let you run larger numbers of mutations.
+
+The ``bitcnt`` example shows an implementation of the naive logic:
+
+.. code-block:: text
+
+	sim_okay = result("test_sim") == "PASS"
+	eq_okay = result("test_eq") == "PASS"
+
+	if sim_okay and not eq_okay:
+	    tag("UNCOVERED")
+	elif not sim_okay and not eq_okay:
+	    tag("COVERED")
+	elif sim_okay and eq_okay:
+	    tag("NOCHANGE")
+	elif not tb_okay and eq_okay:
+	    tag("EQGAP")
+	else:
+	    assert 0
+
+This unconditionally runs both the test suite (which consists of a single testbench ``test_sim``), and the equivalence check ``test_eq``. The first three cases are the expected ones: if the equivalence check says there is a relevant difference in behavior between the original and mutated designs, then if the testbench catches it the mutation is covered, and if it fails to catch it it is not covered. If the equivalence check and the testbench both agree that the original and mutated designs behave the same way, the mutation is not useful for evaluating testbench quality and can be ignored.
+
+Keep an eye out for that fourth category! In a correctly set up project, this should never happen. If the equivalence check finds that the mutation does not affect the behavior, but the testbench finds a bug, one of them is wrong. Either the equivalence check is failing to find relevant behavioral changes, or the testbench is failing compliant designs. Investigate these cases thoroughly. If the behavior with the mutation in question is OK, adjust the testbench to pass it. If the behavior is not OK, modify the equivalence check to detect the problematic change. Only proceed to optimize the logic once you are not observing any cases of the fourth type.
+
+For performance reasons, you will often want to end up at a logically equivalent but very different flow in the ``[logic]`` section, and this can be a source of confusion when looking at more complex, optimized examples. There are two assumptions that can be used to avoid running some of the tests, and still arrive at the same result:
+
+.. topic:: Assumption 1: The equivalence check is correct.
+
+	If the equivalence check fails, the mutation changes the functioning of the design, if it passes, there is no functional difference between the original and the mutated design.
+
+In particular, this means that if the equivalence check passes, there is no need to run any of the test suite on this mutation. Since the mutation does not have any relevant effect, it cannot tell us anything about the test suite's ability to detect bugs.
+
+.. topic:: Assumption 2: The test suite will not return false failures for a working design.
+
+	Ensure that your testbenches are tolerant of small changes in behavior that are not relevant to correctness, such as e.g. the values of output bits that are unused in certain modes.
+
+With this assumption, if any test in the suite returns FAIL, there is no need to run either other tests from the test suite or the equivalence check: the mutation is covered.
+This allows you to run short unit tests first, and determine the result quickly for the more "obviously buggy" mutations.
+
+Any case of ``EQGAP`` violates at least one of these assumptions. This is why we recommend testing for this case in the beginning, to gain confidence that the assumptions hold. It is also possible to use ``rng()`` to check that the assumption holds only in a random subset of mutations, to balance execution time concerns with confidence in the test's correctness.
+
+In general, to get the best performance, always run the shortest test first. If you have unit tests, run these first, and integration tests after, in increasing order of runtime. The equivalence test will often be one of the longer-running tests, especially for the worst-case where the designs are equivalent.
+
+.. topic:: Example
+
+	If your test suite contains three testbenches of increasing run length: a unit test ``test_unit``, an integration test ``test_sys`` and a hardware-in-the-loop test ``test_hw``, and the equivalence check ``test_eq`` generally takes longer than ``test_sys`` but less time than ``test_hw``, then applying the two assumptions to finish early whenever possible would lead to the following logic:
+
+	.. code-block:: text
+
+		if result("test_unit") == "FAIL":
+			tag("COVERED")
+			return
+
+		if result("test_sys") == "FAIL":
+			tag("COVERED")
+			return
+
+		if result("test_eq") == "PASS":
+			tag("NOCHANGE")
+			return
+
+		if result("test_hw") == "FAIL":
+			tag("COVERED")
+			return
+
+		tag("UNCOVERED")
+
+	As you can see, the underlying reasoning is no longer obvious from this code. Always keep the fundamental principle and the two assumptions in mind while working with MCY!
+
+===== docs/source/mutate.rst =====
+.. _mutate:
+
+Mutation export options
+=======================
+
+The first step in any test script is to obtain the mutated module to run the test on.
+
+There are three configurations that are commonly used:
+
+1. Permanently enabled single mutation. Applying a single mutation without any control options results in a module with the same interface as the original module that can be substituted in a testbench without requiring any modifications. This is generally the most straightforward way to run the testsuite that is being evaluated.
+
+2. Selectable single mutation. Applying a single mutation with a control signal results in a module with one additional input, ``mutsel``. The mutation will be enabled if ``mutsel==1`` and disabled if ``mutsel==0``. Generally used in the equivalence test, where the same module can be instantiated twice with different ``mutsel`` inputs. This avoids problems with module name collision between the original and mutated version, and allows the use of ``fmcombine`` which can speed up the formal property solver.
+
+3. Multiple selectable mutations. Multiple mutate commands are applied to a module simultaneously. The resulting module will have an additional ``mutsel`` input and can exhibit a different mutation for each value of ``mutsel``. This is useful if the testbench being evaluated has large setup costs, e.g. for compilation. However, it requires modifying the testbench to drive the ``mutsel`` input from an argument passed at execution time.
+
+By default, each task in MCY will only test a single mutation. To enable multiple mutations to be tested in a single task, set the ``maxbatchsize`` parameter in the corresponding ``[test]`` section in ``config.mcy`` to a value larger than 1 and small enough to be representable with the number of bits of the ``mutsel`` signal (set in the ``mutate -ctrl <width> <value>`` option).
+
+The ``create_mutated.sh`` script
+--------------------------------
+
+If your test falls within the common use cases, you can use the script ``create_mutated.sh`` to export the modified module. This is generally more convenient than writing your own script.
+
+The script is made to work with the files set up by mcy in the temporary task execution directory. MCY also sets up the environment variable ``SCRIPTS`` pointing to the directory where the scripts are installed. Call it in your test script as follows:
+
+.. code-block:: text
+
+	bash $SCRIPTS/create_mutated.sh
+
+By default it will produce a ``mutated.v`` with permanently enabled mutation (case 1). Pass the ``-c`` (or ``--ctrl``) option to add the ``mutsel`` input for cases 2 and 3.
+
+The task mutation list ``input.txt``
+------------------------------------
+
+For each test, MCY will create a file named ``input.txt`` that contains lines of the format:
+
+.. code-block:: text
+
+	<idx> <mutate command (without -ctrl)>
+
+The index identifies the mutation within the current batch. If ``maxbatchsize`` is not set for this task, mutations will be tested one at a time, so the file will contain a single line and ``<idx>`` will always be ``1``.
+For the bitcount example, it might look like this:
+
+.. code-block:: text
+
+	1 mutate -mode cnot0 -module bitcnt -cell $and$bitcnt.v:53$263 -port Y -portbit 23 -ctrlbit 57 -src bitcnt.v:53
+
+Note that the indices always go from ``1`` to ``maxbatchsize`` within a task. They are different from the mutation IDs displayed by ``mcy list`` or the GUI, do not confuse the two!
+
+Writing a custom mutation export script
+---------------------------------------
+
+If ``create_mutated.sh`` is insufficient for your use case, you may need to write a custom script to create the mutated sources. This script should take the mutation commands from ``input.txt`` and call yosys to apply the mutations and export the mutated source to the right format. The easiest way to do this is to first write the yosys commands to a ``.ys`` script file and then run it.
+
+The yosys script (``mutate.ys`` in this example) that you need to generate should be structured like this:
+
+- Read the intermediary file containing the elaborated design:
+
+  .. code-block:: text
+
+    echo "read_verilog ../../database/design.il" > mutate.ys
+
+- Apply the mutate command(s) found in ``input.txt``.
+
+  If there is only one mutation, and you do not wish to create a ``mutsel`` input, enter the command as-is, just remove the leading ``1``, e.g. like this:
+
+  .. code-block:: text
+
+    cut -f2- -d' ' input.txt >> mutate.ys
+
+  If you do wish to add a ``mutsel`` input to the design, you need to add the ``-ctrl`` parameter to the ``mutate`` command's arguments:
+
+  .. code-block:: text
+
+    while read -r idx mut; do
+      echo "mutate -ctrl mutsel 8 ${idx} ${mut#* }" >> mutate.ys
+    done < input.txt
+
+  This code snippet works for one or many mutations in ``input.txt`` thanks to the ``while`` loop. If there are multiple mutations to be applied, it will add all the mutate commands to the script. Always make sure to add the control input when there are multiple mutations!
+
+- Optionally, add any other yosys commands you wish to use to transform the design to work with your testbench. For example, if you want to run the design on hardware, you may synthesize it here:
+
+  .. code-block:: text
+
+    echo "synth_ice40 -top top_module" >> mutate.ys
+
+  You can also change the name of the module if needed:
+
+  .. code-block:: text
+
+    echo "rename top_module mutated" >> mutate.ys
+
+- Finally, export the design to a format that can be used by your testbench. In the example of the hardware test, this might be json:
+
+  .. code-block:: text
+
+    echo "write_json mutated.json" >> mutate.ys
+
+After generating the script, execute it with yosys:
+
+.. code-block:: text
+
+  yosys -ql mutate.log mutate.ys
+
+The Yosys ``mutate`` command
+----------------------------
+
+MCY's mutation capability is backed by the Yosys ``mutate`` command. This command has two functions: generating a list of mutations for a design, and applying a mutation to a design. For most users, it is not necessary to touch these internals, but understanding the inner workings of MCY may be relevant in advanced use cases.
+
+.. _mutgen:
+
+Mutation generation
+~~~~~~~~~~~~~~~~~~~
+
+If the ``-list <N>`` argument is given, ``mutate`` will generate a list of ``<N>`` mutations. The mutation generation algorithm tries to satisfy a variety of coverage heuristics, in an effort to avoid systematically leaving certain parts of a design untested.
+
+The default weights should provide a decent distribution of mutations for most code bases. If you wish to fine tune the selection, you can influence the algorithm by setting any of the mutation generation options in ``config.mcy``. The decision logic works as follows:
+
+A source location coverage scoring algorithm is picked with weight ``weight_cover``. This algorithm assigns scores to mutations based on the source locations, with locations that have fewer mutations associated so far scoring higher. (One of) the mutation(s) with top score is picked.
+
+Alternatively, mutations can be associated with wires, wire bits, cells, and source locations. Not all mutations have all associations (e.g., some wires cannot be traced back to specific source lines), but a single mutation can appear in multiple lists. There are 8 candidate lists:
+
+- grouped by wire
+- grouped by wire bit
+- grouped by cell
+- grouped by source location
+
+- grouped by module, then by wire
+- grouped by module, then by wire bit
+- grouped by module, then by cell
+- grouped by module, then by source location
+
+(The second set of lists ensure that even if a module is very small with respect to the number of wires/wire bits/cells/source locations, it will not be overlooked.)
+
+One of these lists is chosen to sample a mutation from with weights ``weight_pq_w``, ``weight_pq_b``, ``weight_pq_c``, ``weight_pq_s``, ``weight_pq_mw``, ``weight_pq_mb``, ``weight_pq_mc``, ``weight_pq_ms`` respectively. Once a list is chosen, there is a ``pick_cover_prcnt`` chance that source location coverage score is used to influence which mutation is sampled, otherwise all mutations in the list are considered equally.
+
+The output of ``mutate -list`` is a list of ``mutate`` commands that can be used to apply the generated mutations to the design. MCY generates these and stores them in the database when ``mcy init`` is run, and provides one (or several, if the ``maxbatchsize`` parameter is set for this test) in the file ``input.txt`` in the temporary folder when executing a task (via ``mcy run`` or ``mcy task``).
+
+Applying a mutation
+~~~~~~~~~~~~~~~~~~~
+
+If the ``-mode <mode>`` argument is given, ``mutate`` will apply a mutation to the current design. Most of the other parameters (``-module, -cell, -port, -portbit, -ctrlbit, -wire, -wirebit, -src``) serve to identify the element of the design to be modified and simply need to be copied from the file ``input.txt`` provided by MCY.
+
+There is one optional parameter of interest, and that is ``-ctrl <name> <width> <value>``. By default (without ``-ctrl``), the ``mutate`` command will replace the element to be mutated with the modified version. The resulting module is identical to the original except for this modified element.
+If ``-ctrl`` is specified, the ``mutate`` command will instead add a control circuit to enable the mutation at will. It creates an additional input port to the modules, with the name ``<name>`` given in the command, and of width ``<width>``. If this input signal is set to the value ``<value>`` specified, the mutation is enabled, otherwise it is disabled. The value chosen must be non-zero, as 0 is reserved for the unmodified behaviour of the design. Multiple mutations can be added to the same design by running several ``mutate`` commands with the same ``-ctrl <name> <width>`` arguments and a different ``<value>``. This results in a design whose behaviour can be switched between different mutations by changing the value of this input signal.
+
+The ``create_mutated.sh`` script wraps these two uses of ``mutate``, with the ``-c``/``--ctrl`` flag causing the ``-ctrl`` argument to be passed to ``mutate``.
+
+===== docs/source/eqsetup.rst =====
+Writing the equivalence check
+=============================
+
+For the equivalence check, not only do you need to write a test script similar to those for your test suite, but you will also need to write the miter circuit for the equivalence check itself.
+
+Creating the miter circuit
+--------------------------
+
+The equivalence check is done with a miter circuit, which instantiates the same module (exported with the additional control input) twice, with mutsel values ``0`` (original) and ``1`` (mutated).
+
+The contents of the equivalence check are specific to your design. As an example, let us consider a synchronous, resettable module named ``example`` with two inputs ``in1`` and ``in2``, and an associated flow control signal ``in_valid``, as well as an output ``out`` that has associated handshake control signals ``out_valid`` and ``out_ready`` (the latter being an input signal). The specification contains the usual stipulations that the values of ``in1`` and ``in2`` are ignored on cycles where ``in_valid`` is low, and the value of ``out`` is correct whenever ``out_valid`` is high and remains stable as long as ``out_ready`` is low.
+
+First, instantiate the module twice, with ``mutsel`` bound to ``0`` for the reference module, and ``mutsel`` bound to ``1`` for the mutated module.
+
+For any input of the modules, create two sets of inputs to the miter module. These inputs will be constrained using assumptions whenever necessary. For signals where the values can never diverge without affecting the behavior of the modules, such as e.g. the clock and reset signals, a single input connected to both modules is sufficient.
+
+For outputs, create two sets wires to connect them. These wires will serve to compare the outputs to check if they are equivalent.
+
+.. code-block:: text
+
+	module miter (
+		input clk,
+		input rst,
+		input ref_in1,
+		input ref_in2,
+		input ref_in_valid,
+		input ref_out_ready,
+		input uut_in1,
+		input uut_in2,
+		input uut_in_valid,
+		input uut_out_ready
+	);
+
+		wire ref_out;
+		wire ref_out_valid;
+
+		wire uut_out;
+		wire uut_out_valid;
+
+		example ref (
+			.clk(clk),
+			.rst(rst),
+			.in1(ref_in1),
+			.in2(ref_in2),
+			.in_valid(ref_in_valid),
+			.out(ref_out),
+			.out_valid(ref_out_valid),
+			.out_ready(ref_out_ready),
+			.mutsel(1'b0)
+		);
+
+		example uut (
+			.clk(clk),
+			.rst(rst),
+			.in1(uut_in1),
+			.in2(uut_in2),
+			.in_valid(uut_in_valid),
+			.out(uut_out),
+			.out_valid(uut_out_valid),
+			.out_ready(uut_out_ready),
+			.mutsel(1'b1)
+		);
+
+	endmodule
+
+Next, add assumptions that inputs are identical whenever the module behavior should be influenced by the input value. For the flow control inputs ``in_valid`` and ``out_ready``, this is at any time. For ``in1`` and ``in2``, only assume identical inputs when ``in_valid`` is high - the specification says that the value should not matter otherwise.
+
+Add assertions that the outputs are equivalent whenever the specification indicates that a value should be valid. For the flow control output ``out_valid`` this is at any time, for the output ``out`` only when ``out_valid`` is high.
+
+If your module contains internal state that can affect results, you may need to also constrain the initial state, e.g. by assuming that the reset is enabled in the first cycle.
+
+.. code-block:: text
+
+	module miter (
+		...
+	);
+
+		...
+
+		example ref (
+			...
+		);
+
+		example uut (
+			...
+		);
+
+		initial assume (rst);
+
+		always @(posedge clk) begin
+			if (!rst) begin
+				assume (ref_in_valid == uut_in_valid);
+				assume (ref_out_ready == uut_out_ready);
+				if (ref_in_valid) begin
+					assume (ref_in1 == uut_in1);
+					assume (ref_in2 == uut_in2);
+				end
+
+				assert (ref_out_valid == uut_out_valid);
+				if (ref_out_valid) begin
+					assert (ref_out == uut_out);
+				end
+			end
+		end
+
+	endmodule
+
+Be as precise as possible in your assume and assert statements! If you overconstrain, you are likely to declare that some mutations do not affect the behavior of the module when there are valid circumstances in which they would change the behavior, but you have excluded them from consideration. If you underconstrain your design, you will probably find that the equivalence check fails to find the original module equivalent to itself, but this is much easier to detect: Simply run the equivalence check on the no-change mutation, which will always be included in the mutation database with ID 1.
+
+
+Setting up the test script for the equivalence check
+----------------------------------------------------
+
+Mutation export
+~~~~~~~~~~~~~~~
+For the equivalence check, it is recommended to test mutations individually (do not set the ``maxbatchsize`` parameter).
+
+.. because why?
+
+Call the ``create_mutated.sh`` script with -c to obtain a module where you can turn on and off the mutation using ``mutsel``:
+
+.. code-block:: text
+
+	bash $SCRIPTS/create_mutated.sh -c
+
+In general, using this way of exporting the original and mutated simultaneously makes it easier to implement the miter circuit as you do not have to worry about conflicting module names. When using SBY, it additionally offers the advantage that you can use the ``fmcombine`` optimization pass that analyzes the module and combines any logic that is not in the fanout cone of the mutation, and hence identical between the two module instances.
+
+Running the equivalence check
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Set up a script that verifies these assertions using a formal tool. For example, with SBY, you would first create a project file ``test_eq.sby``:
+
+.. code-block:: text
+
+	[options]
+	mode bmc
+	depth 10
+	expect pass,fail
+
+	[engines]
+	smtbmc boolector
+
+	[script]
+	read_verilog -sv miter.sv
+	read_verilog mutated.v
+	prep -top miter
+	fmcombine miter ref uut
+	flatten
+	opt -fast
+
+	[files]
+	miter.sv
+	mutated.v
+
+If using BMC, make sure to set the depth sufficiently high to fully explore any pipelines or state machines in the module. Also note the use of ``fmcombine`` which optimizes the model to remove redundant logic between the two modules.
+
+Then you can use this to run the equivalence check with SBY:
+
+.. code-block:: text
+
+	ln -s ../../test_eq.sv ../../test_eq.sby .
+	sby -f test_eq.sby
+
+Reporting equivalence
+~~~~~~~~~~~~~~~~~~~~~
+
+Finally, write the result of the equivalence check to the file ``output.txt``, preceded by ``1``:
+
+.. code-block:: text
+
+	gawk "{ print 1, \$1; }" test_eq/status >> output.txt
+
+===== docs/source/testsetup.rst =====
+.. _testsetup:
+
+Writing a test script
+=====================
+
+For each testbench in your test suite, you need to write a test script that MCY can call to run that testbench on a mutated design.
+MCY will create a temporary directory, place a file named ``input.txt`` with a numbered list of mutations in it, run your test script, and expect to find the return status of the testbench for each mutation in a correspondingly numbered list in a file named ``output.txt``. (By default, the list will only contain a single entry, as this is the most straightforward to use. The parameter ``maxbatchsize`` can be set in the ``[test]`` section of ``config.mcy`` to increase the number of mutations included.)
+
+.. A common optimization is that if your testbench is compiled, you can save compilation time by compiling multiple mutations into a single unit under test, but it requires modifying the testbench so that the mutation can be selected at execution time by passing an argument.
+
+The test script will usually consist of three steps: exporting the mutated source, running the testbench, and reporting the result.
+
+Exporting the Mutated Source
+----------------------------
+
+The first step is to obtain the modified source that includes the mutation(s) listed in ``input.txt``. The script ``create_mutated.sh`` makes this painless as long as your testbench can accept verilog or rtlil sources for the mutated module. When executing the test, MCY sets the variable ``$SCRIPTS`` to the path of the directory where you can find this script.
+
+If you want to substitute a mutated verilog module with identical interface to the original, simply call it with no arguments:
+
+.. code-block:: text
+
+	bash $SCRIPTS/create_mutated.sh
+
+This will result in a file named ``mutated.v`` containing a mutated module with the same name as the original module being created in the temporary directory where the test is executed (``task/<uuid>``).
+
+If you want to use the ``maxbatchsize`` parameter to test multiple mutations in a single call of the test script, call the script with ``-c``:
+
+.. code-block:: text
+
+	bash $SCRIPTS/create_mutated.sh -c
+
+This will result in a file ``mutated.v`` with a module of the same name but with an extra input signal ``mutsel``, which you can use to select which mutation to enable.
+
+For more details about mutation generation, see :ref:`mutate`.
+
+Running the Testbench
+---------------------
+
+Substitute the mutated module for the original in your testbench sources (usually by replacing the source file in the sources list with ``mutated.v``). If you are testing a single mutation at a time and did not pass the ``-c`` argument to ``create_mutated.sh``, you can now prepare and run your testbench as usual. The mutated module seamlessly replaces the original.
+
+If you did enable multiple mutations to be included in the module, modify your testbench to add the ``mutsel`` input to the mutated module. If your testbench is compiled, add a way to pass the value of ``mutsel`` to the test at execution, e.g. via command line argument. The first column in ``input.txt`` is the number that selects the corresponding mutation. Run the testbench for each value appearing in ``input.txt``.
+
+For example, if using ``iverilog`` (from the ``picorv32_primes`` example):
+
+.. code-block:: text
+
+	iverilog -o sim ../../sim_simple.v mutated.v
+	while read idx mut; do
+		vvp -N sim +mut=${idx} > sim_${idx}.out
+	done < input.txt
+
+
+Reporting the Result
+--------------------
+
+The results of the testbench run should be written to ``output.txt``. Each line should be the number identifying the mutation followed by a status. The status can be an arbitrary string not containing whitespace; however, any value not listed with the ``expect`` keyword in the test section of ``config.mcy`` is considered an error and will cause the mcy run to be aborted. Commonly used return values are "PASS", "FAIL" and sometimes "TIMEOUT".
+
+If only a single mutation is evaluated at a time, the associated number is always ``1``. In this case, simply write ``1`` followed by the outcome of the testbench to ``output.txt``:
+
+.. code-block:: text
+
+	if $test_ok; then
+		echo "1 PASS" > output.txt
+	else
+		echo "1 FAIL" > output.txt
+	fi
+
+If more than one mutation are evaluated in a run, each result should be on its own line, preceded by the corresponding value of ``mutsel``. The order does not matter.
+
+For the previous example with ``iverilog``:
+
+.. code-block:: text
+
+	while read idx mut; do
+		this_md5sum=$(md5sum sim_${idx}.out | awk '{ print $1; }')
+		if [ $good_md5sum = $this_md5sum ]; then
+			echo "$idx PASS" >> output.txt
+		else
+			echo "$idx FAIL" >> output.txt
+		fi
+	done < input.txt
+
+===== docs/source/config.rst =====
+Configuration File Format
+=========================
+
+MCY relies on a configuration file named ``config.mcy``. There are several sections in an mcy configuration file:
+
+``[options]``
+-------------
+
+This section contains various configuration options for the mutation generation as well as the tags used.
+
+``size <num>``
+	The number of mutations to be generated.
+
+``tags <tagname>..``
+	The tags used in the ``[logic]`` and ``[report]`` sections.
+
+``seed``
+	Optional. Random number generator seed, can be set for reproducible mutation lists. (If you wish to know the randomly chosen seed of an existing set of mutations, it can be found in ``database/mutations.ys``.)
+
+``select <selection>``
+	Optional. Selection of a subset of the design to restrict mutations to. See `yosys -h select <http://www.yosyshq.net/yosys/cmd_select.html>`_ for a description for the selection pattern format.
+
+	.. note:: The ``select`` keyword here is not the Yosys ``select`` command. The argument ``<selection>`` is used as the optional selection argument to the Yosys ``mutate`` command. While the selection pattern format is identical, you cannot use select subcommands such as ``-module``.
+
+Mutation generation options: MCY attempts to distribute mutations into all parts of the design. The documentation section :ref:`mutgen` describes the mutation generation algorithm, and how these values affect it.
+
+``weight_cover``
+	Optional. Weight for source location coverage. See :ref:`mutgen` for details. Default: 500
+
+``weight_pq_w weight_pq_b weight_pq_c weight_pq_s``
+	Optional. Weights for the per-design wire/bit/cell/src queues.
+	See :ref:`mutgen` for details. Default: 100
+
+``weight_pq_mw weight_pq_mb weight_pq_mc weight_pq_ms``
+	Optional. Weights for the per-module wire/bit/cell/src queues.
+	See :ref:`mutgen` for details. Default: 100
+
+``pick_cover_prcnt``
+	Optional. Chance that source location coverage influences which queue item is picked. See :ref:`mutgen` for details. Default: 80
+
+``[setup]``
+-----------
+
+Optional. This section can contain a bash script to be executed at the beginning of ``mcy init``, before the design is elaborated using the ``[script]`` section, which is useful for various setup tasks that only need to be done once for use in the design and/or tests. This script is executed in the base project directory (where ``config.mcy`` is located).
+If you would like the files created by the setup script to be managed by mcy and deleted when ``mcy purge`` is run, you can write them to the directory ``database/setup``, which is created before the setup script runs.
+
+Execution of this script can be skipped with ``mcy init --nosetup``.
+
+``[script]``
+------------
+
+This section contains the Yosys script to be used to prepare the design to be mutated.
+Read in the necessary files with calls to ``read`` (one line per file), then call ``prep -top <top_module>`` to elaborate the design. (See `yosys -h read <http://www.yosyshq.net/yosys/cmd_read.html>`_ for the options to the ``read`` command.)
+
+``[files]``
+-----------
+
+This section lists the files used by the design that should be added to the database. All files read in the above script should be listed here.
+
+``[logic]``
+-----------
+
+This section describes how the mutations should be tagged based on the results of one or more tests.
+It contains a python script making use of the predefined functions ``result(testname)``, ``tag(tagname)`` and optionally ``rng(n)``.
+
+Valid arguments to ``result(testname)`` are names of tests defined in a ``[test testname]`` section.
+Its return value is the return value of the test, as written to ``output.txt`` in the test script execution. Both values are strings, so e.g. for a test defined as ``[test sim]``, the function should be called as ``result("sim")`` and may return ``"PASS"`` or ``"FAIL"``.
+Calling this function causes the test in question to be scheduled. This means that it is possible to execute a test conditionally on another result.
+
+Valid arguments to ``tag(tagname)`` are tags defined in the ``[options]`` section under ``tags``, again as strings. Calling this function causes the mutation to be tagged with this tag.
+
+``rng(n)`` takes a positive integer ``n`` and returns a pseudo-random number between ``0`` and ``n``. It is affected by the ``seed`` set in ``[options]``, or the seed chosen at random if this is not set.
+
+A common combination of using these functions is the following:
+
+.. code-block:: text
+
+	[logic]
+	if (result("sim") == "PASS"):
+		if (result("eq") == "PASS"):
+			tag("NOCHANGE")
+		else:
+			tag("UNCOVERED")
+	else:
+		tag("COVERED")
+
+This causes the test ``eq`` to only be run if the test ``sim`` passes.
+
+As this section can contain arbitrary python, the logic can also be defined in a separate file, and used with ``import external_logic.py``.
+
+``[report]``
+------------
+
+This section contains the script to print the results. It can make use of the predefined function ``tags(tagname)``, which returns the number of mutations tagged with the given tag.
+
+Example:
+
+.. code-block:: text
+
+	[report]
+	if tags("COVERED")+tags("UNCOVERED"):
+	    print("Coverage: %.2f%%" % (100.0*tags("COVERED")/(tags("COVERED")+tags("UNCOVERED"))))
+
+``[test <testname>]``
+---------------------
+
+This section defines a test. Details about how to set up tests can be found in :ref:`testsetup`.
+
+``expect <result>..``
+	The expected return values of the test in question. (By convention, usually includes ``PASS`` and ``FAIL``, although this is not mandatory). A return value not included in this list will cause the mcy run to be aborted immediately.
+
+``run <command>``
+	How to run the test. ``<command>`` is executed in a temporary subdirectory created for the task, ``tasks/<uuid>/``. MCY creates a file ``input.txt`` with a numbered list of mutations to be tested, and expects the results of the test to be written to ``output.txt`` after execution of ``<command>`` with the same number identifying the mutation.
+
+``maxbatchsize <X>``
+	How many mutations to include in a single task. Default is 1. Increasing this number will cause MCY to add up to ``<X>`` lines to ``input.txt`` for each task.

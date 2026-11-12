@@ -1,0 +1,890 @@
+                                             CHARGE: Leveraging CWE Hierarchies for Hardware Security
+                                                       SystemVerilog Assertion Generation
+                                                                       Xiao Tan                                                      Cynthia Sturton
+                                                                 UNC Chapel Hill                                                    UNC Chapel Hill
+                                                          Chapel Hill, North Carolina, USA                                   Chapel Hill, North Carolina, USA
+                                                                 tanxiao@unc.edu                                                  csturton@cs.unc.edu
+                                         Abstract                                                                techniques involving behavior mining from traces of execution [32],
+                                         This paper presents CHARGE, an automated framework for gener-           translating properties from one design to another [33], or using a
+                                         ating security properties for unverified RTL modules using CWEs         set of templates to generate properties [24] have been used. More
+                                         and large language models (LLMs). The hallmark is a reasoning           recently, a body of work is emerging exploring the use of large
+                                         process that leverages the hierarchical nature of CWE entries to        language models (LLMs) to generate assertions [13].
+                                         improve accuracy when identifying security-critical assets in un-           Two major challenges to using LLMs to generate assertions per-
+                                         verified RTL modules. As a result, the approach can infer expected      sist. The first is that LLMs need quite detailed guidance in order to
+                                         security behaviors and generate properties from identified assets       produce meaningful and accurate assertions [13]. The second is that
+                                         and CWE semantics, avoiding the need for trusted design specifi-        if the goal is to use the assertions to find bugs in the design, then
+                                         cations and reducing manual engineering effort. We evaluate the         the design itself cannot be assumed to be bug-free and cannot act as
+arXiv:2607.27776v1 [cs.CR] 30 Jul 2026
+
+
+
+
+                                         framework on the Hack@DAC18, 19, and 21 open source SoC de-             a clean specification to feed to the LLM. In the context of functional
+                                         signs using OpenAI’s GPT-4.1. CHARGE detects 27 of 42 known             verification, these challenges are being successfully addressed by
+                                         bugs in these designs. For Hack@DAC21 OpenPiton SoC, 89% of             providing the LLM with the design’s specification, which details sig-
+                                         the generated SVAs run in Cadence JasperGold FPV, and 92.2% are         nal names, timing, and expected behavior. In the context of security
+                                         non-vacuous. We compare to an open-source, manually written set         verification, however, no such design-specific specifications exist.
+                                         of properties for these designs and find that CHARGE correctly          There are established high-level security goals, for example the
+                                         writes properties for three bugs in which the manually written          Common Weakness Enumeration (CWE) database [20], but these
+                                         properties were incorrect. In addition, CHARGE-generated proper-        are not design specific, and mapping the high-level goals to the
+                                         ties identify a new bug in the Hack@DAC21 OpenPiton SoC that            signals, timing, and behavior of a particular design is challenging.
+                                         was not previously identified.                                              To address these challenges, we present CHARGE (CWE Hierar-
+                                                                                                                 chy AsseRtion Generation Engine), an automated framework that
+                                         CCS Concepts                                                            leverages the hierarchical structure of the CWE database to guide
+                                                                                                                 LLMs to generate security assertions directly from unverified RTL.
+                                         • Security and privacy → Hardware security implementation;
+                                                                                                                 We use the CWE entries in lieu of a specification and use a three-
+                                         • Hardware → Electronic design automation.
+                                                                                                                 step framework to guide the LLM. In the first step, the hierarchy of
+                                         Keywords                                                                the CWE is used to guide the LLM toward identifying the relevant
+                                                                                                                 assets (signals) in the given RTL. In the second step, the target CWE
+                                         Hardware Security, CWE, SVA, LLM
+                                                                                                                 is used to guide the LLM toward naming the expected behavior of
+                                             This paper is an extended version of the paper                      the assets. In the third step, the gathered information is used to
+                                                                                                                 prompt the LLM to generate a SystemVerilog Assertion (SVA) that
+                                                               accepted to
+                                                                                                                 would catch a violation of the target CWE.
+                                              the IEEE/ACM International Conference on                               We compare the assertions generated by our framework with
+                                                Computer-Aided Design (ICCAD 2026).                              those manually written for recent Hack@DAC SoC designs (2018 [9],
+                                                                                                                 2019 [10], and 2021 [11]) and provided in the open-source Verifi-
+                                                                                                                 cation Benchmark repository [25]. In our experiments CHARGE
+                                         1   Introduction                                                        generates assertions that detect 27 out of 42 bugs. For assertions
+                                         Insecure hardware can lead to compromise of the entire system [4].      generated on Hack@DAC 2021 SoC, 89% of the assertions can be
+                                         To protect against this outcome, security verification early in the     directly used in the JasperGold FPV environment without syntax
+                                         design life-cycle aims to find weaknesses in the design that could      errors or using invalid signals. For the 15 undetected bugs, we ana-
+                                         be exploitable post-deployment. Verification techniques differ, but     lyze the failure cases and find that some target CWEs tend to be
+                                         many rely on finding assertion failures in the design. For example,     more difficult for the LLM, which aligns with prior findings [2] and
+                                         model checking can prove a design will never violate an asser-          that longer RTL modules are more challenging as well. Moreover,
+                                         tion [29]. While less formal techniques, such as symbolic execu-        CHARGE generates an assertion that finds an undocumented bug
+                                         tion [26, 27] or fuzzing [15, 19, 21] can find instances of assertion   in Hack@DAC 2021’s OpenPiton SoC, and we reported this issue to
+                                         violations in large designs.                                            Hack@DAC 2021’s organizers. We also find three instances where
+                                            Unfortunately, the verification outcomes are only as strong as       CHARGE produces a correct property, but the manually written
+                                         the set of assertions used, and writing a comprehensive set of as-      property in the Verification Benchmark repository was incorrect,
+                                         sertions is a challenging and time-consuming task [14]. In the past,
+and we reported this issue to the maintainers of the repository.              the potentially buggy RTL is the only source of context, which can
+Lastly, we discuss the position of CHARGE in the context of related           be misleading for LLMs and embed the bug inside the generated
+work, technical considerations, and the scope and limitations of              SVA. Therefore, it is important to find a better way to guide LLMs
+our evaluation.                                                               to generate security SVA directly from the buggy RTL, which is the
+  Our main contributions are the following.                                   motivation of our work.
+    • We present a methodology to leverage the hierarchical nature
+        of CWEs to address the challenges in generating security              3      Using the Common Weakness Enumeration
+        SystemVerilog Assertions directly from unverified RTL.                The Common Weakness Enumeration database (CWE) is a standard-
+    • We implement the methodology in CHARGE, an automated                    ized taxonomy and database of security weaknesses maintained by
+        framework that takes as input a target CWE and an unveri-             MITRE [20]. The database is widely used to describe, categorize,
+        fied RTL module, and generates a set of SVAs.                         and analyze weaknesses in both software and hardware. Each CWE
+    • We evaluate our framework on the Hack@DAC 2018, 2019,                   entry includes a unique ID, a name, a description of the weakness,
+        and 2021 SoCs, and compare to open-source, manually writ-             possible mitigations, and examples of vulnerable implementations.
+        ten properties. CHARGE generates assertions that detects              CWE entries do not describe particular vulnerabilities in a par-
+        27 out of 42 bugs, detect one previously unreported bug, and          ticular codebase. Rather, they describe a type of weakness to be
+        corrects three of the manually written properties.                    avoided.
+                                                                                 CHARGE uses the CWE database as a specification of desirable
+2 Background                                                                  security properties. However, the name and description of each
+2.1 Assertioned Based Verification                                            CWE entry are in natural language, which cannot be directly used
+                                                                              for verification. Therefore, we need to decompose the CWE de-
+Assertion-based verification (ABV) is a widely adopted technique in
+                                                                              scriptions into a structured format that can be used for property
+hardware verification, which uses assertions to specify the expected
+                                                                              generation. In this section, we will explain how we decompose the
+behavior and check the correctness of the design under verification.
+                                                                              CWE descriptions into a 3-tuple format, how we select the CWEs
+SystemVerilog Assertions (SVA) is a commonly used property spec-
+                                                                              covered by our framework, and how we build the CWE tree based
+ification language in hardware verification, which allows designers
+                                                                              on the hierarchy.
+to specify properties that can be expressed in terms of linear tem-
+poral logic. SVA can be used to specify both functional and security
+properties of a design. Functional properties usually originated              3.1      Extracting Structured Data from a CWE
+from the design specification, while security properties are often            Each CWE entry describes a weak or vulnerable pattern in code.
+highly dependent on the professional expertise of the engineer, as            By extracting the data from each CWE entry we can specify an
+there is no formal specification for security properties of a design.         associated property. We use a 3-tuple to represent the specified
+Therefore, generating security SVA is often more challenging than             security property: ⟨target, action, condition⟩, where
+generating functional SVA. SVAs are often manually written by                        • target is the sensitive hardware asset being protected, such
+engineers, which is time-consuming. Therefore, there is a grow-                        as cryptographic key, data, memory region;
+ing interest in automatically generating SVA, both functional and                    • action is the operation performed on the target, such as read,
+security, to improve the efficiency of hardware verification.                          write, zeroize; and
+                                                                                     • condition is the set of constraints on which the action is
+2.2    LLMs for SVA generation                                                         prohibited or allowed, typically composed of signals such as
+LLMs show great potential in understanding natural language, and                       privilege level, lock bits, and status flags.
+have been applied in code generation and analysis. Recently, there               For example, CWE-226: Sensitive Information in Resource Not
+are research efforts in using LLMs to automatically generate SVA,             Removed Before Reuse has the following description: “The product
+which can significantly reduce the manual engineering effort. How-            releases a resource such as memory or a file so that it can be made
+ever, there are non-trivial challenges existing in this process. First,       available for reuse, but it does not clear or zeroize the information
+the generated SVA needs to be syntactically correct and able to be            contained in the resource before the product performs a critical
+directly used in verification tools. This is challenging becasue the          state transition or makes the resource available for reuse by other
+commercial LLMs are not heavily trained on Hardware description               entities.” The structured 3-tuple for this CWE is:
+language (HDL) and SVA, and a lot of engineering effort is required
+to refine the generated SVAs. Some works have addressed this chal-                  ⟨sensitive resources, sanitization, reuse/release condition⟩
+lenge by fine-tuning LLMs on open source hardware designs, while
+                                                                              And, a template SVA for this CWE is:
+this is also limited by the availability of such datasets, comparing
+to the software code and natural language dataset. Second, the
+generated SVA needs to be semantically meaningful and able to
+                                                                                             Listing 1: Template SVA for CWE-226
+correctly express the expected behavior of the design. For func-
+                                                                                  1 property CWE_226 ;
+tional SVA generation, there are existing works that use LLMs to                  2     @( posedge clk )
+generate properties from design specification, which serves as a                  3     ( reset_trigger_event ) |-> or |= >
+                                                                                  4        ( resource_sensitive_data == '0)
+ground truth of how the design should behave. However, for secu-                  5 endproperty
+rity SVA generation, there is no formal specification and therefore
+                                                                          2
+   The 3-tuple provides a structured representation of the security          3.3    Capturing the Hierarchy of CWE Entries
+property encoded in the CWE description, and is used by CHARGE               To leverage the hierarchical nature of the CWE entries, we build a
+for categorizing assets and specifying the SVA templates for asser-          tree of CWE entries. The root of the tree is CWE-1000: Research
+tion generation.                                                             Concepts. As stated in MITRE’s website [20], “[CWE-1000] is mainly
+                                                                             organized according to abstractions of behaviors instead of how
+                                                                             they can be detected, where they appear in code, or when they
+                                                                             are introduced in the development life cycle.” This view uses a
+                                                                             deep hierarchical organization, with more levels of abstraction than
+                                                                             other classification schemes. The large tree has 10 subtrees, one for
+3.2    CWEs in Scope
+                                                                             each of the 10 Pillars in CWE-1000. These pillars express high-level
+Our goal is to produce SVAs that can be verified as part of a standard       security intents.
+verification process. Consequently, our framework focuses on trace              The subtrees are stored in JSON format. For each CWE node
+properties that can be expressed using temporal logic. CWEs that             inside the subtree, we store its CWE-ID, name, description, mapping
+require reasoning about time or power side channels, physical                status (whether it is mappable or discouraged by MITRE), and its
+environmental conditions, information-flow properties, or software           children nodes. Only CWEs that are mappable and covered by our
+or ISA-level behavior fall outside the scope of this framework and           framework can be used as target CWEs for CHARGE. The CWE
+are therefore excluded.                                                      hierarchy is built once and is part of the CHARGE framework.
+    All CWEs covered by our framework come from the CWE-1194                    We start from each mappable CWE, trace upward following
+Hardware Design view. This view contains 13 categories, based on             the "Child Of" relationship, building the edges and intermediate
+different perspectives of hardware design. We include only CWEs              nodes until we reach a pillar. In this framework, we consider only
+from this view that are designated as “Mappable” in the CWE data-            the Parent–Child relationship. Other relationships in the CWE-
+base. At the time of writing, MITRE lists 110 hardware-related CWE           1000: Research Concepts, such as CanPrecede and CanFollow, are
+weaknesses.                                                                  excluded because they do not encode strict hierarchical structure
+    We classify these CWEs into two sets. A CWE is classified as             and would unnecessarily complicate the framework.
+convertible when its security policy can be fully represented by a              Each CWE node has an additional field, “asset identification,”
+single 3-tuple and mapped to an assertion template. A CWE is clas-           which includes three subfields (target, action, condition) that are
+sified as partially convertible when only part of its security intent        used to build the prompt strings used for asset identification in step
+can be expressed in this form and additional behavioral reasoning            1 of the framework (Sec. 4.1). Figure 1 shows an example of the
+is required. For example, CWE-226 is convertible because its secu-           sequence of prompt strings for CWE-226, starting from the root
+rity intent naturally maps to a 3-tuple: the target is the sensitive         node (CWE-664).
+resource, the action is sanitization, and the condition is resource             Importantly, our methodology assumes that the CWE database
+release or reuse. In contrast, CWE-1245 (Improper Finite State Ma-           is organized hierarchically and that a child CWE represents a re-
+chine) is only partially convertible. While valid state transitions          finement of its parent. Under this assumption, newly introduced
+can be represented using a 3-tuple, properties such as unreachable           CWEs can be incorporated by inheriting and specializing the cor-
+states or privilege-escalation prevention require additional rea-            responding 3-tuples of their ancestors. To illustrate this process,
+soning beyond a single relation. This classification only describes          Figure 1 includes a hypothetical child CWE, CWE-1999 (Crypto-
+representability within our abstraction and does not change the              graphic Keys Should Be Cleared Upon Reset). CWE-1999 inherits
+CHARGE workflow. Both categories are processed using the same                the sanitization-related security intuition of CWE-226 while spe-
+pipeline. For partially convertible CWEs, the 3-tuple serves as an           cializing the target to cryptographic keys and the condition to reset
+initial abstraction, and we leverage the creativity of LLMs to infer         events. Existing CWE definitions and prompts remain unchanged,
+additional expected behaviors beyond those explicitly encoded in             enabling CHARGE to scale with the continued growth of the CWE
+the tuple.                                                                   database while preserving backward compatibility.
+    It is important to note that the inclusion of a CWE in our frame-
+work does not guarantee that a given CWE can be successfully
+verified using SVA on a specific RTL module. Whether a CWE can               4     CHARGE Framework
+be verified is dependent on the specific RTL module and whether              Given a target CWE ID and a RTL module, CHARGE will auto-
+the weakness manifests at the RTL level or arises from higher-level          matically generate a set of SystemVerilog Assertions (SVAs) that
+system configurations. In Section 4.2, we discuss how we determine           check the security policy indicated by the CWE for the given RTL.
+if a CWE is verifiable for a given RTL module, which is based on             CHARGE’s workflow is illustrated in Figure 2. Two aspects of note:
+whether the LLM can identify enough asset details.                           we assume the RTL is unverified and potentially buggy, and we do
+    Other CWE-based hardware verification frameworks adopt dif-              not require design specifications as input.
+ferent methodologies when selecting the CWEs they cover. For                     The first step of the framework has two jobs: 1. to determine
+example, Don’t CWEAT It [1], a static analysis framework, classi-            whether the given CWE is suitable for the framework, and 2. if it
+fies 96 hardware CWEs into six categories: Non-RTL, Functional               is, to output the assets in the RTL along with the desired behaviors
+Simulation, Static Analysis (no context), Static Analysis (with con-         and the conditions under which those behaviors hold. The output
+text), Static/RTL Elaboration, and Manual Analysis.                          is formatted as a JSON. If the CWE is found not to be relevant, the
+    Table 1 presents the classification of CWEs under CWE-1194.              framework reports “inapplicable CWE” in step 1. CHARGE collects
+                                                                         3
+ Classification                                           CWE-ID                                                                         # of CWEs
+                      Convertible to 3-tuple              1190, 1193, 1274, 1220, 1222, 1262, 1280, 1299, 1209, 1221, 1223, 1224,           37
+ CWE covered
+                                                          1231, 1232, 1233, 1234, 226, 1257, 1282, 1310, 1315, 1317, 1279, 1256, 1271,
+                                                          1314, 1191, 1243, 1244, 1258, 1272, 1313, 276, 1254, 1239, 1330, 1270
+                      Partially Convertible to 3-tuple    1264, 1283, 1328, 441, 1189, 1240, 1260, 1268, 1294, 1302, 1334, 1245, 1250,      27
+                                                          1253, 1252, 1251, 1311, 1312, 1316, 1431, 1320, 1296, 1429, 1281, 1259,
+                                                          1290, 1292
+                      Physical Env                        1247, 1248, 1261, 1278, 1319, 1351, 1384, 1263, 1301, 1304, 1338, 1298,           14
+                                                          1266, 1297
+ CWE not covered
+                      Side channel / IFP                  1255, 1300, 1323, 203, 1331, 1420, 1342, 1303, 319, 1421, 1422, 1423              12
+                      SW/Alg/ISA/System Design            1332, 1277, 1329, 1357, 1241, 1246, 1318, 1326, 1269                              9
+                      Require protocol                    1053, 1059, 440, 1291, 1295, 325, 1192, 1242, 1267, 1276, 1273                    11
+                      info/documentation
+                                      Table 1: Classification of hardware CWEs in our framework.
+
+
+
+
+                                     Figure 1: Explanation of CHARGE’s Usage of CWE Hierarchies
+
+
+the assets from step 1 and put them under 3 categories: primary              CWE and outputs the generated properties. All three steps use an
+targets, primary conditions, and relevant assets. The second step            LLM to generate the desired output.
+takes these three categories of assets from step 1 along with the                The generated properties are in standard SystemVerilog Asser-
+RTL and CWE and outputs the expected behavior, stated in natural             tion (SVA) format and can be used with any testing or formal ver-
+language. The third step takes the natural language description              ification tool that accepts the SVA properties. In our evaluation,
+from step 2, the three categories of assets from step 1, the RTL, and        we use the Cadence JasperGold FPV model checker to check for
+                                                                         4
+property violations, but open source verification frameworks that             expected security behaviors using the CWE rather than the possibly
+accept SVA properties could also be used (e.g., [27, 29]).                    buggy RTL.
+   We describe the three steps of the framework in detail next.                  To illustrate this step, we will continue to use the same code
+                                                                              snippet and target CWE in Step 1. We take the primary targets,
+4.1    Step 1: LLM-supported Asset Identification                             primary conditions, and relevant assets identified in Step 1 as the
+                                                                              inputs. In this example, the primary targets are prime_i, prime1_i,
+CHARGE starts with asset identification, which is the most critical
+                                                                              and msg_in; the primary conditions are r̃st_ni, rst13, en, and we; the
+step in the framework. Given a target CWE, CHARGE traverses
+                                                                              relevant assets are msg_out,rdata, wdata . Since action expresses
+the corresponding path in the CWE hierarchy, starting from the
+                                                                              a behavior, we will only extract the assets involved in the action as
+children of CWE-1000 and proceeding toward the target node. At
+                                                                              part of the primary or relevant assets.
+each level, the LLM identifies candidate assets.
+                                                                                 To bridge the gap between security-critical assets and expected
+   The target CWE ID is first used by CHARGE to retrieve the
+                                                                              security behaviors, we manually craft a policy question based on the
+corresponding hierarchical path from the stored CWE tree. The
+                                                                              CWE’s security intent, which serves as the "action". For example, for
+extracted path, together with the CWE hierarchy represented as a
+                                                                              CWE-226, the question is "under what condition should the given
+JSON file, is then incorporated into the LLM prompt. The prompt
+                                                                              asset(s) be zeroized/cleared?" Each question is written once per
+instructs the LLM to follow the extracted path when processing the
+                                                                              CWE and is reused across target RTL modules. Using the identified
+CWE hierarchy JSON file. The LLM follows the path and processes
+                                                                              assets, target CWE and prompt, and the unverified RTL code as
+the queries in the 3-tuple structure to identify assets for each CWE
+                                                                              context, the LLM generates a list of expected security behaviors. For
+node. The output is a JSON file that includes the identified assets for
+                                                                              example, "when reset is on, msg_out needs to be cleared," "when
+each CWE node along the path. The user prompt is only processed
+                                                                              reset is on, prime_i needs to be cleared." These expected behaviors
+once by the LLM, and the output is generated in one shot.
+                                                                              can then be used to generate SVAs in the next step.
+   If the LLM is not able to identify any asset for the target CWE,
+                                                                                 We stored each mappable CWE’s ID, name, description, and the
+CHARGE will report the target CWE is not applicable to the given
+                                                                              prompting question all in one JSON file. When running this step,
+RTL module. Otherwise, the identified assets for the target CWE
+                                                                              only the target CWE’s information is used. The output of this step
+and its parent are collected as primary assets and the identified
+                                                                              is a list of expected security behaviors in natural language, stored
+assets for other ancestors are collected as relevant assets.
+                                                                              in a .txt file. CHARGE will later use this list to generate SVAs in
+   By starting at CWE-1000’s children, which expresses the most
+                                                                              Step 3.
+abstract security intuition, and querying for assets with each CWE
+                                                                                 In the user prompt, we explicitly ask the LLM to answer the
+along the path to the target CWE, CHARGE is able to identify assets
+                                                                              prompting question and generate expected behaviors for the target
+relevant to the target even when the (potentially buggy) RTL does
+                                                                              CWE, as well as only use the unverified RTL code as a contextual
+not make their relevance clear. For example, consider the buggy
+                                                                              reference. This is to avoid the issue of the LLM incorrectly assuming
+code snippet from Hack@DAC 2021 shown on the top right of
+                                                                              the behavior of the unverified RTL code. However, in some cases,
+Figure 1. Here the target CWE is CWE-226 "Sensitive Information
+                                                                              the bug inside the unverified RTL code might still get baked into
+in Resource Not Removed Before Reuse". The line of code that is
+                                                                              the expected behavior (see Section 6.4.3).
+commented out in the listing is missing from the RTL and is not seen
+by the LLM. In other words, the LLM does not see the comment;
+we include it here only to make the bug clear.                                4.3    Step 3: LLM-supported SVA generation
+   If we ask the LLM to identify the target assets for CWE-226
+                                                                              The list of expected behaviors generated in Step 2 are then used
+without using the hierarchy of CWEs, the LLM may not identify
+                                                                              to generate SVAs, along with the extracted assets from Step 1’s
+msg_out as a potential target because the expected behavior of
+                                                                              output, target CWE, unverified RTL code, and a manually crafted
+zeroizing msg_out during reset is missing. CHARGE’s hierarchical-
+                                                                              SVA template based on the CWE semantics. All SVA templates are
+based asset identification mitigates this problem by collecting asset
+                                                                              stored in a JSON file, where for each mappable CWE, we include the
+information from the ancestor with highest level of abstraction.
+                                                                              CWE ID, name, description, and the SVA template. When running
+Although msg_out is not being zeroized when reset, it is a target
+                                                                              this step, only the target CWE’s information is used. Similar to
+asset for CWE-664 "Improper Control of a Resource Through its
+                                                                              the CWE tree and the prompting questions, the SVA templates are
+Lifetime," the great-grandparent of CWE-226. Because msg_out is
+                                                                              created once per CWE and reused across different RTL modules.
+read and written in the module (not shown in the listing), the LLM
+                                                                              The templates are designed to be JasperGold inline assertions. See,
+identifies it as a relevant asset for CWE-664. Figure 1 illustrated
+                                                                              for example, Listing 1.
+this process on the right side. We evaluate the effectiveness of this
+                                                                                 The LLM is prompted to generate a set of SVAs by filling in
+approach in the evaluation (Section 6.2.2).
+                                                                              the template based on the expected behaviors and other inputs.
+                                                                              There’s no limit to the number of SVAs generated for each expected
+4.2    Step 2: LLM-supported Behavioral Mining                                behavior, but each generated SVA should be mapped to at least
+The assets extracted from Step 1’s output are then used as the                one expected behavior. LLM is explicitly asked to only use the
+inputs for mining expected security behaviors. Other inputs include           real RTL signals when generating SVAs, and should neither invent
+unverified RTL code, the target CWE’s description, and a manually             new signals nor use syntax that is not supported by JasperGold
+crafted policy question based on the CWE’s security intent. The               (e.g. using for loops to generate multiple SVAs). The output of
+motivation for this step is to prompt the LLM to generate a list of           this step is in a .sv file that includes all generated SVAs. To later
+                                                                          5
+                                                    Figure 2: Overview of our framework.
+
+
+evaluate vacuity, we also ask the LLM to generate a cover property              distinct security bugs. These bugs map to 20 unique CWEs, which
+for each generated SVA, which is in the format of "cover -name                  share 6 common pillars in the CWE hierarchy. Our baseline eval-
+CWE226_cover (reset_trigger_event)", and is provided to LLM as                  uation (Sec. 6.2) focuses on Hack@DAC 2021, and is designed to
+part of the SVA template. This cover property is used to check if               demonstrate the effectiveness of our overall framework as well as
+the assertion is vacuously true. After this step, we will have a set of         its components across different LLMs. Using LLM generated asser-
+SVAs that can be used to check the security property represented                tions, we are able to find 3 errors for the assertions in Verification
+by the target CWE.                                                              Benchmark repository, and 1 undocumented bug in Hack@DAC
+                                                                                2021’s OpenPiton SoC.
+5    Implementation
+We use OpenAI’s GPT-4.1 API for all LLM interactions. We set the                6.1    End-to-End Bug Detection Results
+temperature to zero to reduce the nondeterminism of LLM outputs.
+                                                                                We evaluate CHARGE’s performance on end-to-end bug detection
+   CHARGE is fully automated, with the necessary information au-
+                                                                                by checking if the generated assertions can detect the known bugs
+tomatically extracted from each step’s output and passed to the next
+                                                                                inside the Verification Benchmarks. All the assertions generated
+step. The implementation of CHARGE consists of a single Python
+                                                                                by CHARGE are JasperGold inline assertions, and we run Cadence
+script, in which each step is implemented as a separate function
+                                                                                JasperGold FPV to check if the generated assertions can detect the
+along with several helper functions. The framework writes the
+                                                                                known bugs. We made the following edits to the generated asser-
+output of each step to a separate file and logs all LLM interac-
+                                                                                tions in order to use them in JasperGold: deleting the posedge clock
+tions. CHARGE is available on GitHub: https://github.com/HWSec-
+                                                                                keywords (the designs are set up with default clocks in JasperGold
+UNC/CHARGE.
+                                                                                environment), deleting the semicolon at the end of the assertion if
+                                                                                it exists, and adding a pair of brackets around the assertion body if
+6    Evaluation                                                                 needed.
+To evaluate CHARGE, we compare to the manually written prop-                        To account for the nondeterminism of LLM outputs, we run
+erties for the three Hack@DAC designs in the public Verification                CHARGE three times on each target CWE–RTL module pair. We
+Benchmarks repository [25]. The designs are a PULPissimo SoC                    summarize the bug detection results in Table 2. CHARGE generates
+(Hack@DAC 2018), a CVA6 SoC (Hack@DAC 2019), and an Open-                       useful assets for 34 out of 42 known bugs, generates meaningful
+Piton SoC (Hack@DAC 2021). The repository provides properties                   expected behaviors for 29 out of 42 known bugs, and generates
+covering 20, 11, and 17 bugs for the three designs, respectively.               assertions that detect 27 out of the 42 known bugs.
+Of those, the repository has marked one, one, and two properties,                   The “Asset” column in Table 2 is checked if all the necessary
+respectively, as “no violation found,” meaning the given property               assets are named in the generated property. In other words, if one
+does not catch the relevant bug in the design. We exclude these four            of the following three conditions holds: 1) all the assets used in
+cases from our evaluation, as they do not provide a reliable ground-            the Verification Benchmark’s property’s body are in the generated
+truth reference. We further exclude two additional cases. The first             assets; 2) the generated expected behaviors (“Behavior” column) will
+is a clock glitching bug in Hack@DAC 2018, which falls outside our              include the missing asset, and the generated behavior is meaningful
+scope as it requires explicit reasoning about clock frequency. The              for assertion generation; or 3) the generated assertions detect the
+second is a hardcoded HMAC key in Hack@DAC 2021. We found                       bug without the missing asset. Otherwise, the column is marked
+that the corresponding property in the repository is incorrect, and             with an “x”. To understand the second case, consider Hack@DAC
+upon manually inspecting the RTL, we were unable to manually                    2021 P39. The bug is "AES plain text is left uncleared after the
+write a property to catch this bug that wasn’t trivially tailored to            encryption is over in the peripheral registers". The LLM does not
+the specific hardcoded value. We noted this issue in a pull request             identify ct_valid (ciphertext valid) as the core asset after step 1.
+to the repository.                                                              However, the LLM does identify ct (ciphertext) and pc (plaintext) as
+    After excluding these six bugs, our end-to-end evaluation (Sec. 6.1),       primary targets for CWE-226, and therefore, in step 2 produces the
+which focuses on bug detection, covers 25 RTL modules and 42                    correct behavior that plaintext should be cleared when encryption
+                                                                            6
+Design       Module              CWE         Bug   Assertion   Behavior   Asset       Table 3: Cross-LLM evaluation of Baseline 0 and CHARGE.
+           mux_func               CWE-226    29       ✓           ✓        ✓
+           mux_func               CWE-1240   21       ✓           ✓        ✓
+           riscv_cs_registers     CWE-1220   27       ✗           ✗        ✓
+                                                                                       Metric           Method       GPT-4.1   Gemini 2.5 Pro   Claude Sonnet 4.6
+           riscv_cs_registers     CWE-1189   3        ✗           ✗        ✗                            Baseline 0     1/14        6/14               3/14
+           adbg_tap_top           CWE-1221   16                                        Bug Detection
+           adbg_tap_top           CWE-1244   12
+                                                      ✓
+                                                      ✗
+                                                                  ✓
+                                                                  ✗
+                                                                           ✓
+                                                                           ✗
+                                                                                                        CHARGE        11/14       11/14              11/14
+           adbg_tap_top           CWE-1254   9        ✓           ✓        ✓                            Baseline 0    91.1%       91.5%              97.1%
+           adbg_tap_top           CWE-1254   10                                        Compilable
+                                                      ✓           ✓        ✓                            CHARGE        89.0%       97.0%              97.4%
+           riscv_alu              CWE-1245   14       ✗           ✓        ✓
+Hack@DAC18                                                                                              Baseline 0      0%         9.3%               2.7%
+           riscv_controller       CWE-1245   13       ✓           ✓        ✓
+           riscv_debug_unit       CWE-1262   11
+                                                                                       Unreachable
+                                                      ✓           ✓        ✓                            CHARGE         7.8%        5.9%               9.3%
+           periph_bus_defines     CWE-1260   8        ✓           ✓        ✓
+           periph_bus_defines     CWE-1260   1        ✓           ✓        ✓
+           periph_bus_defines     CWE-1257   6        ✓           ✓        ✓
+           axi_address_decoder_AR CWE-1245   7        ✓           ✓        ✓
+           apb_gpio               CWE-1189   5        ✗           ✗        ✓
+                                                                                      Table 4: Baseline 1: Asset identification accuracy across dif-
+           apb_gpio               CWE-1231   4        ✓           ✓        ✓          ferent LLMs.
+           soc_interconnect       CWE-1189   2        ✓           ✓        ✓
+           axi_node_intf_wrap    CWE-1220    1        ✓           ✓        ✓
+           csr_regfile           CWE-1262    9        ✗           ✓        ✓             Model                 Hierarchy+3Tuple      3Tuple      None
+Hack@DAC19
+           csr_regfile
+           csr_regfile
+                                 CWE-1220
+                                 CWE-1220
+                                             24
+                                             25
+                                                      ✗
+                                                      ✗
+                                                                  ✗
+                                                                  ✗
+                                                                           ✗
+                                                                           ✗
+                                                                                         GPT-4.1                     30/41           21.5/41    18.5/41
+           csr_regfile           CWE-1220    29       ✗           ✗        ✗             Gemini 2.5 Pro             37.5/41           28/41     24.5/41
+           commit_stage          CWE-1281    21
+           commit_stage          CWE-1281    22
+                                                      ✗
+                                                      ✓
+                                                                  ✗
+                                                                  ✓
+                                                                           ✓
+                                                                           ✓
+                                                                                         Claude Sonnet 4.6           38/41           35.5/41     32/41
+           ariane                CWE-1281    23       ✗           ✗        ✗
+           ariane                CWE-1281    26       ✗           ✗        ✓
+           controller            CWE-1281    32       ✓           ✓        ✓
+           sha256_wrapper        CWE-1239    P36      ✓           ✓        ✓          6.2.1 Baseline 0. In this experiment, we prompt the LLM to gen-
+           aes0_wrapper          CWE-226     P39      ✓           ✓        ✓
+           aes0_wrapper          CWE-1258    P46      ✓           ✓        ✓          erate assertions to verify the given CWE for the given unverified
+           aes0_wrapper          CWE-1258    P47      ✓           ✓        ✓          RTL module. The prompt includes explicit instructions to use real
+           dmi_jtag              CWE-1245    P2       ✓           ✓        ✓
+Hack@DAC21 dmi_jtag              CWE-1245    P84      ✗           ✗        ✓          RTL signals. We evaluate the generated assertions on three aspects:
+           csr_regfile           CWE-1262    P18
+           reglk_wrapper         CWE-1234    P48
+                                                      ✗
+                                                      ✓
+                                                                  ✗
+                                                                  ✓
+                                                                           ✗
+                                                                           ✓
+                                                                                      syntax correctness, reachability, and bug detection result. Table 3
+           reglk_wrapper         CWE-1232    P35      ✓           ✓        ✓          shows the results.
+           rsa_wrapper           CWE-226     P95      ✓           ✓        ✓
+           acct_wrapper          CWE-276     P42      ✓           ✓        ✓
+           dma                   CWE-1245    P57      ✓           ✓        ✓          6.2.2 Baseline 1. In this experiment, we evaluate the effect of using
+           riscv_peripheral      CWE-1310    P96      ✗           ✗        ✗          CWE hierarchy and 3-tuple structure on asset identification. We
+           aes_192               CWE-1240    P14      ✓           ✓        ✓
+                                                                                      compare three configurations in Step 1 of CHARGE’s framework:
+ Table 2: Bug detection results across Hack@DAC Designs                               1. Hierarchy + 3-Tuple: the standard CHARGE workflow for asset
+                                                                                      identification, which leverages both the CWE hierarchy and the
+                                                                                      3-tuple structure; 2. No hierarchy + 3 Tuple: explicitly prompting
+                                                                                      the LLM to only identify assets that are relevant to the target CWE,
+is over. We neither identify nor input ct_valid into step 2, but                      based on the <target, action, condition> structure; 3. No hierarchy
+LLM is able to produce it in its output.                                              + No 3 Tuple: explicitly prompting LLM to only identify assets
+   We determine whether a generated behavior is meaningful for as-                    relevant to the target CWE, and not leveraging the 3-tuple structure.
+sertion generation through manual inspection of the RTL and “Bug                          We run each configuration three times per target CWE–RTL
+Description” in the Verification Benchmark. Meaningful behavior is                    module pair, and we introduce a scoring system to evaluate the
+in some sense the opposite of the buggy behavior. To check whether                    quality of the generated assets. For each bug, we first check the
+the generated assertion can detect the bug, we run JasperGold FPV                     number of core assets that are used in the manually written prop-
+with the generated assertion, and check whether the assertion is                      erties in Verification Benchmarks. One asset corresponds to one
+violated by the buggy design, and if so, then either the generated                    point. Then we check how many of those core assets can be found
+assertion must be semantically equivalent to the manually written                     in the generated assets across the three configurations. To account
+property in the Verification Benchmarks that detects the same bug;                    for the nondeterminism of LLM outputs, if an asset can be found in
+or we determine through manual inspection of the RTL that the                         all 3 runs, then we mark that asset as "found" and give 1 point; if an
+violation is detecting the same bug.                                                  asset can be found in 1 or 2 out of 3 runs, then we mark that asset
+                                                                                      as "partially found" and give 0.5 points; if an asset cannot be found
+                                                                                      in any of the three runs, then we mark that asset as "not found"
+6.2      Comparing to a Baseline
+                                                                                      and give 0 points. Table 4, summarizes the performance of each
+In these experiments we evaluate the effectiveness of each of the                     configuration on asset identification.
+features of CHARGE. The experiments are all conducted on the
+Hack@DAC 2021 OpenPiton SoC design, which has 14 known secu-                          Summary. Tables 3 and 4 show that CHARGE consistently improves
+rity bugs, covering 10 unique CWEs and 10 unique RTL modules. As                      over the corresponding baselines in both bug detection and asset
+before we run each configuration three times per target CWE–RTL                       identification across all three models. These results suggest that
+module pair. Moreover, to evaluate the cross-LLM generalization                       the gains primarily arise from CHARGE’s hierarchical reasoning
+capability, we run CHARGE using three models for each Baseline                        and structured decomposition rather than from a particular LLM.
+experiment: GPT-4.1, Gemini 2.5 Pro, and Claude Sonnet 4.6.                           Detailed per-benchmark results are provided in the Appendix.
+                                                                                  7
+6.3     Finding Errors in the Manually Written                                       have an average of 1180 lines of code per module. For exam-
+        Properties                                                                   ple, 5 failure cases are from the csr_regfile module, which
+                                                                                     has more than 1000 lines of code.
+During the course of our evaluation, we found that three of the
+                                                                                   • The expected behavior is not within the training data of
+manually written properties in the public Verification Benchmarks
+                                                                                     the LLM: In some cases, the LLM was able to identify the
+repository were incorrect and CHARGE’s generated properties
+                                                                                     assets, but was not able to build a connection between these
+were correct. In the Hack@DAC 2018 P29 mux_func module and
+                                                                                     assets to generate the expected behavior that can enforce
+Hack@DAC 2021 P95 rsa_wrapper module, the manually writ-
+                                                                                     the security property represented by the target CWE. We
+ten properties used the overlapped implication operator, while
+                                                                                     suspect that this is because the expected behavior between
+the correct operator should be non-overlapped implication. In the
+                                                                                     these assets is not within the training data of the LLM.
+Hack@DAC 2018 P8 periph_bus_defines module, the manually
+written property specified the wrong address range for checking              6.4.3 Type2: Behavior/Assertion Generation is Misled by the RTL. In
+address overlap, while CHARGE’s generated property specified                 the second category of failure cases, the LLM is able to build a con-
+the correct address range. We reported these issues to the public            nection between the identified assets, but the connection is wrong
+repository, and our pull requests have been accepted.                        (often the opposite). The bugs in this category are Hack@DAC 2018
+                                                                             P5, Hack@DAC 2019 P9, and Hack@DAC 2021 P84. We suspect the
+6.4     Failure Mode Analysis                                                LLM is misled by the buggy RTL. For example, in Hack@DAC 2021
+CHARGE is evaluated on 42 known bugs, and 15 of them are not                 P84, the target CWE is CWE-1245 Improper FSM. The expected
+detected by the generated assertions. We analyze the failure modes           state transition is missing from the RTL, so the LLM excludes the
+of these 15 cases, and discuss the limitations of our framework.             state from the valid next states.
+
+6.4.1 Commonality of failure cases. Our evaluation covered 20                6.5     Case Study: Unknown Security Weakness
+unique CWEs. The 15 undetected bugs are mapped to 7 unique                           Detection
+CWEs: 4 bugs are mapped to CWE-1220, 2 bugs are mapped to                    CHARGE generated an assertion for CWE-226 in aes0_wrapper
+CWE-1245, 2 bugs are mapped to CWE-1189, 2 bugs are mapped                   module that is violated by the design, but not on the HACK@DAC21
+to CWE-1262, 3 bugs are mapped to CWE-1281, 1 bug is mapped                  bug list. The generated assertion states that key material should be
+to CWE-1244, and 1 bug is mapped to CWE-1310. These 7 CWEs                   cleared on reset and is given in Listing 2.
+share 4 common ancestors in the CWE hierarchy: CWE-284 (3
+children), CWE-710 (2 children), CWE-664 (1 child), and CWE-
+691 (1 child). This result suggests that the failure cases are not           Listing 2: The assertion detecting an unknown security flaw
+randomly distributed across target CWEs. The LASHED paper [2]                 1    assert - name reset_p1 {
+                                                                                   (! aes0_wrapper_i . rst_ni || aes0_wrapper_i . rst_1 ) |= >
+also found “a significant variation [in] success based on the CWE.”           2
+                                                                              3       ( aes0_wrapper_i . key0 == '0)
+Although the troublesome target CWEs are mostly different for the             4       }
+two frameworks, these results suggest that LLM-based assertion
+generation is sensitive to choice of CWE.
+   Our findings also suggest that the length of the RTL module is a             Using JasperGold FPV, we constructed a trace as a cover property
+factor affecting performance. The 27 bugs CHARGE is able to detect           showing that reset occurs, no key write happens after reset, but AES
+originated from 19 different modules with an average of 355 lines            encryption is initiated, the key used is non-zero and originates from
+per module. The 15 bugs CHARGE is not able to detect originated              pre-reset state, and the key is actively used in the AES computation.
+from 10 different modules with an average of 872 lines per module.           The trace is reachable and indicates that the key material is retained
+Furthermore, 11 of the 15 undetected bugs are from 6 modules with            and reused across reset. This behavior violates a standard security
+more than 800 lines of code each.                                            property: cryptographic keys should be cleared upon reset. We
+                                                                             reported this issue to the Hack@DAC 2021 repository.
+6.4.2 Type1: Missing Asset/Behavior. We further classified the 15
+undetected cases into two categories. The first is failure due to the        6.6     Bug-to-CWE Mapping Algorithm leveraging
+LLM missing the asset or behavior. The bugs in this category are                     CWE Hierarchy
+Hack@DAC 2018 P3, 27, 12, 14; Hack@DAC 2019 P21, 24, 25, 29,
+                                                                             In the Verification Benchmarks repository some bugs have no as-
+23, 26; Hack@DAC 2021 P18, 96. We identify four root causes:
+                                                                             signed CWE while others have CWEs that is marked as "Discour-
+      • CWE Mismatch: If the given target CWE does not fit the               aged" on Mitre’s CWE website. To address this issue, we leverage
+        looked-for bug, the LLM will fail to identify the relevant           the structure of the CWE hierarchy to help with bug-to-CWE map-
+        assets for the bug. We found two instances where this was            ping. We are inspired by existing research in software security
+        the case in the Verification Benchmarks repository.                  using the CWE hierarchy with an LLM to map CVEs to CWEs or
+      • Lack of evidence in RTL: If the core asset is completely miss-       Bugs to CWEs using Github’s open source bug-fix commits [22].
+        ing from the RTL, or the evidence is too weak, the LLM will             We use a greedy algorithm for bug-to-CWE mapping, leveraging
+        not be able to identify that asset.                                  the CWE-hierarchies. We start from the root node of the CWE hier-
+      • Larger RTL modules and more complex behaviors: This cate-            archy, and ask the LLM to select the most suitable child node based
+        gory is mostly overlapped with the 11 undetected bugs that           on the bug description and code snippet, iterating until a mappable
+                                                                         8
+CWE is found. Using this algorithm, we successfully mapped 7 bugs            pipeline, including asset identification, vulnerability classification,
+previously mapped to a Discouraged CWE in Verification Bench-                policy generation, bug localization, and SVA generation. Conse-
+marks to a mappable CWE. CHARGE successfully identifies the                  quently, they require different user inputs, produce different verifi-
+core assets using the newly mapped CWEs. Further research can                cation artifacts, and are evaluated on different benchmark suites.
+be done to improve the preciseness by fine-tuning a model instead            These frameworks address complementary aspects of hardware
+of using commercial LLMs, or improving the algorithm itself.                 security verification.
+                                                                                As shown in Table 6, recent frameworks have explored a variety
+7   Related Work                                                             of ways to incorporate CWE knowledge, including vulnerability
+Using LLMs to Generate Properties. Current work on using LLMs                classification, threat modeling, asset identification, and property
+to generate SVA can be categorized across two axes: using com-               generation. Together, these approaches demonstrate the value of
+mercial LLMs with prompt engineering vs. using customized LLMs,              CWE as a source of security knowledge for hardware verification.
+and generating security SVA vs. generating functional SVA. For                  CHARGE differs from these approaches in that it treats the CWE
+functional SVA generation, design specification is usually provided          taxonomy as a structured knowledge source rather than using indi-
+as a ground truth, while for security SVA generation, there’s more           vidual CWE descriptions in isolation. By combining hierarchical re-
+variation in the input context, as there is no formal specification          lationships, a 3-tuple abstraction, and assertion templates, CHARGE
+for security properties of a design. Examples of frameworks for              provides a systematic and reusable methodology for transforming
+generating functional SVAs not using customized LLMs include                 CWE knowledge into security verification artifacts, including as-
+FLAG [28] and ChIRAAG [16]. AssertLLM [7] uses customized                    sets, security intent, and SVAs. This approach also enables newly
+LLMs, and VERT [18] presents an open-source dataset that can                 introduced CWEs to be incorporated by inheriting and refining the
+help with fine-tuning LLMs for SVA generation. Kande et al. [13]             security knowledge of their ancestors, allowing CHARGE to evolve
+are one of the first to explore the use of LLMs to generate security         naturally with the CWE taxonomy.
+SVA. SVAgent [8] uses prompt engineering to break down the se-                  Existing approaches such as AST-based representations, retrieval-
+curity SVA generation process into subquestions. Meng et al. [17]            augmented generation, iterative refinement, and agent-based rea-
+proposed an automated NLP-based security property generator.                 soning are largely orthogonal to CHARGE. These techniques im-
+                                                                             prove the quality of assertion generation once the desired security
+Using CWEs to Generate or Validate Properties. CWEAT [1] uses                intent is available, whereas CHARGE focuses on systematically
+CWEs to guide static analysis of early-stage hardware designs by             deriving that security intent from RTL and structured CWE knowl-
+building scanners for RTL, each designed to detect the potential             edge.
+weaknesses associated with a specific CWE. Other work includes
+DIVAS [23], which uses LLMs to identify relevant CWEs and gen-
+                                                                             8.2    Technical Considerations
+erate security SVA; LASHED [2], which uses the LLM to identify
+assets for 5 different CWEs, and then uses static analysis to produce        Runtime. CHARGE typically requires less than one minute to
+SVAs; and SoCureLLM [31], which uses CWEs to represent the set               generate SVAs for a given RTL module and target CWE, including
+of vulnerabilities, and divides a large codebase into smaller parts to       three LLM calls. Runtime is primarily determined by RTL size and
+delegate to different LLMs.                                                  API latency. Property validation in Cadence JasperGold typically
+                                                                             requires less than one minute per run to either prove the property
+Mining Design Behavior to Generate Properties. GoldMine [32] auto-           or generate a counterexample.
+matically generates assertions by mining data from simulation                Toolchain Dependencies. CHARGE is compatible with Python
+traces and using static analysis of RTL designs. Isadora [5] fo-             3.10+ and currently relies on commercial LLM APIs together with
+cuses on mining information flow properties from RTL designs.                the Cadence JasperGold formal verification tool. Aside from these
+Deutschbein et al. [6] evaluates security specification mining for a         dependencies, the framework itself is fully automated, with inter-
+CISC architecture, and targets properties written at the ISA level.          mediate outputs generated and propagated between stages without
+Automatically Translating Properties. Transys [34] translates se-            manual intervention.
+curity properties written for one hardware design to analogous               Portability. CHARGE generates standard SystemVerilog Asser-
+properties suitable for a second design. Transys works on both               tions (SVAs) and is therefore applicable to verification environ-
+trace property and informational flow property, and the translation          ments that support SVA. In the current implementation, the final
+is not using LLMs.                                                           prompting stage includes JasperGold-specific constraints to avoid
+                                                                             unsupported language constructs such as for loops and genvar.
+Writing Properties Manually. Rogers et al. [25] developed 120 Sys-           Adapting CHARGE to another SVA-compatible verification environ-
+temVerilog Assertions for four open-source designs, and they are             ment therefore primarily requires modifying the final prompting
+available in the Verification Benchmark repository. We use these             stage, while the identified assets and inferred security behaviors
+assertions as a benchmark to evaluate the effectiveness of CHARGE.           remain unchanged.
+
+8 Discussion                                                                 8.3    Scope and Limitations of the Evaluation
+8.1 Positioning of CHARGE                                                    We evaluate CHARGE using the Hack@DAC designs together
+Table 5 summarizes recent LLM-based hardware security frame-                 with the reference properties provided by the open-source Ver-
+works. Existing approaches span different stages of the verification         ification Benchmarks repository [25]. The Hack@DAC designs
+                                                                         9
+                       Table 5: Recent LLM-based frameworks for hardware security verification and analysis.
+
+ Framework        Required User Input            Final Output                      Open Source Tool   Evaluation Benchmarks
+ Assertain [30]   RTL + Threat Model             SVAs                              ✗                  11 RTL designs
+ LAsset [12]      RTL (+ optional Spec.)         Security Asset List               ✗                  NEORV32, OpenTitan/OpenCores
+ LASSO [3]        RTL + Specification + Docu-    SVAs, Bugs, Coverage re-          ✓                  MIT-CEP, OpenTitan, Hack@DAC24
+                  mentation                      port
+ LASHED [2]       RTL + Target CWE               Bug explanation and local-        ✗                  Hack@DAC21, OpenTitan, e203, Veerwolf
+                                                 ization
+ SVAgent [8]   RTL + Threat Model + Secu-        SVAs                              ✗                  TrustHub, HOST, PyVerilog
+               rity requirement
+ SoCureLLM [31]RTL                               Violation report, Security        ✗                  Hack@DAC18, TrustHub, HOST22, CVA6, Ibex,
+                                                 policies                                             CV32E40P
+ CHARGE           RTL + CWE ID                   SVAs                              ✓                  25 RTL modules from Hack@DAC18/19/21
+
+                               Table 6: Comparison of how recent frameworks utilize CWE knowledge.
+
+            Framework      Highlighted CWE Usage                                                         Systematic CWE Reasoning Framework
+            CWEAT [1]      5 CWE-specific static-analysis scanners.                                                      ✗
+            DIVAS [23]     Generates security properties using CWEs derived from design specifi-                         ✗
+                           cations
+            SVAgent [8]    Uses CWEs as predefined threat models to decompose security require-                           ✗
+                           ments into sub-questions.
+            LASHED [2] CWE-specific asset identification and analysis (5 CWEs).                                           ✗
+            SoCureLLM [31]CWE-inspired threat models and security policies.                                               ✗
+            LAsset [12]    Maps identified assets to relevant CWEs for validation.                                        ✗
+            Assertain [30] Maps RTL and threat model to CWEs, then generates properties for the                           ✗
+                           intersection of the two CWE sets.
+            CHARGE         Uses CWE hierarchies, 3-tuples, and assertion templates to derive assets,                     ✓
+                           security intent, and generate SVAs from RTL.
+
+
+provide buggy RTL implementations, while the Verification Bench-                       Acknowledgments
+marks repository provides manually written security properties                         We are grateful for the feedback we received from anonymous
+that serve as ground truth. These reference properties enable com-                     reviewers; the paper benefited from their insights and questions.
+parison of identified assets, inferred expected security behaviors,                    This paper reports on work supported by the National Science
+and bug-detection capability.                                                          Foundation under Grant No. CNS2247754 and by Intel under the
+   Our evaluation is limited to benchmark cases for which both                         Scalable Assurance program. This research was also funded in part
+buggy RTL implementations and reference properties are avail-                          by a Summer Undergraduate Research Fellowship from the Office
+able within the selected Hack@DAC designs. Consequently, al-                           for Undergraduate Research at the University of North Carolina at
+though CHARGE supports a broader set of hardware CWEs, not all                         Chapel Hill.
+supported CWEs are represented in the current benchmark suite.
+Extending the evaluation to additional benchmark suites and hard-
+ware designs is an important direction for future work and would
+enable assessment of a broader set of CWEs.
+
+
+
+
+9   Conclusion
+We have presented CHARGE, an LLM-based automated framework
+for generating security SVAs for unverified RTL designs. CHARGE
+leverages the hierarchical nature of CWE entries to guide the LLM
+toward more accurate and reliable asset identification. In our eval-
+uation, CHARGE produces SVAs that catch 27 of 42 bugs in recent
+Hack@DAC designs. When comparing to an open-source set of
+manually written properties, CHARGE identifies three errors in
+the set, producing the correct SVAs. Furthermore, CHARGE gen-
+erates an SVA that identifies a previously unreported bug in the
+Hack@DAC 2021 design.
+                                                                              10
+References                                                                                    [21] Sujit Kumar Muduli, Gourav Takhar, and Pramod Subramanyan. 2020. Hyper-
+ [1] Baleegh Ahmad, Wei-Kai Liu, Luca Collini, Hammond Pearce, Jason M. Fung,                      Fuzzing for SoC Security Validation. In 2020 IEEE/ACM International Conference
+     Jonathan Valamehr, Mohammad Bidmeshki, Piotr Sapiecha, Steve Brown, Krish-                    On Computer Aided Design (ICCAD). 1–9.
+     nendu Chakrabarty, Ramesh Karri, and Benjamin Tan. 2022. Don’t CWEAT It:                 [22] Shengyi Pan, Lingfeng Bao, Xin Xia, David Lo, and Shanping Li. 2023. Fine-
+     Toward CWE Analysis Techniques in Early Stages of Hardware Design. In Pro-                    grained Commit-level Vulnerability Type Prediction by CWE Tree Structure.
+     ceedings of the 41st IEEE/ACM International Conference on Computer-Aided Design               In 2023 IEEE/ACM 45th International Conference on Software Engineering (ICSE).
+     (San Diego, California) (ICCAD ’22). Association for Computing Machinery, New                 957–969. doi:10.1109/ICSE48619.2023.00088
+     York, NY, USA, Article 157, 9 pages. doi:10.1145/3508352.3549369                         [23] Sudipta Paria, Aritra Dasgupta, and Swarup Bhunia. 2023. DIVAS: An LLM-based
+ [2] Baleegh Ahmad, Hammond Pearce, Ramesh Karri, and Benjamin Tan. 2025.                          End-to-End Framework for SoC Security Analysis and Policy-based Protection.
+     LASHED: LLMs And Static Hardware Analysis for Early Detection of RTL Bugs.                    arXiv:2308.06932 [cs.CR] https://arxiv.org/abs/2308.06932
+     arXiv:2504.21770 [cs.CR] https://arxiv.org/abs/2504.21770                                [24] F. Restuccia, A. Meza, and R. Kastner. 2021. AKER: A Design and Verification
+ [3] Dinesh Reddy Ankireddy, Sudipta Paria, Aritra Dasgupta, Sandip Ray, and Swarup                Framework for Safe andSecure SoC Access Control. arXiv:2106.13263 [cs.CR]
+     Bhunia. 2025. LASSO: LLM-Aided Security Property Generation for Assertion-               [25] Jayden Rogers, Niyaz Shakeel, Xiao Tan, Samantha Espinosa, Divya Mankani,
+     based SoC Verification. In 2025 ACM/IEEE 7th Symposium on Machine Learning                    Cade Chabra, Kaki Ryan, and Cynthia Sturton. 2025. Hardware Security Bench-
+     for CAD (MLCAD). 1–10. doi:10.1109/MLCAD65511.2025.11189178                                   marks for Open-Source SystemVerilog Designs. In Proceedings of the Secure Devel-
+ [4] Ghada Dessouky, David Gens, Patrick Haney, Garrett Persyn, Arun Kanuparthi,                   opment Conference (SecDev). IEEE. https://github.com/HWSec-UNC/verification-
+     Hareesh Khattri, Jason M. Fung, Ahmad-Reza Sadeghi, and Jeyavijayan Rajendran.                benchmarks
+     2019. Hardfails: insights into software-exploitable hardware bugs. In Proceedings        [26] Kaki Ryan and Cynthia Sturton. 2023. Sylvia: Countering the Path Explosion
+     of the 28th USENIX Conference on Security Symposium (Santa Clara, CA, USA)                    Problem in the Symbolic Execution of Hardware Designs. In Proceedings of the
+     (SEC’19). USENIX Association, USA, 213–230.                                                   23rd Conference on Formal Methods in Computer-Aided Design (FMCAD). TU Wien
+ [5] Calvin Deutschbein, Andres Meza, Francesco Restuccia, Ryan Kastner, and Cyn-                  Academic Press, New York, NY, USA, 110–121. https://repositum.tuwien.at/
+     thia Sturton. 2021. Isadora: Automated Information Flow Property Generation for               handle/20.500.12708/188806
+     Hardware Designs. In Proceedings of the 5th Workshop on Attacks and Solutions in         [27] Kaki Ryan and Cynthia Sturton. 2025. SylQ-SV: Scaling Symbolic Execution
+     Hardware Security (Virtual Event, Republic of Korea) (ASHES ’21). Association for             of Hardware Designs with Query Caching. In Proceedings of the International
+     Computing Machinery, New York, NY, USA, 5–15. doi:10.1145/3474376.3487286                     Conference on Architectural Support for Programming Languages and Operating
+ [6] Calvin Deutschbein and Cynthia Sturton. 2020. Evaluating Security Specifica-                  Systems (ASPLOS). ACM.
+     tion Mining for a CISC Architecture. In 2020 IEEE International Symposium on             [28] Yu-An Shih, Annie Lin, Aarti Gupta, and Sharad Malik. 2025. FLAG: Formal and
+     Hardware Oriented Security and Trust (HOST). 164–175. doi:10.1109/HOST45689.                  LLM-assisted SVA Generation for Formal Specifications of On-Chip Communica-
+     2020.9300291                                                                                  tion Protocols. arXiv:2504.17226 [cs.AR] https://arxiv.org/abs/2504.17226
+ [7] Wenji Fang, Mengming Li, Min Li, Zhiyuan Yan, Shang Liu, Hongce Zhang, and               [29] SymbiYosys (sby). [n. d.]. Front-end for Yosys-based formal verification flows.
+     Zhiyao Xie. 2026. AssertLLM: Generating and Evaluating Hardware Verification                  https://github.com/YosysHQ/sby?tab=readme-ov-file
+     Assertions from Design Specifications via Multi-LLMs. arXiv:2402.00386 [cs.AR]           [30] Shams Tarek, Dipayan Saha, Khan Thamid Hasan, Sujan Kumar Saha, Mark
+     https://arxiv.org/abs/2402.00386                                                              Tehranipoor, and Farimah Farahmandi. 2026. Assertain: Automated Security
+ [8] Rui Guo, Avinash Ayalasomayajula, Henian Li, Jingbo Zhou, Sujan Kumar Saha,                   Assertion Generation Using Large Language Models. arXiv:2604.01583 [cs.CR]
+     and Farimah Farahmandi. 2025. SVAgent: AI Agent for Hardware Security                         https://arxiv.org/abs/2604.01583
+     Verification Assertion. arXiv:2507.16203 [cs.CR] https://arxiv.org/abs/2507.16203        [31] Shams Tarek, Dipayan Saha, Sujan Kumar Saha, Mark Tehranipoor, and Farimah
+ [9] Hack@DAC 2018 Phase 2 Buggy SoC. [n. d.]. https://github.com/hackdac/                         Farahmandi. 2024. SoCureLLM: An LLM-driven Approach for Large-Scale System-
+     hackdac_2018_beta                                                                             on-Chip Security Verification and Policy Generation. Cryptology ePrint Archive,
+[10] Hack@DAC 2019 Alpha Stage SoC. [n. d.]. https://github.com/HACK-EVENT/                        Paper 2024/983. https://eprint.iacr.org/2024/983
+     hackatdac19                                                                              [32] Shobha Vasudevan, David Sheridan, Sanjay Patel, David Tcheng, Bill Tuohy, and
+[11] Hack@DAC 2021 SoC. [n. d.]. https://github.com/HACK-EVENT/hackatdac21                         Daniel Johnson. 2010. GoldMine: automatic assertion generation using data
+[12] Md Ajoad Hasan, Dipayan Saha, Khan Thamid Hasan, Nashmin Alam, Azim                           mining and static analysis. In Proceedings of the Conference on Design, Automation
+     Uddin, Sujan Kumar Saha, Mark Tehranipoor, and Farimah Farahmandi. 2026.                      and Test in Europe (DATE). European Design and Automation Association.
+     LAsset: An LLM-assisted Security Asset Identification Framework for System-              [33] R. Zhang and C. Sturton. 2020. Transys: Leveraging Common Security Properties
+     on-Chip (SoC) Verification. arXiv:2601.02624 [cs.CR] https://arxiv.org/abs/2601.              Across Hardware Designs. In IEEE S&P. IEEE.
+     02624                                                                                    [34] Rui Zhang and Cynthia Sturton. 2020. Transys: Leveraging Common Security
+[13] Rahul Kande, Hammond Pearce, Benjamin Tan, Brendan Dolan-Gavitt, Shailja                      Properties Across Hardware Designs. In 2020 IEEE Symposium on Security and
+     Thakur, Ramesh Karri, and Jeyavijayan Rajendran. 2024. (Security) Assertions by               Privacy (SP). 1713–1727. doi:10.1109/SP40000.2020.00030
+     Large Language Models. IEEE Transactions on Information Forensics and Security
+     19 (2024), 4374–4389. doi:10.1109/TIFS.2024.3372809
+[14] Ryan Kastner, Francesco Restuccia, Andres Meza, Sayak Ray, Jason Fung, and
+                                                                                              Appendix
+     Cynthia Sturton. 2022. Automating hardware security property generation:
+     invited. In Proceedings of the 59th ACM/IEEE Design Automation Conference (San
+     Francisco, California) (DAC ’22). Association for Computing Machinery, New
+     York, NY, USA, 1384–1387. doi:10.1145/3489517.3530637
+[15] Kevin Laeufer, Jack Koenig, Donggyu Kim, Jonathan Bachrach, and Koushik Sen.
+     2018. RFUZZ: Coverage-Directed Fuzz Testing of RTL on FPGAs. In ICAAD. 1–8.
+     doi:10.1145/3240765.3240842
+[16] Bhabesh Mali, Karthik Maddala, Vatsal Gupta, Sweeya Reddy, Chandan Karfa,
+     and Ramesh Karri. 2024. ChIRAAG: ChatGPT Informed Rapid and Automated
+     Assertion Generation. In 2024 IEEE Computer Society Annual Symposium on VLSI
+     (ISVLSI). 680–683. doi:10.1109/ISVLSI61997.2024.00130
+[17] Xingyu Meng, Amisha Srivastava, Ayush Arunachalam, Avik Ray, Pedro Henrique
+     Silva, Rafail Psiakis, Yiorgos Makris, and Kanad Basu. 2023. Unlocking Hardware
+     Security Assurance: The Potential of LLMs. arXiv:2308.11042 [cs.CR] https:
+     //arxiv.org/abs/2308.11042
+[18] Anand Menon, Samit Miftah, Shamik Kundu, Souvik Kundu, Amisha Srivastava,
+     Arnab Raha, Gaberiel Sonnenschien, Suvadeep Banerjee, Deepak Mathaikutty,
+     and Kanad Basu. 2025. Enhancing Large Language Models for Hardware Verifica-
+     tion: A Novel SystemVerilog Assertion Dataset. ACM Trans. Des. Autom. Electron.
+     Syst. (Aug. 2025). doi:10.1145/3764934 Just Accepted.
+[19] Samit Shahnawaz Miftah, Amisha Srivastava, Hyunmin Kim, Shiyi Wei, and
+     Kanad Basu. 2025. SymbFuzz: Symbolic Execution Guided Hardware Fuzzing.
+     In Proceedings of the IEEE/ACM International Symposium on Microarchitecture
+     (MICRO). Association for Computing Machinery, New York, NY, USA, 1477–1490.
+     doi:10.1145/3725843.3756131
+[20] MITRE. [n. d.]. Common Weakness Enumeration. https://cwe.mitre.org/
+
+                                                                                         11
+                        Table 7: Baseline 0 vs. CHARGE using GPT-4.1.
+
+Module               CWE    Bug     Detection Result        Compilable            Unreachable
+                                  Baseline0 CHARGE     Baseline0 CHARGE      Baseline0 CHARGE
+sha256_wrapper       1239   P36      ✗           ✓        3/3        7/7        0/3        0/7
+aes0_wrapper         226    P39      ✗           ✓        3/3       44/44       0/3        0/44
+aes0_wrapper         1258   P46      ✗           ✓
+                                                         5/5       25/25       0/5       0/25
+                            P47      ✗           ✓
+dmi_jtag             1245   P2       ✗           ✓
+                                                         4/5       33/33       0/4       0/33
+                            P84      ✗           ✗
+csr_regfile          1262   P18      ✗           ✗       3/3       21/34        0/3      8/21
+reglk_wrapper        1234   P48      ✗           ✓       3/3       14/14        0/3      0/14
+reglk_wrapper        1232   P35      ✗           ✓       5/5       19/20        0/5      5/19
+rsa_wrapper          226    P95      ✓           ✓       6/6       28/28        0/6      4/28
+acct_wrapper         276    P42      ✗           ✓       0/3        6/9        N/A       1/6
+dma                  1245   P57      ✗           ✓       3/3       33/34        0/3      3/33
+riscv_peripherals    1310   P96      ✗           ✗       3/3       13/21        0/3      1/13
+aes_192              1240   P14      ✗           ✓       3/3       39/48        0/3      0/39
+Results                             1/14       11/14    41/45     282/317      0/41     22/282
+
+                     Table 8: Baseline 0 vs. CHARGE using Gemini 2.5 Pro
+
+Module               CWE    Bug     Detection Result        Compilable            Unreachable
+                                  Baseline0 CHARGE     Baseline0 CHARGE      Baseline0 CHARGE
+sha256_wrapper       1239   P36      ✗           ✓        8/8       24/24       0/8        0/24
+aes0_wrapper         226    P39      ✗           ✓        6/6       65/65       0/6        0/65
+aes0_wrapper         1258   P46      ✓           ✓
+                                                         6/6       63/63       0/6       1/63
+                            P47      ✓           ✓
+dmi_jtag             1245   P2       ✗           ✓
+                                                         5/9       65/73       2/5       7/65
+                            P84      ✗           ✗
+csr_regfile          1262   P18      ✗           ✗       27/28     60/60       6/27      2/60
+reglk_wrapper        1234   P48      ✓           ✓        3/3      14/14        0/3      1/14
+reglk_wrapper        1232   P35      ✓           ✓        3/3       7/7         0/3      0/7
+rsa_wrapper          226    P95      ✗           ✓        3/3      79/79        0/3      4/79
+acct_wrapper         276    P42      ✓           ✓        3/3       4/7         0/3      0/4
+dma                  1245   P57      ✓           ✓       24/24     69/69       1/24     10/69
+riscv_peripherals    1310   P96      ✗           ✓        0/4      12/16       N/A       4/12
+aes_192              1240   P14      ✗           ✗        9/9      27/27        0/9      0/27
+Results                             6/14       11/14    97/106    489/504      9/97     29/489
+
+                    Table 9: Baseline 0 vs. CHARGE using Claude Sonnet 4.6
+
+Module              CWE     Bug     Detection Result        Compilable           Unreachable
+                                  Baseline0 CHARGE     Baseline0 CHARGE      Baseline0 CHARGE
+sha256_wrapper       1239   P36      ✗           ✗       30/30      74/74      3/30      19/74
+aes0_wrapper         226    P39      ✗           ✓       24/31     108/108     0/24      13/108
+aes0_wrapper         1258   P46      ✓           ✓
+                                                        21/21      82/82       0/21      0/82
+                            P47      ✓           ✓
+dmi_jtag             1245   P2       ✗           ✓
+                                                        51/52     131/147      5/51     10/131
+                            P84      ✗           ✗
+csr_regfile          1262   P18      ✗           ✓      66/68     118/134      0/66     6/118
+reglk_wrapper        1234   P48      ✗           ✓      16/16      21/22       0/16      0/21
+reglk_wrapper        1232   P35      ✗           ✓      16/16      18/18       0/16      0/18
+rsa_wrapper          226    P95      ✗           ✓      37/37     125/125      0/37     24/125
+acct_wrapper         276    P42      ✗           ✓      10/11      55/55       0/10     18/55
+dma                  1245   P57      ✗           ✓      47/47     133/133      2/47     19/133
+riscv_peripherals    1310   P96      ✓           ✓      12/12      98/98       0/12      8/98
+aes_192              1240   P14      ✗           ✗      39/39     295/295      0/39     0/295
+Results                             3/14       11/14   369/380   1258/1291    10/369   117/1258
+
+
+
+
+                                                12
+           Table 10: Asset identification results using GPT-4.1.
+
+Module              CWE    Bug   Core Assets   Hierarchy+3Tuple   3Tuple   None
+sha256_wrapper      1239   P36        2                2              2       2
+aes0_wrapper         226   P39        2               1.5            1.5      2
+aes0_wrapper        1258   P46        4                3              1      0.5
+aes0_wrapper        1258   P47        4                3              1      0.5
+dmi_jtag            1245    P2        3               2.5             2       3
+dmi_jtag            1245   P84        2                1              1       1
+csr_regfile         1262   P18        6               1.5            1.5     1.5
+reglk_wrapper       1234   P48        3                3              1      1.5
+reglk_wrapper       1232   P35        4                4              4       3
+rsa_wrapper          226   P95        3                3              3       1
+acct_wrapper         276   P42        3                3             2.5      1
+dma                 1245   P57        2               1.5             1       1
+riscv_peripherals   1310   P96        2                0              0      0.5
+aes_192             1240   P14        1                1              0       0
+Total Score                          41               30            21.5    18.5
+Accuracy                                             73.2%         52.4%   45.1%
+
+       Table 11: Asset identification results using Gemini 2.5 Pro.
+
+Module              CWE    Bug   Core Assets   Hierarchy+3Tuple   3Tuple   None
+sha256_wrapper      1239   P36        2                 2           1.5       1
+aes0_wrapper         226   P39        2                 2           1.5       0
+aes0_wrapper        1258   P46        4                 4            2       2.5
+aes0_wrapper        1258   P47        4                 4            2       2.5
+dmi_jtag            1245    P2        3                 3            2        3
+dmi_jtag            1245   P84        2                 2           1.5       1
+csr_regfile         1262   P18        6                 3           2.5       0
+reglk_wrapper       1234   P48        3                2.5           2       2.5
+reglk_wrapper       1232   P35        4                 4            4        4
+rsa_wrapper          226   P95        3                 3           2.5       1
+acct_wrapper         276   P42        3                 3            3        3
+dma                 1245   P57        2                 2           1.5       2
+riscv_peripherals   1310   P96        2                 2            1        2
+aes_192             1240   P14        1                 1            1        0
+Total Score                          41               37.5          28      24.5
+Accuracy                                             91.5%         68.3%   59.8%
+
+     Table 12: Asset identification results using Claude Sonnet 4.6.
+
+Module              CWE    Bug   Core Assets   Hierarchy+3Tuple   3Tuple   None
+sha256_wrapper      1239   P36        2                2              2      2
+aes0_wrapper         226   P39        2                2              1      1
+aes0_wrapper        1258   P46        4                4              4      4
+aes0_wrapper        1258   P47        4                4              4      4
+dmi_jtag            1245    P2        3                3              3      3
+dmi_jtag            1245   P84        2                2              1     1.5
+csr_regfile         1262   P18        6                4              5     3.5
+reglk_wrapper       1234   P48        3                3              2      2
+reglk_wrapper       1232   P35        4                4             3.5     3
+rsa_wrapper          226   P95        3                3             2.5     1
+acct_wrapper         276   P42        3                3              3      3
+dma                 1245   P57        2                2             1.5     1
+riscv_peripherals   1310   P96        2                1              2      2
+aes_192             1240   P14        1                1              1      1
+Total Score                          41               38            35.5    32
+Accuracy                                             92.7%         86.6%   78.0%
+
+
+
+
+                                       13
+

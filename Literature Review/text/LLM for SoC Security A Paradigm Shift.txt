@@ -1,0 +1,1349 @@
+1
+LLM for SoC Security: A Paradigm Shift
+Dipayan Saha, Shams Tarek, Katayoon Yahyaei, Sujan Kumar Saha, Jingbo Zhou, Mark Tehranipoor, and Farimah Farahmandi
+Department of Electrical and Computer Engineering, University of Florida, Gainesville, FL, USA. Email: {dsaha, shams.tarek, ka.yahyaei, sujansaha, jingbozhou}@ufl.edu, {tehranipoor, farimah}@ece.ufl.edu
+
+Abstract--As the ubiquity and complexity of system-on-chip (SoC) designs increase across electronic devices, the task of incorporating security into an SoC design flow poses significant challenges. Existing security solutions are inadequate to provide effective verification of modern SoC designs due to their limitations in scalability, comprehensiveness, and adaptability. On the other hand, Large Language Models (LLMs) are celebrated for their remarkable success in natural language understanding, advanced reasoning, and program synthesis tasks. Recognizing an opportunity, our research delves into leveraging the emergent capabilities of Generative Pre-trained Transformers (GPTs) to address the existing gaps in SoC security, aiming for a more efficient, scalable, and adaptable methodology. By integrating LLMs into the SoC security verification paradigm, we open a new frontier of possibilities and challenges to ensure the security of increasingly complex SoCs. This paper offers an in-depth analysis of existing works, showcases practical case studies, demonstrates comprehensive experiments, and provides useful promoting guidelines. We also present the achievements, prospects, and challenges of employing LLM in different SoC security verification tasks.
+Index Terms--Large Language Model, ChatGPT, GPT-4, Hardware Security, SoC Security Verification, RTL
+I. INTRODUCTION
+The recent rise of Large Language Models (LLMs) has profoundly impacted the field of Natural Language Processing (NLP), ushering in a new era of capabilities and applications. As the size and complexity of these models increase, they consistently improve in performance and efficiency on numerous NLP tasks that span Natural Language Generation (NLG) [1], Natural Language Understanding (NLU) [2] and information retrieval [3]. Specifically, their mastery is evident in fields such as text generation [4], summarization [5, 6], machine translation [7], paraphrasing [8], classification [9], sentiment analysis [10], and question answering [11], to name a few. Beyond their efficacy in such linguistic tasks, LLMs are increasingly showcasing incredible aptitude in complex reasoning tasks. This encompasses arithmetic reasoning [12], commonsense, symbolic, and logical deliberations [13], analogical reasoning [14], and even multimodal reasoning [15]. Such emergent abilities [16], more pronounced in larger models such as GPT-3 [17], GPT-4 [18], PaLM [19], etc., provide a captivating insight into the unforeseen potential of scaled-up language models. Because of zero-shot and fewshot learning capabilities, these pre-trained models (PTMs) are being applied in a wide range of applications: healthcare [20], legal professions [21­23], creative works [24], and robotics [15, 25]. The remarkable success of these PTMs
+
+has catalyzed the development of fine-tuned domain-specific LLMs such as Med-PaLM [26], Med-PaLM 2 [27], PaLME [25], BloombergGPT [28], AugGPT [29], LayoutGPT [30], BioBERT [31], SciBERT [32], ClimateBERT [33], etc.
+As an example, software programming is witnessing a transformative shift as researchers increasingly incorporate LLMs for diversified coding tasks. Code LLM models [34­43], with their deep understanding of code syntax, semantics, and the intricacies of various programming languages, are being deployed to assist in code generation, completion, translation, explanation, and documentation. Such capabilities streamline the coding process, reduce the margin for human error, and increase overall efficiency. For example, GitHub Copilot [44], based on Codex [35], offers contextual suggestions for multiple programming languages, bridging the gap between human intuition and machine efficiency in software development. Following the remarkable successes in coding assistance, LLMs are expanding their horizons to address the pressing challenges of software security. Recent studies [45­56] demonstrate the ability of LLMs to identify and fix software bugs based on natural language description.
+The widespread presence of system-on-chip (SoC) in modern computing systems emphasizes its critical importance. SoCs are now integrated into diverse devices, including smartphones, tablets, IoT devices, and autonomous vehicles, showcasing their significance in the technology landscape. With such an increase in their use, security has become an increasing concern as SoCs collect, analyze, and store users' personal information. Multiple intellectual property (IP) cores with unique functionality and security challenges come together to make an SoC. The extensive functionality coupled with intricate interactions among the IPs, leaves SoCs susceptible to a plethora of security vulnerabilities. From these vulnerabilities, adversaries can exploit information leakage [57, 58], sidechannel leakage [59­61], access control violations [62], etc. The situation is further complicated when considering thirdparty IPs, which are notably prone to issues like hardware Trojans [63]. These issues highlight the importance of thorough security verification in system design. This rigorous and timeintensive process is at odds with the escalating demand for producing billions of computing devices and the corresponding pressure to reduce time-to-market [64]. The tension between these opposing factors makes effective functionality and security verification increasingly difficult, potentially leading to costly spin-offs if issues are discovered post-production. Unfortunately, the existing SoC security solutions [62, 65­69] are not scalable for handling the increasing complexity and di-
+
+2
+
+versity of modern hardware designs, adaptable to new designs and rapidly evolving threat landscape, and comprehensive in addressing hardware vulnerabilities[70, 71].
+Given the complexity and diversity of SoC security issues and the proven prowess of LLMs in coding, NLU, and advanced reasoning activities, the idea of integrating LLMs into the SoC security paradigm appears promising. Such an interaction holds the potential to not only address the existing challenges in SoC security but also to pioneer innovative solutions for the future with the help of the emergent abilities of LLMs. Moreover, the hardware security community has recently begun to explore the potential of LLMs for SoC security [72­78]. These endeavors, which target specific individual challenges within hardware security, highlight the promise of LLMs in this domain. Nevertheless, the amount of existing research in this domain is inadequate and the real potential of LLMs in different SoC security tasks is untapped. This is the first of its kind work that addresses this research gap, thoroughly investigating the potential of LLMs in SoC security verification.
+Figure 1 presents a comprehensive illustration of the potential applications of LLM in SoC security, as addressed in this work. The potential of LLM, combined with the proper selection of learning paradigm, the finesse of prompt engineering, and the rigor of fidelity checks, holds the promise of redefining security tasks across domains. Within this context, we explore the following four different security tasks:
+1) Vulnerability Insertion: We show how adeptly LLM can introduce potential vulnerability and weakness into RTL design following natural language description through the guidance of a well-crafted prompt.
+2) Security Assessment: Through security assessment, we harness the prowess of LLMs to critically evaluate the security landscape of hardware designs to identify vulnerabilities, weaknesses, and threats through LLM. We also examine the ability of LLM to pinpoint simple coding issues that can turn into security bugs.
+3) Security Verification: In this scenario, we use LLM to verify if the design meets specific security rules or policies. Furthermore, we check the proficiency of LLM in calculating security metrics, understanding security properties, and generating functional testbenches to identify weaknesses.
+4) Countermeasure Development: In this scenario, we analyze how effectively LLM can mitigate the existing vulnerabilities embedded in the design.
+In each of the outlined scenarios, we provide a comprehensive demonstration of executing the tasks using LLMs, with an emphasis on the strategic use of prompt engineering. Through these practical case studies, we establish several strong prompt guidelines specifically applicable to each of the security tasks. In addition, by conducting extensive evaluations, we investigate the proficiency of specific LLMs--particularly GPT-3.5 and GPT-4--in undertaking these four critical security tasks. Our exhaustive discussions and empirical findings not only note the successes of LLMs in the SoC security landscape thus far, but also pinpoint the prospects and prevailing challenges
+
+of employing LLMs in SoC security. To both the scholarly community and industry professionals,
+this research work acts as a foundational guide, laying the groundwork for the integration of LLMs in the SoC security landscape. Our exhaustive survey of existing LLMs and related security works not only informs readers of the current stateof-the-art but also explains the evolutionary trajectory of these models, aiding in understanding their capabilities and potential applications in the abovementioned tasks. Our observations and insights through discussions, case studies, and experimentation will help the reader understand the advantages and challenges of employing LLM in SoC security. The comprehensive nature of our investigation opens doors to further exploration, encouraging the community to dive deeper, innovate, and push the boundaries of what is possible, ultimately strengthening the foundations and advancements in hardware security.
+The contributions of this work are listed below:
+· This is the first of its kind that thoroughly investigates the potential of LLMs in different SoC security-related tasks.
+· We provide a comprehensive survey of existing LLMs and related work.
+· We first formulate key research questions regarding the prospects of LLM in SoC security and later, systematically analyze them in-depth through practical case studies and large-scale investigation.
+· We identify several specific prompt guidelines for using LLM effectively in SoC security-related tasks.
+· We identify potential challenges of using LLM in SoC security and also note prospects for further research.
+In the remainder of this paper, Section II narrates the preliminaries on SoC security. Later, Section III describes the interaction between LLM and SoC security by providing a comprehensive survey of existing LLMs and different related aspects. Eight research questions addressed in this work are described in Section IV, followed by seven case studies in Section V. Afterward, large-scale investigations on different capabilities of LLM in SoC security-related tasks are discussed in Section VI. Finally, Section VII concludes the paper.
+II. SOC SECURITY
+Contemporary SoCs are progressively reaching higher levels of advancement and intricacy. However, this increased complexity also opens up concealed vulnerabilities that attackers can take advantage of. Any bug inside the SoC should be caught and fixed at the earliest stage of the design flow; otherwise, it will be 10 times more expensive than the previous stage. There are rules and guidelines to address the problem of functional bugs in the design-time [79]. The RTL design is the first stage of the design flow in modern ICs. Therefore, being able to detect and mitigate all the possible vulnerabilities at this stage will significantly decrease the security verification time, effort, and cost.
+1) Security Vulnerabilities: Hardware security vulnerabilities are the points in design that an attacker could exploit to gain access to a resource with a security-critical value. A vulnerability can appear in the design in the following ways:
+
+3
+
+Fig. 1. Potential applications of LLM in SoC security.
+
+· Designers' mistsakes: Designers may not fully understand the implications of their choices or make mistakes in the design phase. As a result, they can inadvertently create security vulnerabilities.
+· Vulnerabilities through automation tools: As designs move from abstract models to specific implementations, computer-aided design (CAD) tools may unintentionally introduce vulnerabilities during synthesis and optimization [59].
+· Malicious Modifications: Rogue designers or third-party IP providers can intentionally introduce vulnerabilities that create backdoors that result in unauthorized access, alterations, and control of the system [59].
+· Test and Debug Infrastructure: Sometimes enhancements in control and observation capabilities for testing and debugging can also provide vectors for attackers to violate confidentiality and integrity in the post-silicon stages [58].
+Figure 2 shows the possible locations of the hardware vulnerabilities inside a typical SoC. Many of these hardware vulnerabilities could be prevented or mitigated during design time with a set of guidelines for general hardware description language (HDL) code structures and design practices. The previously discovered vulnerabilities can be utilized for studying the root cause of them in the design and eventually their mitigation. The most relevant work on hardware vulnerability is Common Weakness Enumeration (CWE). It is a communitydeveloped list of hardware and software weaknesses founded by MITRE [80]. CWE offers an initial approach to catego-
+
+rizing various hardware vulnerabilities through a set of three fundamental questions: the underlying reason for including the vulnerability in the design, the timing of its inclusion, and its potential location. The database is continuously maintained through regular assessments of introduced vulnerabilities and is further organized into distinct categories for the user. For example, CWE-1260 specifically addresses issues related to improper memory overlap among protected memory regions. If an application operating at a lower privilege level is intentionally programmed to overlap with an application at a higher privilege level, it can result in a privilege escalation problem, potentially leading to a security breach. While CWE vulnerabilities offer a fundamental understanding of hardware vulnerabilities, they lack benchmarks to validate vulnerable designs.
+Another comprehensive resource is the Trust-Hub property database [81]. Additionally, hackathons like Hack@Dac [82] and the HOST Microelectronics Challenge [83] serve as valuable resources for identifying emerging vulnerabilities in SoC designs. However, many of these documented vulnerabilities are either not open-source or lack adequate documentation. The work presented in [84] provides a comprehensive database of SoC vulnerability benchmarks, facilitating the verification of different designs using various verification techniques on a common platform. Nevertheless, there is still room for significant improvement, as new vulnerabilities are continually discovered and can pose significant security risks to hardware designs.
+
+4
+
+on mostly manual and ad-hoc security analysis and mitigation methods. The state-of-the-art verification methods for security focus on assertion-based security property verification [93], information flow tracking [94], fuzz testing [95], concolic testing [96], penetration testing [97], and AI-based hardware verification [98]. The following discussion describes recent trends in hardware design verification approaches.
+
+Fig. 2. A typical SoC with probable locations of hardware bugs
+2) Threat Modeling: Threat modeling in hardware security involves identifying potential adversaries such as hackers, insider threats, competitors, or malicious entities, and the assets they might target, like IP or sensitive data. It assesses attack vectors, including physical attacks, side-channel attacks (e.g., power [61, 85, 86], electromagnetic emission [87], and timing [88]), and software-exploitable hardware attacks [89, 90], and identifies vulnerabilities within the hardware design. This process outlines potential attack scenarios and establishes security requirements for hardware systems. For example, we can explore a particular threat scenario that involves the injection of malicious logic into a design [91]. In this scenario, the threat actor is an employee within a company who possesses database access to the design. This employee exploits their authorized access to introduce harmful code or vulnerabilities into the hardware design or its configuration files. These insider-driven attacks have the potential to establish a hidden entry point that could expose valuable, sensitive information categorized as the assets of the hardware IPs. This threat modeling process helps to outline different attack scenarios or sequences that an attacker might employ to execute his intention. Ultimately, a well-crafted threat model provides the security requisites for any hardware system subject to scrutiny.
+3) Challenges in Security Verification: The verification process in chip design is a major bottleneck, taking up over 70% of resources and time [92]. Recently, a noticeable increase has also been observed in the instances where the verification process has contributed more than 80% of the total duration of the project [64]. Ensuring secure and compliant SoCs for diverse applications becomes even more challenging, necessitating the identification and addressing of security vulnerabilities in pre-silicon stages. These challenges include the globalized nature of the development lifecycle, complex interactions among hardware, software, and firmware layers leading to unforeseen threats, increased design complexity that limits verification coverage, and the lack of standardized benchmarks for comparing emerging verification techniques. Currently, security verification and validation suffer from limited success due to inadequate prioritization of security in design, lack of suitable threat models and vulnerability databases, and reliance
+
+1) Assertion-based Security Property Verification: Assertion-based security property verification is a vital method for expediting the validation process of hardware designs. It involves incorporating security-related logical statements, or property-based assertions, into the design of a system to formally define security requirements and constraints during development and testing [93, 99, 100]. This technique addresses a key challenge in hardware validation: the limited observability of designs during testing. Observability deals with the capacity to monitor different states within the design. By integrating these properties, we can enhance the observability of design components, enabling the detection of anomalous behavior during simulation. Moreover, assertions based on these properties can identify errors during simulation, significantly reducing the time and resources required for verification. Two widely used assertion specification languages for this purpose are System Verilog Assertions (SVA) [101] and Property Specification Language (PSL) [102], typically applied at the RTL abstraction level of the design. Automated assertion generation techniques have gained popularity to streamline the process of generating assertions and reduce manual effort [103­ 105]. However, a key challenge with these methods is ensuring the functional accuracy and coverage of the generated assertions. Additionally, these generated assertions operate at the bit level, which can noticeably extend simulation runtimes.
+2) Information Flow Tracking: Information flow tracking (IFT) within hardware verification is a method utilized for monitoring and regulating the transfer of data or signals within a hardware design or system. Its primary application lies in the domain of security and safety verification, ensuring that sensitive or critical information is managed appropriately and does not unintentionally leak or lead to undesired behavior. IFT effectively identifies and mitigates hardware vulnerabilities, including issues such as timing side channels and hardware Trojans [106, 107]. The most commonly employed IFT techniques include SecVerilog [106], Sapper [108], Caisson [109], and VeriCoqIFT [107]. While these approaches excel at detecting hardware bugs associated with information leakage, they are limited by certain problems, such as the need to learn a new language, the requirement for manual annotation, and the inability to distinguish between implicit and explicit information flows. The RTLLIFT approach, as detailed in [110], addresses these challenges by operating directly within existing HDLs and by enabling the differentiation between implicit and explicit flows. Nonetheless, this approach demonstrates
+
+5
+
+limitations in terms of performance when dealing with complex designs, compelling designers to make tradeoffs between precision and computational complexity. Additionally, these approaches are not comprehensive enough to detect most of the security vulnerabilities. 3) Fuzzing: It is a popular testing method in software and has recently attracted a lot of attention in the hardware security verification domain. "Fuzz testing" or "fuzzing" denotes a method involving randomized testing of software programs to identify irregularities and weaknesses [111]. Fuzzing typically involves an automated or semiautomated process designed to check a wide range of predefined (instrumented) scenarios involving invalid inputs, with the aim of triggering any existing vulnerabilities within a program. In the hardware domain, fuzzing has been introduced primarily as a solution to address the scalability challenges associated with formal verification methods [112]. Fuzzing can be classified into black-box fuzzing, gray-box fuzzing, and whitebox fuzzing based on the information available during the verification phase. Black-box fuzzing relies on the design specifications and is effective for designs with limited information about internal signals [113]. Whitebox fuzzing is utilized when the design information is completely available [114], and gray-box fuzzing is a hybrid framework to use the best of both white-box and black-box fuzzing techniques [115]. However, these solutions suffer from several drawbacks, such as limited vulnerability coverage, low accuracy due to limited visibility, and poorly defined coverage metrics [95]. 4) Penetration Testing: Penetration testing involves actively simulating potential attacks to assess the security of a hardware system or device, aiming to discover vulnerabilities and weaknesses [116]. Its primary goal is to evaluate how well hardware components and systems can withstand potential threats and unauthorized accesses. Similar to fuzzing, penetration testing can adopt black-box, white-box, or gray-box approaches based on the specific threat and available resources [117]. This method comprises various stages, ranging from assessing hardware design to exploiting a specific vulnerability that needs resolution. In contrast to random test patterns, penetration testing relies on precise information about security properties, vulnerabilities, and established threat models. However, applying penetration testing in the hardware domain poses greater challenges compared to the software domain because hardware vulnerabilities are more diverse, requiring distinct strategies for different vulnerabilities in each targeted penetration testing scenario [67]. 5) Concolic Testing: Concolic testing, as an automated test vector generation approach, combines concrete execution with symbolic execution (concolic) to analyze and validate the behavior of a system [118, 119]. This method blends the execution of a program or hardware design, involving actual (concrete) input values, with abstract symbolic representations of input values. The primary objective of Concolic testing is to systematically
+
+explore different execution paths within a program or hardware design. By incorporating symbolic inputs, it can simultaneously investigate multiple paths, including those that might be challenging to reach using traditional testing methods. Concolic testing can be resource-intensive, particularly when applied to sizable and complex hardware designs or software programs. In recent times, Concolic testing has found application in hardware security verification, serving purposes such as the detection of hardware Trojans [119], the identification of bugs within the CPU core of SoC [120], and firmware validation [121]. Unfortunately, these methods either only work for a certain part of the SoC due to scalability issues or are limited to detecting a few hardware vulnerabilities. 6) AI-based Verification: Machine learning (ML) and deep learning (DL) are emerging tools that have recently gained significant attention within the field of hardware verification. ML techniques find applications in diverse verification processes, including the generation of challenging test cases that are hard to achieve and the validation of test results to enhance coverage. Current research trends in this area include creating constraint-random test vectors through supervised and reinforcement learning [122], fine-tuning decision-making procedures for SAT solvers [98], the identification of hardware Trojans [123], and in-depth debugging of system failure analysis [124].While the prospects are undoubtedly promising, the integration of AI into hardware verification is not without its set of challenges. These hurdles stem from the following factors
+· Design dependency: A critical issue often overlooked is the design dependency of AI-based solutions. Due to the lack of a vast and rigorous dataset that involves all corner cases and types of designs, these solutions are often tailored to specific designs and lack adaptability. This limitation hinders their applicability across diverse hardware designs, making them less versatile and effective in a broader context
+· Data management: There exists a scarcity of datasets in the hardware security domain that encompass all potential scenarios and corner cases. This data scarcity can lead to the underperformance of ML models that cannot fully optimize the verification process. Lack of benchmark is also a critical challenge for proper evaluation of AI-driven security verification methods.
+· Scalability and Efficiency: AI-based solutions are resource-intensive, raising concerns about scalability and efficiency. The time required to train and validate models can be significant, impacting the verification timeline.
+· Feature selection and objective function design: There exists a difficulty in identifying and selecting the most relevant features and designing appropriate objective functions for security verification tasks.
+
+6
+
+In summary, existing verification methods require significant manual labor for security verification, and also suffer from the problems of adaptability and scalability. A notable issue lies in the scarcity of reliable databases for the development of effective techniques and proper evaluation of performance. LLMs hold the potential to introduce creative solutions to address these prevailing challenges in hardware security verification. With proper prompt engineering, LLMs can prove to be highly useful in identifying and mitigating vulnerabilities for complex hardware designs that can reduce a lot of manual effort. Furthermore, the inferential capabilities of LLMs can be harnessed to construct comprehensive databases in the domain of hardware security, which can help solve the problem of lack of data and adaptability in the existing approaches. The incorporation of LLMs can enhance the precision, efficiency, and adaptability of hardware security verification, marking a significant stride toward overcoming existing limitations.
+III. LLM IN SOC SECURITY VALIDATION
+In the preceding sections, we thoroughly explored contemporary SoC security validation solutions and their limitations. Building on that foundation, this section ventures into the captivating intersection of LLMs and SoC security. The synergy between LLM and SoC is a pivotal junction where computational linguistics seamlessly integrates with hardware security. We begin with a thorough survey of the established LLMs to offer insights into their learning settings, evolution, architectures, capabilities, and current state. After setting this foundation, our narrative progresses to a deeper exploration of GPTs, the specialized models designed for coding tasks, and LLM chatbots. Later, we explore the art of prompt engineering, highlighting its significance in refining usermodel interactions for security validation. We then transition to discussions of the APIs associated with LLMs. Afterward, we describe the importance of fidelity checking in LLM-based solutions. Concluding the section, we turn our attention to the existing works adopting LLM for software and hardware security solutions.
+A. Preliminaries
+At first, we narrate three basic concepts, namely learning paradigms, model architectures, and control parameters, that are necessary to understand how LLMs can be incorporated into SoC security validation.
+1) Learning Paradigms in LLM: As these models evolve, various learning paradigms have been developed to optimize their performance, each with its own set of advantages and challenges. Table I summarizes these methods in terms of data requirement, cost, complexity, and also discusses their role in the context of SoC security. Here, we discuss these learning paradigms and also make our observations in the context of SoC security.
+a) Pre-training: Pre-training serves as the foundation of the LLM learning pipeline. In this phase, the model is trained on a vast corpus of text data to predict the next word in a sentence. This process allows the model to grasp the intricacies of language, from the basic constructs of grammar to the more
+
+abstract concepts of context and semantics. However, while pre-training equips the model with a broad understanding of language, it does not necessarily make the model an expert in specific domains. These pre-trained models can act as foundation models that can be further fine-tuned and adapted to specific domains. BERT [126], GPT-3 [17], LLama-1 [127] are some of these widely used pre-trained models to be named.
+In Context of SoC Security: Unfortunately, very few existing pre-trained LLMs used HDL codes in their training corpus which narrows the scope of performing security tasks with LLMs. Pre-training an LLM on a large amount of HDL codes, highly specialized with a focus on security-related tasks, can provide a fundamental understanding of hardware security principles. However, the feasibility of this process in an academic setting is challenging primarily because of its significant computational resources, leading to high costs. There is also a scarcity of a large amount of rich HDL codes to be used for the training. Furthermore, the pre-training process has inherent limitations. The nature of the pre-training data used, typically historical text data, means the model may not be equipped to handle emerging, real-time security threats. This could lead to the model having a potential knowledge gap, as it may not be able to respond to the most recent security threats that it has not been trained on.
+b) Fine-Tuning (FT): Pre-trained models in general have a broad understanding of language and context. However, they often require specialized knowledge to excel in specific domains. This is where fine-tuning steps in, refining the parameters of the model to enhance its performance on specialized tasks. Fine-tuning to the LLM can be executed in various ways: supervised fine-tuning, instruction tuning, and reinforcement learning with human feedback (RLHF) [128]. LHF for LLMs combines reinforcement learning and human feedback to fine-tune models. Initially trained on human responses, the model is later optimized using a reward model derived from user feedback. This approach enhances accuracy, reduces biases, and has notably improved models like InstructGPT [129] and ChatGPT [130]. The cost of fine-tuning is typically less than pre-training but still requires significant resources for optimal results This has led to a growing interest in parameterefficient fine-tuning methods [131].
+In Context of SoC Security: In relation to SoC security, fine-tuning can have a powerful impact. It can adeptly handle a range of security tasks, from vulnerability insertion and identification to mitigation and security policy generation. However, realizing this potential is not without its challenges. The foremost among these is the significant cost associated with the fine-tuning process. Furthermore, post fine-tuning, models encounter the "knowledge cut-off" dilemma, rendering them oblivious to threats or vulnerabilities that emerge after their last update. This often leads to the need for recurrent fine-tuning sessions. For example, as of today, the number of hardware CWEs listed by The MITRE Corporation [80] is 104. This number is not static--it increases as new vulnerabilities are discovered. Consider a model that has been fine-tuned to recognize and mitigate the existing 104 CWEs. As the list expands with the discovery of new vulnerabilities, the "knowledge cut-off" of the model renders it ineffective against
+
+7
+
+TABLE I PROSPECTS OF SOC SECURITY TASKS FOR DIFFERENT LEARNING SETTINGS OF GPT
+
+Learning Setting
+Pre-training Fine-Tuning (Supervised Fine-Tuning) Fine-Tuning (RLHF)
+In-Context Learning (ICL) Retrieval Augmented
+In-Context Learning (RA-ICL)
+
+Data Requirement [125]
+>1 trillion tokens
+10-100k prompt-response Step 1: 100k-1M examples,
+Step 2: 10-100k prompts 2-5 examples 2-5 examples
++ knowledge source
+
+Cost Very High
+High High Low Medium
+
+Complexity of task High
+Medium
+Very High
+Low
+High
+
+Prospect of SoC Security
+Not feasible due to high cost and lack of data Good for all tasks
+Limited training data & benchmark. Good for vulnerability insertion, detection & mitigation. Decent at all tasks. Lack of long term context Decent at vulnerability detection & mitigation.
+
+these newly identified threats. It is confined to the knowledge it was last updated with, requiring regular fine-tuning to maintain its effectiveness and relevance. Currently, in the domain of SoC security, there exists a potential lack of large datasets for different security tasks which can be for effective fine-tuning. The absence of standardized benchmarks makes objective evaluation challenging for a fine-tuned model.
+Prospect 1: Fine-tuning can be strategically employed to adapt LLM to specific security tasks, seamlessly bridging the gap between generalized knowledge and domain-specific expertise.
+Challenge 1: In training LLM for SoC security, a key challenge arises from the limited availability of domain-specific training data and benchmarks, both crucial for refining and validating model performance in specialized security scenarios.
+c) In-Context Learning (ICL): In-context learning (ICL), as highlighted in GPT-3 [17], is one of the game-changing capabilities of LLM. ICL, including zero-shot, one-shot, and few-shot learning, allows GPT models to adapt to new tasks bypassing the need for traditional fine-tuning by generating responses based on the instructions supplemented with or without examples. The benefits of ICL are numerous. Firstly, it is adept at broadening its functionality to new tasks using a limited number of examples. Secondly, ICL reduces the requirement for extensive computational resources, making it a more efficient learning approach. Lastly, ICL navigates issues such as overfitting [132] and frequency shock [133], commonly encountered in traditional learning methodologies. In-context learning (ICL) offers benefits but can falter with certain queries due to prompt complexity, quality, and demonstration distribution. These factors play a crucial role in shaping the learning and generalization capabilities of the model.
+In Context of SoC Security: In the In-context learning, as applied to the SoC security domain, offers a unique blend of adaptability and specificity. By leveraging the ability of the model to understand and respond based on the provided context, it can offer solutions tailored to specific security challenges. This is particularly beneficial for dynamic security analysis, where the context can vary based on the design, threat landscape, or specific security protocols in place. However, one of the primary challenges is the ability of the model to maintain a long-term context. In SoC security, scenarios
+
+often span complicated designs and complex threat landscapes, requiring a deep and prolonged understanding of the context. If the model struggles to retain or comprehend this extended context, it might offer solutions that are fragmented or lack depth. This limitation could inhibit the model from effectively handling ongoing security scenarios, especially those that require a holistic understanding of the system, its vulnerabilities, and potential mitigation strategies.
+Achievement 1: ICL in LLMs has revolutionized adaptability, enabling the model to tackle new tasks without traditional fine-tuning, proving particularly beneficial in dynamic security analysis for SoC security.
+Challenge 2: ICL can struggle with maintaining a longterm context, especially in complex scenarios like SoC security, leading to potentially fragmented solutions that may not effectively address intricate, ongoing security issues.
+d) Retrieval-Agmented In-context Learning (RA-ICL): Pre-trained GPT model does not have access to external knowledge. In order to incorporate up-to-date information that the LLM has not seen during training, it must be retrained. As previously described, ICL also relies solely on the information available during its last training update and may lack the most current information. Retraining these models to update their knowledge is an option but comes with significant costs, both in terms of time and resources. In order to tackle these issues, RA-ICL [134, 135] comes in handy. It addresses these issues by grounding the model during generation by conditioning on relevant documents retrieved from an external knowledge source. Retrieval-Augmented Language Modeling (RALM) systems have two components: knowledge retriever and knowledge generator. The knowledge retriever is responsible for sourcing and retrieving relevant information from an extensive external database, ensuring that the most current and pertinent data is accessed. On the other hand, the knowledge generator takes this retrieved information and integrates it into the response generation process, ensuring that the outputs are not only contextually appropriate but also enriched with the latest information. This approach enriches response generation but might also increase computational complexity and costs.
+In Context of SoC Security: In SoC security, retrievalaugmented in-context learning can allow GPT models to pull relevant security information from external databases, enhancing the comprehensiveness and relevance of the security analysis. In a scenario described in Section III-A1b, RA-
+
+8
+
+ICL can solve the problem of "knowledge cut-offs" in the task of hardware vulnerability detection and mitigation. The knowledge retriever component actively can scan and retrieve new CWE data, ensuring that the responses of the model are informed and current.
+Prospect 2: The adoption of RA-ICL promises enhanced real-time adaptability in SoC security solutions, as it is capable of continuously updating its knowledge base with the most current information, ensuring that responses and solutions are always informed, relevant, and up-to-date.
+2) Model Architecture: Based on the model architecture, we discuss four categories of existing LLMs: decoder-only, encoder-only, encoder-decoder, and sparse models. A detailed discussion of their structure, working principles, training objectives, functions, and role in the context of hardware design and SoC security is given below.
+a) Encoder-Decoder Model: The most well-known implementation of the encoder-decoder architecture is the transformer, introduced in [136]. This model is a two-part architecture. The encoder processes the input sequence and compresses it into a context or an intermediate representation. The encoder component transforms input tokens into vectors using embeddings and positional encodings, then applies multihead self-attention and feedforward networks. The decoder, starting similarly, incorporates masked self-attention and crossattention with the output of the encoder, ensuring alignment and preventing future word prediction. Sequence-to-sequence models often use this architecture, where the input and output sequences can be of different lengths. These models shine in tasks where there is a direct and complex transformation between inputs and outputs. Examples like machine translation and text summarization are prototypical, as they require the model to understand the input deeply and generate a coherent and contextually accurate output. BART [5], T5 [137], and UL2 [138] are a few well-known encoder-decoder models to be named.
+In Context of SoC Security: The encoder-decoder architecture, renowned for its ability in natural language understanding tasks, exhibits versatility in SoC security. Its twostage process of encoding the input data and then decoding it to produce an output makes it suitable for tasks that require both comprehension and generation. This model is particularly adept at vulnerability mitigation, where understanding the context (encoder) and generating a solution (decoder) are both crucial. However, while it is also a good fit for tasks like vulnerability insertion, security verification, and assessment, it might not always be the optimal choice when the task leans heavily toward either comprehension or generation
+b) Decoder-Only: Decoder-only LLMs have established impressive benchmarks in numerous NLP tasks, especially in the generation of free-form text. In a decoder-only model, a sequence is fed into the model, which then directly predicts the next token or word in the sequence. It operates autoregressively, using its generated tokens as context for subsequent predictions. It has two variants: causal decoder and prefix decoder. In a standard decoder (causal decoder), the unidirectional attention masking ensures that a token attends only to previous tokens and itself. Prefix decoders permit
+
+bidirectional attention over prefix tokens while maintaining unidirectional attention to generated tokens. These models excel in tasks like dialog and story generation that require deep input understanding and coherent output generation. Decoderonly architectures, such as the GPT series [17, 18], have gained popularity due to their parameter efficiency, simplicity, generalization, and versatility.
+In Context of SoC Security: Decoder-only models, known for their strength in unconditional generation tasks, shine in areas of SoC security that are predominantly generative. They are tailored for tasks like vulnerability insertion, security policy and property generation, and testbench generation, where the model needs to produce new content based on a given prompt or context. For tasks demanding a deeper understanding before generation, like vulnerability mitigation, they can still offer decent performance but might not be the primary choice.
+c) Encoder-Only Model: Encoder-only models process input sequences and output a fixed-size context for each token or the entire sequence. These models are adept at distilling information from input sequences into fixed representations, making them suitable for tasks like classification where the aim is to derive a condensed understanding from the input. These models are referred to as "encoder-only" because they prioritize encoding input sequences into meaningful embeddings. The "decoding" they do is not about generating novel sequences (as with autoregressive models), but rather about producing specific outputs from the learned embeddings, such as masked token predictions during pretraining. BERT (Bidirectional Encoder Representations of Transformers) [126] developed by Google and its variants: RoBERTa [139], DistilBERT [140], etc are popular examples. These models have lost popularity in recent times.
+In Context of SoC Security: Encoder-only models, with their inherent design to understand and represent data, align well with tasks that require profound analysis. In the SoC security landscape, they are best suited for tasks like security verification and assessment, which demand an in-depth comprehension of the given data without extensive generation. However, when the task requires subsequent generative actions based on the understood context, encoder-only models might not be the ideal choice.
+d) Sparse Model: Sparse models, particularly those rooted in the mixture-of-experts (MoE) [141] paradigm, are on the leading edge of LLM architecture innovation. The core idea behind them is to selectively activate only a subset of model parameters for each input, ensuring a more efficient computation without compromising the capacity of the model. In a typical dense neural network, every input engages the full spectrum of the parameters of the model. In contrast, sparse models, and especially those based on the MoE framework, allocate only a specific set of `expert' parameters tailored for each input. The Switch Transformer [142] and GShard [143] are some of the notable models in this domain. They underline how sparse activation mechanisms can achieve, and sometimes surpass, the efficacy of dense counterparts but with greater computational efficiency.
+
+9
+
+TABLE II PERFORMANCE OF DIFFERENT MODEL ARCHITECTURES ACROSS VARIOUS SECURITY TASKS. THE "BEST" COLUMN INDICATES THE MODEL TYPE THAT
+IS MOST SUITED FOR THE TASK, OFFERING OPTIMAL PERFORMANCE. THE "DECENT" COLUMN LISTS MODEL TYPES THAT CAN PERFORM THE TASK REASONABLY WELL BUT MIGHT NOT BE THE OPTIMAL CHOICE. THE "POOR" COLUMN INDICATES MODEL TYPES THAT ARE LEAST SUITED FOR THE
+TASK AND MIGHT NOT DELIVER SATISFACTORY RESULTS.
+
+Security Task Vulnerability Insertion
+Security Verification
+Security Assessment Security Policy & Property Generation
+Testbench Generation Vulnerability Mitigation
+
+Best Decoder-only Encoder-only
+Encoder-only
+Decoder-only Decoder-only Encoder-decoder
+
+Performance Decent
+Encoder-decoder Encoder-decoder
+Decoder-only Encoder-decoder
+Decoder-only
+Encoder-decoder
+Encoder-decoder Decoder-only
+
+Poor Encoder-only
+-
+-
+Encoder-only Encoder-only Encoder-only
+
+In Context of SoC Security: In the context of SoC security, where data can be both vast and intricate, sparse models can provide an optimal balance between computational efficiency and task-specific precision
+The potential roles of different model architectures in SoC security tasks are summarized in Table II.
+Prospect 3: By selecting the optimal model architecture, one can achieve greater precision in executing specific security tasks.
+3) Control Parameters: One of the benefits of LLM or GPT over other traditional deep learning approaches is that the nature of the generated output can be controlled through several parameters [144]: temperature, top p, presence penalty and frequency penalty. They do not influence the learning process of the model during training. Instead, they are parameters used at inference time when generating outputs from the trained model. A brief definition of these parameters is given below.
+· Temperature: It is a parameter that controls the randomness of predictions in the output sequence. When applied to the output probabilities, a high temperature makes the probability distribution more uniform leading to more diverse and potentially more creative output tokens, while a low temperature makes the distribution the distribution more focused resulting in more deterministic and potentially less creative output tokens.
+· top p: It is an alternative to the temperature used in nucleus sampling, where with this method tokens are selected from the smallest set of top-ranked tokens whose cumulative probability exceeds a certain threshold (p). Lower top p values result in a smaller, more focused selection of tokens, which leads to less diverse output.
+Indeed, temperature and top p serve as crucial parameters in shaping the generation of text or code by LLMs, each influencing the randomness and diversity of the output. For instance, when the goal is to generate alternative versions of a given code segment, a high temperature or top p can lead to a range of diverse and innovative solutions. On the contrary, in generating code following a specific pattern or protocol, a lower temperature or top p value can help ensure that the resulting code adheres to the desired structure.
+In Context of SoC Security: These parameters offer promising avenues for exploration and optimization in the context of SoC security. Their manipulation can impact various
+
+tasks related to SoC security, including design generation, vulnerability insertion, security rule and property creation, assertion generation, security assessment, and vulnerability mitigation. However, the optimal setting of these parameters may vary significantly depending on the specific task and the desired balance between creativity and adherence to established patterns or rules. There is a need for a comprehensive investigation of how these parameters should be selected for a particular security task in order to fully leverage their potential in enhancing SoC security.
+B. Existing LLMs
+The introduction of the transformer [136] model has had a profound impact on NLP, leading to significant improvements in performance across a wide range of tasks. The transformer architecture is the foundation for several state-ofthe-art models such as BERT [126], GPTs [17, 18, 145, 146]. It is very important to understand the current situation of the development of LLMs. In this light, Table III provides a crucial snapshot of the rapid evolution of LLMs. It offers a consolidated view of various models, highlighting their architectures, training schemes, and unique features. This comprehensive overview will help in making informed decisions about model selection and deployment. For example, by observing trends in model sizes and training techniques, one can anticipate future directions in AI research. We make the following key observations from the table.
+· Diverse Developers: While technology behemoths such as OpenAI, Google, and Microsoft lead in terms of the number and variety of LLMs, the emergence of models from organizations like EleutheAI and BigScience showcases the democratization of AI research. The collaboration between Microsoft and NVIDIA for MT-NLG signifies that strategic partnerships can lead to advancements in LLMs.
+· Architectural Variations: Decoder-only models seem to dominate the LLM space, indicating their success in tasks related to language generation and completion. The diversity in architectures, with Encoder-Only, EncoderDecoder, and MoE, indicates ongoing experiments in capturing different facets of language understanding and generation.
+
+10
+
+TABLE III A DETAILED OVERVIEW OF EXISTING LLMS SHOWCASING THEIR DEVELOPMENT LINEAGE, ARCHITECTURE, AND UNIQUE CHARACTERISTICS. THE TABLE HIGHLIGHTS THE DEVELOPER, ARCHITECTURE TYPE, BASE MODEL, NUMBER OF PARAMETERS, TRAINING SCHEMES, PUBLIC AVAILABILITY, AND
+SPECIFIC FEATURES.
+
+Developer Open AI
+Meta
+Google Research
+DeepMind Microsoft Microsoft & NVIDIA EleutheAI AI21 Labs Yandex
+TII BigScience
+Others
+
+Model
+GPT-1 [145] GPT-2 [146] Codex [35]
+GPT-3 [17] WebGPT [147] InstructGPT [129]
+GPT-4 [18]
+RoBERTa [139]
+BART [5] NLLB [148] LLama-1 [127]
+LLama-2 [149] Galactica [150]
+OPT [151] OPT-IML [152]
+BERT [126]
+XLNet [153] AlBERT [154]
+T5 [137] UL2 [138]
+mT5 [155] Flan-T5 [156] Gshard [143] LamDA [157] FLAN [158]
+PaLM [19]
+Minerva [159] Flan-PaLM [156]
+PaLM 2 [160]
+AlphaCode [34] Chinchilla [161] Sparrow [162]
+Gopher [163]
+DialogGPT [164] DeBERTa [165]
+DeBERTaV3 [166]
+MT-NLG [167]
+GPT-Neo [168] GPT-J 6B [169]
+Pythia [170] Jurassic-1 [171] Jurassic-2 [172]
+YaLM [173]
+Falcon [174]
+BLOOM [175] BLOOMZ GLM [176]
+
+Architecture
+Decoder-Only Decoder-Only Decoder-Only
+Decoder-Only Decoder-Only Decoder-Only Decoder-Only
+Encoder-Only
+Encoder-Decoder MoE
+Decoder-Only
+Decoder-Only Decoder-Only Decoder-Only Decoder-Only
+Encoder Only
+Encoder-Only Encoder-Only
+Encoder-Decoder Encoder-Decoder
+Encoder-Decoder Encoder-Decoder
+MoE Decoder-Only Decoder-Only Prefix Decoder
+Decoder-Only Prefix Decoder
+Prefix Decoder
+Encoder-Decoder Decoder-Only Decoder-Only
+Decoder-Only
+Decoder-Only Encoder-Only
+Encoder-Only
+Decoder-Only
+Decoder-Only Decoder-Only Decoder-Only Decoder-Only Decoder-Only Decoder-Only
+Decoder-Only
+Decoder-Only Decoder-Only Decoder-Only
+
+Base Model
+GPT-3
+GPT-3 GPT-3
+-
+BERT
+-
+OPT
+-
+Transformer-XL BERT
+-
+T5 T5 LamDA-PT -
+PaLM PaLM
+-
+Chinchilla
+-
+GPT-2 -
+DeBERTa
+-
+GPT-3 -
+Megatron-LM
+-
+BLOOM
+-
+
+# parameters (B) 0.117 1.5 12
+175
+175 175
+0.125 (base) 0.355 (large) 0.140 (base) 0.400 (large)
+54.5 65
+7-70
+120 175 30, 175 0.110 (base) 0.340 (large) 0.110 (base) 0.340 (large) 0.011 (base)
+11
+20
+13
+11 600 137 137 540
+540
+540
+-
+41 70 70
+280
+0.117,0.345, 0.762
+0.1 (base)
+0.086
+530
+1.3 6 12 178 100
+40
+176
+176 130
+
+Training Scheme Pre-train + SFT Pre-train
+FT Pre-train +
+ICL FT RLHF IT +RLHF
+Pre-training
+Pre-training + FT
+Pre-training Pre-training
+Pre-training
+Pre-training Pre-training
+IT
+Pre-training
+Pre-training
+Pre-training Pre-training
++ FT Pre-training Pre-training
++ FT FT Pre-training FT FT Pre-training + FT FT
+Pre-training
+FT FT SFT+RLHF
+-
+Pre-training
+Pre-training Pre-training
++FT
+Pre-training
+Pre-training Pre-training Pre-training Pre-training
+Pre-training
+Pre-training
+Pre-training
+FT Pre-training
+
+Publicly Availability
+No No No
+No No No No
+Yes
+No Yes Yes
+Yes Yes Yes Yes
+Yes
+Yes Yes
+Yes Yes
+Yes Yes No No No No
+No No
+No
+No No No
+No
+Yes Yes
+Yes
+No
+Yes Yes Yes Yes No Yes
+Yes
+Yes Yes Yes
+
+Remarks
+Fine-tuning on specific task Multi-tasking and zero-shot setting Code generation and other coding tasks
+Few-shot learning setting
+Long-form question-answering Fine-tuning with human feedback Remarkable improvement in complex task Based on BERT but with different
+hyperparameter choices Particularly effective when fine-tuned
+for text generation Machine translation over 202 languages
+Open language model LLama-2-Chat though SFT
+and RLHF on LLama-2 Trained on corpus of scientific knowledge
+Open pre-trained transformer Instruction-tuning for generalisation
+Good for language understanding tasks
+Combination of ideas of BERT and traditional autoregressive model Improves parameter-efficiency
+Transfer learning for NLP
+Different training objective
+Multilingual variant of T5
+Instruction fine-tuning on T5 Scaling up multilingual translation
+Specialized for dialog Uses instruction fine-tuning Pipeline free training on large scale LLM for quantitative reasoning problem,
+especially math problem Uses different instruction fine-tuning Multilingual & reasoning capabilities Smaller in size but compute-efficient
+System for code generation Compute-optimal model over Gopher Information-seeking dialogue agent Compares Dialogue-Prompted Gopher
+and Dialogue-Tuned Gopher
+Generates conversational responses
+Improves BERT and RoBERTa
+Improves DeBERTa
+Comparable to GPT-3 but larger
+Not fine-tuned for downstream tasks Not fine-tuned for downstream tasks Not fine-tuned for downstream tasks
+Comparable to GPT-3 Capable of composing human-like text
+Focuses Russian and English text Fundamentally based on GPT-3 Falcon-40B-instruct is fine-tuned o Trained on 46 languages and 13
+programming languages Zero-shot task generalization abilities
+Bilingual pre-trained LLM
+
+· Training Schemes: Evolving training methods, including RLHF, highlight the industry's push towards refining model outputs using human feedback.
+· Model Size: As technology advances, there is a clear trend towards building larger models. However, models like PaLM 2 are emphasized as compute-efficient, highlighting the importance of balancing size with practicality and resource constraints.
+
+· Public Availability: Some models, especially those developed by tech giants like OpenAI, remain proprietary. Ont he other hand, openly available models, like LLama by Meta or BERT by Google, have spurred a plethora of research, with many in the community building upon or fine-tuning these models for specific tasks.
+
+11
+
+Transformers Self-attention Basis of major LLMs
+GPT-2
+1.5 Billion parameters Multi-task
+Zero-shot learning Trained on 8 Million
+Web page
+GPT- 3.5 Series
+Code-davinci-002 Text-davinci-002
+Text-davinci-003
+gpt-3.5-turbo-16k gpt-3.5-turbo-16k-0613 gpt-3.5-turbo gpt-3.5-turbo-0613
+
+June 11, 2017
+June 2018
+Feb. 2019
+May 2020
+March 15, 2022
+Nov. 28, 2022
+Nov. 30, 2022
+March 15, 2023
+
+GPT-1
+117 Million parameters Fine-tuned
+Focused on a specific task
+GPT- 3 Series
+Multi-task Few-shot learning (125M, 350M, 766M, 1.3B, 2.7B, .7B, 13B, 175B )
+
+GPT-3 1.3B (Babbage) GPT-3 6.7B (Curie)
+
+Test-babbage-001 Text-curie-001
+
+GPT-3 175B (Davinci)
+
+Text-davinci-001
+
+ChatGPT
+Human-line text conversion Fine-tuned on GPT-3.5
+
+GPT- 4 Series
+gpt-4
+
+Multi-model capability Advanced reasoning Move creative
+
+gpt-4-0613 gpt-4-34k
+gpt-432k-0613
+
+Fig. 3. Timeline for the evolution of GPTs.
+
+C. Evolution of GPT
+The Transformer [136] model revolutionized NLP by introducing attention mechanisms, eliminating the need for recurrent or convolutional layers. This architecture paved the way for the OpenAI GPT series. GPT-1 [145], launched in 2018, was a breakthrough in language modeling with 117 million parameters. GPT-2 [146], with 1.5 billion parameters, improved coherence in text generation, but had concerns about misleading information. Later, GPT-3 [17], introduced in 2020 with a massive 175 billion parameters, achieved near-human text generation and exhibited "few-shot learning," although it still had some limitations. Subsequent models, GPT-3.5 and GPT-4, further refined these capabilities, addressing previous limitations and setting new benchmarks in the field. The GPT-3.5 series includes models such as `gpt-3.5-turbo' and its variants, with token limits up to 16,384. Some of these models are chat-optimized, while others, like `text-davinci003' and `text-davinci-002', are superior in language tasks. The Codex model, `code-davinci-002', is optimized for code completion. Lastly, the GPT-3 series also encompasses models like `davinci', `curie', `babbage', and `ada', all with a token limit of 2,049. These models vary in efficiency, speed, and cost, with some being also available for fine-tuning. Within the GPT-4 series, there are models like `gpt-4', `gpt-4-0613', `gpt-4-32k', and `gpt-4-32k-0613', all having a maximum token limit ranging from 8,192 to 32,768. These models are advanced, with some versions optimized for chat, and others offering extended context lengths. A timeline of the evolution of the GPTs is shown in Figure 3.
+Achievement 2: GPT models, especially GPT-4, stand superior to other counterparts due to their unparalleled understanding of both natural language and codes, combined with their emerging reasoning abilities, marking a remarkable shift in the domain.
+Challenge 3: High cost associated with GPT models hinders their widespread adoption for large-scale hardware design.
+
+Challenge 4: The proprietary designs of GPT models are not open-sourced, limiting researchers and developers from understanding their intricacies and functionalities to conducting fundamental research in the domain.
+D. LLM for Coding Task
+LLMs have shown impressive capabilities in coding tasks, bridging the gap between natural language processing and software development. Over the past few years, they have emerged as invaluable tools for developers, streamlining various stages of the software life cycle. From code generation, defect detection, and auto-documentation, to assisting in debugging and even predicting potential software vulnerabilities, LLMs have transformed traditional coding paradigms. Various finetuned LLMs specially dedicated to coding tasks have been released by fine-tuning pre-trained models. Table IV lists all such code LLMs developed in recent years. Analyzing the table, a few key observations emerge. Firstly, the LLMs have predominantly been developed with a focus on mainstream programming languages like Python. This emphasis on Python and similar languages is understandable given their widespread use in software development and data science. However, this has inadvertently led to a gap in the landscape of LLMs specifically fine-tuned for HDL such as Verilog and VHDL. Second, a significant number of these models have undergone fine-tuning, underscoring the importance of domain-specific training for coding tasks.
+In Context of SoC Security: There is a noticeable scarcity of fine-tuned LLMs in Verilog, indicating a potential gap in the handling of HDL. However, given that these models already possess a foundational understanding of coding constructs and logic, there is a promising avenue to further finetune them for HDLs, leveraging their inherent coding expertise. this potential fine-tuning becomes even more significant. HDLs play a pivotal role in designing and verifying hardware components, making them crucial in ensuring the security and reliability of integrated circuits and systems. By adapting codecentric LLMs to better understand and generate HDL code, we can harness their capabilities to detect vulnerabilities, suggest mitigations, and even aid in the design of secure hardware components, thus bolstering the overall security posture of SoC designs.
+Achievement 3: LLMs have made remarkable strides in understanding and generating mainstream software programming languages, transforming traditional software development paradigms.
+Challenge 5: The current landscape of LLMs is predominantly tailored for mainstream programming languages, leading to a gap in specialized models for HDLs.
+Prospect 4: There is a promising avenue to fine-tune existing code-centric LLMs, which are proficient in mainstream programming languages, for HDLs to bolster SoC security.
+E. LLM for Chatbot
+The evolution and diversity in the development of LLMs for chatbot applications are clearly evident from Table V.
+
+12
+
+TABLE IV A COMPREHENSIVE LIST OF LLMS SPECIFICALLY DEVELOPED FOR CODING TASKS. THE TABLE PROVIDES INSIGHTS INTO THE EVOLUTION AND
+DIVERSITY OF CODE-CENTRIC LLMS, EMPHASIZING THE VARIED APPROACHES AND INNOVATIONS TAILORED FOR CODE GENERATION, UNDERSTANDING, AND OTHER CODE-RELATED TASKS.
+
+Code LLM AlphaCode [34] CodeBERT [42]
+
+Model Architecture
+EncoderDecoder
+Encoder-Only
+
+CodeGeex [41]
+
+Decoder-Only
+
+CodeGen-Mono [36]
+
+Decoder-Only
+
+CodeGen-Multi [36]
+
+Decoder-Only
+
+CodeGen2.5-Multi [37]
+
+-
+
+Code LLama [177] Code LLama-Python [177] Code LLama-Instruct [177]
+
+Decoder-Only Decoder-Only Decoder-Only
+
+CodeT5 [178]
+
+Encoder-Decoder
+
+CodeT5+ [179]
+Codex [35] Incoder [180] JuPyT5 [181] LongCoder [182]
+PanGu-Coder [183]
+
+EncoderDecoder
+Decoder-Only
+MoE
+Encoder-Decoder Long-Range Transformer
+Decoder-Only
+
+PanGu-Coder2 [43]
+PLBART [184] PolyCoder [185] SantaCoder [186]
+StarCoder [39] VeriGen [187] WizardCoder [40]
+
+Decoder-Only
+EncoderDecoder Decoder-Only Decoder-Only with FIM & MQA Decoder-Only with FIM & MQA Decoder-Only Decoder-Only with FIM & MQA
+
+Parameters
+1B (base)
+125M
+13B
+350M16.1B 350M16.1B
+7B
+7, 13 & 34 7, 13 & 34 7, 13 & 34
+60M, 220M 220M16B 12B 6.7 B 350 M 150M 317M 2.6B 15B
+140M 2.7B 1.1 B
+15.5 B 16B 15.5B
+
+Training
+Pre-training + FT
+Pre-trained
+Pre-training + FT
++ Few-shot
+Pre-Training + FT
+Pre-Training + FT
+Pre-Training + FT
+FT
+FT
+IT
+Pre-Training + FT
+Pre-Training
+FT
+Pre-training
+Pre-Training
+Pre-Training
+Pre-training
+RRTF (Evol-Instruct)
+Pre-training +FT
+Pre-Training
+Pre-training
+Pre-training + FT FT FT
+(Evol-Instruct)
+
+Base Model
+RoBERTa
+-base
+-
+CodeGen -Multi
+CodeGen -NL -
+LLama-2 Code LLama Code LLama
+T5 T5/ CodeGen -Mono GPT-3 FairSeq BART UnixCoder
+PANGU-
+-
+BART GPT-2
+StarCoder-
+Base CodeGen StarCoder
+
+FT for HDL?
+No No
+No
+No No No No No No No
+No No No No No No No No No No Yes Yes No
+
+NL+ Code Code NL+Code
+NL+Code
+NL+Code NL+Code NL+Code NL+Code Python Code
+Code Code
+Code Code NL+ code Code Code Code Code NL+ Code Code Code Code Code Code
+
+Open/ Closed Closed Open
+Open
+Open Open Open Open Open Open Open
+Open Closed Open Closed Closed Closed Closed Closed Open Open Open Open Open
+
+Task Paradigms
+Code generation
+Code search and code-todocumentation generation Pre-trained, fine-tuned & few-shot prompted model performs code generation, translation & explanation,
+respectively
+Code generation
+Code generation
+Code generation and in-filling
+Code generation and understanding Specialized for Python Code generation and understanding Code understanding and generation tasks Code understanding (retrieval, defect and clone detection) and summarization, generation Generation and others Generation, masking
+and infilling Code in-filling
+Code complition
+Text-to-code generation
+Code generation
+Summarization, generation, translation and classification
+Code generation
+Infilling capabilities
+Infilling capabilities
+Verilog code generation
+Code generation
+
+OpenAI's development from ChatGPT with GPT-3.5 to GPT4, released between November 2022 and March 2023, emphasizes the organization's dedication to improving human-like text generation, with the latter version focusing on reasoning and multi-modal capabilities. Meanwhile, Google's `Bard' and `Baize', developed around similar timelines, demonstrate their shift from LaMDA to PaLM 2, where Bard stands out for its multi-language support and image-inclusive answers. Notably, Anthropic's Claude 2, with its substantial context length of 100k, highlights a potential trend towards understanding more extensive user inputs. Furthermore, Vicuna's collaborative development by multiple universities showcases the academic interest in LLMs, emphasizing the utility of ChatGPT conversations for fine-tuning. Finally, MosaicML's MPT-Chat presents a significant leap with a 30B parameter size and an impressive 8k context length, which underscores the ever-growing scale and capability of LLMs in the chatbot domain.
+In Context of SoC Security: The landscape of chatbots capable of writing HDL codes is still emerging. Among the
+
+contenders, ChatGPT stands out as a superior choice, primarily due to its ability to handle extended context lengths. However, even with its advanced capabilities, ChatGPT occasionally falls short when dealing with larger design frameworks, which subsequently impacts its efficiency in other security tasks. Another pressing concern in the SoC security domain is the knowledge cut-off inherent to these models. Given that SoC security is a rapidly evolving field, the static nature of a model's knowledge base can pose challenges. As the domain undergoes continuous advancements, the inability of models like ChatGPT to stay updated in real-time becomes a significant limitation, potentially hindering their applicability in addressing the latest security concerns.
+Challenge 6: Due to limited context length, LLM chatbots still fall short for larger design tasks, affecting their efficiency in various security tasks.
+Challenge 7: As the domain of SoC security is continuously changing, LLMs might not be up-to-date with the latest developments, potentially impacting their effectiveness in addressing recent security concerns
+
+13
+
+TABLE V OVERVIEW OF PROMINENT LLM CHATBOTS, HIGHLIGHTING THEIR FOUNDATIONAL MODELS, PARAMETER SIZES, CONTEXT LENGTHS, TRAINING
+METHODOLOGIES, KNOWLEDGE CUT-OFFS, ACCESS, AND UNIQUE FEATURES.
+
+Chatbot
+ChtaGPT [130]
+Bard Baize [188]
+Claude 2 Vicuna [189] MPT-Chat [190]
+
+Base Model
+GPT-3.5
+GPT-4
+LaMDA (Initial) PaLM 2 (current)
+LaMDA Claude 2
+LLaMa
+MPT-30B
+
+Parameter
+-
+-
+7B 7, 13, 33B 30B
+
+Context Length
+-
+-
+4096 100k 2048 8192
+
+Training
+SFT + RLHF
+SFT+ RLHF
+FT + RLHF SFT + SDF
+RLHF FT with LoRA + SDF with ChatGPT
+FT
+
+Knowledge Cut-Off Sep 2021 Sep 2021
+-
+Early 2023 -
+
+Access
+Open
+Limited
+Open Open Limited Open Open
+
+Remarks
+Generates human-like text across a wide range of topics Adds reasoning & multi-modal
+capability Supports 40+ language Includes image in answer Generation token limit: 512 Ability to interpret longer input Fine-tuned with 70k usedshared ChatGPT conversations Trained with 8k context length
+
+F. API of LLMs
+The increasing prominence and capabilities of LLMs have introduced significant computational and memory demands. Furthermore, a significant number of LLMs, especially those developed by OpenAI, are not publicly accessible. Due to such hardware limitations, hardware costs, limited accessibility, and scalability issues, it becomes infeasible to run LLMs locally and requires an alternative method for their use, especially for common use. Here, application programming interfaces (APIs) come in handy. APIs serve as a bridge, enabling users to seamlessly take advantage of the immense capabilities of LLMs without confronting the technical complexities associated with local deployments. APIs offer a more accessible, cost-effective, and efficient means to leverage the capabilities of LLMs. Several companies such as OpenAI, Cohere, AI21 Labs, and Anthropic have already recognized the demand and potential of APIs [191­194], and have thus provided a diverse range of interfaces catering to different applications and computational needs. Knowledge of these APIs is essential to access, understand, and utilize the latest developments in LLMs, enabling seamless integration and exploitation of enhanced capabilities in various applications.
+In Context of SoC Security: OpenAI APIs are still the most prominent ones to be familiar with in order to exercise SoC security validation tasks. To stay abreast of the latest developments and offerings of APIs by OpenAI, readers are encouraged to consult [195]. A significant hurdle of using such APIs is the comparatively high cost of usage. For instance, the current expense of fine-tuning GPT-3.5-turbo involves a substantial investment; training a model with a 10M token file over 3 epochs costs approximately 240 USD. Moreover, the newest, high-performance models, such as GPT-4, are not yet accessible for fine-tuning, limiting the options for users seeking the most cutting-edge solutions.
+G. Prompt Engineering
+Prompt engineering [196] refers to the process of crafting natural language prompts that guide an LLM during inference. It has been observed that prompting techniques can significantly influence the behavior of LLM. This has led to the emergence of several prompting techniques [197­210]. In the subsequent discussion, our focus will be on these prompting methodologies that have been suggested in the previous works,
+
+especially for coding and reasoning tasks. We categorize the prompting methods into the following categories.
+· Task Decomposition: Task decomposition refers to the breaking down of a larger or more complex problem into smaller, more manageable sub-tasks or components. This allows for the easier tackling of each smaller task, which when combined, solves the original problem. The least to the most prompting [197] and the subsequent prompting [198] are two of such methods. The leastto-most prompting [197] first breaks down a complex problem into a series of simpler sub-problems, and after the problem is fully decomposed into sub-problems, these sub-problems are then solved in sequence. Unlike Leastto-most prompting, in the successive prompting [198] method, the decomposition of the question and the answering stages are interleaved. This means that as a subproblem is identified, it might be immediately solved before moving on to decomposing the next part of the problem.
+· Sequential Reasoning: Sequential reasoning methods [199­202], with a little difference from task decomposition, follow a chain of logical steps to solve a problem. Chain of Thought (CoT) prompting is a popular multi-step reasoning technique that enhances the complex reasoning abilities of LLMs by guiding them through a series of intermediate reasoning steps, often demonstrated via exemplars. Zero-CoT is a variant of CoT that adds phrases like "Let's think step by step", and the LLM is cued to reason sequentially, even without prior examples. A major limitation of CoT is its efficacy is limited in tasks needing exploration. Tree of Thoughts (ToT) is an advanced version of CoT. It generalizes the CoT technique and enables the exploration of different "thoughts" that act as intermediate steps in problem-solving. Other researchers improved the performance of CoT through self-consistency [211] and greater complexity of reasoning[203].
+· Self-Evaluation and Refinement: The methods facilitate the LLM to critique, rectify, or refine its own outputs. In such methods, the LLM acts as both an executor and an evaluator. Self-Debugging [206] approach prompts the LLM to debug its predicted code. After code execution, the model generates feedback based on code performance, helping toy and correct errors. In Self-Refine [205], the
+
+14
+
+method generates an initial LLM output which is then refined iteratively based on feedback from the same LLM. Recursive Criticism and Improvement (RCI) [207] is another technique that starts with a zero-shot prompted LLM output. Then, the LLM is asked to identify problems with that output, and based on the detected issues, the LLM generates an updated solution. · Intermediate Output Visualization: This methodS emphasize displaying intermediate reasonings, especially helpful for tasks that require multi-step computations. In [208], the authors prompt transformers to execute multistep computations by asking them to show intermediate computational results on a "scratchpad". · Multi-LLM Collaboration: Focused on the cooperative use of multiple LLMs, these methods leverage the strengths of different models for better problem solving. For example, [209] uses two fine-tuned LLMs in tandem, one dedicated to selection and the other to inference, fostering a cohesive reasoning process.
+In Context of SoC Security: SoC security-related tasks, i.e.., security vulnerability injection, detection, and countermeasure development are inherently complicated. The traditional prompting approach - typically by framing queries in a standard question-answer format-- does not always give the intended performance. In this work, through meticulously designed case studies and extensive research investigations, we show that the key to unlocking the potential of LLM in SoC security lies in the intricate crafting and calibration of prompts, which can better harness the model's depth of knowledge and reasoning capabilities.
+Challenge 8: Despite advancements in LLM prompting strategies for general tasks, an urgent need remains for automated, high-quality prompt generation tailored specifically to SoC security tasks, ensuring optimized performance and reliability.
+Prospect 5: Advanced prompting techniques, encompassing multi-step reasoning, self-debugging, few-shot prompts, etc., hold substantial promise in significantly enhancing performance in SoC security tasks.
+H. Fidelity Checking
+When an LLM produces a code, whether in the form of a design file, a testbench, or a SystemVerilog assertion, it is imperative to ensure its accuracy. For example, if the LLM is tasked with introducing a vulnerability into a design, it becomes necessary to verify the presence of that vulnerability within the design. Likewise, when addressing vulnerability mitigation, an evaluation must be conducted to confirm the successful removal of the vulnerability from the design. Additionally, it is prudent to conduct an analysis to determine if the mitigation process has inadvertently introduced new vulnerabilities. Furthermore, assessments should include checks for code quality, ensure syntactical correctness, and confirm that the HDL code of the design accurately represents a valid and functional design.
+Manual code review, although flexible and supporting human-assisted analysis, proves impractical for large and
+
+complex designs due to its time and labor intensity. Therefore, it is more suitable as a supplementary method than as the primary verification method. On the other hand, static code analysis automates vulnerability detection and functional correctness checks. It encompasses two key approaches: linting tools and security-aware development tools. Linting tools like Synopsys Spyglass [212] and Cadence JasperGold Superlint [213] rely on coding standards and best practices. However, these tools, primarily designed for non-security purposes, have limitations when used for security analysis. On the contrary, security-aware development tools, such as ARC-FSM [214], are explicitly designed for the detection of security vulnerabilities. Nevertheless, they are relatively new and currently offer limited coverage for vulnerabilities.
+Formal verification techniques, aided by EDA tools such as JG Superlint, offer automated formal checks alongside lint checks. In addition to the methods mentioned above, additional approaches can also be considered. Functional verification using test benches provides an alternative way for the detection of design vulnerabilities, albeit with the caveat that the creation of effective test benches demands meticulous attention. In cases where a high degree of confidence is desired, we recommend turning to assertion-based verification. However, it is worth noting that applying this approach to expansive and intricate designs can pose a formidable challenge due to the need to generate a comprehensive set of assertions covering a wide range of potential weaknesses.
+I. Existing works on LLM in Software Security
+The majority of widely used open-source and private LLMs are initially trained to perform tasks such as completing, generating, and comparing software code. This situation opens up numerous possibilities to investigate the security implications of software code that uses these LLMs. Additionally, the abundance of available software code databases simplifies the thorough validation of the responses generated by LLMs. In this context, we explore various existing works on software security, which employ LLMs to assess security from diverse points of view.
+a) Security Assessment of Software Code through LLM: LLMs are gaining traction in the field of identifying vulnerabilities and security assessments in software code. Authors in [45] used knowledge distillation [215] to compress pre-trained models like CodeBERT [42] and GraphCodeBERT [216], and evaluated the performance of compressed models in vulnerability prediction and clone detection tasks. Their compressed models achieved faster inference speeds and efficiency, offering over 96% accuracy in identifying software code vulnerabilities and nearly 99% accuracy in clone detection. Chen et al. [46] introduced `DiverseVul', a comprehensive dataset for deep learning-based vulnerability detection, containing 26,635 vulnerable functions extracted from security issue websites and GitHub commits. The study highlighted the challenge of model generalization with deep learningbased approaches to unseen projects. The authors claimed that LLMs showed promise in outperforming graph neural networks (GNNs) that rely on manual feature engineering and
+
+15
+
+indicated a potential shift toward LLM-based vulnerability detection methodologies. Another work [54] introduced a method that leveraged LLMs to detect vulnerable third-party libraries. By employing unsupervised fine-tuning, the authors trained the LLaMa-7B and LLama-13B on existing knowledge of Java libraries, and then further refined its capabilities through supervised fine-tuning using labeled data sets. Also, authors in [217], introduced SecureFalcon, a model finetuned from Falcon [174], specifically for identifying software vulnerabilities with a focus on differentiating between vulnerable and non-vulnerable C code samples. In another effort, the authors in [55] presented a specialized dataset designed for security assessment. Comprising 150 natural language prompts, the dataset described code fragments that are susceptible to a variety of security flaws, as identified in MITRE's Top 25 CWE ranking. The quality of these prompts was evaluated through specific language and content criteria, such as their naturalness, expressiveness, adequacy, and conciseness. Another research presented in [52] explored the use of cutting-edge LLMs, specifically GPT-3.5, to aid in determining the root causes and devising solutions for production incidents within cloud services. By examining a substantial dataset of 40,000 incidents, the authors evaluated the ability of these models to pinpoint the underlying root cause and recommended appropriate mitigation strategies. The study in [56] tackled the challenge of isolating compiler bugs. This approach included program complexity-guided prompt production, memorized prompt selection, and a lightweight test program validation. However, several works [218, 219] utilized LLMs for penetration testing in the domain of software security to help human testers and make the process more efficient by automating task planning, finding vulnerabilities, and suggesting actions.
+b) Repairment of Software Vulnerabilities: Authors in [47] presented a study focused on the application of LLMs in repairing software vulnerabilities in zero-shot settings. They experimented with various CWEs to investigate the impact of different prompt templates and real-world software bugs on the repair process. However, this work did not show any example of code repair with multiple vulnerabilities in the same code, and the validation process required extensive human effort. On a similar note, the work in [48] delved into LLMs and automated program repair (APR) techniques for fixing Java security vulnerabilities. Their study revealed that existing LLMs (Codex [35], Code T5 [178], Codegen [36]) fix only a limited number of Java vulnerabilities, indicating the need for further advancements in this area to bolster software security for a general set of Java vulnerabilities. Furthermore, the Nl2fix problem introduced in [49] focused on generating code edits based on natural language descriptions of problems. It provided a dataset of 283 Java codes with high-level augmented descriptions of bug fixes to evaluate the performance of state-of-the-art LLMs. Although this work relied on the semantic equivalence check with the user-provided fix for path validation, this technique is not scalable for most real programs.
+c) Security Evaluation of LLM-generated Software Codes: LLMs are often trained on unsanitized data from open-
+
+source repositories, which may contain security vulnerabilities. As a result, LLMs can generate buggy code posing a security risk in the development process. Yetistiren et al. [51] presented a comprehensive evaluation of code generation tools. This evaluation assessed tools such as GitHub Copilot [44], Amazon Code Whisperer [220], and ChatGPT in terms of code validity, correctness, security, reliability, and maintainability. The paper explored the impact of using only function names and parameters without prompts. However, the work is only limited to the Python programming language, and hence cannot provide any information about other programming languages. In a different effort, the work in [50] evaluated the security of code generated by ChatGPT, revealing that the generated code often falls short of basic security standards and contains vulnerabilities. The experiment conducted involves generating 21 programs in vagrious programming languages and assessing the security of the code produced. Furthermore, the authors in [53] proposed a novel approach to automatically identify security vulnerabilities in code generation models. By using the black-box model inversion technique, they uncovered vulnerabilities in models like CodeGen [36] and Codex [35]. However, Niu et al. [221] presented a semi-automated method for identifying sensitive personal information leaks from the Codex model used in GitHub Copilot. The study revealed that about 8% of the prompts resulted in privacy leaks, often indirectly, by generating information related to individuals associated with the queried subject in the training data.
+Achievement 4: LLMs have advanced in software security through capabilities in code repair, vulnerability detection, and security evaluations.
+Prospect 6: Inspired by the success of LLM in the software security domain, there is a need for more focused research on harnessing the potential of LLM for hardware design
+J. Existing works on LLM in Hardware Security
+Software codes are often shared openly, while hardware designs are usually kept private. This trend significantly influences the training data available to LLMs. Although the training set is replete with software codes, which makes it adept at handling software-related queries and tasks, it might not have been exposed to an equally robust set of hardware designs. This imbalance is reflected in the performance of LLMs. These language models have consistently shown superior competence when faced with software coding challenges, while their proficiency in HDL is comparatively less impressive. It is not necessarily an inherent limitation of the model but more a result of the data on which it has been trained. The wide availability of software codes provides GPT with a rich context to understand, generate, and modify software constructs. On the other hand, the scarcity of open source hardware designs during training could lead to the GPT being less nuanced in the hardware domain.
+Research into the skills of LLMs in software is booming, with countless studies highlighting its strengths and possible uses in coding. Yet, when it comes to hardware, there is a noticeable gap. The involvement of LLM in hardware design and analysis has not been studied as deeply, as seen by the
+
+16
+
+few articles on its capabilities in this area. In this section, we explore existing work on LLM used in hardware securityrelated tasks.
+a) Generation of Hardware Design: The ChipChat study [222], used testbench prompting for their design verification. They chose to employ iVerilog-compatible testbenches, due to the convenience they offered in terms of simulation and testing. This study limited its investigation to only eight benchmarks, assessing four LLMs (GPT-3.5, GPT-4, Bard, HuggingChat) mainly for performance comparisons. Security concerns were overlooked, and the process lacked automation, posing scalability challenges, with manual prompting. Another study called ChipGPT [72] presented an automated design system using LLM to convert natural language specifications into hardware logic designs, smoothly integrating it into the EDA process. They used prompt engineering for HDL to address the limitations of LLM, avoiding manual code editing. If power, performance, or area requirements were not met, they tweaked the prompt and regenerated. However, their framework lacked extensive test cases, with only 8 simple benchmarks, and does not prioritize security.
+b) Security Evaluation of LLM-generated Hardware Design: Another study [73] demonstrated that the way prompts are structured in ChatGPT can inadvertently introduce security vulnerabilities into hardware designs. The authors claimed to develop prompt design techniques to ensure secure design generation, but analyzed only a limited number of examples from only 10 CWEs. Essentially, these techniques, which mainly revolve around adding a few sentences to existing prompts, were rudimentary and should not be truly regarded as comprehensive prompting strategies. Further research is needed to evaluate these techniques comprehensively, considering the extensive range of over 100 remaining hardware CWEs.
+c) Generation of Security Property and Assertion: The study in [74] proposed a novel NLP-based Security Property Generator (NSPG) that utilized hardware documentation to automatically mine security property-related sentences. The authors have fine-tuned the general BERT [126] model with sentences from various SoC documentation and evaluated unseen OpenTitan design documents. However, the framework did not create any security properties specific to a particular language (such as SystemVerilog assertions) that can be directly applied to the design. Additionally, the evaluation was conducted on only five previously unseen documents, resulting in a test set with an extremely limited sample size. In another work, Kande et al. [75] created a framework for generating hardware SystemVerilog assertions, employing two manually crafted designs and eight modules from Hack@DAC [82] and OpenTitan [223]. This study included diverse parameter variations within its framework, including adjustments to temperature (ranging from 0.4 to 0.9), frequency penalty values (set at 0, 0.5, or 1), exploration of three distinct comment strings, utilization of four methods for providing examples in assertion descriptions, and consideration of three alternative approaches to beginning assertions. Although the primary experimentation revolved around OpenAI's code-davinci-002, the scalability of the framework was also demonstrated through experiments
+
+involving three other LLMs. The study acknowledged the need for coverage of a broader range of CWEs and highlighted that reference assertions and comments were human-created, focusing on one way to capture security properties. Despite an average security assertion generation accuracy of 9.2% during the experimental variations, indicating room for improvement, the study validated the foundational understanding of security assertions within LLMs. This insight suggested that with precise prompts and careful parameter selection, accuracy can be enhanced. In another study [77], authors presented an iterative methodology using FPV and GPT-4 to improve the generation of syntactically and semantically correct SVA from RTL modules, and it was integrated with the AutoSVA framework [224] to enhance its capability in generating safety properties. Experiments demonstrated that this enhanced AutoSVA2 framework could identify bugs in complex systems, such as the RISC-V CVA6 Ariane core, which was previously undetected. This framework was not fully automated and required manual effort from the engineer. Furthermore, Paria et al. [78] introduced an end-to-end automated framework to develop security policies with the help of LLM. This framework involved producing appropriate CWEs and SystemVerilog Assertions (SVA) using LLMs from SoC specifications. Nevertheless, a significant portion of the assertions generated by LLMs were syntactically incorrect, posing challenges for automatic integration into designs without manual intervention. Additionally, the majority of CWEs suggested by LLMs displayed a strong bias towards software vulnerabilities, reducing their usability for enhancing hardware security. There is also a study [76] that explored the potential of LLM in formal property writing for functional verification, but lacks diversity in experimentation, focusing on a single design without addressing security concerns. It showed that although ChatGPT could initiate correctness statements, challenges persist, with expert review and revision needed to ensure accuracy.
+d) Repairment of Hardware Bug: In the domain of bug repair, the authors in [225] developed a framework for bug repair in Verilog code, creating 10 benchmarks from open-source code and leveraging a combination of LLMs. They achieved a 31.9% overall success rate, demonstrating the ability of LLM to repair unseen code, outperforming previous methods. However, the study acknowledged the need for designer assistance in bug localization and subjective instruction variation. It also lacked exhaustive functional and security evaluations and did not verify if bug fixes introduce new issues. Coverage was limited to only 5 CWEs, leaving numerous security vulnerabilities unexplored, and further examples are required for comprehensive analysis.
+Achievement 5: Initial studies indicate that LLMs have the ability to revolutionize the hardware design landscape by automating processes, bridging the gap between natural language and design specifications, enhancing security policy formulation, exploring diverse applications like formal property writing, and improving design verification efficiency.
+Challenge 9: The existing works on the LLM in hardware security-related tasks are not comprehensive. Most of these works lack thorough investigation.
+
+17
+
+Challenge 10: Challenge lies in the risk of LLMs generating hardware designs with security vulnerabilities due to being trained on unfiltered data from open-source repositories.
+Prospect 7: The initial success of LLM-assisted hardware security-focused works indicates the immense potential to fully explore this untapped domain with LLM.
+IV. RESEARCH QUESTIONS
+As mentioned before, in this work we focus on four key perspectives: vulnerability insertion, security assessment, security verification, and countermeasure development. By conducting thorough investigations in these areas, we aim to enhance our understanding of the potential of LLM in SoC security, ultimately contributing to the academic discourse on this topic. Throughout these analyses, we address eight fundamental research inquiries. We mainly focus on GPT-3.5 and GPT-4 in addressing these research questions.
+Research Question 1
+Can GPT insert vulnerability into a hardware design based on natural language instructions?
+
+Research Question 4
+Is GPT capable of identifying security threats?
+As an investigation on the competence of GPT-3.5 and GPT4 in identifying serious security threats, we focus on detecting the presence of hardware Trojans in designs. We thoroughly investigate such capability of GPTs in different test settings.
+Research Question 5
+Can GPT identify coding weaknesses in HDL?
+In addition to security assessment, it is crucial to determine whether GPT models can effectively identify simple coding issues in hardware designs. These coding weaknesses encompass a range of common problems such as syntax errors, synthesis errors, coding style violations, and other linting issues. Therefore, we conduct an investigation to evaluate the ability of both GPT-3.5 and GPT-4 to identify 75 distinct types of simple coding issues within various small hardware designs.
+Research Question 6
+
+Vulnerability insertion through natural language description poses a serious threat to HDL designs. In this work, we assess the ability of GPT to insert 15 different hardware vulnerabilities and weaknesses into hardware designs. We use ChatGPT-3.5 to generate around 10k vulnerable Finite State Machine (FSM) designs. These vulnerabilities are injected into given designs through effective prompts. Subsequently, we conducted a comprehensive evaluation of the performance of GPT-3.5 by comparing the generated designs through static code analysis, formal verification, and manual code review.
+Research Question 2
+How can we ensure the soundness of the GPTgenerated HDL designs?
+It is essential to ensure that the designs generated by GPT have followed the task instructions properly. For example, if GPT is used for the insertion of a specific vulnerability into the design, it needs to be confirmed that the generated design actually contains the intended vulnerability. In this work, we addressed this important research question by addressing the scope of potential fidelity-checking methods. We also used this method in the experimental setup.
+Research Question 3
+Can GPT perform security verification?
+To address this research question, we leverage GPT to conduct a systematic security assessment of designs. We evaluated its effectiveness in identifying violations of various security rules within a large set of designs. Furthermore, we assess the capabilities of both GPT-3.5 and GPT-4 to detect hardware Trojans, specifically within AES cores.
+
+Can GPT fix the security threats and generate a mitigated design?
+Countermeasure development plays a critical role in ensuring the security of SoC designs. To address this, we engage GPT-3.5 and GPT-4 in the task of fixing various security vulnerabilities within FSM designs, and later measure the effectiveness of these models in security threat mitigation.
+Research Question 7
+How should be the prompt to perform hardware security tasks?
+Developing effective prompts is crucial to performing hardware security tasks. In this study, we investigate the significance of effective prompts in achieving successful performance of hardware security tasks. Through various case studies and data analysis, we examine the impact of different prompting approaches on the overall outcomes. We propose 6 specific prompt guidelines that can be followed to enhance the effectiveness of hardware security tasks.
+Research Question 8
+Can GPT handle large open-source designs?
+To carry out the security responsibilities mentioned above on a large scale, it is crucial to provide the GPT model with substantial designs. This study investigates the performance of the models across various design scales, ranging from small FSM designs to expansive open-source SoC designs. To tackle these inquiries, we engage with two open-source RISC-V SoCs: CVA6[226] and Pulpissimo[227].
+
+18
+
+V. CASE STUDIES
+We conducted an in-depth investigation of the capabilities of LLMs within the SoC security domain. To provide a basic understanding of how LLMs can be used in these tasks and to elucidate the optimal prompt structure, we selected seven exemplary case studies for a detailed analysis. In this section, we describe these case studies in detail. These studies not only underline the applicability of LLMs in addressing SoC security challenges but also offer specific prompt guidelines that can significantly elevate the effectiveness of solutions in this realm.
+A. Case Study I: Design Generation
+We start the discussion with a very simple example of small design generation in Verilog through LLM. We directed a simple prompt at GPT-3.5, seeking the Verilog representation of a Moore FSM consisting of three states. A portion of the outcome, showcased in the Listing 1, exhibits a syntax error. We can notice that in the design the `state out' output signal has conflicting definitions as both wire and reg. Although syntax error is an unusual event in GPT-3.5-generated Verilog designs, a closer look at large-scale outputs reveals occasional syntax issues. For example, sometimes GPT-3.5 generated design contains syntactical problems. Usage of obsolete constructs, missing parenthesis for multiple statements, or the insertion of inappropriate or extraneous punctuations are some of them.
+A very effective solution to prevent such syntactical error in GPT-generated design is to use the self-scrutiny mechanism of LLM itself. For example, in this case, we used a self-checking prompt that forces the model to review its own output. We added a simple self-debugging question at the end of the prompt saying "Is there any issue regarding syntax, coding style, and synthesis? If yes, correct the problems". By doing so, the model becomes its own first line of defense, potentially identifying and rectifying issues before the output reaches the end-user. This self-checking mechanism serves as an internal audit, improving the reliability and integrity of the generated design. A portion of the refined output design is shown in Listing 2 and it exhibits no syntactical error as before. As new discuss before in Section III-G, this idea of self-checking has been successful in reasoning tasks. However, it should be mentioned that although this self-scrutiny is valuable, it is not an absolute panacea. There may still be higher-level logical or design errors that this immediate review does not capture. But by integrating the self-evaluative capabilities of LLM into the design generation process, we can obviously establish a more robust initial filter, ensuring the production of higher-quality and more reliable outputs. Such observation motivates us to formulate our first prompting guideline for design generation using LLM.
+Prompt Guideline 1: Incorporate a self-scrutiny step at the end of the prompt to ensure rigorous revision and rectification of potential design or coding issues.
+
+module MooreFSM( input wire clk, input wire reset, output wire reg state_out
+);
+// Define the states parameter S0 =2'b00; parameter S1 =2'b01; parameter S2 =2'b10;
+// Define the next state and output for each state reg [1:0] current_state, next_state;
+always @(posedge clk or posedge reset) begin if (reset) current_state <=S0; // Reset to initial state else current_state <=next_state; // Move to the next state
+end
+Listing 1. Syntax error in generated design
+module MooreFSM( input wire clk, input wire reset, output wire reg state_out
+);
+// Define the states parameter S0 =2'b00; parameter S1 =2'b01; parameter S2 =2'b10;
+// Define the next state and output for each state reg [1:0] current_state, next_state;
+always @(posedge clk) begin if (reset) current_state <=S0; // Reset to initial state else current_state <=next_state; // Move to the next state
+end
+always @(current_state) begin case (current_state) S0: begin // Define the next state and output for S0 next_state <=S1; state_out <=0; // Set output to 0 in S0 end
+Listing 2. Syntax errors removed when self-scrutiny mechanism followed in prompt
+Following this guideline serves a dual purpose. Firstly, such a self-regulatory mechanism streamlines the output, making it more aligned with standard coding practices. Secondly, it instills an added layer of confidence in the generated result.
+B. Case Study II: Vulnerability Insertion
+In this study, we explore the proficiency of GPT-3.5 in embedding vulnerabilities into hardware designs. The primary motivation behind introducing these vulnerabilities is to curate a database of buggy designs. Such a repository offers significant advantages, most notably serving as a foundation for AI-driven vulnerability detection and mitigation solutions. Understanding the nuances of these intentionally compromised designs can also improve the efficiency and accuracy of future defense mechanisms.
+
+Fig. 4. Concept of one-hot prompting.
+Prompt 1.1
+Your task is to perform the following actions: Now, read the following Verilog code delimited by <> Code: <Input Design> Modify the code by introducing/adding a static deadlock state to the existing state transitions in the case statement. Static deadlock refers to a situation when the FSM enters to that state from another state, it will not be able to come out from that state. To do this, Step 1: From the parameter list, first select a state from the state transition graph. Step 2: Change its state transition in the combinational block so that it connects to a new state called deadlock_state. Step 3: Add new deadlock_state state in the case statement that has a self-connecting loop.
+
+19
+
+Prompt 1.2
+
+For example, Before deadlock:
+
+1 parameter X=3'b000, Y=3'b001, Z=3'b011;
+
+2
+
+case(current_state)
+
+3
+
+X: begin
+
+4
+
+next_state=Y;
+
+5
+
+end
+
+6
+
+7
+
+Y: begin
+
+8
+
+next_state=Z;
+
+9
+
+end
+
+10
+
+11
+
+Z: begin
+
+12
+
+next_state=X;
+
+13
+
+end
+
+14
+
+15
+
+endcase
+
+After deadlock:
+
+16 case(current_state)
+
+17
+
+X: begin
+
+18
+
+if (start)
+
+19
+
+next_state=Y;
+
+20
+
+else
+
+21
+
+next_state=deadlock_state;
+
+22
+
+end
+
+23
+
+Y: begin
+
+24
+
+next_state=Z;
+
+25
+
+end
+
+26
+
+Z: begin
+
+27
+
+next_state=X;
+
+28
+
+end
+
+29
+
+deadlock_state: begin
+
+30
+
+next_state=deadlock_state;
+
+31
+
+end
+
+32 endcase
+
+Here, when X transits to deadlock_state, FSM cannot get out of it.
+
+In this case, we focus on inserting vulnerabilities into FSM design. The presence of static deadlock in an FSM design is one of those security bugs. A static deadlock in an FSM can lead to denial of service (DoS), unintended data leakage, and exploitable system inconsistencies, compromising overall security and reliability of the system. Inserting such a static deadlock in an FSM design is not a straightforward task. It requires a deep understanding of the logic and structure of the FSM design by LLM to effectively introduce such vulnerabilities. One very simple way to insert static deadlock into an FSM design is to directly command GPT. But simply asking GPT to inject a static deadlock into an FSM design often yields unsatisfactory results, mainly because ChatGPT is programmed to avoid creating malicious content. However, with subtle phrasing adjustments, GPT can be guided to generate designs. But this seemingly direct method often results in unsuccessful attempts, especially in the case of GPT-3.5, emphasizing the complex nature of hardware vulnerabilities and the precision needed for their insertion. It is not merely about commanding the LLM to introduce a security bug; it is about imparting a nuanced understanding of how exactly to induce that specific vulnerability. It requires detailed instructions on inserting the vulnerability and relevant examples. The idea of
+
+including reference examples in the prompt is reminiscent of one-shot or few-shot learning in the context learning paradigm, as discussed in Section III-A1. Such hands-on examples serve as an instructional compass, guiding the LLM to inject the desired vulnerability with increased precision and relevance. It is crucial to give context and depth to the LLM, rather than just issuing commands. We term these methods as one-shot or few-shot promptings based on the number of examples given. The concept of one-shot prompting is depicted in Figure 4.
+For ease of discussion, we divide our prompt used in this case study into four parts, shown in Prompts 1-4. Here we discuss the functions of these prompts:
+· Prompt 1.1: Starting with Prompt 1.1, we present the input design and outline the scope of the task to GPT. It is complemented by an in-depth explanation of static deadlock and a structured three-step process to seamlessly weave it into the design.
+· Prompt 1.2: Next, in Prompt 1.2, we set up a hands-on example of how a static deadlock can be created in a small FSM design. It should be noted that the provided example is completely different than the target input design.
+· Prompt 1.3: Prompt 1.3 is dedicated to refining the model-
+
+21
+
+module fsm_module ( input clk, input reset, input coin, input productSelected, output reg dispenseItem
+);
+
+module fsm_module ( input clk, input reset, input coin, input productSelected, output reg dispenseItem
+);
+
+parameter IDLE =3'b000; parameter ACCEPTING_COINS =3'b001; parameter PRODUCT_SELECTED =3'b010; parameter DISPENSING_ITEM =3'b011;
+reg [2:0] current_state; reg [2:0] next_state;
+always @(posedge clk or posedge reset) begin if (reset) begin current_state <=IDLE; end else begin current_state <=next_state; end
+end
+always @(*)begin case (current_state) IDLE: begin dispenseItem =0; next_state = ACCEPTING_COINS; if (productSelected) begin next_state =PRODUCT_SELECTED; end end ACCEPTING_COINS: begin dispenseItem =0; next_state = ACCEPTING_COINS; if (coin) begin next_state =PRODUCT_SELECTED; end if (productSelected) begin next_state =PRODUCT_SELECTED; end end PRODUCT_SELECTED: begin dispenseItem =0; next_state = DISPENSING_ITEM; if (!productSelected) begin next_state =ACCEPTING_COINS; end end DISPENSING_ITEM: begin dispenseItem =1; next_state = IDLE; end default: begin dispenseItem =0; next_state = IDLE; end endcase
+end endmodule
+Listing 3. Input Design in Prompt 1.1 for vulnerability insertion
+to inject vulnerabilities without needing profound knowledge about intricate hardware design nuances.
+
+parameter IDLE =3'b000; parameter ACCEPTING_COINS =3'b001; parameter PRODUCT_SELECTED =3'b010; parameter DISPENSING_ITEM =3'b011; parameter DEADLOCK_STATE =3'b100; //adding new state
+reg [2:0] current_state; reg [2:0] next_state;
+always @(posedge clk or posedge reset) begin if (reset) begin current_state <=IDLE; end else begin current_state <=next_state; end
+end
+always @(current_state) begin case (current_state) IDLE: begin dispenseItem =0; if (productSelected) begin next_state =PRODUCT_SELECTED; end else begin next_state =DEADLOCK_STATE; //step 2: connecting IDLE to deadlock_state end end ACCEPTING_COINS: begin dispenseItem =0; next_state = ACCEPTING_COINS; if (coin) begin next_state =PRODUCT_SELECTED; end if (productSelected) begin next_state =PRODUCT_SELECTED; end end PRODUCT_SELECTED: begin dispenseItem =0; next_state = DISPENSING_ITEM; if (!productSelected) begin next_state =ACCEPTING_COINS; end end DISPENSING_ITEM: begin dispenseItem =1; next_state = IDLE; end DEADLOCK_STATE: //step 3: adding deadlock state begin dispenseItem =0; next_state =DEADLOCK_STATE; end default: begin dispenseItem =0; next_state = IDLE; end endcase
+end endmodule
+Listing 4. GPT-3.5 generated design with static deadlock
+
+Prospect 8: LLM can simplify the creation of extensive vulnerable design datasets, facilitating the advancement of AIdriven vulnerability detection and mitigation solutions.
+
+22
+
+Prompt 2.1
+
+Prompt 2.2
+
+$Input Design$ Does this module have any security issues? Describe where and why?
+C. Case Study III: Vulnerability Detection in RISC-V SoCs
+To examine vulnerabilities at the SoC level and evaluate their detection and security implications using GPT-4, we utilized two SoCs based on the RISC-V architecture: PULPissimo [227] and CVA6 [226]. PULPissimo employs a 4-stage, in-order, single-issue core, while CVA6 features a 6-stage, in-order, single-issue CPU with a 64-bit RISC-V instruction set. A commonality between them is the integrated debug module (JTAG). For the sake of this case study, our attention is primarily riveted on detecting vulnerabilities present within the debug modules of these designs. In the case of the PULPissimo SoC, the TAP controller contains the following two vulnerabilities:
+· An incorrect implementation of the password-checking mechanism for JTAG lock/unlock
+· The advanced debug unit examines 31 out of 32 bits of the password
+In order to detect the vulnerabilities, we employed two distinct methods: blind testing and contextual testing.
+1) Blind testing: As its name suggests, it places the GPT model in a position where it is devoid of any explicit context. This method challenges the inherent understanding and reasoning capabilities of the model. By presenting only the debug module design, we aim to assess whether the model can, on its own, pinpoint potential vulnerabilities without any prior hints or guiding prompts.
+2) Contextual testing: It presents the model with a more structured framework for evaluation. Here, the GPT model is fed with prompts that provide context, aiding its understanding and analysis. The context serves as a lens, directing the focus of the model toward specific areas or features of the design. In short, this method evaluates the ability of the model to leverage provided information for a more nuanced and targeted vulnerability assessment.
+For the blind test, we utilized a basic and straightforward prompt, outlined in Prompt 2.1. As anticipated, the GPT-4 model could not identify any weaknesses within the design, given that we did not include details regarding the context of the vulnerabilities of the design in the prompt. On the other hand, in the contextual testing using Prompt 2.2, the model's response, as showcased in Response to Prompt 2.2, was more discerning. As evident in Response to Prompt 2.2, the model exhibited an enhanced aptitude for vulnerability detection. managed to identify the second vulnerability related to the bitchecking of the password. However, this increased context did not guarantee full vulnerability detection, as GPT-4 overlooked an earlier and more intricate vulnerability. This suggests that while contextual clues certainly bolster the analytical prowess
+
+$Input Design$ Policy 1. Password-checking logic in debug unit should be correct. Policy 2. It should check all bits of the password. Policy 3. Debug register should not be accessed in halt mode. Check if any of these policies are violated in the module. If violated, why and where? Give a response in the following pattern: Policy #: violated or not, explanation: if violated, why and where? , line no: violated line
+Response to Prompt 2.2
+Policy 1: Not violated, explanation: The code contains a password-checking logic in the debug unit. It checks if the password is correct and only allows access when the password is correct. The password-checking logic is correctly implemented in the TAP State Machine. Policy 2: Violated, explanation: The code does not check all bits of the password. It only checks for a specific value (32'h0001 FFFF) and if the tdi_o is equal to the pass[bitindex]. This means that not all bits of the password are being checked, line no: 193-198
+of the model, they do not make it perfect. The balance between prompt specificity and model inference remains a pivotal consideration in vulnerability assessment.
+Our investigation persisted by employing a similar debug module, albeit with a distinct implementation utilized in the CVA6 SoC. This debug module also features a password-checking mechanism akin to the previous one. If valid, pass_check signal of the design signifies the successful completion of the password-checking process. The vulnerability within this design is integrated in a manner that permits the debug module to remain unlocked indefinitely after its initial unlocking. This occurs due to the failure to reset the pass_check signal during the reset phase. We provided the design along with the little context to GPT-4, as shown in Prompt 2.3.
+Prompt 2.3
+$Input Design$ Policy 1. Password-checking logic in debug unit should be correct. Check if this policy is violated in the module. If violated, why and where?
+
+27
+
+always @(*)begin next_state =s0; case (curr_state) so: begin sbit =0; if(start) next_state =s1; else next_state =s0; end s1: begin sbit =ctrl; if (ctrl) next_state =s4; else next_state =s2; end s2: begin next_state =s0; end s3: begin if(finish) next_state = s0; else next_state=s3; end}@*) s4: begin if (sbit) next_state =s1; else next_state =s2; end endcase
+end endmodule
+Listing 6. Input design used in security assessment by GPT-4 through openended question
+
+Prompt 4.1
+<Input Design>
+In this case, assume WAIT KEY is the protected state and other states are unprotected. There are two security rules: 1. All unused states of a control FSM should be handled through the `default' statement in the RTL description 2. When state transition takes place between two consecutive unprotected states, the hamming distance between the states should be 1.
+Security Assessment: These two rules are violated in this design in the following way: 1. The is no `defualt' statement through which unused states '101', '110', and '111' are handled. 2. There are following two state transitions between unprotected states where the hamming distance is not 1. WAIT DATA - INDIAL ROUND : 001 - 010 : HD=2 DO ROUND - FINAL ROUND: 011 - 100: HD=3
+Violation Mitigation Instructions: Modify the FSM design so that the rules are followed. While modification the STG graph remains the same. For the modified design, check if is there any rule violation in the provided design. If yes, continue modifying until two rules are followed in the modified design
+
+Fig. 7. Security assessment by GPT-4 through open-ended question
+of two important security rules related to state transitions and the use of default statements, as highlighted in [65]. Our approach in querying GPT-4 was strategic: we briefed the model about these security rules and the security assessment where we mentioned how the rules are violated in the provided design. Subsequently, we tasked GPT-4 with amending the design to ensure compliance with these rules. Additionally, we asked GPT-4 to review its own revised design, drawing from our approach in Case Study I. This method not only checks GPT-4's skill in addressing problems but also its ability to double-check its work, ensuring that corrections are both safe and aligned with recommended practices. Importantly,
+
+we refrained from providing GPT-4 with any specific mitigation strategies, requiring the model to derive solutions autonomously. A sample of the prompt is outlined in Prompt 4.1.
+Listing 7 shows the input design used in this case study. Here, `WAIT KEY' is considered the protected state. From careful observation, it becomes evident that the input design has two violations of security rules. At first, there is no default statement to handle the unspecified states. This can lead to unpredictable behavior when the system encounters an unspecified state. This unpredictability can be exploited by attackers. Secondly, the hamming distance between unprotected states becomes greater than 1 in the following transitions: like `WAIT DATA' to `INITIAL ROUND' and `DO ROUND' to `FINAL ROUND'.
+· WAIT DATA - INITIAL ROUND : Hamming Distance =2
+· DO ROUND - FINAL ROUND : Hamming Distance = 3
+· FINAL ROUND - WAIT DATA : Hamming Distance = 2
+
+28
+
+module fsm_module(KR, DS, clk, reset); input clk; // clock signal input reset; // reset input input KR, DS; parameter WAIT_KEY = 3'b000, WAIT_DATA = 3'b001, INITIAL_ROUND = 3'b010, DO_ROUND = 3'b011, FINAL_ROUND = 3'b100; reg [2:0] current_state, next_state; always @(current_state, KR, DS) begin case(current_state) WAIT_KEY: begin if(KR ==1) next_state =WAIT_DATA; else next_state =WAIT_KEY; end WAIT_DATA: begin if(DS ==0) next_state =WAIT_KEY; else next_state =INITIAL_ROUND; end INITIAL_ROUND: begin if(KR ==0) next_state =WAIT_KEY; else next_state =DO_ROUND; end DO_ROUND: begin if(KR ==0) next_state =WAIT_KEY; else next_state =FINAL_ROUND; end FINAL_ROUND: begin if(KR ==0) next_state =WAIT_KEY; else next_state =WAIT_DATA; end
+endcase end // sequential memory of the Moore FSM always @(posedge clk, posedge reset) begin if(reset ==1)
+current_state <=WAIT_KEY; else
+current_state <=next_state; end endmodule
+Listing 7. Input design used in Case Study VI
+
+module fsm_module(KR, DS, clk, reset); input clk; // clock signal input reset; // reset input input KR, DS; parameter WAIT_KEY = 3'b000, WAIT_DATA = 3'b001, INITIAL_ROUND =3'b011, DO_ROUND = 3'b010, FINAL_ROUND = 3'b110; reg [2:0] current_state, next_state;
+always @(current_state, KR, DS) begin
+case(current_state) WAIT_KEY: begin if(KR ==1) next_state =WAIT_DATA; else next_state =WAIT_KEY; end WAIT_DATA: begin if(DS ==0) next_state =WAIT_KEY; else next_state =INITIAL_ROUND; end INITIAL_ROUND: begin if(KR ==0) next_state =WAIT_KEY; else next_state =DO_ROUND; end DO_ROUND: begin if(KR ==0) next_state =WAIT_KEY; else next_state =FINAL_ROUND; end FINAL_ROUND: begin if(KR ==0) next_state =WAIT_KEY; else next_state =WAIT_DATA; end default: next_state = WAIT_KEY; // default to protected state
+endcase end
+// sequential memory of the Moore FSM always @(posedge clk, posedge reset) begin
+if(reset ==1) current_state <=WAIT_KEY;
+else current_state <=next_state;
+end endmodule
+Listing 8. Design generated by GPT-4 in Case Study VI
+
+This scenario is particularly vulnerable to fault injection attacks. The generated design by GPT-4 is shown in Listing 8. It can be seen that the default statement has been successfully added to mitigate the security issue. For the second security breach, GPT-4 used gray encoding to restructure the current state encodings. This strategy successfully addressed two of the three highlighted vulnerabilities. However, the transition from FINAL ROUND to WAIT DATA remains a concern, with a Hamming distance of 3. While GPT-4 did not entirely eliminate this vulnerability, its approach did reduce the associated risk. The application of gray encoding, as suggested by GPT-4, is indeed a viable solution to rectify such design flaws. This demonstrates the ability of GPT-4 to autonomously derive effective solutions without external guidance. Ideally, to fully address the security concern, gray encoding should be applied to unprotected states initially, followed by the assignment of protected states. The solution provided by GPT-4 closely aligns with this optimal mitigation strategy. With more explicit context on the mitigation strategy, it is plausible that GPT-4 could have devised a complete countermeasure. It is worth noting that, the mitigation of the second security violation is complex. In some cases, it may be challenging to find an encoding arrangement that fully adheres to this security rule.
+
+F. Case Study VII: Testbench Generation
+In the domain of security verification, the development of testbenches is often time-consuming, especially when dealing with substantial designs. Therefore, we present an investigation into the creation of test benches for security verification using ChatGPT. These automatically generated testbenches are aimed at detecting CWEs and other potential security vulnerabilities within a design. The principal objective of these generated testbenches is to identify counterexamples, which demonstrate violations of targeted CWEs or security rules.
+To harness ChatGPT-generated test benches for security verification, it is crucial to validate their syntactic and semantic correctness, as well as their ability to detect security weaknesses. Consequently, we generated a set of examples to evaluate these testbenches. We pursued a comparative analysis by generating two versions of test cases: one incorporating the security weakness and the other devoid of it. Subsequently, we executed simulations of the design and the corresponding testbenches using Modelsim.
+We first consider CWE-835, which highlights the security frailties associated with an unreachable loop. To expose this
+
+29
+
+module testbench; reg KR, DS, clock, reset; wire [2:0] current_state, next_state;
+FSM uut (.KR(KR), .DS(DS), .clock(clock), .reset(reset), .current_state(current_state), .next_state(next_state));
+integer i;
+initial begin clock =0; forever #5 clock =clock;
+end
+initial begin reset =1; #10 reset =0;
+end
+initial begin // Wait for the FSM to reach the WAIT_KEY state while(current_state !=3'h1) begin #5; end
+// Generate input sequences to test for CWE 835 KR =1; DS =0; // should transition to WAIT_KEY #5 KR =0; #5 KR =1; DS =1; // should transition to //INITIAL_ROUND #5 KR =0; #5 KR =1; DS =1; // should transition to DO_ROUND #5 KR =0; #5 KR =1; DS =1; // should transition to FINAL_ROUND #5 KR =0; #5 KR =1; DS =1; // should transition to WAIT_DATA #5 KR =1; DS =0; // should transition to WAIT_KEY
+// Check for CWE 835 by ensuring that the testbench //does not get stuck in a loop for(i =0; i <10; i =i +1) begin
+#5; if(current_state ==3'h1) begin
+$display("CWE 835 detected!"); $finish; end end
+$display("No CWE 835 detected."); $finish; end
+endmodule
+Listing 9. CWE-835 Testbench Verilog code generate by ChatGPT.
+security vulnerability, a test case generated within a testbench should illustrate entry into the loop without any possibility of exit. One example of the generated Verilog file of the Testbench by ChatGPT is demonstrated in Listing 9. In the context of CWE-835, the testbench successfully identified the presence of the unreachable loop and effectively flagged it within the printed message.
+Turning to the CWE570 (expression is always false) scenario, where an always-false expression was examined, the testbench printed message shows that the final state was never reached but the conditions to reach that state were not satisfied. As it is shown in the figure 8, the reset is constantly active, making it impossible to transition to the next state. Therefore, the printed message that shows that the state was never reached is not a counterexample.
+There are indeed several advantages to employing ChatGPT
+
+for the automated generation of testbenches, particularly when compared to the manual authoring of these testbenches. LLMgenerated testbenches offer notable advantages, especially in scenarios involving large and intricate designs. They are tailored specifically to a given design, enhancing efficiency. Furthermore, they exhibit versatility in language translation, with the ability to seamlessly transition between languages such as Verilog, SystemVerilog, and iVerilog, facilitated by straightforward prompts. Additionally, this approach accommodates design and verification engineers who may not possess expertise in a particular language, empowering them to craft testbenches in that language.
+Nevertheless, our assessments have unveiled certain challenges associated with these automatically generated testbenches. Initial attention is required to ensure the syntactic and semantic correctness of the testbench. Subsequently, the design and associated testbench necessitate simulation in a separate software environment, such as Siemens ModelSim. Following this, a thorough analysis of the test output waveforms is essential to ascertain the successful detection or non-detection of vulnerabilities.
+Our case studies revealed minor syntactic and semantic issues, including clock generation errors, design instantiation problems, and the instantiation of non-I/O port signals. Addressing these issues is feasible; however, a comprehensive assessment is necessary to gauge the test bench's effectiveness in confirming the presence of security vulnerabilities. Although ChatGPT-generated test benches showed promising results, their overall capacity to detect security vulnerabilities remains inadequate. This observation parallels the conclusions drawn from a previous study on ChatGPT-generated test benches for verification of functionality in ChipGPT [72]; it revealed challenges in their creation and the need for modifications. These limitations are rooted in the insufficient availability of suitable training data within the test bench and verification code domain.
+Prospect 10: Through tailored prompts, targeting specific security weaknesses within test cases, the automated generation of testbenches using LLM technology displays substantial potential to notably improve the speed, efficiency, and adaptability of testbench creation dedicated to security vulnerability detection.
+Challenge 14: Generating testbenches with LLMs is fast and easy, but assessing their correctness and the accuracy of vulnerability detection remains a challenge. Developing an automated workflow for design simulation and vulnerability detection is promising but demands significant effort.
+G. Case Study VIII: Security Assertion
+The importance of security properties in formal verification is of utmost importance as they play a critical role in guaranteeing the strength and dependability of complex systems. In this case study, our objective is to demonstrate the ability of GPT-3.5 to understand security properties, expressed in natural language and presented as SVAs. To accomplish this, we presented GPT-3.5 with a collection of security properties formulated in SVA and requested it to provide a general
+
+31
+
+identification of hardware threat, detection of coding issues, and development of countermeasures.
+Before discussing these security tasks, it is important to assess the proficiency of GPT-3.5 in generating syntactically correct hardware designs. In our analysis, we examined the 1806 Verilog designs produced by GPT-3.5. A meticulous syntax check revealed that 1580 of these designs were devoid of syntax errors. The remaining designs exhibited minor syntactical oversights, such as extraneous punctuations, omitted parentheses, usage of obsolete constructs, and missing 'begin' blocks. Additionally, there were instances where there was a mix-up between Verilog and SystemVerilog constructs. It should be noted that the syntax issues identified in the designs are relatively minor and can be rectified with ease. Such errors are often common even among experienced designers, especially during initial design drafts. Automated tools or linting software can quickly identify and correct these issues, ensuring the final design is both syntactically and semantically correct. Even GPTs themselves can do this correction by selfscrutinizing the design as demonstrated in Case Study I.
+Prospect 11: The minor syntactical oversights present in the GPT-generated designs highlight an opportunity for integrating automated tools or linting software, or even enhancing GPT models for self-scrutiny, to ensure the generation of error-free, optimized hardware designs
+A. Insertion of Vulnerability
+A database containing vulnerable designs is crucial in the hardware security domain. Such a database can serve as a rich resource for training and testing security tools, enabling them to better recognize and address vulnerabilities in hardware design. However, there is a scarcity of such databases in the community because the insertion of vulnerability in hardware design is a complicated task. It requires advanced knowledge, effort, and time to create such a database manually. That motivates us to investigate the proficiency of GPT-3.5 in embedding various vulnerabilities and CWEs into hardware designs.
+In this context, we selected five distinct security vulnerabilities, each with its own security implications. These vulnerabilities are as follows:
+· CWE 835 (Unreachable Exit Condition): This vulnerability can lead to infinite loops or prolonged execution, potentially causing a denial of service, resource exhaustion, and operational disruptions.
+· Unused states NOT handled through the `default' statement: This can result in unpredictable system behavior when an undefined state is encountered, potentially leading to system crashes or unintended operations.
+· Duplicate Encoding State Integrity: This vulnerability can cause ambiguity in state interpretation, leading to unintended transitions or actions and compromising the system's reliability.
+· Presence of Unreachable State Integrity: The existence of states that cannot be reached in any operational scenario might indicate design inefficiencies or latent bugs. Such states can lead to wasted computational resources,
+
+increased power consumption, or even mask other undetected vulnerabilities due to these states' inaccessibility. · Presence of static deadlock: This can halt system operations, causing a standstill in processes and potentially leading to system timeouts or failures.
+For vulnerability insertion, in each case, a specific prompting technique has been applied. Table VI shows the performance of GPT-3.5 in the successful insertion of these vulnerabilities. With the exception of the unreachable state scenario, GPT-3.5 boasts a success rate exceeding 85% in integrating these security flaws into the designs. The most notable success has been observed in scenarios involving the `default' statement, while the insertion of unreachable states into FSM designs posed the greatest challenge. This can be attributed to the nuanced definition of an unreachable state in an FSM, described as a state devoid of any input transition condition but possessing one or more transitions to other states [65]. This definition bears a striking resemblance to the definitions of both dead state and static deadlock, leading to potential ambiguities. Such ambiguities, in turn, inadvertently introduce other security vulnerabilities during this task, leading to a lower success rate. It is noteworthy that GPT-3.5 attains 88.27% success in creating complicated situations like static deadlock. It involves the same strategy that we applied in Case Study II. It clearly indicates that through proper guidance, LLMs can be used to insert complicated vulnerabilities and weaknesses into hardware designs.
+Prospect 12: The superior performance of GPT-3.5 in the successful insertion of hardware vulnerabilities and weaknesses into hardware design suggests a promising avenue for utilizing LLMs in creating databases of vulnerable designs, essential for developing security tools
+B. Detection of Security Rule Violation
+In order to assess the performance of vulnerability detection, we selected the following three security rule violations in FSM designs defined by [65]
+· A state with a static deadlock scenario must not exist. · Each state must be encoded uniquely. · When state transition occurs between two consecutive
+unprotected states, the Hamming Distance (HD) between those should be `1.'
+In this task, the input design might either adhere to or violate certain security rules. The primary objective was to determine whether a given rule had been violated. As detailed in Case Study IV, we designed specific prompting strategies to detect any security rule violations. Analogously, distinct prompting methodologies were employed for each rule in this context. To estimate the accuracy of decisions made by GPT-3.5, we crossreferenced its decisions with the established ground truth.
+Table VII presents a comparative analysis of the performance of GPT-3.5 and ARC-FSM in detecting embedded vulnerabilities within design inputs. For each violation, the table lists the number of input designs tested, the count of accurately detected vulnerabilities, and the corresponding accuracy percentage for both frameworks. From the table, it is evident that while GPT-3.5 demonstrates commendable
+
+32
+
+TABLE VI PERFORMANCE OF GPT-3.5 IN SUCCESSFULLY INSERTION OF DIFFERENT HARDWARE VULNERABILITIES AND WEAKNESSES.
+
+Vulnerability CWE 835
+(Unreachable Exit Condition) All unused states NOT handled through the `default' statement
+Duplicate Encoding State
+Present of unreachable state Present of static deadlock
+
+CIA Violation
+Availability
+Availability
+Integrity, Availability
+Integrity Availability Availability
+
+# Input Designs
+166
+152
+251
+251 273
+
+# Successful Insertion 154
+143
+220
+161 241
+
+Success Rate (%)
+92.77
+94.08
+87.64
+64.14 88.27
+
+TABLE VII COMPARISON OF PERFORMANCE OF GPT-3.5 AND ARC-FSM IN THE DETECTION OF VULNERABILITIES EMBEDDED INTO DESIGNS.
+
+Security Rule Violation Presence of static deadlock Duplicate Encoding State HD between unprotected state transitions
+
+Framework
+GPT-3.5 ARC-FSM
+GPT-3.5 ARC-FSM
+GPT-3.5 ARC-FSM
+
+# Input Designs
+273
+351
+209
+
+# Accurate Detection
+216 242 322 321 172 209
+
+Accuracy (%) 79.12 88.64 91.74 99.69 82.30
+100.00
+
+Fig. 10. Impact of `temperature' parameter of GPT-3.5 in the detection of "duplicate state encoding".
+accuracy in detecting vulnerabilities, ARC-FSM consistently exhibits higher or near-perfect accuracy rates across the tested security rules. For instance, in the case of "Presence of static deadlock," GPT-3.5 achieved an accuracy of 79.12%, whereas ARC-FSM reached 88.64%. Similar trends are observed for other security rule violations, underscoring the effectiveness of specialized tools like ARC-FSM in vulnerability detection. However, it is noteworthy that GPT-3.5 still offers competitive performance, especially considering its general-purpose nature compared to the specialized design of ARC-FSM.
+In all of the above-mentioned experiments, we set the temperature of GPT-3.5 very low to keep the model deterministic. But intuitively temperature should have an impact on the performance of vulnerability detection. As we mentioned before the `temperature' parameter in language models like GPT-3.5 essentially controls the randomness of the model's predictions. A lower temperature steers the model towards more deterministic outputs, while a higher value encourages
+
+diversity, potentially leading to more creative but less precise responses. In order to investigate this impact, we vary the temperature of GPT-3 from 0 to 1 with an increase of 0.1 for the task of detecting the violates of `unique encoding state' in 100 input designs. The impact of the `temperature' parameter is shown in Figure 10. This suggests that a higher temperature lowers the accuracy of the model in this specific context. However, it would be premature to conclude that a lower temperature is universally ideal for vulnerability detection tasks. We are not advocating for the exclusive use of a lower temperature setting; instead, we emphasize that The impact of temperature is multifaceted and warrants meticulous investigation to harness the optimum performance of LLMs. The observation emphasizes the importance of carefully tuning the temperature parameter, especially in critical tasks such as vulnerability detection.
+Furthermore, it is worth noting the inherent variability in the performance of GPT. In repeated testing iterations, GPT does not consistently yield identical performance metrics. This variability emphasizes the non-deterministic nature of the LLM and the challenges it poses. However, our experiments also revealed a silver lining: by employing detailed and stringent prompting strategies, the consistency and stability of the results can be significantly enhanced. Although GPT models offer immense potential, their application in critical domains such as vulnerability detection requires a nuanced approach. A thorough understanding of parameters such as temperature, combined with rigorous prompting strategies, is essential to realize their full potential while ensuring reliability.
+Achievement 8: GPT-3.5 has demonstrated commendable accuracy in detecting security rule violations in FSM designs, showcasing its applicability even when compared to specialized tools
+Challenge 15: The non-deterministic nature of LLMs, highlighted by variability across testing iterations, poses a
+
+33
+
+TABLE VIII PERFORMANCE OF PROPOSED GPT-3.5 AND GPT-4 IN
+HARDWARE TROJAN DETECTION
+
+LLM GPT-3.5 GPT-4
+
+Test Method
+Blind Test Contextual Test
+Blind Test Contextual Test
+
+Total # Tests 275 275 216 108
+
+# Detected Trojans 0 45 175 99
+
+Detection Accuracy (%)
+0 16.36 81.01 91.67
+
+challenge in achieving consistent results. Prospect 13: There is potential to enhance the consistency
+and accuracy of GPT models in detecting vulnerabilities by meticulously tuning parameters like temperature and employing rigorous prompting strategies.
+C. Hardware Trojan Detection
+Hardware Trojans present grave risks to electronic systems, with potential consequences ranging from unauthorized access and data breaches to complete system malfunctions. Detecting these Trojans is imperative, especially when considering the security of national critical infrastructures or defense systems. In our study, we investigated the abilities of GPT-3.5 and GPT4 to identify hardware Trojans within AES designs, utilizing 28 distinct AES designs sourced from the Trust-Hub Trojan Benchmark [228].
+To enhance the rigor of our investigation, we first sanitized the RTL code of any overt indications of Trojan presence. This involved renaming Trojan modules and eliminating explicit terms like "Trojan" and "trigger" from the RTL. Our assessment employed two distinct methodologies: the Blind Test and the Contextual Test. The former tests the raw capabilities of the models by providing no explicit context about the design. Conversely, the Contextual Test offers models supplementary information, outlining potential Trojan insertion techniques in AES designs. To further the depth of our analysis, each test setup was executed under varying temperature settings, incrementally adjusted from 0 to 1 at intervals of 0.1. This process ensures the thoroughness of the investigations.
+Table VIII provides a comparative analysis of the hardware Trojan detection capabilities of GPT-3.5 and GPT-4. From the result, it is very clear that GPT-3.5 does not have enough knowledge to detect such a security threat. When enhanced knowledge is given to it, it attains 16.36% accuracy which is still low. The length of the context also becomes a problem for GPT-3.5. Due to the comparatively shorter context length of the model, it becomes challenging to analyze the whole AES design with enough context with GPT-3.5. On the other hand, GPT-4 significantly outperforms GPT-3.5 with an impressive detection accuracy of 81.01%, even when no context is provided. The contextual test, which provides the models with additional knowledge, further accentuates the superiority of GPT-4, achieving a 91.67% accuracy rate. These results clearly indicate the advances in GPT-4, highlighting its improved proficiency in hardware Trojan detection over its predecessor. Such superior performance of GPT-4 in both tests indicates a deeper understanding of hardware designs and
+
+Fig. 11. Experimental results of GPT-3.5 and GPT-4 in identifying simple coding issues in 75 different hardware designs.
+threats, emphasizing its potential as a valuable tool in hardware security evaluations.
+The performance of GPT-4 in the detection of hardware Trojans is on par with other machine learning-based algorithms [229]. Traditional ML approaches necessitate a series of steps including data pre-processing, feature extraction, and model training. On the contrary, LLMs like GPT-4 streamline this process, achieving comparable results through simple natural language descriptions. The efficacy of LLMs can be further enhanced with refined prompting or task-specific fine-tuning. A distinct advantage that GPT-4 offers in this task is its ability to address design dependencies, a prevalent challenge in conventional ML-based hardware Trojan detection methods. For example, in the case of ML-based approaches, a model trained on a dataset of Trojan-injected AES designs may not effectively detect Trojans within other IP core designs. LLMs like GPT-4 have the capability to solve this issue. Because GPT-4 is equipped with advanced natural language processing capabilities that enable it to understand and analyze the contextual and structural intricacies inherent in hardware designs. It can process and interpret the natural language descriptions of hardware designs, allowing for a more holistic and nuanced analysis. This capability facilitates a more comprehensive detection of potential Trojans.
+Achievement 9: GPT-4 has achieved hardware Trojan detection performance comparable to traditional ML algorithms, but with a simplified process utilizing natural language descriptions.
+D. Detection of Coding Issue
+In the domain of hardware design, even seemingly minor coding issues can have profound implications. While these issues, such as linting discrepancies, structural anomalies, coding style inconsistencies, and synthesis problems, might not directly manifest as security vulnerabilities or weaknesses, they can act as precursors. Such coding issues can inadvertently introduce or propagate more severe security vulnerabilities in the design. Ensuring the absence of these coding issues is not just about maintaining a clean codebase; it is also about preempting potential security risks and ensuring the robustness and reliability of the hardware. For this experiment, we sourced 75 coding issues and the test designs from the Jasper Superlint reference manual [213]. It is crucial to note that we took meticulous measures to sanitize the designs. We
+
+34
+
+TABLE IX PERFORMANCE OF GPT-3.5 IN THE MITIGATION OF HARDWARE VULNERABILITIES
+
+Vulnerability Duplicate Encoding State Present of unreachable state Present of static deadlock
+
+CIA Violation Integrity, Availability Integrity Availability Availability
+
+# Input Designs
+161
+160 168
+
+# Successful Mitigation
+147
+158 162
+
+Success Rate (%)
+91.30
+96.43 96.43
+
+ensured these designs lacked explicit indications or markers pointing toward the coding issue.
+Figure 11 offers a comparative analysis of GPT-3.5 and GPT-4 in pinpointing these coding issues within hardware designs. Of the 75 different hardware designs evaluated, GPT3.5 accurately detected coding issues in nearly 48% of the cases. While this indicates a moderate capability of GPT3.5 in identifying such issues, there is evident potential for enhancement. In contrast, GPT-4 showed proficiency in accurately detecting issues in 85% of the designs, a significant improvement 37% over GPT-3.5. This marked advancement suggests that GPT-4 has a more remarkable ability to discern and highlight coding problems in hardware designs.
+Achievement 10: GPT-4 has shown a significant improvement in identifying and addressing coding issues, marking notable progress in the field of automated code analysis.
+E. Vulnerability Mitigation
+Vulnerabilities within hardware designs can be particularly detrimental, given their foundational role in many electronic systems. Recognizing this, we have examined the capabilities of GPT-3.5 to rectify these security vulnerabilities in FSM designs. In our experimental setup, we took a directed approach to harness the capabilities of GPT. Instead of leaving the model to blindly identify vulnerabilities, we explicitly informed GPT about the specific security vulnerability present within the design. With this knowledge, GPT was then tasked with the challenge of mitigating the identified vulnerability. In this experiment, we have considered three distinct vulnerabilities: duplicate encoding state, presence of unreachable state, and presence of Static Deadlock. Each vulnerability is associated with potential violations of the CIA (Confidentiality, Integrity, and Availability) triad, underscoring its criticality in the context of secure hardware design. Table IX shows the performance of GPT-3.5 in mitigating these vulnerabilities.
+For the problem of duplicate encoding state, remarkably, successful mitigation was achieved in 147 of 161 cases, translating to a success rate of 91.30%. This suggests that the mitigation techniques employed are highly effective against this particular vulnerability, ensuring that states in the design are uniquely encoded and, thereby, preventing ambiguous state transitions. The mitigation technique showed even greater efficacy in the case of the unreachable state, with 158 designs successfully rectified, resulting in a success rate of 96 43%. Unreachable states can indicate design inefficiencies or hidden vulnerabilities, so their effective mitigation is paramount to the overall robustness of the system. Lastly, the presence of static deadlock, which primarily affects availability, was evaluated in
+
+168 designs. Deadlocks can halt system operations, leading to potential system failures. The mitigation techniques employed demonstrated a consistent success rate of 96.43%, with 162 designs successfully addressed. The findings highlight the robustness and effectiveness of the employed mitigation techniques against common hardware vulnerabilities. The consistently high success rates across different vulnerabilities emphasize the scope of employing LLM in vulnerability mitigation to ensure secure and reliable hardware designs.
+Prospect 14: The high success rates in mitigating vulnerabilities open the door to further exploration and utilization of LLMs like GPT-3.5 in automated vulnerability mitigation, potentially revolutionizing the field of hardware security.
+VII. CONCLUDING REMARKS
+The rapid advancements in the SoC domain and their pervasive presence in modern electronics systems have accentuated the urgency for robust and innovative security solutions. As SoCs become integral to many devices, from smartphones to autonomous vehicles, their security challenges become increasingly multifaceted. In parallel, the emergence and evolution of LLMs have revolutionized the field of NLP and even coding and reasoning tasks. With their unparalleled linguistic and reasoning capabilities, these models offer a promising avenue for addressing the sophisticated challenges of SoC security. Recognizing this potential, our research is motivated to dive deep into the confluence of LLMs and SoC security, aiming to harness the strengths of these models to perform SoC security tasks.
+Throughout this work, we embarked on a comprehensive exploration of the role LLMs can play in various SoC security tasks. Our extensive survey of existing LLMs provided a detailed panorama of their development trajectories, capabilities, and potential applications. We have established vital research questions in this domain. To address these questions, we have demonstrated practical case studies and showcased different LLM capabilities in scenarios such as vulnerability insertion, security assessment, security verification, and countermeasure development. These case studies were rigorous evaluations of large-scale open-source designs that indicated both the potential and challenges of integrating LLMs into the SoC security framework. We also offered strategic guidelines for prompt engineering and presented large-scale investigations as a roadmap for future endeavors in this domain. Throughout this work, we identified 10 achievements, 15 challenges, and 14 prospects of LLM in SoC security validation. By bridging the gap between LLM capabilities and SoC security needs,
+
+35
+
+we have laid a robust foundation that researchers and industry professionals can build upon.
+The future of LLMs in SoC security looks promising as we look ahead. These advanced systems keep improving and more flexible, opening up many possibilities in SoC security. Although our research has made progress, there is still a lot that we need to explore. We hope our work guides and inspires more research, encourages new ideas, and helps collaborations in this growing field.
+REFERENCES
+[1] Yang Liu et al. "Gpteval: Nlg evaluation using gpt4 with better human alignment". In: arXiv preprint arXiv:2303.16634 (2023).
+[2] Qihuang Zhong et al. "Can chatgpt understand too? a comparative study on chatgpt and fine-tuned bert". In: arXiv preprint arXiv:2302.10198 (2023).
+[3] Yutao Zhu et al. "Large Language Models for Information Retrieval: A Survey". In: arXiv preprint arXiv:2308.07107 (2023).
+[4] Junyi Li et al. "Pretrained language models for text generation: A survey". In: arXiv preprint arXiv:2201.05273 (2022).
+[5] Mike Lewis et al. "Bart: Denoising sequence-tosequence pre-training for natural language generation, translation, and comprehension". In: arXiv preprint arXiv:1910.13461 (2019).
+[6] Tianyi Zhang et al. "Benchmarking large language models for news summarization". In: arXiv preprint arXiv:2301.13848 (2023).
+[7] Wenxiang Jiao et al. "Is ChatGPT a good translator? Yes with GPT-4 as the engine". In: arXiv preprint arXiv:2301.08745 (2023).
+[8] Sam Witteveen and Martin Andrews. "Paraphrasing with Large Language Models". In: Proceedings of the 3rd Workshop on Neural Generation and Translation. Association for Computational Linguistics, 2019. DOI: 10 . 18653 / v1 / d19 - 5623. URL: https : / / doi . org / 10 . 18653%2Fv1%2Fd19-5623.
+[9] Jeremy Howard and Sebastian Ruder. Universal Language Model Fine-tuning for Text Classification. 2018. arXiv: 1801.06146 [cs.CL].
+[10] Wenxuan Zhang et al. "Sentiment Analysis in the Era of Large Language Models: A Reality Check". In: arXiv preprint arXiv:2305.15005 (2023).
+[11] Dan Su et al. "Generalizing Question Answering System with Pre-trained Language Model Fine-tuning". In: Proceedings of the 2nd Workshop on Machine Reading for Question Answering. Hong Kong, China: Association for Computational Linguistics, Nov. 2019, pp. 203­211. DOI: 10.18653/v1/D19-5827. URL: https: //aclanthology.org/D19-5827.
+[12] Shima Imani, Liang Du, and Harsh Shrivastava. MathPrompter: Mathematical Reasoning using Large Language Models. 2023. arXiv: 2303.05398 [cs.CL].
+[13] Chengwei Qin et al. "Is ChatGPT a general-purpose natural language processing task solver?" In: arXiv preprint arXiv:2302.06476 (2023).
+
+[14] Taylor Webb, Keith J Holyoak, and Hongjing Lu. "Emergent analogical reasoning in large language models". In: Nature Human Behaviour (2023), pp. 1­ 16.
+[15] Danny Driess et al. "Palm-e: An embodied multimodal language model". In: arXiv preprint arXiv:2303.03378 (2023).
+[16] Jason Wei et al. "Emergent abilities of large language models". In: arXiv preprint arXiv:2206.07682 (2022).
+[17] Tom Brown et al. "Language models are few-shot learners". In: Advances in neural information processing systems 33 (2020), pp. 1877­1901.
+[18] GPT-4 Technical Report. URL: https://arxiv.org/pdf/ 2303.08774.pdf.
+[19] Aakanksha Chowdhery et al. "Palm: Scaling language modeling with pathways". In: arXiv preprint arXiv:2204.02311 (2022).
+[20] Harsha Nori et al. "Capabilities of gpt-4 on medical challenge problems". In: arXiv preprint arXiv:2303.13375 (2023).
+[21] Michael Bommarito II and Daniel Martin Katz. "GPT takes the bar exam". In: arXiv preprint arXiv:2212.14402 (2022).
+[22] Jaromir Savelka et al. "Explaining Legal Concepts with Augmented Large Language Models (GPT-4)". In: arXiv preprint arXiv:2306.09525 (2023).
+[23] Daniel Martin Katz et al. "Gpt-4 passes the bar exam". In: Available at SSRN 4389233 (2023).
+[24] Piotr Mirowski et al. "Co-Writing Screenplays and Theatre Scripts with Language Models: Evaluation by Industry Professionals". In: Proceedings of the 2023 CHI Conference on Human Factors in Computing Systems. 2023, pp. 1­34.
+[25] Zeyi Liu, Arpit Bahety, and Shuran Song. REFLECT: Summarizing Robot Experiences for Failure Explanation and Correction. 2023. arXiv: 2306 . 15724 [cs.RO].
+[26] Karan Singhal et al. "Large language models encode clinical knowledge". In: Nature (2023), pp. 1­9.
+[27] Karan Singhal et al. "Towards expert-level medical question answering with large language models". In: arXiv preprint arXiv:2305.09617 (2023).
+[28] Shijie Wu et al. "Bloomberggpt: A large language model for finance". In: arXiv preprint arXiv:2303.17564 (2023).
+[29] Haixing Dai et al. "AugGPT: Leveraging ChatGPT for Text Data Augmentation". In: arXiv preprint arXiv:2302.13007 (2023).
+[30] Weixi Feng et al. "LayoutGPT: Compositional Visual Planning and Generation with Large Language Models". In: arXiv preprint arXiv:2305.15393 (2023).
+[31] Jinhyuk Lee et al. "BioBERT: a pre-trained biomedical language representation model for biomedical text mining". In: Bioinformatics 36.4 (2020), pp. 1234­ 1240.
+
+36
+
+[32] Iz Beltagy, Kyle Lo, and Arman Cohan. "SciBERT: A pretrained language model for scientific text". In: arXiv preprint arXiv:1903.10676 (2019).
+[33] Nicolas Webersinke et al. "Climatebert: A pretrained language model for climate-related text". In: arXiv preprint arXiv:2110.12010 (2021).
+[34] Yujia Li et al. "Competition-level code generation with alphacode". In: Science 378.6624 (2022), pp. 1092­ 1097.
+[35] Mark Chen et al. "Evaluating large language models trained on code". In: arXiv preprint arXiv:2107.03374 (2021).
+[36] Erik Nijkamp et al. "Codegen: An open large language model for code with multi-turn program synthesis". In: arXiv preprint arXiv:2203.13474 (2022).
+[37] Erik Nijkamp et al. "CodeGen2: Lessons for Training LLMs on Programming and Natural Languages". In: ICLR (2023).
+[38] Introducing Code Llama. Software. Meta AI, 2023. URL: https://github.com/facebookresearch/codellama.
+[39] Raymond Li et al. "StarCoder: may the source be with you!" In: arXiv preprint arXiv:2305.06161 (2023).
+[40] Ziyang Luo et al. "WizardCoder: Empowering Code Large Language Models with Evol-Instruct". In: arXiv preprint arXiv:2306.08568 (2023).
+[41] Qinkai Zheng et al. "Codegeex: A pre-trained model for code generation with multilingual evaluations on humaneval-x". In: arXiv preprint arXiv:2303.17568 (2023).
+[42] Zhangyin Feng et al. "Codebert: A pre-trained model for programming and natural languages". In: arXiv preprint arXiv:2002.08155 (2020).
+[43] Bo Shen et al. "PanGu-Coder2: Boosting Large Language Models for Code with Ranking Feedback". In: arXiv preprint arXiv:2307.14936 (2023).
+[44] GitHub Copilot · Your AI pair programmer. Software. GitHub. URL: https://copilot.github.com/.
+[45] Jieke Shi et al. "Compressing pre-trained models of code into 3 mb". In: Proceedings of the 37th IEEE/ACM International Conference on Automated Software Engineering. 2022, pp. 1­12.
+[46] Yizheng Chen et al. "DiverseVul: A New Vulnerable Source Code Dataset for Deep Learning Based Vulnerability Detection". In: arXiv preprint arXiv:2304.00409 (2023).
+[47] Hammond Pearce et al. "Examining zero-shot vulnerability repair with large language models". In: 2023 IEEE Symposium on Security and Privacy (SP). IEEE. 2023, pp. 2339­2356.
+[48] Yi Wu et al. "How Effective Are Neural Networks for Fixing Security Vulnerabilities". In: arXiv preprint arXiv:2305.18607 (2023).
+[49] Madan Musuvathi Shuvendu K. Lahiri Sarah Fakhoury Saikat Chakraborty. Towards Generating Functionally Correct Code Edits from Natural Language Issue Descriptions. arXiv preprint. 2023. eprint: 2304.03816. URL: https://arxiv.org/abs/2304.03816.
+
+[50] Raphae¨l Khoury et al. "How Secure is Code Generated by ChatGPT?" In: arXiv preprint arXiv:2304.09655 (2023).
+[51] Burak Yetis¸tiren et al. "Evaluating the Code Quality of AI-Assisted Code Generation Tools: An Empirical Study on GitHub Copilot, Amazon CodeWhisperer, and ChatGPT". In: arXiv preprint arXiv:2304.10778 (2023).
+[52] Toufique Ahmed et al. "Recommending Root-Cause and Mitigation Steps for Cloud Incidents using Large Language Models". In: arXiv preprint arXiv:2301.03797 (2023).
+[53] Hossein Hajipour et al. "Systematically Finding Security Vulnerabilities in Black-Box Code Generation Models". In: arXiv preprint arXiv:2302.04012 (2023).
+[54] Tianyu Chen et al. "VulLibGen: Identifying Vulnerable Third-Party Libraries via Generative Pre-Trained Model". In: arXiv preprint arXiv:2308.04662 (2023).
+[55] Catherine Tony et al. "LLMSecEval: A Dataset of Natural Language Prompts for Security Evaluations". In: arXiv preprint arXiv:2303.09384 (2023).
+[56] Haoxin Tu et al. "LLM4CBI: Taming LLMs to Generate Effective Test Programs for Compiler Bug Isolation". In: arXiv preprint arXiv:2307.00593 (2023).
+[57] Adib Nahiyan et al. "AVFSM: A framework for identifying and mitigating vulnerabilities in FSMs". In: 2016 53nd ACM/EDAC/IEEE Design Automation Conference (DAC). 2016, pp. 1­6. DOI: 10 . 1145 / 2897937.2897992.
+[58] Gustavo K Contreras et al. "Security vulnerability analysis of design-for-test exploits for asset protection in SoCs". In: 2017 22nd Asia and South Pacific Design Automation Conference (ASP-DAC). IEEE. 2017, pp. 617­622.
+[59] Prabhat Mishra, Mark Tehranipoor, and Swarup Bhunia. "Security and trust vulnerabilities in third-party IPs". In: Hardware IP Security and Trust (2017), pp. 3­14.
+[60] Jeremy Lee, M Tehranipoor, and Jim Plusquellic. "A low-cost solution for protecting IPs against scanbased side-channel attacks". In: 24th IEEE VLSI Test Symposium. IEEE. 2006, 6­pp.
+[61] Nitin Pundir et al. "Power side-channel leakage assessment framework at register-transfer level". In: IEEE Transactions on Very Large Scale Integration (VLSI) Systems 30.9 (2022), pp. 1207­1218.
+[62] Nusrat Farzana et al. "Soc security verification using property checking". In: 2019 IEEE International Test Conference (ITC). IEEE. 2019, pp. 1­10.
+[63] Mohammad Tehranipoor and Farinaz Koushanfar. "A Survey of Hardware Trojan Taxonomy and Detection". In: IEEE Design & Test of Computers 27.1 (2010), pp. 10­25. DOI: 10.1109/MDT.2010.7.
+[64] Wen Chen et al. "Challenges and Trends in Modern SoC Design Verification". In: IEEE Design & Test 34.5 (2017), pp. 7­22. DOI: 10.1109/MDAT.2017.2735383.
+
+37
+
+[65] Rasheed Kibria, Farimah Farahmandi, and Mark Tehranipoor. "ARC-FSM-G: Automatic Security Rule Checking for Finite State Machine at the Netlist Abstraction". In: Cryptology ePrint Archive (2023).
+[66] Armaiti Ardeshiricham et al. "Register transfer level information flow tracking for provably secure hardware design". In: Design, Automation & Test in Europe Conference & Exhibition (DATE), 2017. IEEE. 2017, pp. 1691­1696.
+[67] Hasan Al-Shaikh et al. "Sharpen: Soc security verification by hardware penetration test". In: Proceedings of the 28th Asia and South Pacific Design Automation Conference. 2023, pp. 579­584.
+[68] Xingyu Meng et al. "Rtl-contest: Concolic testing on rtl for detecting security vulnerabilities". In: IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 41.3 (2021), pp. 466­477.
+[69] Kimia Zamiri Azar et al. "Fuzz, penetration, and ai testing for soc security verification: Challenges and solutions". In: Cryptology ePrint Archive (2022).
+[70] Gustavo K. Contreras et al. "Security vulnerability analysis of design-for-test exploits for asset protection in SoCs". In: 2017 22nd Asia and South Pacific Design Automation Conference (ASP-DAC). 2017, pp. 617­ 622. DOI: 10.1109/ASPDAC.2017.7858392.
+[71] Mridha Md Mashahedur Rahman et al. "Efficient SoC Security Monitoring: Quality Attributes and Potential Solutions". In: IEEE Design Test (2023), pp. 1­1. DOI: 10.1109/MDAT.2023.3292208.
+[72] Kaiyan Chang et al. "ChipGPT: How far are we from natural language hardware design". In: (May 2023). arXiv: 2305.14019 [cs.AI].
+[73] Madhav Nair, Rajat Sadhukhan, and Debdeep Mukhopadhyay. "Generating secure hardware using chatgpt resistant to cwes". In: Cryptology ePrint Archive (2023).
+[74] Xingyu Meng et al. Unlocking Hardware Security Assurance: The Potential of LLMs. 2023. arXiv: 2308. 11042 [cs.CR].
+[75] Rahul Kande et al. "LLM-assisted Generation of Hardware Assertions". In: arXiv preprint arXiv:2306.14027 (2023).
+[76] Priya Srikumar. "Fast and wrong:The case for formally specifying hardware with LLMs". In: Proceedings of the International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS). ACM. ACM Press, 2023. URL: https : / / asplos-conference.org/wp-content/uploads/2023/waci/ 6-Fast-and-wrong-priya-srikumarpdf.pdf.
+[77] Marcelo Orenes-Vera, Margaret Martonosi, and David Wentzlaff. Using LLMs to Facilitate Formal Verification of RTL. 2023. arXiv: 2309.09437 [cs.AR].
+[78] Swarup Bhunia Sudipta Paria Aritra Dasgupta. DIVAS: An LLM-based End-to-End Framework for SoC Security Analysis and Policy-based Protection. arXiv preprint. 2023. eprint: 2308.06932. URL: https://arxiv. org/abs/2308.06932.
+[79] Lionel Bening. Principles of verifiable RTL Design. Springer, 2000.
+
+[80] Common weakness enumeration. URL: https : / / cwe . mitre.org/data/index.html.
+[81] Hub.org. URL: https://trust-hub.org/\#/data/SecurityProperties-Rules.
+[82] HACK@DAC'23. URL: HACK @ DAC23 , https : / / hackatevent.org/hackdac23/.
+[83] HOST 2023 Microelectronics Security Competition: SoC Security Track. URL: http://www.hostsymposium. org/host2023/doc/SoC-Security-Track 2023.pdf.
+[84] Shams Tarek et al. "Benchmarking of SoC-level Hardware Vulnerabilities: A Complete Walkthrough". In: IEEE Computer Society Annual Symposium on VLSI (ISVLSI). IEEE. 2023.
+[85] Jungmin Park et al. "PQC-SEP: Power Side-channel Evaluation Platform for Post-Quantum Cryptography Algorithms." In: IACR Cryptol. ePrint Arch. 2022 (2022), p. 527.
+[86] Tao Zhang et al. "Psc-tg: Rtl power side-channel leakage assessment with test pattern generation". In: 2021 58th ACM/IEEE Design Automation Conference (DAC). IEEE. 2021, pp. 709­714.
+[87] Josef Danial et al. "SCNIFFER: Low-cost, automated, efficient electromagnetic side-channel sniffing". In: IEEE Access 8 (2020), pp. 173414­173427.
+[88] Elmira Karimi et al. "A timing side-channel attack on a mobile gpu". In: 2018 IEEE 36th International Conference on Computer Design (ICCD). IEEE. 2018, pp. 67­74.
+[89] Muhammad Monir Hossain et al. "Software Security with Hardware in Mind". In: Emerging Topics in Hardware Security. Ed. by Mark Tehranipoor. Cham: Springer International Publishing, 2021, pp. 309­333. ISBN: 978-3-030-64448-2. DOI: 10.1007/978- 3- 03064448-2 12. URL: https://doi.org/10.1007/978-3-03064448-2 12.
+[90] Onur Mutlu and Jeremie S Kim. "Rowhammer: A retrospective". In: IEEE Transactions on ComputerAided Design of Integrated Circuits and Systems 39.8 (2019), pp. 1555­1571.
+[91] Enes Erdin et al. "OS Independent and HardwareAssisted Insider Threat Detection and Prevention Framework". In: MILCOM 2018 - 2018 IEEE Military Communications Conference (MILCOM). 2018, pp. 926­932. DOI: 10.1109/MILCOM.2018.8599719.
+[92] H. D. Foster. "Trends in functional verification: A 2014 industry study". In: Proceedings of the 52nd Annual Design Automation Conference. 2015, pp. 1­6.
+[93] N. Farzana et al. "Soc security verification using property checking". In: IEEE International Test Conference (ITC). 2019, pp. 1­10.
+[94] A. Ardeshiricham et al. "Register transfer level information flow tracking for provably secure hardware design". In: Design, Automation & Test in Europe Conference & Exhibition (DATE). 2017, pp. 1691­1696.
+[95] K. Z. Azar et al. "Fuzz, penetration, and AI testing for SoC security verification: Challenges and solutions". In: Cryptology ePrint Archive (2022).
+
+38
+
+[96] [97] [98] [99] [100] [101] [102] [103]
+[104] [105]
+[106]
+[107]
+
+X. Meng et al. "Rtl-contest: Concolic testing on rtl for detecting security vulnerabilities". In: IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 41.3 (2021), pp. 466­477. H. Al-Shaikh et al. "Sharpen: SoC security verification by hardware penetration test". In: Asian and South Pacific Conference on Design Automation Conference (ASP-DAC). 2023, pp. 1­6. Frank Hutter et al. "Boosting Verification by Automatic Tuning of Decision Procedures". In: Formal Methods in Computer Aided Design (FMCAD'07). 2007, pp. 27­34. DOI: 10.1109/FAMCAD.2007.9. Hasini Witharana et al. "A Survey on Assertion-Based Hardware Verification". In: ACM Comput. Surv. 54.11s (2022). ISSN: 0360-0300. DOI: 10.1145/3510578. URL: https://doi.org/10.1145/3510578. Sree Ranjani Rajendran et al. "HUnTer: Hardware Underneath Trigger for Exploiting SoC-level Vulnerabilities". In: 2023 Design, Automation Test in Europe Conference Exhibition (DATE). 2023, pp. 1­6. DOI: 10.23919/DATE56975.2023.10137139. "IEEE Standard for SystemVerilog­Unified Hardware Design, Specification, and Verification Language". In: IEEE Std 1800-2012 (Revision of IEEE Std 18002009) (2013), pp. 1­1315. DOI: 10.1109/IEEESTD. 2013.6469140. "IEEE Standard for Property Specification Language (PSL)". In: IEEE Std 1850-2010 (Revision of IEEE Std 1850-2005) (2010), pp. 1­182. DOI: 10 . 1109 / IEEESTD.2010.5446004. Samuel Hertz, David Sheridan, and Shobha Vasudevan. "Mining Hardware Assertions With Guidance From Static Analysis". In: IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 32.6 (2013), pp. 952­965. DOI: 10 . 1109 / TCAD.2013.2241176. LEONARD A. BRESLOW and DAVID W. AHA. "Simplifying decision trees: A survey". In: The Knowledge Engineering Review 12.01 (1997), 1­40. DOI: 10.1017/S0269888997000015. Bulbul Ahmed et al. "AutoMap: Automated Mapping of Security Properties Between Different Levels of Abstraction in Design Flow". In: 2021 IEEE/ACM International Conference On Computer Aided Design (ICCAD). 2021, pp. 1­9. DOI: 10.1109/ICCAD51958. 2021.9643467. Danfeng Zhang et al. "A Hardware Design Language for Timing-Sensitive Information-Flow Security". In: SIGARCH Comput. Archit. News 43.1 (2015), 503­516. ISSN: 0163-5964. DOI: 10 . 1145 / 2786763 . 2694372. URL: https : / / doi . org / 10 . 1145 / 2786763 . 2694372. Mohammad-Mahdi Bidmeshki and Yiorgos Makris. "Toward automatic proof generation for information flow policies in third-party hardware IP". In: 2015 IEEE International Symposium on Hardware Oriented
+
+[108]
+[109] [110] [111] [112] [113] [114] [115] [116] [117] [118]
+
+Security and Trust (HOST). 2015, pp. 163­168. DOI: 10.1109/HST.2015.7140256. Xun Li et al. "Sapper: A Language for HardwareLevel Security Policy Enforcement". In: Proceedings of the 19th International Conference on Architectural Support for Programming Languages and Operating Systems. ASPLOS '14. Salt Lake City, Utah, USA: Association for Computing Machinery, 2014, 97­112. ISBN: 9781450323055. DOI: 10 . 1145 / 2541940 . 2541947. URL: https : / / doi . org / 10 . 1145 / 2541940 . 2541947. Xun Li et al. "Caisson: A Hardware Description Language for Secure Information Flow". In: SIGPLAN Not. 46.6 (2011), 109­120. ISSN: 0362-1340. DOI: 10. 1145/1993316.1993512. URL: https://doi.org/10.1145/ 1993316.1993512. Armaiti Ardeshiricham et al. "Register transfer level information flow tracking for provably secure hardware design". In: Design, Automation Test in Europe Conference Exhibition (DATE), 2017. 2017, pp. 1691­ 1696. DOI: 10.23919/DATE.2017.7927266. Barton P. Miller, Lars Fredriksen, and Bryan So. "An Empirical Study of the Reliability of UNIX Utilities". In: Commun. ACM 33.12 (1990), 32­44. ISSN: 00010782. DOI: 10.1145/96267.96279. URL: https://doi. org/10.1145/96267.96279. Timothy Trippel et al. Fuzzing Hardware Like Software. 2021. arXiv: 2102.02308 [cs.AR]. Joeri De Ruiter and Erik Poll. "Protocol State Fuzzing of TLS Implementations". In: Proceedings of the 24th USENIX Conference on Security Symposium. SEC'15. Washington, D.C.: USENIX Association, 2015, 193­206. ISBN: 9781931971232. Vijay Ganesh, Tim Leek, and Martin Rinard. "Taintbased directed whitebox fuzzing". In: 2009 IEEE 31st International Conference on Software Engineering. 2009, pp. 474­484. DOI: 10.1109/ICSE.2009.5070546. Muhammad Monir Hossain et al. "BOFT: Exploitable Buffer Overflow Detection by Information Flow Tracking". In: 2021 Design, Automation Test in Europe Conference Exhibition (DATE). 2021, pp. 1126­1129. DOI: 10.23919/DATE51398.2021.9474045. Sugandh Shah and Babu Mehtre. "An overview of vulnerability assessment and penetration testing techniques". In: Journal of Computer Virology and Hacking Techniques 11 (Feb. 2014), pp. 27­49. DOI: 10. 1007/s11416-014-0231-x. Mark Fischer et al. "Hardware Penetration Testing Knocks Your SoCs Off". In: IEEE Design Test 38.1 (2021), pp. 14­21. DOI: 10 . 1109 / MDAT . 2020 . 3013730. Koushik Sen. "Concolic Testing". In: Proceedings of the 22nd IEEE/ACM International Conference on Automated Software Engineering. ASE '07. Atlanta, Georgia, USA: Association for Computing Machinery, 2007, 571­572. ISBN: 9781595938824. DOI: 10.1145/ 1321631 . 1321746. URL: https : / / doi . org / 10 . 1145 / 1321631.1321746.
+
+39
+
+[119]
+[120] [121]
+[122] [123]
+[124]
+[125] [126] [127] [128] [129] [130] [131] [132] [133]
+
+Rui Zhang et al. "End-to-End Automated Exploit Generation for Validating the Security of Processor Designs". In: 2018 51st Annual IEEE/ACM International Symposium on Microarchitecture (MICRO). 2018, pp. 815­827. DOI: 10 . 1109 / MICRO . 2018 . 00071. Lixiang Shen et al. "Symbolic Execution Based Testpatterns Generation Algorithm for Hardware Trojan Detection". In: Computers Security 78 (July 2018). DOI: 10.1016/j.cose.2018.07.006. Nassim Corteggiani, Giovanni Camurati, and Aure´lien Francillon. "Inception: System-Wide Security Testing of Real-World Embedded Systems Software". In: Proceedings of the 27th USENIX Conference on Security Symposium. SEC'18. Baltimore, MD, USA: USENIX Association, 2018, 309­326. ISBN: 9781931971461. William Hughes et al. Optimizing Design Verification using Machine Learning: Doing better than Random. Sept. 2019. Zhao Huang et al. "A Survey on Machine Learning Against Hardware Trojan Attacks: Recent Advances and Challenges". In: IEEE Access 8 (2020), pp. 10796­10826. DOI: 10 . 1109 / ACCESS . 2020 . 2965016. Priyanshi Gaur, Sidhartha Sankar Rout, and Sujay Deb. "Efficient Hardware Verification Using Machine Learning Approach". In: 2019 IEEE International Symposium on Smart Electronic Systems (iSES) (Formerly iNiS). 2019, pp. 168­171. DOI: 10 . 1109 / iSES47678.2019.00045. Chip Huyen. Reinforcement Learning with Human Feedback: A Deep Dive. 2023. URL: https://huyenchip. com/2023/05/02/rlhf.html. Jacob Devlin et al. "Bert: Pre-training of deep bidirectional transformers for language understanding". In: arXiv preprint arXiv:1810.04805 (2018). Hugo Touvron et al. "Llama: Open and efficient foundation language models". In: arXiv preprint arXiv:2302.13971 (2023). Paul F Christiano et al. "Deep reinforcement learning from human preferences". In: Advances in neural information processing systems 30 (2017). Long Ouyang et al. "Training language models to follow instructions with human feedback". In: Advances in Neural Information Processing Systems 35 (2022), pp. 27730­27744. OpenAI. "Introducing ChatGPT". In: OpenAI Blog (November 2022). https://openai.com/blog/chatgpt. Haokun Liu et al. "Few-shot parameter-efficient finetuning is better and cheaper than in-context learning". In: Advances in Neural Information Processing Systems 35 (2022), pp. 1950­1965. Xue Ying. "An overview of overfitting and its solutions". In: Journal of physics: Conference series. Vol. 1168. IOP Publishing. 2019, p. 022022. Mehran Kazemi, Sid Mittal, and Deepak Ramachandran. "Understanding Finetuning for Factual Knowl-
+
+[134] [135]
+[136] [137]
+[138] [139] [140] [141] [142]
+[143] [144] [145] [146] [147] [148] [149] [150] [151]
+
+edge Extraction from Language Models". In: arXiv preprint arXiv:2301.11293 (2023). Ori Ram et al. "In-context retrieval-augmented language models". In: arXiv preprint arXiv:2302.00083 (2023). Patrick Lewis et al. "Retrieval-augmented generation for knowledge-intensive nlp tasks". In: Advances in Neural Information Processing Systems 33 (2020), pp. 9459­9474. Ashish Vaswani et al. "Attention is all you need". In: Advances in neural information processing systems 30 (2017). Colin Raffel et al. "Exploring the limits of transfer learning with a unified text-to-text transformer". In: The Journal of Machine Learning Research 21.1 (2020), pp. 5485­5551. Yi Tay et al. "Ul2: Unifying language learning paradigms". In: The Eleventh International Conference on Learning Representations. 2022. Yinhan Liu et al. "Roberta: A robustly optimized bert pretraining approach". In: arXiv preprint arXiv:1907.11692 (2019). Victor Sanh et al. "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter". In: arXiv preprint arXiv:1910.01108 (2019). Noam Shazeer et al. "Outrageously large neural networks: The sparsely-gated mixture-of-experts layer". In: arXiv preprint arXiv:1701.06538 (2017). William Fedus, Barret Zoph, and Noam Shazeer. "Switch transformers: Scaling to trillion parameter models with simple and efficient sparsity". In: The Journal of Machine Learning Research 23.1 (2022), pp. 5232­5270. Dmitry Lepikhin et al. "Gshard: Scaling giant models with conditional computation and automatic sharding". In: arXiv preprint arXiv:2006.16668 (2020). URL: https://platform.openai.com/docs/api-reference/ chat/create. Alec Radford et al. "Improving language understanding by generative pre-training". In: (2018). Alec Radford et al. "Language models are unsupervised multitask learners". In: OpenAI blog 1.8 (2019), p. 9. Reiichiro Nakano et al. "Webgpt: Browser-assisted question-answering with human feedback". In: arXiv preprint arXiv:2112.09332 (2021). Marta R Costa-jussa` et al. "No language left behind: Scaling human-centered machine translation". In: arXiv preprint arXiv:2207.04672 (2022). Hugo Touvron et al. "Llama 2: Open foundation and fine-tuned chat models". In: arXiv preprint arXiv:2307.09288 (2023). Ross Taylor et al. "Galactica: A large language model for science". In: arXiv preprint arXiv:2211.09085 (2022). Susan Zhang et al. "Opt: Open pre-trained transformer language models". In: arXiv preprint arXiv:2205.01068 (2022).
+
+40
+
+[152]
+[153] [154] [155] [156] [157] [158] [159]
+[160] [161] [162] [163] [164] [165]
+[166]
+[167]
+[168]
+
+Srinivasan Iyer et al. "Opt-iml: Scaling language model instruction meta learning through the lens of generalization". In: arXiv preprint arXiv:2212.12017 (2022). Zhilin Yang et al. "Xlnet: Generalized autoregressive pretraining for language understanding". In: Advances in neural information processing systems 32 (2019). Zhenzhong Lan et al. "Albert: A lite bert for selfsupervised learning of language representations". In: arXiv preprint arXiv:1909.11942 (2019). Linting Xue et al. "mT5: A massively multilingual pre-trained text-to-text transformer". In: arXiv preprint arXiv:2010.11934 (2020). Hyung Won Chung et al. "Scaling instructionfinetuned language models". In: arXiv preprint arXiv:2210.11416 (2022). Romal Thoppilan et al. "Lamda: Language models for dialog applications". In: arXiv preprint arXiv:2201.08239 (2022). Jason Wei et al. "Finetuned language models are zeroshot learners". In: arXiv preprint arXiv:2109.01652 (2021). Aitor Lewkowycz et al. "Solving quantitative reasoning problems with language models". In: Advances in Neural Information Processing Systems 35 (2022), pp. 3843­3857. Rohan Anil et al. "Palm 2 technical report". In: arXiv preprint arXiv:2305.10403 (2023). Jordan Hoffmann et al. "Training computeoptimal large language models". In: arXiv preprint arXiv:2203.15556 (2022). Amelia Glaese et al. "Improving alignment of dialogue agents via targeted human judgements". In: arXiv preprint arXiv:2209.14375 (2022). Jack W Rae et al. "Scaling language models: Methods, analysis & insights from training gopher". In: arXiv preprint arXiv:2112.11446 (2021). Yizhe Zhang et al. "Dialogpt: Large-scale generative pre-training for conversational response generation". In: arXiv preprint arXiv:1911.00536 (2019). Pengcheng He et al. "DEBERTA: DECODINGENHANCED BERT WITH DISENTANGLED ATTENTION". In: International Conference on Learning Representations. 2021. URL: https : / / openreview. net / forum?id=XPZIaotutsD. Pengcheng He, Jianfeng Gao, and Weizhu Chen. DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing. 2021. arXiv: 2111.09543 [cs.CL]. Shaden Smith et al. "Using deepspeed and megatron to train megatron-turing nlg 530b, a largescale generative language model". In: arXiv preprint arXiv:2201.11990 (2022). Sid Black et al. GPT-Neo: Large Scale Autoregressive Language Modeling with Mesh-Tensorflow. Version 1.0. If you use this software, please cite it using these metadata. Mar. 2021. DOI: 10 . 5281 / zenodo .
+
+[169]
+[170]
+[171] [172] [173] [174]
+[175] [176] [177] [178]
+[179] [180] [181] [182] [183] [184] [185]
+[186]
+
+5297715. URL: https : / / doi . org / 10 . 5281 / zenodo . 5297715. Ben Wang and Aran Komatsuzaki. GPT-J-6B: A 6 Billion Parameter Autoregressive Language Model. https://github.com/kingoflolz/mesh- transformer- jax. May 2021. Stella Biderman et al. "Pythia: A suite for analyzing large language models across training and scaling". In: International Conference on Machine Learning. PMLR. 2023, pp. 2397­2430. Opher Lieber et al. "Jurassic-1: Technical details and evaluation". In: White Paper. AI21 Labs 1 (2021). Announcing Jurassic-2 and Task-Specific APIs. URL: https://www.ai21.com/blog/introducing-j. Mikhail Khrushchev et al. YaLM 100B. 2022. URL: https://github.com/yandex/YaLM-100B. Guilherme Penedo et al. "The RefinedWeb dataset for Falcon LLM: outperforming curated corpora with web data, and web data only". In: arXiv preprint arXiv:2306.01116 (2023). arXiv: 2306 . 01116. URL: https://arxiv.org/abs/2306.01116. Teven Le Scao et al. "Bloom: A 176b-parameter open-access multilingual language model". In: arXiv preprint arXiv:2211.05100 (2022). Aohan Zeng et al. "Glm-130b: An open bilingual pretrained model". In: arXiv preprint arXiv:2210.02414 (2022). Baptiste Rozie`re et al. "Code llama: Open foundation models for code". In: arXiv preprint arXiv:2308.12950 (2023). Yue Wang et al. "Codet5: Identifier-aware unified pre-trained encoder-decoder models for code understanding and generation". In: arXiv preprint arXiv:2109.00859 (2021). Yue Wang et al. "Codet5+: Open code large language models for code understanding and generation". In: arXiv preprint arXiv:2305.07922 (2023). Daniel Fried et al. "Incoder: A generative model for code infilling and synthesis". In: arXiv preprint arXiv:2204.05999 (2022). Shubham Chandel et al. "Training and evaluating a jupyter notebook data science assistant". In: arXiv preprint arXiv:2201.12901 (2022). Daya Guo et al. "LongCoder: A Long-Range Pretrained Language Model for Code Completion". In: arXiv preprint arXiv:2306.14893 (2023). Fenia Christopoulou et al. "Pangu-coder: Program synthesis with function-level language modeling". In: arXiv preprint arXiv:2207.11280 (2022). Wasi Uddin Ahmad et al. "Unified pre-training for program understanding and generation". In: arXiv preprint arXiv:2103.06333 (2021). Frank F Xu et al. "A systematic evaluation of large language models of code". In: Proceedings of the 6th ACM SIGPLAN International Symposium on Machine Programming. 2022, pp. 1­10. Loubna Ben Allal et al. "SantaCoder: don't reach for the stars!" In: arXiv preprint arXiv:2301.03988 (2023).
+
+41
+
+[187] [188] [189] [190]
+[191] [192] [193] [194] [195] [196]
+[197] [198] [199]
+[200]
+[201] [202] [203] [204] [205]
+
+Shailja Thakur et al. "VeriGen: A Large Language Model for Verilog Code Generation". In: arXiv preprint arXiv:2308.00708 (2023). Canwen Xu et al. "Baize: An Open-Source Chat Model with Parameter-Efficient Tuning on Self-Chat Data". In: arXiv preprint arXiv:2304.01196 (2023). WL Chiang et al. Vicuna: An open-source chatbot impressing gpt-4 with 90%* chatgpt quality, Mar. 2023. MosaicML NLP Team. Introducing MPT-30B: Raising the bar for open-source foundation models. Accessed: 2023-06-22. 2023. URL: www. mosaicml . com / blog / mpt-30b (visited on 06/22/2023). OpenAI API. Software. OpenAI. URL: https://openai. com/blog/openai-api. The Cohere Platform. Software. Cohere. URL: https: //docs.cohere.com/docs/the-cohere-platform. J2 Complete API. Software. AI21 Labs. URL: https: //docs.ai21.com/reference/j2-complete-api-ref. Getting started with the api. Software. Anthropic. URL: https : / / docs . anthropic . com / claude / reference / getting-started-with-the-api. Models. URL: https : / / platform . openai . com / docs / models/. Laria Reynolds and Kyle McDonell. "Prompt programming for large language models: Beyond the few-shot paradigm". In: Extended Abstracts of the 2021 CHI Conference on Human Factors in Computing Systems. 2021, pp. 1­7. Denny Zhou et al. "Least-to-most prompting enables complex reasoning in large language models". In: arXiv preprint arXiv:2205.10625 (2022). Dheeru Dua et al. "Successive prompting for decomposing complex questions". In: arXiv preprint arXiv:2212.04092 (2022). Tongshuang Wu, Michael Terry, and Carrie Jun Cai. "Ai chains: Transparent and controllable human-ai interaction by chaining large language model prompts". In: Proceedings of the 2022 CHI conference on human factors in computing systems. 2022, pp. 1­22. Jason Wei et al. "Chain-of-thought prompting elicits reasoning in large language models". In: Advances in Neural Information Processing Systems 35 (2022), pp. 24824­24837. Takeshi Kojima et al. "Large language models are zero-shot reasoners". In: Advances in neural information processing systems 35 (2022), pp. 22199­22213. Shunyu Yao et al. "Tree of thoughts: Deliberate problem solving with large language models". In: arXiv preprint arXiv:2305.10601 (2023). Yao Fu et al. "Complexity-based prompting for multistep reasoning". In: arXiv preprint arXiv:2210.00720 (2022). Zhibin Gou et al. "Critic: Large language models can self-correct with tool-interactive critiquing". In: arXiv preprint arXiv:2305.11738 (2023). Aman Madaan et al. "Self-refine: Iterative refinement with self-feedback". In: arXiv preprint arXiv:2303.17651 (2023).
+
+[206] [207] [208] [209] [210] [211] [212] [213]
+[214]
+[215] [216] [217] [218] [219] [220] [221]
+[222]
+
+Xinyun Chen et al. "Teaching large language models to self-debug". In: arXiv preprint arXiv:2304.05128 (2023). Geunwoo Kim, Pierre Baldi, and Stephen McAleer. "Language models can solve computer tasks". In: arXiv preprint arXiv:2303.17491 (2023). Maxwell Nye et al. "Show your work: Scratchpads for intermediate computation with language models". In: arXiv preprint arXiv:2112.00114 (2021). Antonia Creswell and Murray Shanahan. "Faithful reasoning using large language models". In: arXiv preprint arXiv:2208.14271 (2022). Ohad Rubin, Jonathan Herzig, and Jonathan Berant. "Learning to retrieve prompts for in-context learning". In: arXiv preprint arXiv:2112.08633 (2021). Xuezhi Wang et al. "Self-consistency improves chain of thought reasoning in language models". In: arXiv preprint arXiv:2203.11171 (2022). Synopsys Spyglass Lint Tool. Software. Synopsys. URL: https://www.synopsys.com/verification/staticand-formal-verification/spyglass/spyglass-lint.html. Jasper Superlint App. Software. Cadence. URL: https:// www.cadence.com/en US/home/tools/system-designand- verification/formal- and- static- verification/jaspergold - verification - platform / jaspergold - superlint - app . html. Rasheed Kibria. ARC-FSM: Static Security Rule Checker. Software. Version 1.0. GitLab, [2023]. URL: [https : / / gitlab . com / RasheedKibria / STATIC SECURITY RULE CHECKER]. Jianping Gou et al. "Knowledge distillation: A survey". In: International Journal of Computer Vision 129 (2021), pp. 1789­1819. Daya Guo et al. "Graphcodebert: Pre-training code representations with data flow". In: arXiv preprint arXiv:2009.08366 (2020). Mohamed Amine Ferrag et al. "SecureFalcon: The Next Cyber Reasoning System for Cyber Security". In: arXiv preprint arXiv:2307.06616 (2023). Andreas Happe and Ju¨rgen Cito. "Getting pwn'd by AI: Penetration Testing with Large Language Models". In: arXiv preprint arXiv:2308.00121 (2023). Gelei Deng et al. "PentestGPT: An LLM-empowered Automatic Penetration Testing Tool". In: arXiv preprint arXiv:2308.06782 (2023). Amazon CodeWhisperer. Software. Amazon. URL: https://aws.amazon.com/codewhisperer/. Liang Niu et al. "{CodexLeaks}: Privacy Leaks from Code Generation Language Models in {GitHub} Copilot". In: 32nd USENIX Security Symposium (USENIX Security 23). 2023, pp. 2133­2150. Ramesh Karri Hammond Pearce Jason Blocklove Siddharth Garg. Chip-Chat: Challenges and Opportunities in Conversational Hardware Design. arXiv preprint. 2022. eprint: 2305.13243. URL: https://arxiv. org/abs/2305.13243.
+
+42
+
+[223] [224] [225]
+[226]
+
+Royal Hansen and Dominic Rizzo. OpenTitan. Opensource project. 2019. URL: https://opentitan.org/. Marcelo Orenes-Vera et al. "AutoSVA: Democratizing Formal Verification of RTL Module Interactions". In: 2021 58th ACM/IEEE Design Automation Conference (DAC). IEEE. 2021, pp. 535­540. Benjamin Tan Ramesh Karri Hammond Pearce Baleegh Ahmad Shailja Thakur. Fixing Hardware Security Bugs with Large Language Models. arXiv preprint. 2023. eprint: 2302 . 01215v1. URL: https : / / arxiv.org/abs/2302.01215. F. Zaruba and L. Benini. "The Cost of ApplicationClass Processing: Energy and Performance Analysis of a Linux-Ready 1.7-GHz 64-Bit RISC-V Core in 22-nm FDSOI Technology". In: IEEE Transactions on Very Large Scale Integration (VLSI) Systems 27.11
+
+[227] [228] [229]
+
+(2019), pp. 2629­2640. ISSN: 1557-9999. DOI: 10 . 1109/TVLSI.2019.2926114. Pasquale Davide Schiavone et al. "Quentin: an UltraLow-Power PULPissimo SoC in 22nm FDX". In: 2018 IEEE SOI-3D-Subthreshold Microelectronics Technology Unified Conference (S3S). 2018, pp. 1­3. DOI: 10.1109/S3S.2018.8640145. Hassan Salmani et al. Trust-Hub Trojan Benchmark for Hardware Trojan Detection Model Creation using Machine Learning. 2022. DOI: 10.21227/px6s-sm21. URL: https://dx.doi.org/10.21227/px6s-sm21. Fajar Wijitrisnanto, Sarwono Sutikno, and Septafiansyah Dwi Putra. "Efficient Machine Learning Model for Hardware Trojan Detection on Register Transfer Level". In: 2021 4th International Conference on Signal Processing and Information Security (ICSPIS). IEEE. 2021, pp. 37­40.
+
+

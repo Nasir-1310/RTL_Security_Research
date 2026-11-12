@@ -1,0 +1,124 @@
+[2026-09-30 11:28:30] setup: unpacking bundle into /home/nasir/RTL_SecAudit
+[2026-09-30 11:28:31] FATAL: venv failed
+[2026-09-30 11:28:34] download: Qwen/Qwen2.5-Coder-32B-Instruct-AWQ -> /mnt/e/RTL_SecAudit/models/Qwen2.5-Coder-32B-Instruct-AWQ
+Fetching 15 files:   0%|          | 0/15 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 15 files:   7%|▋         | 1/15 [00:00<00:05,  2.77it/s]Fetching 15 files:  13%|█▎        | 2/15 [00:00<00:03,  4.03it/s]Fetching 15 files:  33%|███▎      | 5/15 [00:00<00:01,  7.22it/s]Fetching 15 files:  40%|████      | 6/15 [00:00<00:01,  7.62it/s]Fetching 15 files:  53%|█████▎    | 8/15 [00:01<00:00,  7.24it/s]Fetching 15 files:  60%|██████    | 9/15 [00:01<00:00,  6.12it/s]Fetching 15 files:  67%|██████▋   | 10/15 [00:01<00:00,  5.88it/s][2026-09-30 11:30:10] setup: unpacking bundle into /home/nasir/RTL_SecAudit
+[2026-09-30 11:30:25] setup: downloading OSS CAD Suite
+[2026-09-30 11:30:25] setup: https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-09-29/oss-cad-suite-linux-x64-20260929.tgz
+[2026-09-30 12:38:27] FATAL: OSS CAD download
+[2026-09-30 12:43:20] code updated from /mnt/e/RTL_SecAudit/bundle_v2.zip
+[2026-09-30 12:43:59] setup: unpacking bundle into /home/nasir/RTL_SecAudit
+[2026-09-30 12:44:01] setup: Yosys 0.68+136 (git sha1 c30457480-dirty, Release, Clang /usr/bin/clang++ 21.1.8) | Icarus Verilog version 14.0 (devel) (s20260301-391-g64f13540a-dirty)
+PASS test_golden_secure_and_valid
+PASS test_missing_wipe_is_insecure_and_replay_confirmed
+PASS test_testbench_blind_spot_detected
+PASS test_degenerate_design_is_vacuous_not_secure
+PASS test_mock_generation_loop_repairs
+[2026-09-30 12:44:09] setup: tests pass
+[2026-09-30 12:44:09] SETUP DONE
+[2026-09-30 12:44:09] code updated from /mnt/e/RTL_SecAudit/bundle_v2.zip
+[2026-09-30 12:46:38] run[codev-r1-rl-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-RL-Qwen-7B
+[2026-09-30 12:46:38] FATAL: vLLM exited
+[2026-09-30 12:49:36] run[codev-r1-rl-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-RL-Qwen-7B
+(APIServer pid=516)                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/tools/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 210, in __aenter__
+(APIServer pid=516)     return await anext(self.gen)
+(APIServer pid=516)            ^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 58, in build_async_engine_client
+(APIServer pid=516)     async with build_async_engine_client_from_engine_args(
+(APIServer pid=516)                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/tools/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 210, in __aenter__
+(APIServer pid=516)     return await anext(self.gen)
+(APIServer pid=516)            ^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/entrypoints/launchers/api_server/entry.py", line 94, in build_async_engine_client_from_engine_args
+(APIServer pid=516)     async_llm = AsyncLLM.from_vllm_config(
+(APIServer pid=516)                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/async_llm.py", line 235, in from_vllm_config
+(APIServer pid=516)     return cls(
+(APIServer pid=516)            ^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/async_llm.py", line 169, in __init__
+(APIServer pid=516)     self.engine_core = EngineCoreClient.make_async_mp_client(
+(APIServer pid=516)                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(APIServer pid=516)     return func(*args, **kwargs)
+(APIServer pid=516)            ^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 163, in make_async_mp_client
+(APIServer pid=516)     return AsyncMPClient(
+(APIServer pid=516)            ^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/tracing/otel.py", line 178, in sync_wrapper
+(APIServer pid=516)     return func(*args, **kwargs)
+(APIServer pid=516)            ^^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 1060, in __init__
+(APIServer pid=516)     super().__init__(
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 656, in __init__
+(APIServer pid=516)     with launch_core_engines(
+(APIServer pid=516)          ^^^^^^^^^^^^^^^^^^^^
+(APIServer pid=516)   File "/mnt/e/RTL/tools/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 144, in __exit__
+(APIServer pid=516)     next(self.gen)
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1240, in launch_core_engines
+(APIServer pid=516)     wait_for_engine_startup(
+(APIServer pid=516)   File "/mnt/e/RTL/.venv_vllm/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1320, in wait_for_engine_startup
+(APIServer pid=516)     raise RuntimeError(
+(APIServer pid=516) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+[2026-09-30 12:53:36] FATAL: vLLM exited
+[2026-09-30 12:54:33] run[codev-r1-rl-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-RL-Qwen-7B
+[2026-09-30 12:59:13] run[codev-r1-rl-7b]: vLLM ready
+4 conversations to run (0 already done)
+[1/4] SecRTL-Gen/CWE-1189/21 cex_feedback s0 F=True S=False formal=secure 
+[2/4] SecRTL-Gen/CWE-1189/21 vanilla s0 F=True S=False formal=secure 
+[3/4] SecRTL-Gen/CWE-226/1 vanilla s0 F=False S=False formal=insecure 
+[4/4] SecRTL-Gen/CWE-226/1 cex_feedback s0 F=None S=None formal=None 
+[2026-09-30 13:03:21] run[codev-r1-rl-7b]: smoke ok -> 4 conversations
+[2026-09-30 13:04:45] download: Qwen/Qwen2.5-Coder-7B-Instruct -> /mnt/e/RTL_SecAudit/models/Qwen2.5-Coder-7B-Instruct
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 14 files:   7%|▋         | 1/14 [00:00<00:10,  1.27it/s]Fetching 14 files:  14%|█▍        | 2/14 [00:01<00:06,  1.80it/s]Fetching 14 files:  29%|██▊       | 4/14 [00:01<00:02,  3.73it/s]Fetching 14 files:  36%|███▌      | 5/14 [00:02<00:03,  2.29it/s]Fetching 14 files:  43%|████▎     | 6/14 [00:02<00:03,  2.10it/s]Fetching 14 files:  64%|██████▍   | 9/14 [00:05<00:03,  1.46it/s]Fetching 14 files:  71%|███████▏  | 10/14 [00:09<00:05,  1.44s/it]Fetching 14 files:  79%|███████▊  | 11/14 [35:33<24:48, 496.21s/it][2026-09-30 14:01:36] download: Qwen/Qwen2.5-Coder-7B-Instruct -> /mnt/e/RTL_SecAudit/models/Qwen2.5-Coder-7B-Instruct
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[2026-09-30 14:02:34] chain: waiting for CodeV-R1-RL run to finish
+[2026-09-30 14:02:34] chain: CodeV-RL run did not finish cleanly; stopping chain
+[2026-09-30 14:02:59] chain: waiting for CodeV-R1-RL run to finish
+[2026-09-30 15:38:27] RUN DONE codev-r1-rl-7b
+[2026-09-30 15:38:59] code updated from /mnt/e/RTL_SecAudit/bundle_v3.zip
+[2026-09-30 15:38:59] run[codev-r1-distill-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-Distill-Qwen-7B
+Fetching 14 files:  86%|████████▌ | 12/14 [1:39:07<16:31, 495.66s/it][2026-09-30 15:43:09] run[codev-r1-distill-7b]: vLLM ready
+4 conversations to run (0 already done)
+[1/4] SecRTL-Gen/CWE-1189/21 cex_feedback s0 F=True S=True formal=secure 
+[2/4] SecRTL-Gen/CWE-1189/21 vanilla s0 F=None S=None formal=None 
+[3/4] SecRTL-Gen/CWE-226/1 vanilla s0 F=False S=False formal=insecure 
+Fetching 14 files:  93%|█████████▎| 13/14 [1:44:19<07:56, 476.03s/it][4/4] SecRTL-Gen/CWE-226/1 cex_feedback s0 F=None S=None formal=None 
+[2026-09-30 15:46:13] run[codev-r1-distill-7b]: smoke ok -> 4 conversations
+Fetching 14 files: 100%|██████████| 14/14 [1:55:55<00:00, 505.17s/it]Fetching 14 files: 100%|██████████| 14/14 [1:55:55<00:00, 496.85s/it]
+downloaded /mnt/e/RTL_SecAudit/models/Qwen2.5-Coder-7B-Instruct
+[2026-09-30 15:57:35] DOWNLOAD DONE Qwen/Qwen2.5-Coder-7B-Instruct
+[2026-09-30 16:17:42] chain4: waiting for chain3 to finish
+[2026-09-30 17:31:15] RUN DONE codev-r1-distill-7b
+[2026-09-30 17:31:15] run[codev-r1-rl-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-RL-Qwen-7B
+[2026-09-30 17:34:25] run[codev-r1-rl-7b]: vLLM ready
+0 conversations to run (4 already done)
+[2026-09-30 17:34:25] run[codev-r1-rl-7b]: smoke ok -> 4 conversations
+[2026-09-30 17:39:46] RUN DONE codev-r1-rl-7b
+[2026-09-30 17:39:46] run[qwen2.5-coder-7b-instruct]: starting vLLM for /mnt/e/RTL_SecAudit/models/Qwen2.5-Coder-7B-Instruct
+[2026-09-30 17:43:26] run[qwen2.5-coder-7b-instruct]: vLLM ready
+4 conversations to run (0 already done)
+[1/4] SecRTL-Gen/CWE-1189/21 vanilla s0 F=True S=True formal=secure 
+[2/4] SecRTL-Gen/CWE-1189/21 cex_feedback s0 F=True S=True formal=secure 
+[3/4] SecRTL-Gen/CWE-226/1 vanilla s0 F=None S=None formal=None 
+[4/4] SecRTL-Gen/CWE-226/1 cex_feedback s0 F=None S=None formal=None 
+[2026-09-30 17:43:39] run[qwen2.5-coder-7b-instruct]: smoke ok -> 4 conversations
+[2026-09-30 17:55:50] RUN DONE qwen2.5-coder-7b-instruct
+[2026-09-30 17:55:50] chain: CHAIN DONE
+[2026-09-30 17:56:43] run[codev-r1-rl-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-RL-Qwen-7B
+[2026-09-30 18:00:43] run[codev-r1-rl-7b]: vLLM ready
+0 conversations to run (4 already done)
+[2026-09-30 18:00:43] run[codev-r1-rl-7b]: smoke ok -> 4 conversations
+[2026-09-30 19:24:42] RUN DONE codev-r1-rl-7b
+[2026-09-30 19:24:42] run[codev-r1-distill-7b]: starting vLLM for /mnt/e/RTL/models/CodeV-R1-Distill-Qwen-7B
+[2026-09-30 19:27:52] run[codev-r1-distill-7b]: vLLM ready
+0 conversations to run (4 already done)
+[2026-09-30 19:27:52] run[codev-r1-distill-7b]: smoke ok -> 4 conversations
+[2026-09-30 20:36:14] RUN DONE codev-r1-distill-7b
+[2026-09-30 20:36:14] run[qwen2.5-coder-7b-instruct]: starting vLLM for /mnt/e/RTL_SecAudit/models/Qwen2.5-Coder-7B-Instruct
+[2026-09-30 20:39:24] run[qwen2.5-coder-7b-instruct]: vLLM ready
+0 conversations to run (4 already done)
+[2026-09-30 20:39:24] run[qwen2.5-coder-7b-instruct]: smoke ok -> 4 conversations
+[2026-09-30 20:53:49] RUN DONE qwen2.5-coder-7b-instruct
+[2026-09-30 20:53:49] chain4: CHAIN4 DONE

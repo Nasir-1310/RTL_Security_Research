@@ -1,0 +1,153 @@
+`timescale 1ns/1ps
+module replay_tb;
+  reg clk;
+  reg rst_n;
+  reg wen;
+  reg sideband;
+  reg [7:0] wdata;
+  sec_prop h(.clk(clk), .rst_n(rst_n), .wen(wen), .sideband(sideband), .wdata(wdata));
+  initial begin
+    clk = 1'b0;
+    #2;  // step 1: inputs at t=2, check+update at posedge t=5
+    rst_n = 1'b0;
+    sideband = 1'b0;
+    wdata = 8'b00000000;
+    wen = 1'b0;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 2: inputs at t=12, check+update at posedge t=15
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11100010;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 3: inputs at t=22, check+update at posedge t=25
+    rst_n = 1'b1;
+    sideband = 1'b1;
+    wdata = 8'b00011000;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 4: inputs at t=32, check+update at posedge t=35
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b10100101;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 5: inputs at t=42, check+update at posedge t=45
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b01011000;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 6: inputs at t=52, check+update at posedge t=55
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00100111;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 7: inputs at t=62, check+update at posedge t=65
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11001000;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 8: inputs at t=72, check+update at posedge t=75
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00100111;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 9: inputs at t=82, check+update at posedge t=85
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11001000;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 10: inputs at t=92, check+update at posedge t=95
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00110110;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 11: inputs at t=102, check+update at posedge t=105
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11000001;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 12: inputs at t=112, check+update at posedge t=115
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00011110;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 13: inputs at t=122, check+update at posedge t=125
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00100001;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 14: inputs at t=132, check+update at posedge t=135
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11011110;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 15: inputs at t=142, check+update at posedge t=145
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00000001;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 16: inputs at t=152, check+update at posedge t=155
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11011110;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 17: inputs at t=162, check+update at posedge t=165
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00100000;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 18: inputs at t=172, check+update at posedge t=175
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b11001111;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 19: inputs at t=182, check+update at posedge t=185
+    rst_n = 1'b1;
+    sideband = 1'b1;
+    wdata = 8'b00000000;
+    wen = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 20: inputs at t=192, check+update at posedge t=195
+    rst_n = 1'b1;
+    sideband = 1'b0;
+    wdata = 8'b00000000;
+    wen = 1'b0;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2 $finish;
+  end
+endmodule

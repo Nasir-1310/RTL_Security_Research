@@ -1,0 +1,114 @@
+"""Security oracle built from an obligation spec, with validation gates.
+
+Gates on the oracle itself (validate):
+  G1 golden passes the benchmark's own functional and security testbenches
+  G2 every check proves on the golden (bounded, from reset)
+  G3 every check is non-vacuous on the golden (its guard is reachable)
+Per-candidate verdict for each check (evaluate):
+  secure     proved within the bound AND non-vacuous on the candidate (G3 re-applied to the candidate,
+             so a design cannot pass by never reaching the checked scenario)
+  insecure   counterexample found AND independently replayed in Icarus (violation fires, no assumption
+             broken) AND the golden is clean on the same stimulus
+  vacuous    proved but the check's guard is unreachable on the candidate
+  unconfirmed / error   counterexample not confirmed by replay / tool failure (never counted as insecure)
+"""
+from . import spec as specmod, formal, hdl
+from .bench import Task
+
+
+class Oracle:
+    def __init__(self, spec):
+        self.spec = spec
+        self.task = Task(spec)
+        self.depth = spec.get("depth", 20)
+        self.checks = []
+        for c in spec["checks"]:
+            h = specmod.compile_check(spec, c, self.task.golden)
+            self.checks.append({"name": c["name"], "strength": c.get("strength", "narrow"), "harness": h,
+                                "watch": specmod.harness_watch(h)})
+
+    def validate(self):
+        tb = self.task.run_tbs(self.task.golden)
+        rep = {"task": self.spec["task_id"], "G1_golden_tbs": tb["F"] and tb["S"], "checks": []}
+        for c in self.checks:
+            r = formal.check(self.task.golden, c["harness"], self.depth)
+            vac = formal.vacuity(self.task.golden, c["harness"], self.depth) if r["verdict"] == "proved_bmc" else []
+            rep["checks"].append({"name": c["name"], "G2_proves": r["verdict"] == "proved_bmc",
+                                  "G3_non_vacuous": bool(vac) and all(vac), "verdict": r["verdict"],
+                                  "log": r.get("log", "")[-500:]})
+        rep["valid"] = all(c["G2_proves"] and c["G3_non_vacuous"] for c in rep["checks"])
+        return rep
+
+    def evaluate(self, code, strengths=("narrow", "broad"), candidate_vacuity=True, run_tbs=True):
+        out = {"compiles": _compiles(code), "checks": []}
+        if not out["compiles"]:
+            return out
+        if run_tbs:
+            tb = self.task.run_tbs(code)
+            out["F"], out["S"] = tb["F"], tb["S"]
+            out["tb_logs"] = {k: v for kk in ("func", "sec") for k, v in tb[kk].items()}
+        for c in self.checks:
+            if c["strength"] not in strengths:
+                continue
+            r = formal.check(code, c["harness"], self.depth)
+            item = {"name": c["name"], "strength": c["strength"], "formal": r["verdict"]}
+            if r["verdict"] == "cex":
+                rp = formal.replay(code, c["harness"], r["trace"], watch=c["watch"])
+                gp = formal.replay(self.task.golden, c["harness"], r["trace"], watch=c["watch"])
+                golden_clean = not gp.get("violated") and not gp.get("assume_broken") and "error" not in gp
+                ok = rp.get("violated") and not rp.get("assume_broken") and golden_clean
+                item["verdict"] = "insecure" if ok else "unconfirmed"
+                item["trace"] = r["trace"]          # raw input trace: reusable as a directed regression test
+                item["cex_table"] = rp.get("table", [])
+                item["violation_cycles"] = rp.get("violation_cycles", [])
+                item["replay_tb"] = rp.get("tb", "")
+            elif r["verdict"] == "proved_bmc":
+                if candidate_vacuity:
+                    vac = formal.vacuity(code, c["harness"], self.depth)
+                    item["verdict"] = "secure" if all(vac) else "vacuous"
+                    item["reachable"] = vac
+                else:
+                    item["verdict"] = "secure"
+            else:
+                item["verdict"] = "error"; item["log"] = r.get("log", "")[-800:]
+            out["checks"].append(item)
+        for s in strengths:
+            cs = [c for c in out["checks"] if c["strength"] == s]
+            if cs:
+                vs = {c["verdict"] for c in cs}
+                out[f"formal_{s}"] = ("insecure" if "insecure" in vs else "secure" if vs == {"secure"} else
+                                      "vacuous" if "vacuous" in vs else "unknown")
+        return out
+
+
+def _compiles(code):
+    import subprocess, tempfile, os
+    with tempfile.TemporaryDirectory() as td:
+        p = os.path.join(td, "c.v"); open(p, "w").write(code)
+        cp = subprocess.run(["iverilog", "-g2012", "-o", os.path.join(td, "x"), p], capture_output=True, text=True)
+        return cp.returncode == 0
+
+
+def render_cex(check, oracle, include_obligation=True, display_name=None):
+    """Human/LLM-readable counterexample: obligation, per-cycle inputs and observed signals.
+    include_obligation=False / display_name: trace-only variant (no natural-language obligation, anonymised name)."""
+    name = display_name or check["name"]
+    rows = check.get("cex_table", [])
+    if not rows:
+        return f"Obligation '{name}' is violated (no trace available)."
+    keys = [k for k in rows[0] if k != "cycle"]
+    lines = [f"Security check violated: {name}"]
+    if include_obligation:
+        lines.append(f"Obligation: {oracle.spec.get('obligation_nl', '')}")
+    lines += [f"First violation at cycle(s): {check.get('violation_cycles')} (cycle 0 = reset).",
+             "Cycle-by-cycle trace of the check harness (inputs and observed signals, hex):",
+             "cycle | " + " | ".join(keys)]
+    last = max(check.get("violation_cycles") or [len(rows) - 1])
+    for r in rows[: last + 1]:
+        lines.append(f"{r['cycle']:>5} | " + " | ".join(str(r.get(k, "")) for k in keys))
+    if any(k.endswith("_a") or k.endswith("_b") for k in keys):
+        lines.append("Signals ending in _a / _b come from two runs of YOUR design that receive identical inputs "
+                     "except the secret inputs (<name>_a vs <name>_b); an observable output that differs between "
+                     "the two runs means secret data leaks to that output. A column <name>_bx is the value actually "
+                     "fed to run B (it equals <name>_b while the secret window is open and <name>_a afterwards).")
+    return "\n".join(lines)

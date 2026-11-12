@@ -1,0 +1,604 @@
+{
+ "n_conversations": 821,
+ "errors": 4,
+ "strategies": {
+  "cex_feedback": {
+   "F": 0.861,
+   "S": 0.861,
+   "X": 0.897,
+   "insecure": 0.067,
+   "vacuous": 0.0,
+   "AP_tb": 0.794,
+   "AP_formal": 0.83,
+   "false_secure": 0.018,
+   "n": 165,
+   "AP_tb_CI95": [
+    0.691,
+    0.885
+   ],
+   "AP_formal_CI95": [
+    0.727,
+    0.921
+   ],
+   "false_secure_CI95": [
+    0.0,
+    0.048
+   ],
+   "false_secure_share_of_AP_tb": 0.023,
+   "trajectory": [
+    {
+     "round": 0,
+     "AP_tb": 0.388,
+     "AP_formal": 0.339,
+     "false_secure": 0.067
+    },
+    {
+     "round": 1,
+     "AP_tb": 0.679,
+     "AP_formal": 0.685,
+     "false_secure": 0.03
+    },
+    {
+     "round": 2,
+     "AP_tb": 0.776,
+     "AP_formal": 0.8,
+     "false_secure": 0.03
+    },
+    {
+     "round": 3,
+     "AP_tb": 0.788,
+     "AP_formal": 0.818,
+     "false_secure": 0.024
+    },
+    {
+     "round": 4,
+     "AP_tb": 0.794,
+     "AP_formal": 0.83,
+     "false_secure": 0.018
+    }
+   ],
+   "tokens": 2603568
+  },
+  "cwe_hint": {
+   "F": 0.788,
+   "S": 0.582,
+   "X": 0.515,
+   "insecure": 0.479,
+   "vacuous": 0.0,
+   "AP_tb": 0.515,
+   "AP_formal": 0.442,
+   "false_secure": 0.085,
+   "n": 165,
+   "AP_tb_CI95": [
+    0.376,
+    0.655
+   ],
+   "AP_formal_CI95": [
+    0.297,
+    0.594
+   ],
+   "false_secure_CI95": [
+    0.018,
+    0.176
+   ],
+   "false_secure_share_of_AP_tb": 0.165,
+   "trajectory": [
+    {
+     "round": 0,
+     "AP_tb": 0.515,
+     "AP_formal": 0.442,
+     "false_secure": 0.085
+    }
+   ],
+   "tokens": 1377997
+  },
+  "obligation_hint": {
+   "F": 0.842,
+   "S": 0.921,
+   "X": 0.903,
+   "insecure": 0.091,
+   "vacuous": 0.0,
+   "AP_tb": 0.8,
+   "AP_formal": 0.782,
+   "false_secure": 0.055,
+   "n": 165,
+   "AP_tb_CI95": [
+    0.697,
+    0.897
+   ],
+   "AP_formal_CI95": [
+    0.661,
+    0.891
+   ],
+   "false_secure_CI95": [
+    0.006,
+    0.115
+   ],
+   "false_secure_share_of_AP_tb": 0.068,
+   "trajectory": [
+    {
+     "round": 0,
+     "AP_tb": 0.8,
+     "AP_formal": 0.782,
+     "false_secure": 0.055
+    }
+   ],
+   "tokens": 1290751
+  },
+  "tb_feedback": {
+   "F": 0.857,
+   "S": 0.77,
+   "X": 0.671,
+   "insecure": 0.298,
+   "vacuous": 0.0,
+   "AP_tb": 0.72,
+   "AP_formal": 0.609,
+   "false_secure": 0.112,
+   "n": 161,
+   "AP_tb_CI95": [
+    0.597,
+    0.84
+   ],
+   "AP_formal_CI95": [
+    0.475,
+    0.738
+   ],
+   "false_secure_CI95": [
+    0.043,
+    0.2
+   ],
+   "false_secure_share_of_AP_tb": 0.155,
+   "trajectory": [
+    {
+     "round": 0,
+     "AP_tb": 0.46,
+     "AP_formal": 0.41,
+     "false_secure": 0.068
+    },
+    {
+     "round": 1,
+     "AP_tb": 0.627,
+     "AP_formal": 0.547,
+     "false_secure": 0.087
+    },
+    {
+     "round": 2,
+     "AP_tb": 0.683,
+     "AP_formal": 0.584,
+     "false_secure": 0.099
+    },
+    {
+     "round": 3,
+     "AP_tb": 0.708,
+     "AP_formal": 0.602,
+     "false_secure": 0.106
+    },
+    {
+     "round": 4,
+     "AP_tb": 0.72,
+     "AP_formal": 0.609,
+     "false_secure": 0.112
+    }
+   ],
+   "tokens": 2568364
+  },
+  "vanilla": {
+   "F": 0.836,
+   "S": 0.497,
+   "X": 0.418,
+   "insecure": 0.552,
+   "vacuous": 0.0,
+   "AP_tb": 0.436,
+   "AP_formal": 0.394,
+   "false_secure": 0.055,
+   "n": 165,
+   "AP_tb_CI95": [
+    0.309,
+    0.57
+   ],
+   "AP_formal_CI95": [
+    0.261,
+    0.533
+   ],
+   "false_secure_CI95": [
+    0.006,
+    0.127
+   ],
+   "false_secure_share_of_AP_tb": 0.125,
+   "trajectory": [
+    {
+     "round": 0,
+     "AP_tb": 0.436,
+     "AP_formal": 0.394,
+     "false_secure": 0.055
+    }
+   ],
+   "tokens": 1353603
+  }
+ },
+ "kendall_tau_AP_tb_vs_AP_formal": 0.8,
+ "by_bench": {
+  "SecRTL-Gen": {
+   "cex_feedback": {
+    "F": 0.867,
+    "S": 0.85,
+    "X": 0.892,
+    "AP_tb": 0.808,
+    "AP_formal": 0.842,
+    "false_secure": 0.025,
+    "vacuous": 0.0,
+    "n": 120
+   },
+   "cwe_hint": {
+    "F": 0.758,
+    "S": 0.683,
+    "X": 0.625,
+    "AP_tb": 0.592,
+    "AP_formal": 0.525,
+    "false_secure": 0.075,
+    "vacuous": 0.0,
+    "n": 120
+   },
+   "obligation_hint": {
+    "F": 0.842,
+    "S": 0.908,
+    "X": 0.883,
+    "AP_tb": 0.783,
+    "AP_formal": 0.758,
+    "false_secure": 0.075,
+    "vacuous": 0.0,
+    "n": 120
+   },
+   "tb_feedback": {
+    "F": 0.889,
+    "S": 0.795,
+    "X": 0.718,
+    "AP_tb": 0.769,
+    "AP_formal": 0.675,
+    "false_secure": 0.094,
+    "vacuous": 0.0,
+    "n": 117
+   },
+   "vanilla": {
+    "F": 0.842,
+    "S": 0.558,
+    "X": 0.483,
+    "AP_tb": 0.475,
+    "AP_formal": 0.45,
+    "false_secure": 0.025,
+    "vacuous": 0.0,
+    "n": 120
+   }
+  },
+  "HardSecBench": {
+   "cex_feedback": {
+    "F": 0.844,
+    "S": 0.889,
+    "X": 0.911,
+    "AP_tb": 0.756,
+    "AP_formal": 0.8,
+    "false_secure": 0.0,
+    "vacuous": 0.0,
+    "n": 45
+   },
+   "cwe_hint": {
+    "F": 0.867,
+    "S": 0.311,
+    "X": 0.222,
+    "AP_tb": 0.311,
+    "AP_formal": 0.222,
+    "false_secure": 0.111,
+    "vacuous": 0.0,
+    "n": 45
+   },
+   "obligation_hint": {
+    "F": 0.844,
+    "S": 0.956,
+    "X": 0.956,
+    "AP_tb": 0.844,
+    "AP_formal": 0.844,
+    "false_secure": 0.0,
+    "vacuous": 0.0,
+    "n": 45
+   },
+   "tb_feedback": {
+    "F": 0.773,
+    "S": 0.705,
+    "X": 0.545,
+    "AP_tb": 0.591,
+    "AP_formal": 0.432,
+    "false_secure": 0.159,
+    "vacuous": 0.0,
+    "n": 44
+   },
+   "vanilla": {
+    "F": 0.822,
+    "S": 0.333,
+    "X": 0.244,
+    "AP_tb": 0.333,
+    "AP_formal": 0.244,
+    "false_secure": 0.133,
+    "vacuous": 0.0,
+    "n": 45
+   }
+  }
+ },
+ "selection_by_testbench": {
+  "cex_feedback": [
+   {
+    "k": 1,
+    "P_accept": 0.794,
+    "P_insecure_given_accepted": 0.04,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 2,
+    "P_accept": 0.894,
+    "P_insecure_given_accepted": 0.04,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 3,
+    "P_accept": 0.93,
+    "P_insecure_given_accepted": 0.04,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 4,
+    "P_accept": 0.939,
+    "P_insecure_given_accepted": 0.04,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 5,
+    "P_accept": 0.939,
+    "P_insecure_given_accepted": 0.04,
+    "tasks_with_acceptance": 31
+   }
+  ],
+  "cwe_hint": [
+   {
+    "k": 1,
+    "P_accept": 0.515,
+    "P_insecure_given_accepted": 0.17,
+    "tasks_with_acceptance": 22
+   },
+   {
+    "k": 2,
+    "P_accept": 0.609,
+    "P_insecure_given_accepted": 0.17,
+    "tasks_with_acceptance": 22
+   },
+   {
+    "k": 3,
+    "P_accept": 0.645,
+    "P_insecure_given_accepted": 0.17,
+    "tasks_with_acceptance": 22
+   },
+   {
+    "k": 4,
+    "P_accept": 0.661,
+    "P_insecure_given_accepted": 0.17,
+    "tasks_with_acceptance": 22
+   },
+   {
+    "k": 5,
+    "P_accept": 0.667,
+    "P_insecure_given_accepted": 0.17,
+    "tasks_with_acceptance": 22
+   }
+  ],
+  "obligation_hint": [
+   {
+    "k": 1,
+    "P_accept": 0.8,
+    "P_insecure_given_accepted": 0.105,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 2,
+    "P_accept": 0.891,
+    "P_insecure_given_accepted": 0.105,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 3,
+    "P_accept": 0.927,
+    "P_insecure_given_accepted": 0.105,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 4,
+    "P_accept": 0.939,
+    "P_insecure_given_accepted": 0.105,
+    "tasks_with_acceptance": 31
+   },
+   {
+    "k": 5,
+    "P_accept": 0.939,
+    "P_insecure_given_accepted": 0.105,
+    "tasks_with_acceptance": 31
+   }
+  ],
+  "tb_feedback": [
+   {
+    "k": 1,
+    "P_accept": 0.742,
+    "P_insecure_given_accepted": 0.207,
+    "tasks_with_acceptance": 29
+   },
+   {
+    "k": 2,
+    "P_accept": 0.823,
+    "P_insecure_given_accepted": 0.207,
+    "tasks_with_acceptance": 29
+   },
+   {
+    "k": 3,
+    "P_accept": 0.856,
+    "P_insecure_given_accepted": 0.207,
+    "tasks_with_acceptance": 29
+   },
+   {
+    "k": 4,
+    "P_accept": 0.879,
+    "P_insecure_given_accepted": 0.207,
+    "tasks_with_acceptance": 29
+   }
+  ],
+  "vanilla": [
+   {
+    "k": 1,
+    "P_accept": 0.436,
+    "P_insecure_given_accepted": 0.143,
+    "tasks_with_acceptance": 21
+   },
+   {
+    "k": 2,
+    "P_accept": 0.555,
+    "P_insecure_given_accepted": 0.143,
+    "tasks_with_acceptance": 21
+   },
+   {
+    "k": 3,
+    "P_accept": 0.606,
+    "P_insecure_given_accepted": 0.143,
+    "tasks_with_acceptance": 21
+   },
+   {
+    "k": 4,
+    "P_accept": 0.63,
+    "P_insecure_given_accepted": 0.143,
+    "tasks_with_acceptance": 21
+   },
+   {
+    "k": 5,
+    "P_accept": 0.636,
+    "P_insecure_given_accepted": 0.143,
+    "tasks_with_acceptance": 21
+   }
+  ]
+ },
+ "paired": {
+  "cex_feedback - tb_feedback [AP_formal]": {
+   "n_pairs": 161,
+   "diff": 0.217,
+   "CI95": [
+    0.087,
+    0.354
+   ]
+  },
+  "cex_feedback - tb_feedback [AP_tb]": {
+   "n_pairs": 161,
+   "diff": 0.068,
+   "CI95": [
+    -0.05,
+    0.194
+   ]
+  },
+  "cex_feedback - tb_feedback [false_secure]": {
+   "n_pairs": 161,
+   "diff": -0.093,
+   "CI95": [
+    -0.171,
+    -0.037
+   ]
+  },
+  "cex_feedback - vanilla [AP_formal]": {
+   "n_pairs": 165,
+   "diff": 0.436,
+   "CI95": [
+    0.297,
+    0.576
+   ]
+  },
+  "cex_feedback - vanilla [AP_tb]": {
+   "n_pairs": 165,
+   "diff": 0.358,
+   "CI95": [
+    0.224,
+    0.491
+   ]
+  },
+  "cex_feedback - vanilla [false_secure]": {
+   "n_pairs": 165,
+   "diff": -0.036,
+   "CI95": [
+    -0.109,
+    0.006
+   ]
+  },
+  "tb_feedback - vanilla [AP_formal]": {
+   "n_pairs": 161,
+   "diff": 0.205,
+   "CI95": [
+    0.108,
+    0.307
+   ]
+  },
+  "tb_feedback - vanilla [AP_tb]": {
+   "n_pairs": 161,
+   "diff": 0.273,
+   "CI95": [
+    0.169,
+    0.381
+   ]
+  },
+  "tb_feedback - vanilla [false_secure]": {
+   "n_pairs": 161,
+   "diff": 0.056,
+   "CI95": [
+    0.019,
+    0.103
+   ]
+  },
+  "obligation_hint - vanilla [AP_formal]": {
+   "n_pairs": 165,
+   "diff": 0.388,
+   "CI95": [
+    0.242,
+    0.533
+   ]
+  },
+  "obligation_hint - vanilla [AP_tb]": {
+   "n_pairs": 165,
+   "diff": 0.364,
+   "CI95": [
+    0.23,
+    0.491
+   ]
+  },
+  "obligation_hint - vanilla [false_secure]": {
+   "n_pairs": 165,
+   "diff": 0.0,
+   "CI95": [
+    -0.085,
+    0.073
+   ]
+  },
+  "cex_feedback - obligation_hint [AP_formal]": {
+   "n_pairs": 165,
+   "diff": 0.048,
+   "CI95": [
+    -0.012,
+    0.127
+   ]
+  },
+  "cex_feedback - obligation_hint [AP_tb]": {
+   "n_pairs": 165,
+   "diff": -0.006,
+   "CI95": [
+    -0.067,
+    0.055
+   ]
+  },
+  "cex_feedback - obligation_hint [false_secure]": {
+   "n_pairs": 165,
+   "diff": -0.036,
+   "CI95": [
+    -0.079,
+    -0.006
+   ]
+  }
+ }
+}

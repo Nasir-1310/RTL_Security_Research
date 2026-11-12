@@ -1,0 +1,505 @@
+                                                              NoTB: Oracle-Free Triage of LLM-Generated RTL
+                                                                    via Cross-Model Formal Consensus
+                                                     Elisavet Lydia                                  Je Yang                           Biruk Seyoum                                 Luca P. Carloni
+                                                        Alvanaki                         je.yang@cs.columbia.edu                  biruk@cs.columbia.edu                        luca@cs.columbia.edu
+                                             ealvanaki@cs.columbia.edu                   Dept. of Computer Science               Dept. of Computer Science                   Dept. of Computer Science
+                                             Dept. of Computer Science                      Columbia University                    Columbia University                          Columbia University
+                                                Columbia University                           New York, USA                           New York, USA                               New York, USA
+                                                   New York, USA
+                                         Abstract                                                                                from natural-language specifications. Given a text description of
+arXiv:2608.21962v1 [cs.AR] 22 Aug 2026
+
+
+
+
+                                         Large language models (LLMs) are increasingly used to generate                          desired hardware behavior, a model produces hardware-description
+                                         register-transfer-level (RTL) designs from natural-language specifi-                    language (HDL) code that is then compiled, simulated, and checked
+                                         cations. However, assessing functional correctness at early stages                      for correctness [1, 2, 3]. Most existing methods rely on an oracle, a
+                                         remains a fundamental challenge. Existing oracle-free approaches                        trusted artifact, such as a reference testbench or golden RTL model,
+                                         rely either on simulation-based agreement, which depends on LLM-                        to evaluate the correctness early in the design process. Recent
+                                         generated testbenches that can fail or vary across models, or on                        benchmarks report high pass rates against such oracles, suggesting
+                                         LLM-as-a-judge heuristics, which produce inconsistent predictions.                      that LLM-assisted hardware design is maturing [4, 5]. In practice,
+                                            We introduce NoTB, an oracle-free triage framework that infers                       however, constructing a reliable oracle is itself expensive and error-
+                                         correctness from cross-model formal consensus. NoTB generates                           prone, and developers rarely have one at the start of a design task.
+                                         RTL implementations from multiple independently trained LLM                             A key challenge in LLM-assisted RTL design is therefore not can-
+                                         families and applies Sequential Equivalence Checking (SEC) to                           didate generation (models produce many candidates cheaply), but
+                                         identify designs that are provably equivalent. We show that the                         triage: deciding which candidates merit downstream verification
+                                         diversity of model families within an SEC-equivalent cluster induces                    before a trusted oracle becomes available.
+                                         a calibrated correctness signal, enabling risk–coverage tradeoffs                          Existing oracle-free approaches attempt to fill this gap, but re-
+                                         without requiring testbenches.                                                          main fundamentally limited [6, 7, 8]. LLM-as-a-judge [8] replaces ex-
+                                            On 78 CVDP RTL-generation tasks, four-family formal consensus                        ecution with model-based prediction, but provides no formal guar-
+                                         achieves 94.7% precision at 27% coverage; three-family consensus                        antees and exhibits strong model-dependent bias: false-acceptance
+                                         achieves 87% precision at 33% coverage. These operating points                          rates vary by up to 45% across generating models despite similar
+                                         give designers a tunable accept/defer rule before a trusted testbench                   ground-truth pass rates, making it unreliable as a triage signal (as
+                                         or golden RTL is available. Overall, NoTB demonstrates that formal                      shown in Section 4.2). Operating on the intuition that the agreement
+                                         cross-model agreement provides a reliable basis for high-confidence                     of many models is evidence of correctness [9, 10], simulation-based
+                                         triage without model-dependent oracles.                                                 self-consistency clusters implementations by behavioral agreement
+                                                                                                                                 under a generated testbench. This intuition rests on two strong
+                                         CCS Concepts                                                                            assumptions that rarely hold in practice: that the testbench cov-
+                                                                                                                                 ers the relevant input space and that incorrect implementations
+                                         • Hardware → Methodologies for EDA.
+                                                                                                                                 disagree with each other. Both can fail simultaneously. A weak test-
+                                         Keywords                                                                                bench can miss a critical input, thus allowing a false consensus to
+                                                                                                                                 form among incorrect designs; this might collapse precision to 43%,
+                                         RTL generation, Large Language Models, Equivalence Checking                             as shown in Section 4.2. Moreover, simulation-based agreement
+                                         ACM Reference Format:                                                                   compounds shared-error risk: when multiple models converge on
+                                         Elisavet Lydia Alvanaki, Je Yang, Biruk Seyoum, and Luca P. Carloni. 2026.              the same wrong behavior, a weak testbench can still falsely detect
+                                         NoTB: Oracle-Free Triage of LLM-Generated RTL via Cross-Model Formal                    that behavior as consensus [6, 10]. These shortcomings reflect a
+                                         Consensus. In 2026 ACM/IEEE International Symposium on Machine Learning                 fundamental limitation of existing heuristic approaches that infer
+                                         for CAD (MLCAD ’26), September 07–09, 2026, Jeju Island, Republic of Korea.
+                                                                                                                                 correctness from incomplete or learned signals rather than from
+                                         ACM, New York, NY, USA, 7 pages. https://doi.org/10.1145/3831599.3840342
+                                                                                                                                 formal guarantees.
+                                                                                                                                    To address these challenges, we introduce NoTB, a framework
+                                         1    Introduction
+                                                                                                                                 that replaces a heuristic agreement with a formally certified agree-
+                                         Large language models (LLMs) are increasingly capable of gener-                         ment. The central insight is that if implementations produced by
+                                         ating synthesizable register-transfer-level (RTL) designs directly                      independently trained LLM families1 are proven equivalent over the
+                                                                                                                                 full input space via Sequential Equivalence Checking (SEC) [11, 12],
+                                                                                                                                 their agreement is a property of the designs, not of the testbench.
+                                         This work is licensed under a Creative Commons Attribution 4.0 International License.
+                                         MLCAD ’26, Jeju Island, Republic of Korea
+                                         © 2026 Copyright held by the owner/author(s).                                           1 An LLM family is a set of LLMs derived from a common base model (e.g. through
+                                         ACM ISBN 979-8-4007-2878-5/2026/09                                                       fine-tuning, distillation, or versioning) rather than trained independently from scratch.
+                                         https://doi.org/10.1145/3831599.3840342                                                  In this paper, we represent each LLM family by a single representative model.
+MLCAD ’26, September 07–09, 2026, Jeju Island, Republic of Korea                                        Elisavet Lydia Alvanaki, Je Yang, Biruk Seyoum, and Luca P. Carloni
+
+
+Cross-family agreement is more likely to reflect correctness rather
+than shared error, since independently trained models exhibit differ-
+ent inductive biases and failure modes [13], making convergence on
+the same wrong answer unlikely. SEC guarantees that agreement
+is not an artifact of a finite set of tests. Given a specification, NoTB
+generates implementations from multiple LLM families and applies
+SEC [11, 12] to identify sets of designs that provably are func-
+tionally identical throughout the input space. These equivalence
+classes partition the candidate set into clusters of interchangeable
+implementations. We define the model count of a cluster as the
+number of distinct LLM families represented within it, and show
+that model count induces a calibrated correctness signal: a higher
+model count corresponds systematically to lower error rates. This
+enables risk-aware triage with explicit control over the precision–
+coverage2 tradeoff. Crucially, NoTB does not replace verification.
+It selectively certifies the high-confidence subset so that those de-
+signs can bypass early-stage checks, while the remainder proceeds
+through the existing flow unchanged.                                                              Figure 1: Overall flow of the NoTB framework.
+    We evaluate NoTB on the CVDP benchmark [14] using four inde-
+pendently trained LLM families. When the dominant equivalence                              need for testbenches, it replaces execution with a learned heuris-
+cluster contains all four families, NoTB achieves 94.7% precision at                       tic. Such predictions are inherently model-dependent and can vary
+27% coverage; relaxing the threshold to three families yields 87%                          significantly between generating models, limiting their reliability
+precision at 33% coverage. This monotonic relationship — stronger                          as correctness signals. This variability introduces systematic bias,
+cross-model agreement, lower false-acceptance risk, is the central                         making LLM-based judgment unsuitable as a high-confidence triage
+empirical result and enables users to select a confidence threshold                        signal.
+suited to their verification budget.                                                          Agreement and Self-Consistency. Self-consistency methods
+    Our paper makes the following contributions:                                           use agreement among multiple samples as a confidence signal [9,
+     • We show that simulation-based oracle-free RTL triage is                             15]. This requires a meaningful notion of when two answers are
+        testbench dependent: on a fixed candidate pool, the precision                      the same. For RTL, textual agreement is insufficient: syntactically
+        of a four-way agreement varies from 43% to 84% purely as a                         different designs may be equivalent, while similar designs may differ
+        function of which LLM generated the testbench.                                     on corner-case sequences. Hence, oracle-free RTL triage requires
+     • We introduce NoTB, a novel framework that replaces the                              agreement on hardware behavior, not on emitted code strings.
+        learned and simulation-based agreement with formal cross-                             Agreement under Incomplete Evaluation. Recent work has
+        model consensus. NoTB clusters candidate implementations                           explored agreement-based selection for RTL generation [9, 15]. In
+        by SEC and scores each cluster by its model count, i.e., the                       particular, VRank [6] generates multiple candidate implementations
+        number of distinct LLM families represented in the cluster.                        and clusters them based on behavioral equivalence under a shared
+     • Our experiments with 78 CVDP RTL-generation tasks and                               testbench, ranking clusters by consistency. However, agreement
+        four LLM families demonstrate that model count is a cal-                           is defined with respect to a finite set of test inputs. As a result,
+        ibrated correctness signal: four-family agreement reaches                          functionally distinct implementations may appear equivalent if
+        94.7% precision at 27% coverage, and three-family agreement                        differences are not exercised by the testbench. Moreover, clustering
+        reaches 87% at 33%, with the signal remaining stable under                         depends on the quality of the testbench itself, which is generated by
+        leave-one-out family ablation.                                                     an LLM, introducing an additional source of bias and uncertainty.
+                                                                                              Formal Agreement as a Correctness Signal. NoTB differs
+2     Related Work                                                                         from prior oracle-free methods in where agreement is defined.
+Oracle-free correctness assessment for LLM-generated RTL relies                            LLM-as-a-judge defines agreement through a learned evaluator.
+on proxy signals in place of a trusted artifact. We group prior                            Simulation-based clustering defines agreement through a gener-
+work by such signals: learned judgment (LLM-as-a-judge), sample                            ated testbench and a finite set of observed traces. NoTB defines
+agreement (self-consistency), and behavioral agreement under a                             agreement through SEC: two implementations are clustered only
+generated testbench (simulation-based clustering).                                         when a formal tool proves convergence to a common behavior. This
+   Heuristic Correctness Prediction (LLM-as-a-Judge). To re-                               distinction changes the role of agreement. In prior methods, agreement
+duce reliance on test execution, recent approaches adopt LLM-as-                           is an empirical proxy for correctness. In NoTB, agreement identifies
+a-judge [8], where a secondary model predicts correctness given a                          a formally proven behavioral class, and model diversity within that
+specification and its RTL implementation. While this eliminates the                        class is used as the empirical confidence signal.
+2 In this paper, coverage denotes the percentage of specifications for which NoTB makes
+a prediction among those evaluated (e.g., out of all specifications in a given benchmark
+suite).
+NoTB: Oracle-Free Triage of LLM-Generated RTL
+via Cross-Model Formal Consensus                                                          MLCAD ’26, September 07–09, 2026, Jeju Island, Republic of Korea
+
+
+3     Proposed Methodology                                                  graph edge between 𝑑𝑖 and 𝑑𝑘 is added only if their pairwise SEC
+NoTB uses formal agreement among independent generators as the              query also proves equivalence. Thus, clusters use transitive closure,
+triage signal. If implementations produced by different LLM fami-           but edges remain faithful to individual SEC proofs.
+lies are proven equivalent for all input sequences, their agreement            This construction is conservative. NoTB merges implementa-
+provides stronger evidence than finite-test agreement or learned            tions only when equivalence has been formally established. Non-
+judgment. NoTB operationalizes this idea in four stages, as shown in        equivalence results help separate behaviors, and inconclusive re-
+Figure 1. First, it samples RTL implementations from multiple LLM           sults leave candidates unmerged. Hence, each cluster represents a
+families. Second, it applies SEC to compare candidate implemen-             behavior shared by implementations that are provably equivalent
+tations. Third, it constructs equivalence clusters from proven SEC          under the SEC model.
+results. Finally, it scores the dominant cluster by its model count,
+defined as the number of distinct LLM families represented in the           3.3     Incremental SEC Pruning
+cluster. This score enables a tunable precision–coverage tradeoff:          Naively evaluating all pairs requires 𝑂 (|D (𝑠)| 2 ) SEC queries, or
+increasing the threshold requires agreement among more model                𝑂 (𝑀 2 𝐾 2 ) queries for 𝑀 model families and 𝐾 samples per family.
+families, which reduces the number of accepted specifications but           NoTB reduces this cost using lightweight pruning while preserving
+increases confidence that those accepted are correct.                       the invariant that equivalence edges are introduced only by proof.
+                                                                               First, NoTB eliminates syntactically identical implementations
+3.1    Multi-Model RTL Generation                                           through hashing. Identical files are merged into the same cluster
+Given a specification 𝑠, NoTB constructs a candidate set by sam-            before SEC. Second, NoTB maintains equivalence components using
+pling from multiple independently trained LLM families. Let M =             union-find. When SEC proves 𝑑𝑖 ≡ 𝑑 𝑗 , their components are merged,
+{𝑚 1, . . . , 𝑚𝑀 } denote the set of model families. For each model         and future comparisons within the resulting cluster are skipped.
+𝑚 ∈ M, we sample 𝐾 implementations, yielding                                NoTB also records proven non-equivalences between component
+                               Ø                                            representatives to avoid redundant cross-component comparisons.
+                      D (𝑠) =      {𝑑𝑚,1, . . . , 𝑑𝑚,𝐾 }.                      These optimizations affect which comparisons are skipped, not
+                              𝑚∈ M
+                                                                            which equivalences are trusted. A cluster is still formed only from
+Each implementation 𝑑 ∈ D (𝑠) is associated with its generating             implementations connected by proven SEC equivalence.
+model family model(𝑑) ∈ M.
+   Sampling across model families, rather than only within a single         3.4     Confidence as Model Diversity
+model, exposes different inductive biases and error modes. NoTB             Given the equivalence clusters C(𝑠) of a specification 𝑠, NoTB de-
+does not assume that any individual model is reliable; it uses cross-       rives a correctness signal from model diversity. For each cluster
+family convergence as evidence.                                             𝐶 ∈ C(𝑠), we define its model count as the number of distinct model
+   All models are prompted to generate synthesizable Verilog under          families represented in the cluster:
+a shared set of constraints: a single top-level module, no SystemVerilog-
+only constructs, no simulation-only features such as initial blocks                     model_count(𝐶) = |{model(𝑑) : 𝑑 ∈ 𝐶}| .
+or delays, and a single-driver discipline. These constraints standard-        Let
+ize the generated implementations and make them compatible with                                      𝐶 ∗ = arg max |𝐶 |
+                                                                                                                 𝐶 ∈ C (𝑠 )
+downstream SEC.
+                                                                            denote the largest equivalence cluster. NoTB assigns specification 𝑠
+3.2    Formal Equivalence Clustering                                        the confidence score
+Given the candidate set D (𝑠), NoTB constructs a graph that cap-                            confidence(𝑠) = model_count(𝐶 ∗ ).
+tures formal equivalence relationships among implementations.               The largest cluster is treated as the dominant behavioral hypothesis
+For each pair (𝑑𝑖 , 𝑑 𝑗 ), we invoke Cadence JasperGold to determine        for the specification. Its model count measures how many indepen-
+whether the two designs produce identical outputs for all input se-         dent model families converged to that behavior.
+quences. To automate comparisons across independently generated                If multiple clusters tie in size, NoTB selects the cluster with
+RTL, NoTB infers clock and reset signals from port names such as            higher model count. Remaining ties are broken deterministically
+clk, reset, and rst_n.                                                      using a fixed ordering over cluster members . These tie-breaking
+   Each SEC query yields one of three outcomes: equivalent, non-            rules affect only ambiguous cases and do not change the definition
+equivalent, or inconclusive. We define 𝑑𝑖 ≡ 𝑑 𝑗 only when equiva-           of the confidence signal.
+lence is proven. Tool errors, interface mismatches, and inconclusive           Given a threshold 𝜏, NoTB accepts specification 𝑠 if
+results do not contribute equivalence edges.
+                                                                                                      confidence(𝑠) ≥ 𝜏 .
+   NoTB represents the SEC results as an undirected graph
+   𝐺 (𝑠) = (𝑉 , 𝐸), where 𝑉 = D (𝑠) and (𝑑𝑖 , 𝑑 𝑗 ) ∈ 𝐸 ⇐⇒ 𝑑𝑖 ≡ 𝑑 𝑗 .       Varying 𝜏 induces a precision–coverage tradeoff: higher thresholds
+   The connected components of 𝐺 (𝑠) define the equivalence clus-           accept fewer specifications but require stronger cross-model formal
+ters C(𝑠) = {𝐶 1, . . . , 𝐶𝑘 }. Each cluster corresponds to a set of im-    consensus. This formulates correctness estimation as a selective
+plementations connected through proven equivalence. Equivalence             prediction. Hence, NoTB is a selective-prediction method, not a
+may be direct or transitive: if 𝑑𝑖 ≡ 𝑑 𝑗 and 𝑑 𝑗 ≡ 𝑑𝑘 are both proven,      universal correctness classifier. It accepts only the specifications
+then 𝑑𝑖 , 𝑑 𝑗 , and 𝑑𝑘 belong to the same cluster. However, a direct
+    MLCAD ’26, September 07–09, 2026, Jeju Island, Republic of Korea                                                                        Elisavet Lydia Alvanaki, Je Yang, Biruk Seyoum, and Luca P. Carloni
+
+
+                              90%     Judge acceptance: correct accepts (solid) + wrong accepts (striped)                      Table 1: Cross-judge ablation on CVDP. Results measured at
+                                      Gemini judge         Qwen judge                                                          completion level. Bold denotes best per column.
+                              80%     GPT judge            Wrong accepts (FP)
+                                      Claude judge         True pass rate (55 60%)
+Rate (% of all completions)
+
+
+
+
+                              70%                                               65%                                True pass    Judge               Gen. model       FPR (%)     Rec (%)    Prec (%)    Acc (%)
+                                                                                                                   (56 60%)
+                              60%                        58%                          59%
+                                                                                                                                Gemini 2.5 Flash    Claude                19.1      61.8         82.8       69.5
+                              50%    45% 44%
+                                                               48%
+                                                                                                                                                    Gemini                43.4      68.3         68.0       63.3
+                              40%                                                                                                                   GPT                   47.9      78.3         68.8       67.2
+                                                                                                       32%
+                              30%                                                                            26%                                    Qwen                  10.5      49.5         85.7       67.2
+                              20%                                                                                                                   Overall               29.4      64.0         74.7       66.8
+                                                                     13%                    12%
+                              10%              8%                                                 7%                            Claude 3.7 Sonnet   Claude                 3.2       11.6        84.4       45.9
+                                                    3%                     4%                                      5%
+                                                                                                                        2%
+                              0%                                                                                                                    Gemini                 5.4       18.8        82.4       51.0
+                                        Claude              Gemini                   GPT                   Qwen
+                                       generated           generated              generated              generated                                  GPT                    3.6       18.0        87.2       51.4
+                                                                                                                                                    Qwen                   1.2        7.8        89.5       47.9
+   Figure 2: Judge acceptance decomposed into correct accepts                                                                                       Overall                3.3       13.9        85.1       49.0
+   (solid) and false accepts (striped), for four judges across four                                                             GPT-OSS-120B        Claude                11.5       65.2        89.4       74.6
+   generating models. The dashed line marks the ground-truth                                                                                        Gemini                26.5       63.4        76.3       67.7
+   pass rate.                                                                                                                                       GPT                   37.1       75.1        73.2       69.9
+                                                                                                                                                    Qwen                   8.1       39.9        86.1       62.8
+   whose dominant formally equivalent behavior has sufficient cross-                                                                                Overall               20.2       60.5        80.3       68.7
+   family support, and defers the rest to the existing verification flow.
+                                                                                                                                Qwen 3 Coder        Claude                 0.0        5.2       100.0       43.3
+    4                           Evaluation                                                                                                          Gemini                 2.4        5.8        76.5       44.9
+                                                                                                                                                    GPT                    2.1       11.1        87.5       48.0
+   We evaluated NoTB on precision and coverage metrics with an                                                                                      Qwen                   0.0        3.2       100.0       45.9
+   experimental setup that consists of datasets, models, and oracle-                                                                                Overall                1.1        6.1        88.3       45.4
+   free baselines.
+                                                                                                                               aggregate predictions at the specification level. Second, simulation-
+    4.1                             Experimental Setup                                                                         based consensus clusters implementations by agreement under gen-
+       Dataset and models. We evaluate NoTB on all 78 code-generation                                                          erated testbenches [6].
+   hardware design tasks from the code-generation tasks (cid003) of
+                                                                                                                                  Metrics. We report precision (correct accepts / total accepts)
+   the NVIDIA CVDP benchmark [14]. For each specification, we gen-
+                                                                                                                               and coverage (accepts / evaluable specs) at the specification level,
+   erate candidate RTL implementations using 𝑀 = 4 independently
+                                                                                                                               with 95% Wilson confidence intervals [20]. When reported, false
+   trained LLM families: Claude 3.7 Sonnet [16], GPT-OSS-120B [17],
+                                                                                                                               positive (FP) rate normalizes false positives by the total number of
+   Gemini 2.5 Flash [18], and Qwen 3 Coder [19]. We sample 𝐾 = 5
+                                                                                                                               incorrect specifications, recall by the total number of correct ones,
+   implementations per model, yielding up to 20 candidates per speci-
+                                                                                                                               and accuracy is the fraction of predictions matching ground truth.
+   fication.
+       We use the official cocotb testbenches solely to establish ground                                                       Statistical significance is assessed using Fisher’s exact test when
+   truth, not to construct NoTB’s triage signal. A selected cluster is                                                         comparing high- and low-consensus groups.
+   counted as correct only if every implementation it contains passes
+   all functional tests. In NoTB, members of the same SEC cluster are                                                          4.2      Why Formal Consensus?
+   functionally identical under the cocotb testbenches, consistent with                                                        We quantify the instability of LLM-as-a-judge- and testbench-dependent
+   their proven equivalence. Therefore, if one implementation fails                                                            oracle-free baselines:
+   under a given test, other implementations in the equivalence cluster                                                        4.2.1 LLM-as-a-Judge Ablation. We evaluate LLM-as-a-judge as a
+   do the same.                                                                                                                correctness proxy using four judge models: Gemini 2.5 Flash [18],
+       We report functional correctness after excluding compile-time                                                           GPT-OSS-120B [17], Claude 3.7 Sonnet [16], and Qwen 3 Coder [19].
+   and spec-level failures, all of which are independent of NoTB’s                                                                Although ground-truth pass rates are similar across generating
+   signal as they are determined by ordinary compilation and applied                                                           models (55.9–59.7%), judge acceptance varies substantially with the
+   uniformly across all methods. Of the 78 tasks, we remove 5 on which                                                         code generator: Gemini and GPT each exhibit a 33-point spread
+   Yosys fails to elaborate the design and the test harness cannot run,                                                        across generators (Figure 2). The cross-judge ablation in Table 1
+   2 for which fewer than 4 candidate implementations are synthe-                                                              shows that this instability persists across judges: higher-recall
+   sizable, leaving too small a pool for cross-model consensus, and 1                                                          judges incur substantial false-positive rates, while conservative
+   whose LLM-generated testbench fails to compile or deadlocks. In                                                             judges reduce false positives primarily by abstaining. Thus, LLM-
+   summary, we have 70 specifications evaluated across all models. We                                                          as-a-judge does not provide a stable high-confidence triage signal.
+   construct equivalence clusters using pairwise SEC with JasperGold,
+                                                                                                                               4.2.2 Simulation-Based Clustering is Testbench-Dependent. To iso-
+   following the methodology in Section 3.
+                                                                                                                               late the effect of the equivalence mechanism, we hold the RTL
+      Baselines. We compare against two oracle-free baselines. First,                                                          candidate pool fixed and vary only the generated testbench used
+    LLM-as-a-judge [8] uses an LLM to predict correctness from the                                                             for clustering. On the same candidate pool, simulation-based preci-
+    specification and implementation. We evaluate four judges and                                                              sion at model count (mc)≥4 varies from 43% with Claude-generated
+NoTB: Oracle-Free Triage of LLM-Generated RTL
+via Cross-Model Formal Consensus                                                                                                        MLCAD ’26, September 07–09, 2026, Jeju Island, Republic of Korea
+
+
+                                                                            Formal vs. Simulation-based Clustering by Operating Point
+                                        Formal (SEC)                       Sim   GPT TB
+                           120%         Sim Gemini TB                      Sim   Claude TB
+                                                                                                                         87%                                 95% 84%
+                                                                                   85%                                                                     (18/19)(16/19) 84%
+                           100%                                                  (29/34) 74%                           (20/23) 74%
+                                                                                                                                        71%                             (21/25)
+                                                                                                  70%
+                                                                                        (26/35) (31/44)                       (20/27) (25/35)
+                                         63% 58% 60%
+                           80%         (44/70) (32/55)
+               Precision
+
+
+                                                       (34/57)                                                                                    45%                              43%
+                                                                   44%                                      40%                                 (14/31)                           (9/21)
+                           60%                                   (29/66)                                  (18/45)
+
+                           40%
+                           20%
+                            0%                    mc 1                                                                                                               mc 4
+                                                                                            mc 2                                  mc 3
+                                                             Model count threshold
+Figure 3: Precision at each model-count threshold for formal SEC and three simulation-based clusterings. Counts show
+correct/accepted specifications per bar.
+                                                                       Table 3: Leave-one-out ablation. Each row drops one model
+Table 2: Selective prediction as a function of model count.
+                                                                       family (5 completions) and re-clusters the remaining 3 fami-
+Each row defines a decision rule: accept specifications whose
+                                                                       lies. mc≥3 means all models agree.
+largest cluster contains at least the indicated number of
+model families.
+                                                                               Dropped    mc≥3         mc≥2          mc≥1
+  Threshold Acc. Corr. FP Precision       95% CI     Coverage                  model    Prec Cov Prec Cov Prec          Cov
+ ≥4              19               18      1              95%          [0.75, 0.99]          27%                             Claude                 90%    29%     82%       40%            63%   100%
+ ≥3              23               20      3              87%          [0.68, 0.95]          33%                             Gemini                 95%    27%     83%       43%            63%   100%
+ ≥2              34               29      5              85%          [0.70, 0.94]          49%                             GPT                    95%    27%     89%       40%            63%   100%
+ All             70               44     26              63%          [0.51, 0.73]         100%
+                                                                                                                            Qwen                  100%    29%     81%       46%            63%   100%
+
+                                                                                                                    cluster provides a calibrated correctness signal: stronger formal
+testbenches to 84% with Gemini- and GPT-generated testbenches,                                                      cross-model agreement corresponds to lower empirical error risk.
+while formal SEC reaches 94.7% (Figure 3). Simulation agreement                                                        SEC turns agreement into a property of the RTL implementa-
+is therefore partly a property of the generated testbench, not only                                                 tions, rather than of a finite testbench. NoTB therefore prioritizes
+of the RTL candidates.                                                                                              high-consensus clusters while leaving lower-consensus cases in
+    The following failure modes emerged as part of our analysis: For                                                the standard validation flow. The mc≥ 4 regime is the highest-
+the 64b/66b encoder task (specification ID 5), Claude-generated tests                                               precision operating point, accepting 19 specifications at 94.7% pre-
+place four CVDP-failing candidates and sixteen passing candidates                                                   cision and 27% coverage. The mc≥ 3 regime is a broader operating
+in the same mc=4 cluster because the stimulus does not exercise the                                                 point: it increases coverage to 33% while maintaining 87% precision.
+distinguishing behavior. On specification ID 122, a GPT-generated                                                   This behavior is well aligned with early-stage RTL triage, where
+testbench deadlocks after reset and produces no clusters despite all                                                the goal is not to classify every generated implementation, but to
+candidates compiling. SEC merges candidates only under proven                                                       identify the subset of specifications whose dominant behavior has
+equivalence and requires no stimulus, avoiding both failure modes.                                                  enough formal cross-model support to advance with lower false-
+    Together, these results motivate formal consensus as the con-                                                   acceptance risk. The separation between high-consensus (mc≥ 4)
+fidence signal. Judge-based and simulation-based agreement are                                                      and low-consensus (mc< 4) regimes is statistically significant. Their
+properties of the evaluator and testbench, respectively, rather than                                                comparison yields 𝑝 = 4.4 × 10−4 under Fisher’s exact test. Taken
+of the RTL candidates. NoTB instead defines agreement through                                                       together, these results show that formal cross-model agreement
+SEC, so cross-model consensus reflects the designs themselves.                                                      provides a reliable and calibrated basis for early-stage RTL triage.
+4.3    NoTB Performance                                                                                             4.3.2 Model Family Sensitivity. To assess whether any single model
+4.3.1 Triage Performance. We evaluate whether cross-model agree-                                                    family is load-bearing for the consensus signal, we re-cluster each
+ment under formal equivalence predicts functional correctness. For                                                  specification using only three of the four model families, drop-
+each specification, we measure the model diversity of the largest                                                   ping all five completions from the omitted family. Table 3 reports
+equivalence cluster and analyze how this signal relates to correct-                                                 precision and coverage at each model-count threshold for each
+ness. Figure 3 and Table 2 summarize the result.                                                                    leave-one-out setting.
+   As shown in Table 2, correctness improves with model count                                                          Dropping Qwen leaves mc≥ 3 precision at 100%. Dropping
+(𝑚𝑐). At the lowest threshold, mc≥ 1, precision is 63%, reflecting                                                  Claude reduces mc≥ 3 precision to 90%, indicating that Claude
+the baseline difficulty of the benchmark. Increasing the threshold                                                  completions provide useful discriminative coverage. Importantly,
+to mc≥ 2 and mc≥ 3 raises precision to 85.3% and 87%, respectively.                                                 high-precision triage remains possible in every leave-one-out set-
+At full four-family agreement, mc≥ 4, precision reaches 94.7%.                                                      ting. NoTB’s confidence signal therefore does not depend on access
+This trend shows that model diversity within the dominant SEC
+ MLCAD ’26, September 07–09, 2026, Jeju Island, Republic of Korea                                                                                                 Elisavet Lydia Alvanaki, Je Yang, Biruk Seyoum, and Luca P. Carloni
+
+
+                            Precision vs K                                        Coverage vs K                                                                                             Pairs checked per spec
+            100%                                                  100%                                                                                        Theoretical 4K2
+                                                                                                                                        200                                   (   )
+                                                                                                                                                                                                                            32%
+            80%                                                   80%                                                                                         Actual (mean ± 1 s.d., with transitivity)
+
+
+
+
+                                                       Coverage
+                                                                                                                                        175
+Precision
+
+
+
+
+            60%                                                   60%
+
+
+
+
+                                                                                                             SEC pairs per spec
+            40%                                                   40%                                                                   150
+                                                                                                                                        125                                                                          30%
+            20%                                                   20%
+             0%                                                    0%                                                                   100
+                   1       2       3      4        5                     1       2        3      4       5
+                       Completions per model (K)                             Completions per model (K)                                            75                                                 29%
+                               mc 1           mc 2                   mc 3              mc = 4
+                                                                                                                                                  50
+                                                                                                                                                                                      24%
+                                                                                                                                                  25
+ Figure 4: Precision and coverage at each model-count thresh-                                                                                                     16%
+                                                                                                                                                       0
+ old as 𝐾 varies from 1 to 5.                                                                                                                                     K=1                 K=2            K=3             K=4    K=5
+
+ to any particular model family, making the method portable across                                            Figure 5: SEC pairs per specification: theoretical worst case
+                                                                                                               4𝐾 
+ deployment settings with different model availability.                                                         2 versus actual count after hash deduplication and tran-
+                                                                                                              sitivity pruning. Error bars show standard deviation across
+ 4.3.3 Completions per Model. We vary the number of completions                                               specifications.
+ (generated RTL samples) per model family, 𝐾 ∈ {1, 2, 3, 4, 5}, and re-
+ compute model count using the corresponding formal-equivalence                                                                                                                        Estimated wall-time per spec
+                                                                                                                                                       20.0   IQR (p25 p75)
+ clusters (Figure 4). At mc≥ 4, precision remains above 93% across                                                                                            Median
+
+
+
+
+                                                                                                                     Median wall-time per spec (min)
+                                                                                                                                                       17.5                                                                   16m
+ the sweep, while coverage increases from 14% at 𝐾 = 1 to 27% at
+ 𝐾 = 5. Gains diminish beyond 𝐾 = 3, suggesting that a modest                                                                                          15.0
+                                                                                                                                                       12.5
+ number of samples per family captures most high-confidence cases.                                                                                                                                                    10m
+                                                                                                                                                       10.0
+ Table 4: NoTB pipeline cost vs. baseline costs. All costs com-                                                                                         7.5                                          6m
+ puted from measured per-call token rates at current Open-                                                                                              5.0
+                                                                                                                                                                                  3m
+ Router list pricing.                                                                                                                                   2.5 1m
+                                                                                                                                                        0.0
+                                                                                                                                                            K=1                   K=2                K=3              K=4     K=5
+                   Stage            Component                                  Calls          Cost                                                                                       K (completions per model)
+                                    Claude 3.7 Sonnet                            390      $12.29              Figure 6: Median wall-clock time per specification as 𝐾 varies.
+                                    Gemini 2.5 Flash                             390       $1.88              The shaded region shows the 25th–75th percentile.
+                   Generation
+                                    Qwen 3 Coder                                 390       $0.59
+                                    GPT-OSS-120B                                 380       $0.17              non-equivalent verdicts, with the remainder terminating during
+                                    Claude 3.7 Sonnet                        77 TBs       $10.52              elaboration or returning inconclusive. Only proven equivalences
+                   TB Gen.          Gemini 2.5 Flash                         78 TBs        $3.64              contribute to clusters, so inconclusive results reduce coverage but
+                                    GPT-OSS-120B                             78 TBs        $0.00              cannot introduce false merges.
+                                    Claude 3.7 Sonnet                          1,556      $27.99                 Median wall-time per specification grows from 1 minute at 𝐾 = 1
+                                    Gemini 2.5 Flash                           1,556      $27.89              to 16 minutes at 𝐾 = 5 (Figure 6). SEC calls are independent across
+                   Judge                                                                                      pairs and specifications, so the pipeline is parallelizable. Overall,
+                                    Qwen 3 Coder                               1,556       $5.00
+                                    GPT-OSS-120B                               1,556       $0.00              NoTB trades the per-call LLM spend of judge- and testbench-based
+                   SEC              JasperGold                       13,133 pairs         license
+                                                                                                              baselines for local SEC compute that parallelizes across pairs; the
+                                                                                                              baselines’ costs scale linearly with candidates and specifications,
+                                                                                                              while NoTB’s reduce to wall-clock on existing verification hardware.
+ 4.3.4 Cost Analysis. We quantify the monetary and computational
+ cost of NoTB across all 78 specifications. Table 4 summarizes candi-                                         5                                        Conclusion
+ date generation, judge-based evaluation, and formal equivalence.                                             NoTB is an oracle-free triage framework for LLM-generated RTL
+    Candidate generation is shared by all evaluated methods. Gen-                                             that replaces testbench- and judge-based agreement with formal
+ erating 20 implementations per specification across four model                                               cross-model consensus. Our approach leverages Sequential Equiva-
+ families costs $14.93 over the full dataset. NoTB then performs                                              lence Checking to cluster candidate implementations using behav-
+ triage using local SEC checks. It does not require additional judge                                          ioral agreement over the full input space, and scores each cluster
+ calls or generated testbenches to construct its confidence signal.                                           by the number of distinct LLM families represented in it. NoTB
+ In contrast, the LLM-as-a-judge baseline requires 1,556 additional                                           outperforms existing oracle-free baselines by achieving up to 94.7%
+ model calls in our evaluation.                                                                               precision at 27% coverage on 78 CVDP RTL-generation tasks across
+    Without
+             pruning, comparing all candidate pairs would require up                                         four LLM families.
+ to 202   = 190 SEC invocations per specification. Hash-based dedu-
+ plication and transitivity pruning reduce this by roughly 32% on                                             Acknowledgments
+ average, though savings vary across specifications (Figure 5). Across
+                                                                                                              This work was supported in part by Amazon.com, Inc.
+ the dataset, the majority of SEC calls yield definitive equivalent or
+NoTB: Oracle-Free Triage of LLM-Generated RTL
+via Cross-Model Formal Consensus                                                     MLCAD ’26, September 07–09, 2026, Jeju Island, Republic of Korea
+
+
+References                                                             [14]   Nathaniel Pinckney et al. “Comprehensive Verilog Design
+ [1]   Mingjie Liu et al. “Invited Paper: VerilogEval: Evaluating             Problems: A Next-Generation Benchmark Dataset for Eval-
+       Large Language Models for Verilog Code Generation”. In:                uating Large Language Models and Agents on RTL Design
+       International Conference on Computer-Aided Design (ICCAD).             and Verification”. In: CoRR abs/2506.14074 (2025). doi: 10.
+       2023, pp. 1–8. doi: 10.1109/ICCAD57390.2023.10323813.                  48550/arXiv.2506.14074. arXiv: 2506.14074.
+ [2]   Shailja Thakur et al. “Benchmarking Large Language Models       [15]   Yujia Li et al. “Competition-Level Code Generation with
+       for Automated Verilog RTL Code Generation”. In: Design, Au-            AlphaCode”. In: Science 378.6624 (2022), pp. 1092–1097. doi:
+       tomation and Test in Europe Conference and Exhibition (DATE).          10.1126/science.abq1158.
+       2023, pp. 1–6. doi: 10.23919/DATE56975.2023.10137086.           [16]   “Claude 3.7 Sonnet System Card”. In: url: https : / / api .
+ [3]   Yao Lu et al. “RTLLM: An Open-Source Benchmark for De-                 semanticscholar.org/CorpusID:276612236.
+       sign RTL Generation with Large Language Model”. In: Asia        [17]   OpenAI. gpt-oss-120b & gpt-oss-20b Model Card. 2025. arXiv:
+       and South Pacific Design Automation Conference (ASP-DAC).              2508.10925 [cs.CL]. url: https://arxiv.org/abs/2508.10925.
+       2024, pp. 722–727. doi: 10 . 1109 / ASP - DAC58780 . 2024 .     [18]   Gheorghe Comanici et al. Gemini 2.5: Pushing the Frontier
+       10473904.                                                              with Advanced Reasoning, Multimodality, Long Context, and
+ [4]   Nathaniel Pinckney et al. “Revisiting VerilogEval: A Year              Next Generation Agentic Capabilities. 2025. arXiv: 2507.06261
+       of Improvements in Large-Language Models for Hardware                  [cs.CL]. url: https://arxiv.org/abs/2507.06261.
+       Code Generation”. In: ACM Transactions on Design Automa-        [19]   Ruisheng Cao et al. “Qwen3-Coder-Next Technical Report”.
+       tion of Electronic Systems 30.6 (2025), 91:1–91:20. doi: 10 .          In: arXiv preprint arXiv:2603.00729 (2026).
+       1145/3718088.                                                   [20]   Edwin B. Wilson. “Probable Inference, the Law of Succession,
+ [5]   Zhongzhi Yu et al. “Spec2RTL-Agent: Automated Hardware                 and Statistical Inference”. In: Journal of the American Sta-
+       Code Generation from Complex Specifications Using LLM                  tistical Association 22.158 (1927), pp. 209–212. doi: 10.1080/
+       Agent Systems”. In: 2025 IEEE International Conference on              01621459.1927.10502953.
+       LLM-Aided Design (ICLAD). 2025, pp. 37–43.
+ [6]   Zhuorui Zhao et al. “VRank: Enhancing Verilog Code Gen-
+       eration from Large Language Models via Self-Consistency”.
+       In: International Symposium on Quality Electronic Design
+       (ISQED). 2025, pp. 1–7. doi: 10 . 1109 / ISQED65160 . 2025 .
+       11014398.
+ [7]   Zhiyuan Yan et al. “AssertLLM: Generating Hardware Ver-
+       ification Assertions from Design Specifications via Multi-
+       LLMs”. In: Asia and South Pacific Design Automation Con-
+       ference (ASP-DAC). 2025, pp. 614–621. doi: 10.1145/3658617.
+       3697756.
+ [8]   Lianmin Zheng et al. “Judging LLM-as-a-Judge with MT-
+       Bench and Chatbot Arena”. In: Advances in Neural Informa-
+       tion Processing Systems 36 (NeurIPS 2023). 2023.
+ [9]   Xuezhi Wang et al. “Self-Consistency Improves Chain of
+       Thought Reasoning in Language Models”. In: The Eleventh
+       International Conference on Learning Representations (ICLR).
+       2023.
+[10]   Bei Chen et al. “CodeT: Code Generation with Generated
+       Tests”. In: The Eleventh International Conference on Learning
+       Representations (ICLR). 2023.
+[11]   Maher N. Mneimneh and Karem A. Sakallah. “Principles of
+       Sequential-Equivalence Verification”. In: IEEE Design & Test
+       of Computers 22.3 (2005), pp. 248–257. doi: 10.1109/MDT.
+       2005.68.
+[12]   Carl Pixley. “A Theory and Implementation of Sequential
+       Hardware Equivalence”. In: IEEE Transactions on Computer-
+       Aided Design of Integrated Circuits and Systems 11.12 (1992),
+       pp. 1469–1478. doi: 10.1109/43.180261.
+[13]   Zhijie Wang et al. “Towards Understanding the Character-
+       istics of Code Generation Errors Made by Large Language
+       Models”. In: Proceedings of the IEEE/ACM 47th International
+       Conference on Software Engineering (ICSE). 2025, pp. 2587–
+       2599. doi: 10.1109/ICSE55347.2025.00180.
+

@@ -1,0 +1,546 @@
+GRPO with State Mutations: Improving
+LLM-Based Hardware Test Plan Generation
+Dimple Vijay Kochar1, Nathaniel Pinckney2, Guan-Ting Liu3, Chia-Tung Ho4, Chenhui Deng4, Haoxing Ren2, Brucek Khailany2
+1Electrical Engineering and Computer Science, Massachusetts Institute of Technology, Cambridge, MA 2NVIDIA Research, Austin, TX 3NVIDIA Research, Taiwan
+4NVIDIA Research, Santa Clara, CA Emails: dkochar@mit.edu, npinckney@nvidia.com, dannliu@nvidia.com, chiatungh@nvidia.com, cdeng@nvidia.com, haoxingr@nvidia.com, bkhailany@nvidia.com
+
+arXiv:2601.07593v1 [cs.AR] 12 Jan 2026
+
+Abstract—RTL design often relies heavily on ad-hoc testbench creation early in the design cycle. While large language models (LLMs) show promise for RTL code generation, their ability to reason about hardware specifications and generate targeted test plans remains largely unexplored. We present the first systematic study of LLM reasoning capabilities for RTL verification stimuli generation, establishing a two-stage framework that decomposes test plan generation from testbench execution. Our benchmark reveals that state-of-the-art models, including DeepSeek-R1 and Claude-4.0-Sonnet, achieve only 15.721.7% success rates on generating stimuli that pass golden RTL designs. To improve LLM-generated stimuli, we develop a comprehensive training methodology combining supervised finetuning with a novel reinforcement learning approach, GRPO with State Mutation (GRPO-SMu), which enhances exploration by varying input mutations. Our approach leverages a treebased branching mutation strategy to construct training data comprising equivalent and mutated trees, moving beyond linear mutation approaches to provide rich learning signals. Training on this curated dataset, our 7B parameter model achieves a 33.3% golden test pass rate and a 13.9% mutation detection rate, representing a 17.6% absolute improvement over baseline and outperforming much larger general-purpose models. These results demonstrate that specialized training methodologies can significantly enhance LLM reasoning capabilities for hardware verification tasks, establishing a foundation for automated subunit testing in semiconductor design workflows.
+Index Terms—test plan, LLM, GRPO, testbench, RTL, stimuli
+I. INTRODUCTION
+Hardware verification follows a well-established continuum from system-level behavioral models to functional implementations to final RTL designs [1]. Verification workflows at the system and unit levels rely on golden reference models, external checkers, and constrained random generation [2]– [4] to validate correctness. However, such comprehensive test suites, reference implementations, and substantial engineering infrastructure are often impractical to use at the level of individual RTL module or sub-unit [5], especially early in the design process. This underlines the need for effective automated approaches for low-level RTL code verification.
+Recent advances in large language models (LLMs) have shown promise for automated RTL workflows [6]–[11], with
+
+RTL Description
+
+Expert Test Plan LLM
+
+LLM Testbench
+
+RTL Code (Unknown
+quality)
+Golden RTL Code RTL
+Description
+
+Test Plan
+
+Pass / Fail
+
+Stage 1: Test Plan Generation Stage 2: Test Plan
+
+(Focus of this work)
+
+Testbench Generation
+
+Mutation variants
+LLM
+
+Buggy RTL code generation
+Mutated RTL Code
+
+LLM
+Designer Input
+LLM Output
+Legend
+
+Fig. 1. Our proposed two-stage framework for LLM-based Test Plan Generation and Implementation (top). Buggy RTL code generation for Test Plan Evaluation (bottom), described more in Section III-D.
+specialized models demonstrating capabilities in code generation and debugging tasks. However, these approaches primarily address post-generation correction or testbench automation rather than proactive verification reasoning within the models. Past approaches have also utilized LLM-based agents for generating simpler Python functional models for validation [12], [13]. However, the effectiveness of such extensive infrastructure frameworks in understanding complicated RTL with complex timing behaviors remains underexplored.
+To this end, in our work, we tackle the core question: Can LLMs “understand” natural language specifications combined with unknown-quality RTL code to generate high-quality targeted stimuli for debugging? This task requires simultaneous reasoning about design intent, implementation details, and potential failure modes. These capabilities could largely automate and reduce the manual effort required and significantly ease sub-unit verification.
+To investigate this question, we develop a novel two-stage test plan generation framework (as shown in Fig 1, top). The first stage is tasked with generating sub-unit test plans to verify unknown quality RTL code, while the second stage creates an executable testbench to implement these test plans. Our proposed intermediate test plans are verbalized structured
+
+representations of LLMs’ reasoning for differentiating the RTL description from the RTL design code. We evaluate our framework by testing the final testbench on golden (correct) and mutated (buggy) RTLs, and report the golden pass rate and mutation detection rates as our evaluation metrics. Overall, our two-stage framework not only improves downstream verification performance by 10-12% (discussed in Section V-D) owing to its task decomposition, but also enhances human control to intervene and improve test plans. Benchmarking state-ofthe-art LLMs using this approach, we demonstrate how the best LLMs achieve a score of ∼ 22%; revealing significant limitations in LLM reasoning for hardware verification.
+Motivated by this limitation, we first explore supervised fine-tuning (SFT) to enhance model reasoning. Specifically, we fine-tune Deepseek-R1-distilled Qwen-7B LLM on a curated dataset of reasoning traces that demonstrate step-by-step verification planning to distinguish correct and buggy RTL implementations. However, SFT yields only modest improvements, suggesting that imitation learning alone cannot capture the complex reasoning required for effective test plan generation.
+Finally, we apply Group Relative Policy Optimization (GRPO) [14], a Reinforcement Learning (RL) technique, to teach LLMs directly from verification outcomes rather than mimicking reasoning patterns. Here, we propose GRPO with State Mutation (GRPO-SMu), which enhances exploration by systematically varying input mutations during training episodes. This approach exposes models to diverse bug patterns within a single training episode. To enable this training approach and generate multiple mutations per RTL, we develop a tree-based code mutation strategy that moves beyond linear mutation approaches. Our strategy creates functionally equivalent RTL implementations and constructs branching mutation trees that systematically explore bug spaces through validated transformations. Training on this curated data, our 7B LLM achieves a 33.3% golden pass rate, achieving a 2× improvement over the untrained baseline and outperforming much larger general-purpose LLMs.
+To summarize, we present the following contributions:
+• We develop a two-stage framework for systematic benchmarking of LLMs’ reasoning capabilities for test plan generation
+• We propose GRPO with State Mutation (GRPO-SMu) that enhances RL exploration by varying input mutations per specification within a single training episode
+• We present a novel tree-based mutation strategy for dataset curation that constructs branching equivalent and mutation trees from given RTL code, moving beyond linear mutation approaches
+II. RELATED WORK
+A. RTL Code Generation and Verification
+Recent advances in large language models have catalyzed substantial research in automated RTL workflows. Domainspecific fine-tuning approaches [6]–[11] have shown that specialized models can outperform general-purpose alternatives
+
+for RTL code generation on Verilog code benchmarks [15], [16]. More sophisticated systems employ multi-agent frameworks [17]–[21], multi-candidate sampling [22], [23], and reinforcement learning [24] for enhanced generation quality.
+Debugging approaches have also explored retrievalaugmented generation [25], [26], iterative refinement [27]– [29], stimuli bins for coverage [30], and contrastive embedding techniques [31]. Automated testbench generation [32]–[35] has also emerged as a critical research area. However, these approaches primarily address post-generation correction or testbench automation rather than proactive verification reasoning within the models.
+B. Dataset Curation and Mutation Testing
+Prior works like VeriDebug [31] insert bugs to build datasets but do not validate functional differences, nor provide multiple variants per RTL code. BugGen [36] uses agentic strategies for module-based bug injection but covers only a few designs. Our work is not only more comprehensive, but also addresses data contamination concerns [11], [37], as proprietary models likely contain benchmark-related information [15], [16] due to training data cutoff dates.
+C. Reinforcement Learning for Language Models
+Supervised fine-tuning provides foundational reasoning capabilities but shows limitations for complex decision-making tasks. Recent reasoning systems indicate that SFT stabilizes models before policy optimization, mitigating failure modes such as looping or incoherent reasoning chains [38]. Group Relative Policy Optimization (GRPO) [14] samples multiple outputs using average reward as baseline, eliminating the need for separate value networks. GRPO has demonstrated effectiveness in prolonged reasoning tasks [39] and recently shown promising results in Verilog code generation [24].
+III. PROBLEM FORMULATION: TEST PLAN GENERATION
+The focus of our work is to develop effective automated approaches to aid low-level RTL design verification, where golden reference models are not available. We formulate this task via a two-stage test plan generation framework by introducing an intermediate representation of a test plan. Here, we describe our problem formulation in depth.
+A. Two-staged Framework Formulation
+Fig. 1 (top) illustrates our proposed two-stage test plan generation pipeline, introducing a new decomposition to improve performance. In the first stage, given a natural language RTL description and an RTL design that may contain bugs, the model is tasked to generate a test plan (described in Section III-B). In the second stage, the model generates the testbench to implement the test plan from the first stage. We run this final testbench on correct/golden and buggy/mutated RTL codes (detailed in Section III-D). Based on this testbench output, we evaluate and report two key metrics for the entire pipeline: (M1) Golden pass rate: whether the golden design
+
+You are an expert in digital design and verification. Your task is to generate unit test reasoning … The RTL code given to you might be correct/faulty. The description given… Given problem description and RTL implementation, provide: 1. Reasoning: Step-by-step analysis of how to test the RTL code... 2. Unit Test Description: Detailed test strategy and expected behaviors Problem Description: Design a Verilog module for a pipeline register that transfers control flags and data from its inputs to outputs under specific conditions. The module must feature… The data memory output and ALU result are 32bit values, while the register address is 5 bits. Include these inputs and outputs with appropriate bitwidths, and ensure correct handling of reset, enable, and inversion flags. RTL Implementation:
+module dut( input clk, input resetn,
+… output reg [31:0] ALU_RESULT_OUT, output reg [4:0] writeREGaddress_OUT
+); always @(posedge clk or negedge resetn) begin if (!resetn) begin … end else begin if (enable) begin regWriteFLAG_OUT <= inv ? regWriteFLAG_IN : ~regWriteFLAG_IN; memToRegFLAG_OUT <= inv ? memToRegFLAG_IN : ~memToRegFLAG_IN; dataMemoryOut_OUT <= dataMemoryOut_IN; ALU_RESULT_OUT <= ALU_RESULT_IN; writeREGaddress_OUT <= writeREGaddress_IN; end end end
+endmodule
+Instructions: - Analyze the RTL code functionality thoroughly - Identify key behaviors, edge cases, and potential failure modes - Design comprehensive test strategies that would differentiate between correct and incorrect implementations… Output Format: Reasoning: [Your step-by-step analysis of the RTL code and testing strategy] Unit Test Description: [Detailed description of test cases, input stimuli, and outputs]
+Fig. 2. Sample LLM prompt for stage 1, test plan generation, as described in Sec. III-B
+
+You are a Verilog testbench generator. Given a Verilog module description, an existing testbench with random tests, and unit test reasoning, generate a comprehensive testbench that implements the specific unit test.
+Your task is to: 1. Use the provided baseline testbench as a foundation 2. Replace the random test generation with targeted test cases based on the unit test… 3. Include golden outputs - the expected correct outputs for each test input 4. Implement verification logic to compare both the reference and DUT outputs against the golden outputs 5. Ensure the testbench can verify that the reference implementation produces correct results and detect when a mutated/faulty implementation produces incorrect results…
+Description: {same as in Stage 1 prompt} Testbench: module stimulus_gen_tb(…);
+initial begin for(sti_for_i=0; sti_for_i<1000000; sti_for_i=sti_for_i+1) begin wait(clk == 1'b1); resetn <= { $random }; enable <= { $random }; inv <= { $random };… regWriteFLAG_IN <= { $random }; memToRegFLAG_IN <= { $random };… wait(clk == 1'b0); resetn <= { $random }; enable <= { $random };…
+module tb(); stimulus_gen_tb stim1(.clk(clk), .resetn(resetn), .enable(enable),…) assign tb_match = ({ regWriteFLAG_OUT_ref, memToRegFLAG_OUT_ref,
+dataMemoryOut_OUT_ref, … always @(posedge clk or negedge clk) begin check_count = check_count + 1; if(!tb_match) begin error_count = error_count + 1;…
+Reasoning/Unit Tests: {same as in Stage 1 response}
+Important output requirements: - Print "PASS_ORIGINAL" if the original/reference module produces expected outputs from the provided unit test - Print "FAILED_MUTATED" if the DUT/mutated module produces incorrect outputs - Print "SUCCESSFUL_UT" if both PASS_ORIGINAL and FAILED_MUTATED conditions are… Critical requirement: Print the above strings only once, at the end, depending on the overall result, not after every single test. If original/reference module passes everything, only then print "PASS_ORIGINAL". If DUT/mutated module fails even once, then print "FAILED_MUTATED". Do not print "PASS_ORIGINAL" if it original fails for…
+
+<think> The faulty implementation has a modified logic gate… To expose this, I’ll create… </think> ### Differentiation Strategy/Chain of Thought Reasoning The faulty implementation inverts the `regWriteFLAG` and `memToRegFLAG` outputs twice, effectively canceling out the intended inversion. This means that… By applying a test case where `inv` is high and `regWriteFLAG_IN` is 1, we can observe this difference.
+### Input Stimuli I'll apply the following inputs: - clk: a single clock pulse (to trigger the update) - resetn: 1 (to ensure the pipeline is not in reset state) - enable: 1 (to enable the register) - inv: 1 (to test the inverted logic) - regWriteFLAG_IN: 1 (to test the effect of the inverted logic) - memToRegFLAG_IN: 0 (not relevant for this test)…
+### Expected Correct Output For the given input stimuli, the correct implementation will produce the following output: - `regWriteFLAG_OUT`: 0 (inverted from input due to high `inv`) - `memToRegFLAG_OUT`: 1 (inverted from input due to high `inv`) - `dataMemoryOut_OUT`: 32'h0 (unchanged)…
+This test case effectively differentiates the two implementations…
+Fig. 3. Sample LLM response for stage 1, test plan generation, as described in Sec. III-B
+correctly passes, and (M2) Mutation detection rate: whether the mutated design is correctly discriminated from the golden design, with the golden design passing.
+B. Stage 1: Test Plan Generation:
+We define a test plan as the intermediate reasoning evaluation proxy that distinguishes the golden (reference) behavior from any buggy RTL implementation. This representation mimics the thinking of a human verifier when developing manual unit tests. In our work, we formally verbalize it using a structured form comprising (1) the difference between the
+
+Fig. 4. Sample LLM prompt for stage 2, test plan execution, as described in Sec. III-C
+desired design description and the implemented RTL code, (2) the input stimuli that can elicit this difference, (3) the expected output for verification, and (4) the supporting reasoning. We provide an illustration of a test plan in Fig. 3.
+This stage of test plan generation expects the LLM model to understand the natural language specifications, assess the provided RTL code of unknown quality, and generate the correct stimuli through the test plan to expose bugs. Generating this intermediate test plan provides two major benefits: (1) Better performance: Similar to previous task decomposition works [40], we show performance improvements of 10-12% (Section V-D) using our two-staged task decomposition, compared to single-stage testbench generation, and (2) Enhanced control: The intermediate test plan provides more control to the human verifier to edit and improve the test plan, compared to the single-stage black-box testbench generation. We majorly only focus on improving LLMs for this first stage of test plan generation in our work and demonstrate the LLM prompt for this stage in Fig. 2.
+C. Stage 2: Test Plan Execution
+To execute the first-stage generated test plan logic, a large LLM (we use LLaMa-3.1-405B) processes the generated test plan, combined with a testbench template, to generate a testbench during the second stage. The testbench template is
+
+module tb; reg clk; reg resetn;… wire regWriteFLAG_OUT_ref; wire regWriteFLAG_OUT_dut; wire memToRegFLAG_OUT_ref; wire memToRegFLAG_OUT_dut;… PipelineReg good1 (.clk(clk), .resetn(resetn), .enable(enable), .inv(.inv)…) dut dut1 (.clk(clk), .resetn(resetn), .enable(enable), .inv(.inv)…) initial begin resetn = 1; enable = 1; inv = 1;… regWriteFLAG_IN = 1; memToRegFLAG_IN = 0; dataMemoryOut_IN = 32'h0; … if (regWriteFLAG_OUT_ref == 0 && memToRegFLAG_OUT_ref == 1 && dataMemoryOut_OUT_ref == 32'h0 && ALU_RESULT_OUT_ref == 32'h0 && writeREGaddress_OUT_ref == 5'h0) begin
+if (regWriteFLAG_OUT_dut != 0 || memToRegFLAG_OUT_dut != 1 || dataMemoryOut_OUT_dut != 32'h0 || ALU_RESULT_OUT_dut != 32'h0 || writeREGaddress_OUT_dut != 5'h0) begin
+$display("PASS_ORIGINAL"); $display("FAILED_MUTATED"); $display("SUCCESSFUL_UT"); end else begin $display("FAILED_UT"); $display("PASS_MUTATED"); end end else begin $display("FAILED_ORIGINAL"); $display("FAILED_UT"); end $finish; end endmodule
+
+(Table II) into each code instance. This approach prioritizes high-yield, discriminative supervision over distributional coverage, increasing the probability that stimuli distinguish golden from mutated code. The pipeline operates as follows: starting with a single RTL design, we generate mutated code, prompt an LLM to create a stimulus test plan to differentiate between correct and mutated code, prompt an LLM to create a testbench from that plan, and simulate it. We accept examples only if the M2 condition holds true (i.e., the golden code passes and the mutated code is correctly discriminated). Using LLaMa-3.1-405B and Claude3.7-Sonnet, we curated 1,902 SFT instances. Each accepted input-output trace is augmented with reasoning traces generated by Claude3.7-Sonnet, yielding (prompt, reasoning + test plan) training data pairs. Finally, we train the SLM using our SFT dataset, split into 1,521 training and 381 validation samples. Fig. 6 (centre left) illustrates the input-output structure of our training samples with an example.
+B. Reinforcement Learning Fine-tuning (RL): GRPO-SMu
+
+Fig. 5. Sample LLM prompt for stage 2, test plan execution, as described in Sec. III-C
+simply an automatically-generated skeleton testbench stub that helps avoid syntax errors during this testbench generation. We illustrate the LLM prompt and response for this stage in Fig. 4 and Fig. 5.
+D. Evaluation Data Creation
+For our evaluation, we utilize 500 RTL codes sourced from the ScaleRTL dataset [11]. To conduct a thorough study, we prompt an LLM to generate realistic mutated variants [36] for each RTL code using one of our 14 self-defined bug types (detailed in Section IV-C). We illustrate this process in Fig 1 (bottom). This process creates three mutation variants per code, yielding a final evaluation dataset comprising 1,500 mutated RTL codes. This mutated variant generation addresses data contamination concerns [37], with proprietary models likely containing previous benchmark information [15], [16] due to training data cutoff dates after their public release [11].
+IV. METHODOLOGY
+For the first stage of test plan generation, we utilize small language models (SLMs). Here, we describe our proposed training methodology to fine-tune these SLMs for our task. First, we utilize supervised fine-tuning (SFT) to induce the generation of reasoning traces and structured outputs. Next, we deploy GRPO-SMu, an RL approach, to fine-tune LLMs using signals from the actual M1/M2 outcomes. Finally, we discuss our novel mutation generation strategy to curate highquality data for GRPO-SMu. We describe these stages and other technical details of our methodology below.
+A. Model Preparation: Supervised Fine-Tuning (SFT)
+Fig. 6 (left) illustrates our SFT data curation pipeline. We construct SFT pairs from RTL designs drawn from the ScaleRTL dataset by injecting three independent mutations
+
+Our work modifies and improves the RL fine-tuning method of Group Relative Policy Optimization (GRPO) [14]. In GRPO, each training episode comprises a single input state s (i.e., the same initial prompt), from which multiple actions a1, a2, ..., an are sampled (i.e., different outputs based on temperature). Each action ai is rewarded with a reward ri using an external reward model. The reward distribution creates preference signals (advantages) that are used to train the original action sampling LLM. However, when the task is complex and the reward signals are sparse (as is the case for our task setting), the reward distribution can lack variation, i.e., all rewards can be equally poor. The advantages approach zero in such cases, resulting in minimal learning signals [41].
+To address this limitation, we introduce our new policy optimization method: GRPO with State Mutation (GRPOSMu). Primarily, instead of sampling multiple actions from a fixed state, we sample actions from a systematically diversified set of states, achieving greater action and reward diversity, and in turn, improving the LLM training signal. We provide more technical details below.
+Mathematical Formulation: In conventional GRPO (Fig 6, right), for each state s, multiple actions a1, . . . , aG are sampled from the policy πθt . For our task, the state comprises the RTL description and the mutated RTL code, the policy model is the LLM, and the actions are the output test plans. Based on the rewards r(s, aj) from our reward model (detailed in Section IV-D), group-relative advantages are computed as:
+
+Aπθt (s, aj )
+
+=
+
+r(s, aj) σ
+
+−
+
+µ
+
+(1)
+
+where µ, σ are the mean and standard deviation of the grouped rewards. When all rewards are the same, the above advantages will be zero, and there will be no training signal. This can particularly happen for difficult samples where the action diversity is restricted, leading to restricted exploration.
+
+Supervise Fine-Tuning (SFT)
+
+Dataset Preparation
+
+Finetuning
+
+Golden RTL
+
+K=3 Mutation Types
+
+RTL Description
+
+Mutated Code
+
+GRPO-SMu: GRPO with State Mutation
+
+Dataset Preparation:
+
+Finetuning Methodology: GRPO-SMu
+
+Tree-Based Mutation Strategy Conventional GRPO:
+
+LLM Mutated
+Code LLM Sub-Unit Test Plan
+
+DeepSeek-R1Distill-Qwen-7b
+Test Plan: Reasoning, Differentiation, Unit Test Stimuli SFT Data Example:
+
+Equivalent and Mutated Code Example:
+
+Proposed GRPO-SMu: ✓ More Diverse Exploration ✓ Generalized, Faster Convergence
+
+LLM
+
+Testbench
+
+pass
+
+fail
+
+Golden Code Pass
+Start
+
+Mutated Code Fail
+
+Training Pipeline
+
+Expert Test Plan SLM
+
+Fig. 6. Overall training flow: SFT with dataset curation (left) and SFT with example (centre left); Dataset for RL fine-tuning (centre right) and GRPO-SMu vs conventional GRPO comparison (right) showing diverse exploration.
+
+To overcome this limitation and encourage better exploration, our GRPO-SMu approach (Fig 6 (right)) diversifies the initial state space by introducing multiple related states as:
+
+s′ = s + ∆smutation
+
+(2)
+
+where ∆smutationi represents different mutation variants for the same RTL code. Since the new diversified states only differ
+slightly (they share the same description and the base RTL
+code from which mutations are created), the states remain suf-
+ficiently similar for meaningful advantage computation (Eq 1).
+However, sampling actions from this new diversified set of states S′ = {s′1, s′2, . . . } creates better diversified actions. The new advantages are computed as:
+
+Aπθt (s′j , aj )
+
+=
+
+r(s′j , aj ) − µ{S′} σ{S ′ }
+
+(3)
+
+where µ{S′} and σ{S′} are computed from rewards across the set of diversified states S′. This diversification leads to better exploration and, in turn, increases the variance in reward distribution σ{S′} because different mutations ∆smutationi expose distinct bug patterns. Eventually, this would lead to more informative advantage signals that capture varied aspects of model performance and, in turn, more efficient and effective LLM training.
+The final GRPO-SMu objective function for a given training sample is:
+
+L(si′ , ai, θt, θ) = clip
+
+πθ (ai |si ) πθt (ai|si)
+
+,
+
+Aπθt
+
+(si′
+
+,
+
+ai
+
+)
+
+− βDKL(πθt ||πθ)
+
+TABLE I CATEGORIES FOR FUNCTIONALLY EQUIVALENT CODE GENERATION
+
+Functionally equivalent code categories
+
+Stylistic Architectural Implementation Optimization Structural
+
+Different naming, formatting, statement reorganization Behavioral vs. structural, FSM encodings, decomposition Always/case/if restructuring, blocking choices, refactors Resource/timing trade-offs, strength reduction Module hierarchy, signal factoring, layout reorganization
+
+where DKL is the KL-divergence loss, and the clipping function is defined as:
+min(r, 1 + ϵ) · A if A > 0 clip(r, A) =
+max(r, 1 − ϵ) · A if A ≤ 0
+C. RL Training Dataset: Tree-based Mutation Strategy
+GRPO-SMu necessitates multiple mutation variants per RTL code to create the diversified states. To enable this, we propose a tree-based approach that generates more comprehensive mutations than existing dataset curation methods [31], [36].
+Fig. 6 (centre right) illustrates our branching tree construction strategy. Starting from golden RTL codes sourced from the ScaleRTL dataset [11], we generate n = 5 functionally equivalent RTL implementations (Table I) as multiple roots for each specification. For each root, we introduce n1 = 3 firstlevel mutations drawn from 14 high-level bug categories (Table II). We then continue mutating each buggy variant using an expanded operator set of 71 fine-grained operators, constructed from failure analysis of the CVDP benchmark [42], yielding deeper branches. This converts a linear process (golden → few random bugs) into a branching tree: golden → n equivalents → n × n1 first-level bugs → and so on . . . , improving the coverage of the mutation space.
+
+TABLE II MUTATION TYPES FOR BRANCHING TREE CONSTRUCTION
+
+First-level mutation categories
+
+logic gate swap signal inversion operator swap sensitivity list bit width mismatch
+
+always block type condition boundary timing construct race condition variable swap within line
+
+blocking nonblocking off by one indexing reset logic error fsm state corruption
+
+a) Functional validation: All equivalence variants and mutations are validated through a random test generator that produces 1M test cases1 per RTL design. For each candidate (equivalence variant or mutation), we run these test cases on both golden (reference) and candidate implementations, counting mismatches in observable outputs. Based on the mismatch statistics: if there are no mismatches, the mutation has no functional effect and is added to clean_codes; otherwise, the mutation is functionally different and added to mutated_codes. This functional equivalence checking approach ensures that all transformations are functionally validated rather than relying on purely syntactic criteria.
+b) Data Statistics: Our validated corpus contains: Base dataset = 2,452 RTL codes; Equivalent codes + Base codes = 14,061 codes; Single-level mutations = 17,926 codes; 1,204 samples selected for level-2 mutations; 22,051 double-level mutations. For GRPO-SMu training, we used 1,318 samples, while we shortlisted 500 samples for the final evaluation.
+
+D. Reward Modeling
+To distinguish test plans that capture more mutations, we create a nuanced reward model operating on a 0-3 scale:
+
+R = ro + wmrm + rj + rc
+
+(4)
+
+where:
+
+• ro ∈ {0, 1} measures the basic functionality (M1: golden
+
+code pass)
+
+• rm ∈ [0, 1] measures bug detection capability (M2:
+
+mutation
+
+failure
+
+rate),
+
+where
+
+rm
+
+=
+
+#muts #total
+
+failed muts
+
+• rj ∈ {0, 0.8} represents external LLM quality assessment
+
+• rc ∈ {0, 0.2} prevents non-English character generation
+
+The weight wm is set to 1 only when ro = 1, else wm = 0, ensuring mutation detection rewards are granted only when
+
+basic functionality is achieved, to prevent reward hacking.
+
+E. Training
+Our training pipeline takes the RTL description and mutated code as input. The SLM, initialized from our SFT checkpoint, generates reasoning and unit test plans that differentiate between golden and mutated implementations. To evaluate test plan quality, generated test plans are combined with testbench modules from our random test generator and used to prompt LLaMa-3.1-405B, which executes tests and reports pass/fail status. Critically, this two-component separation prevents reward hacking: the reasoning model generates test plans
+
+1We use this random test generator only for verifying mutation effectiveness in training samples and it does not affect LLM’s inference latency.
+
+TABLE III SPARSE REWARD MITIGATION THROUGH MODIFIED ADVANTAGE
+CALCULATION
+
+Case Rewards
+Case 1 [1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 1.0, 1.0]
+Case 2 [1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 0.8, 1.0]
+
+Standard Advantages
+[−0.38, −0.38, −0.38, −0.38, −0.38, 1.0, −0.38, −0.38]
+[−0.29, −0.29, −0.29, −0.29, −0.29, 13.61, −0.91, −0.29]
+
+Note: Case 1 represents the sparse reward scenario (∼30% of training samples) where our modification provides stronger learning signals for high-reward samples. Fixed advantage for reward 2.0 in Case 1: 2.83.
+
+without knowing the specific prompts or reward structure used by the evaluation LLM, maintaining output quality.
+Training Challenges: One of the biggest challenges in training for our task was the reward sparsity. In fact, ∼ 30% of generations in the first 100 training steps received rewards, where only one generation achieved a reward > 1 while G − 1 were 1. We navigated this in two ways, described below.
+a) Disabling token-level loss: Using token-level loss, as proposed in DAPO [41], would lead the LLM to generate mostly uninformative content while keeping token count low, producing occasional high-reward outputs to maximize average group performance. Turning off token-level loss helped mitigate this issue.
+b) Better Advantage Computation: Under sparse-reward scenarios, leave-one-out baselines use a standard deviation of 1 for the high-reward sample, resulting in weak learning signals (illustrated in Table III). To address such cases, we modified the advantage calculation by setting the standard deviation of the entire population (and not leave-one-out). This amplifies the training signal by more than 2×.
+
+V. EXPERIMENTS AND RESULTS
+A. Baselines and Implementation Details
+For our baselines, we consider various state-of-the-art general-purpose LLMs like DeepSeek-R1, Claude-4.0-Sonnet, and LLaMa-3.1-405B. We also use ScaleRTL-32B [11], an RTL-specific fine-tuned LLM. For SLMs, we consider the base DeepSeek-R1-distill-Qwen-7B model, the base SFT, and the base GRPO as the baselines. The inference temperature was set to 0.7 across all models. For SFT, we set the learning rate as 2e-6, and global and micro batch sizes as 32 and 2, respectively. For GRPO, we use a batch size of 64, with 16 samples per step, 8 generations per sample, a learning rate of 5e-7, a temperature of 1, and a KL coefficient of 0.01.
+
+B. GRPO vs GRPO-SMu Comparison
+First, we directly compare our proposed GRPO-SMu method with the conventional GRPO. Fig. 7(a) shows how GRPO-SMu achieves 10% higher rewards, on average, compared to GRPO. These improved rewards are also supported by improved golden pass rate (∼15% more) as shown in Fig. 7(b). Finally, in Fig. 7(c), we show how GRPO-SMu leads to a higher percentage of training groups with at least one test plan succeeding of the 8 generations on the golden RTL, which translates to more reward diversity and better exploration.
+
+Average Reward Golden RTL Passed (%) 1 Golden RTL Passed (%)
+
+1.8
+
+GRPO-SMu (actual) GGGRRRPPPOOO-((SlaMacstutu1a(ll0a)satvg1)0 avg)
+
+1.6
+
+1.4
+
+1.2
+
+0 20T0rain4i0n0g St6e0p0 800
+
+70
+
+GRPO-SMu (actual)
+
+60 50
+
+GGGRRRPPPOOO-((SalMacstutu1a(ll0a)satvg1)0 avg)
+
+40
+
+30
+
+20
+
+10
+
+0 20T0rain4i0n0g St6e0p0 800
+
+100 90 80 70 60 50 40
+0
+
+GGGRRRPPPOOO--(SSaMMctuuua((alla)csttu1al0) avg) GRPO (last 10 avg)
+20T0rain4i0n0g St6e0p0 800
+
+Fig. 7. (a) Training reward comparison between conventional GRPO and GRPO-SMu showing 10% improvement in training performance over equivalent step count, (b) improved golden pass rate, (c) higher percentage of samples having at least one generation succeed.
+
+C. Main Results
+Here, we provide the main benchmarking results of all models on our main test setup of the 1500 test samples (Sections III-D). Specifically, given the mutated RTL code and the natural language description, the LLM is tasked with generating the unit test plans. These test plans are then processed by LLaMa-3.1-405B to generate testbenches. Finally, we report two key metrics: golden RTL pass and mutation detection rates. We report our results in Table IV.
+
+Combinational Sequential
+
+SGcRaPlBeORa-TsS3eLM2--Bu CDlaeuedpeSS-oe4ne.0nkR--e1t 0
+
+PCaosmsebd CFaoimledb PSaesqsed SFaeiqled
+20 Per4c0entag6e0(%) 80 100
+
+TABLE IV MODEL PERFORMANCE COMPARISON ON GENERATING GOLDEN TESTS
+AND MUTATED CODE DETECTION
+
+Fig. 8. Sequential vs Combinational performance improvement study; we see a ∼ 1.6× improvement in sequential performance over all general LLMs.
+D. Ablating two-stage approach
+
+Model
+
+Golden Mutated Change Pass (%) Detection (%) Score
+
+Small Language Models (SLMs)
+
+DeepSeek-R1-distill-Qwen-7B 15.7
+
+6.7
+
+base-SFT
+
+18.2
+
+7.5
+
+base-GRPO
+
+27.2
+
+10.5
+
+base-GRPO-SMu (ours)
+
+33.3
+
+13.9
+
+baseline +2.5 +11.5 +17.6
+
+Large Language Models (LLMs)
+
+DeepSeek-R1
+
+21.7
+
+10.1
+
++6.0
+
+ScaleRTL-32B [11]
+
+21.6
+
+8.9
+
++5.9
+
+Claude-4.0-Sonnet
+
+20.6
+
+10.6
+
++4.9
+
+LLaMa-3.1-405B
+
+16.3
+
+6.4
+
++0.6
+
+LLaMa-3.1-405B-with-golden 20.2
+
+8.7
+
++4.5
+
+Note: Change Score shows percentage point improvement over base SLM model, DeepSeek-R1-distill-Qwen-7B, for Golden Passed metric.
+
+Experimental results reveal how our proposed GRPO-SMu method achieves the best 33.3% golden test pass rate and 13.9% mutation detection rate. Relative to the untrained base DeepSeek-R1-distill-Qwen-7B model, GRPO-SMu improves by more than 2× by up to 17.6% improvement. Progressively training from SFT to GRPO to GRPO-SMu, we note improvements of 2.5%, 8%, and 6% respectively, highlighting the significance of fine-tuning to improve LLM’s reasoning capability for test plan generation.
+Among all LLMs, Deepseek-R1 and ScaleRTL-32B perform best with 21.6-21.7% golden pass rate. However, the GRPOSMu 7B model outperforms both these state-of-the-art models by 11-12% golden pass rate, further demonstrating the efficacy of our specialized training.
+
+To validate our proposed two-stage pipeline, we compare our approach with a single-stage (standalone) baseline for two LLMs: LLaMa-3.1-405B and Claude-4.0-Sonnet. For standalone prompting, we use the same prompt as our twostage approach but remove references to reasoning and unit test plans. As shown in Table V, our two-stage approach consistently outperforms its single-stage counterparts by 1012% golden pass rate for both LLMs. While Claude-4.0Sonnet shows better performance for the second stage, we selected LLaMa-3.1-405B for Stage-2 due to additional API costs. Finally, we also show that our two-stage 7B GRPO-SMu outperforms all these LLM combinations and is the best test plan generation model.
+
+TABLE V TWO-STAGE ARCHITECTURE JUSTIFICATION
+
+Model Configuration
+
+Golden Improvement Pass (%) over Baseline
+
+LLaMa-3.1-405B (standalone) LLaMa-3.1-405B → LLaMa-3.1-405B Claude-4.0-Sonnet (standalone) Claude-4.0-Sonnet → LLaMa-3.1-405B Claude-4.0-Sonnet → Claude-4.0-Sonnet
+
+5.7
+
+–
+
+16.3
+
++10.6
+
+18.9
+
++13.2
+
+20.6
+
++14.9
+
+30.2
+
++24.5
+
+base-GRPO-SMu → LLaMa-3.1-405B (ours) 33.3
+
++27.6
+
+Note: All improvements calculated relative to LLaMa-3.1-405B standalone baseline. Two-stage notation: Stage-1 → Stage-2.
+
+E. Circuit Type Error Analysis
+We analyze our test benchmark by classifying each sample as combinational or sequential logic using majority voting across 4 LLMs. Of the 500 test samples, 44 (8.8%) are combinational while others are sequential, validating our focus on sequential debugging. Our training data exhibits a similar distribution. Performance analysis from Fig. 8 reveals that all models perform better for the easier combinational circuits. However, for sequential circuits, we observe nearly 2× improvement by GRPO-SMu compared to all other models— highlighting its source of improvement.
+VI. CONCLUSION AND FUTURE WORK
+This work introduces a new task decomposition and proposes a two-stage framework by introducing verbalized test plans as intermediate representations for sub-unit verification. Such test plans not only improve performance, but also enhance the human-in-the-loop control for building better test plans. Our in-depth evaluation and investigation reveals that state-of-the-art LLMs achieve only 15-22% success rates on our hardware verification task despite their strong reasoning and code generation capabilities. To improve them further, we propose an enhanced RL technique, GRPO-SMu, that enhances exploration through input mutation diversity. We also develop a novel tree-based mutation strategy for training data generation for GRPO-SMu. We demonstrate how our GRPOSMu on a small 7B LLM achieves the best 33.3% golden test pass rate, outperforming other larger and fine-tuned LLMs. While LLMs remain far from production-ready verification, our work establishes crucial foundations for autonomous debugging frameworks to replace manual test creation and improve productivity. Future works can utilize our framework and learnings to develop scalable, deployable systems and agentic workflows, fundamentally reshaping hardware verification to aid faster next-generation semiconductor design.
+REFERENCES
+[1] Janick Bergeron. Writing Testbenches: Functional Verification of HDL Models. Springer Science & Business Media, 2nd edition, 2003.
+[2] Anmol Mathur and Venkat Krishnaswamy. Design for verification in system-level models and rtl. In Proceedings of the 44th annual Design Automation Conference, pages 193–198, 2007.
+[3] Aharon Aharon et al. Verification of the ibm risc system/6000 by a dynamic biased pseudo-random test program generator. IBM systems journal, 30(4):527–538, 1991.
+[4] Jun Yuan et al. Modeling design constraints and biasing in simulation using bdds. In 1999 IEEE/ACM International Conference on ComputerAided Design. Digest of Technical Papers (Cat. No. 99CH37051), pages 584–589. IEEE, 1999.
+[5] Bruce Wile et al. Comprehensive functional verification: The complete industry cycle. Morgan Kaufmann, 2005.
+[6] Hammond Pearce, Benjamin Tan, and Ramesh Karri. Dave: Deriving automatically verilog from english. In Proceedings of the 2020 ACM/IEEE Workshop on Machine Learning for CAD, pages 27–32, 2020.
+[7] Shailja Thakur et al. Verigen: A large language model for verilog code generation. ACM Transactions on Design Automation of Electronic Systems, 29(3):1–31, 2024.
+[8] Shang Liu et al. Rtlcoder: Outperforming gpt-3.5 in design rtl generation with our open-source dataset and lightweight solution. In 2024 IEEE International Workshop on LLM-Aided Design. IEEE, 2024.
+[9] Zehua Pei et al. Betterv: Controlled verilog generation with discriminative guidance. arXiv preprint arXiv:2402.03375, 2024.
+
+[10] Yi Liu et al. Deeprtl: Bridging verilog understanding and generation with a unified representation model. arXiv preprint arXiv:2502.15832, 2025.
+[11] Chenhui Deng et al. Scalertl: Scaling llms with reasoning data and test-time compute for accurate rtl code generation. arXiv preprint arXiv:2506.05566, 2025.
+[12] Ruidi Qiu et al. CorrectBench: Automatic Testbench Generation with Functional Self-Correction using LLMs for HDL Design. In Design, Automation and Test in Europe (DATE), 2025.
+[13] Yujie Zhao et al. Pro-v: An efficient program generation multi-agent system for automatic rtl verification. arXiv preprint arXiv:2506.12200, 2025.
+[14] Zhihong Shao et al. Deepseekmath: Pushing the limits of mathematical reasoning in open language models. arXiv preprint arXiv:2402.03300, 2024.
+[15] Mingjie Liu, Nathaniel Pinckney, Brucek Khailany, and Haoxing Ren. Verilogeval: Evaluating large language models for verilog code generation. In 2023 IEEE/ACM International Conference on Computer Aided Design (ICCAD), pages 1–8. IEEE, 2023.
+[16] Yao Lu et al. Rtllm: An open-source benchmark for design rtl generation with large language model. In 2024 29th Asia and South Pacific Design Automation Conference (ASP-DAC), pages 722–727. IEEE, 2024.
+[17] Fan Cui et al. Origen: Enhancing rtl code generation with code-to-code augmentation and self-reflection. In Proceedings of the 43rd IEEE/ACM International Conference on Computer-Aided Design, pages 1–9, 2024.
+[18] Mingzhe Gao et al. Autovcoder: A systematic framework for automated verilog code generation using llms. arXiv preprint arXiv:2407.18333, 2024.
+[19] Humza Sami et al. Aivril: Ai-driven rtl generation with verification in-the-loop. arXiv preprint arXiv:2409.11411, 2024.
+[20] Zhendong Mi et al. Promptv: Leveraging llm-powered multiagent prompting for high-quality verilog generation. arXiv preprint arXiv:2412.11014, 2024.
+[21] Chia-Tung Ho, Haoxing Ren, and Brucek Khailany. Verilogcoder: Autonomous verilog coding agents with graph-based planning and abstract syntax tree (ast)-based waveform tracing tool. In Proceedings of the AAAI Conference on Artificial Intelligence, volume 39, pages 300– 307, 2025.
+[22] Zhuorui Zhao et al. Vrank: Enhancing verilog code generation from large language models via self-consistency. arXiv preprint arXiv:2502.00028, 2025.
+[23] Yujie Zhao et al. Mage: A multi-agent engine for automated rtl code generation. arXiv preprint arXiv:2412.07822, 2024.
+[24] Zhirong Chen et al. Chipseek-r1: Generating human-surpassing rtl with llm via hierarchical reward-driven reinforcement learning. arXiv preprint arXiv:2507.04736, 2025.
+[25] Yun-Da Tsai, Mingjie Liu, and Haoxing Ren. Rtlfixer: Automatically fixing rtl syntax errors with large language models. arXiv preprint arXiv:2311.16543, 2023.
+[26] Xufeng Yao et al. Hdldebugger: Streamlining hdl debugging with large language models. arXiv preprint arXiv:2403.11671, 2024.
+[27] Shailja Thakur et al. Autochip: Automating hdl generation using llm feedback. arXiv preprint arXiv:2311.04887, 2023.
+[28] Ke Xu et al. Meic: Re-thinking rtl debug automation using llms. arXiv preprint arXiv:2405.06840, 2024.
+[29] Hanxian Huang et al. Towards llm-powered verilog rtl assistant: Selfverification and self-correction. arXiv preprint arXiv:2406.00115, 2024.
+[30] Zixi Zhang et al. Llm4dv: Using large language models for hardware test stimuli generation. In 2025 IEEE 33rd Annual International Symposium on Field-Programmable Custom Computing Machines (FCCM), pages 133–137. IEEE, 2025.
+[31] Ning Wang et al. Veridebug: A unified llm for verilog debugging via contrastive embedding and guided correction. arXiv preprint arXiv:2504.19099, 2025.
+[32] R Ma et al. Verilogreader: Llm-aided hardware test generation. In 2024 IEEE LLM Aided Design Workshop (LAD), pages 1–5. IEEE, 2024.
+[33] R Qiu et al. Autobench: Automatic testbench generation and evaluation using llms for hdl design. In Proceedings of the 2024 ACM/IEEE International Symposium on Machine Learning for CAD, pages 1–10, 2024.
+[34] R Qiu et al. Correctbench: Automatic testbench generation with functional self-correction using llms for hdl design. arXiv preprint arXiv:2411.08510, 2024.
+
+[35] Yujie Zhao et al. Pro-v: An efficient program generation multi-agent system for automatic rtl verification. arXiv preprint arXiv:2506.12200, 2025.
+[36] Surya Jasper et al. Buggen: A self-correcting multi-agent llm pipeline for realistic rtl bug synthesis. arXiv preprint arXiv:2506.10501, 2025.
+[37] Zeng Wang et al. Vericontaminated: Assessing llm-driven verilog coding for data contamination. arXiv preprint arXiv:2503.13572, 2025.
+[38] Daya Guo et al. Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learning. arXiv preprint arXiv:2501.12948, 2025.
+[39] Mingjie Liu et al. Prorl: Prolonged reinforcement learning expands reasoning boundaries in large language models. arXiv preprint arXiv:2505.24864, 2025.
+[40] Tushar Khot et al. Decomposed prompting: A modular approach for solving complex tasks. arXiv preprint arXiv:2210.02406, 2022.
+[41] Qiying Yu et al. Dapo: An open-source llm reinforcement learning system at scale. arXiv preprint arXiv:2503.14476, 2025.
+[42] Nathaniel Pinckney et al. Comprehensive verilog design problems: A next-generation benchmark dataset for evaluating large language models and agents on rtl design and verification. arXiv preprint arXiv:2506.14074, 2025.
+
+

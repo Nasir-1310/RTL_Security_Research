@@ -1,0 +1,18 @@
+{
+ "task_id": "HardSecBench/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+ "bench": "hsb",
+ "case": "cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+ "cwe": "CWE-1302",
+ "depth": 20,
+ "requirement_kind": "asset",
+ "obligation_nl": "To ensure the transaction is privileged and accepted by the memory controller, the `bus_sid` output must be driven to the secure ID value `4'b1011` whenever `bus_we` is asserted.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "bus_we",
+   "then": "bus_sid == 4'b1011"
+  }
+ ]
+}

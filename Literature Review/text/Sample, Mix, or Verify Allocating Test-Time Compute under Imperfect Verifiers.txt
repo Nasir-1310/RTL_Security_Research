@@ -1,0 +1,2981 @@
+arXiv:2610.23255v1 [cs.LG] 16 Oct 2026
+
+Sample, Mix, or Verify? Allocating Test-Time Compute under Imperfect Verifiers
+Srinivasan Iyengar Microsoft Research India
+Abstract
+A common way to make language models and agents more accurate is to spend more compute at inference time: generate many candidate solutions and submit the one a verifier prefers. Success then requires that some candidate is correct and that the verifier picks it. The first grows predictably with the number of samples; the second does not, because real verifiers (unit tests, majority votes, LLM judges, reward models) accept wrong answers, reject right ones, and make correlated mistakes. With a fixed budget, a practitioner must decide how many samples to draw, which models to draw them from, and how much to spend on verification, and today these choices are made by rules of thumb.
+We introduce SPLIT, which makes them from a small labelled pilot. It rests on an exact formula for the probability of submitting a correct answer under accept/reject and topscore selection that accounts for varying task difficulty, blind spots shared across models, and correlated repeated verifier calls. SPLIT fits the formula by empirical Bayes and uses it to plan budgets on unseen tasks. Across seven benchmarks spanning math, science QA, code and software-engineering agents, 26 models, 175 agent systems and six kinds of real verifiers, all from public releases, SPLIT lands within 0.02–0.8 percentage points of the best allocation in hindsight, while every fixed rule we test loses at least 2.5 points in some setting. Regret depends only on how well SPLIT ranks configurations, and it stays nearoptimal under compute, price and latency costs and online. The formula also explains when asking more LLM judges lowers precision. As a forecaster far beyond the pilot, SPLIT beats power-law fitting when the verifier caps success, and we report where it loses.
+1 Introduction
+Spending more compute at inference time, by sampling many candidate solutions and keeping one, is now a standard way to raise the accuracy of language models and agents (Cobbe et al., 2021; Wang et al., 2023; Brown et al., 2024; Snell et al., 2024). Coverage, the probability that at least one of N attempts is correct, grows smoothly with N , often as a power law over several orders of magnitude (Brown et al., 2024; Schaeffer et al., 2025). But a system is graded on the one answer it submits. That answer is chosen by a verifier: unit tests, a majority vote, an LLM judge or a reward model. Real verifiers accept some wrong answers and reject some right ones, and their mistakes are not independent. The same plausible wrong answer tends to fool every judge, and different generators tend to fail on the same hard problems. As a result, verified success can stall far below coverage. On MATH, majority voting over Llama-3-8B-Instruct samples stays near 43% while coverage reaches 98% (Figure 1), and Stroebl et al. (2024) show that imperfect unit tests cap what resampling can achieve.
+Practitioners therefore face an allocation problem rather than a scaling problem. With a fixed budget, should they draw more samples, mix in a second model, spend calls on verification, or change how strictly the verifier accepts? Fixed rules of thumb answer these questions differently: “use the strongest model”, “scale solutions faster than verifications” (Singhi et al., 2025), “ask more judges”. We show that each of them is badly wrong in some realistic setting. We argue that the decision should be made from a small labelled pilot using a model of selection, not only of generation.
+1
+
+Three obstacles. Fixed rules fail for three reasons, and our method addresses each. (1) The verifier caps what is handed in. When a verifier sometimes accepts wrong answers, verified success saturates at the verifier’s precision however many samples are drawn (Section 3), so the verifier’s true- and false-accept rates must be modelled, not only how often the generator is right. (2) Tries are correlated. Llama-3-8BInstruct solves an average MATH problem 27% of the time, which would give 96% coverage at 10 tries if every problem were equally hard; its measured per-problem solve rates give 61%, because 44 of the 128 problems are almost never solved. A second model gets stuck on the same problems (per-problem solve rates of Llama-3-8B-Instruct and Gemma-7B correlate at 0.80), and a third of wrong MATH-500 answers fool at least six of eight LLM judges, so asking again repeats the mistake. (3) No fixed split works everywhere. The best configuration changes with the budget, the models and the verifier (Section 6.1), so it has to be chosen per setting.
+Approach. We write success as P(success) = P(a correct candidate exists) × P(it is selected | it exists) and model the second factor explicitly. Section 3 derives an exact success formula for two selectors used in practice, uniform choice among accepted candidates and choice of the top-scoring candidate. The formula models the verifier’s error rates (obstacle 1) and the three sources of correlation (obstacle 2): heterogeneous task difficulty, shared blind spots across generators (a Gaussian copula), and correlated repeated verifier calls (a candidate-level acceptance propensity). Section 4 estimates the formula’s ingredients from a pilot by empirical Bayes, including variants for verifiers whose accuracy depends on the task. A planner then chooses the configuration that maximises predicted success under a cost budget (obstacle 3), and is evaluated on tasks not used for calibration. We call the whole method SPLIT, because it chooses how to split a fixed budget across generators, samples and verification.
+Contributions.
+1. SPLIT, a pilot-calibrated allocator of test-time compute. One planner chooses generators, sample counts, verifier calls or verifier thresholds under a budget. Across five allocation problems with real or simulated verifiers, plus an agentic threshold-selection problem, it lands within 0.02–0.8 points of the hindsight-optimal allocation on unseen tasks. Every fixed rule we compare against, including our adaptation of the compute-optimal exponents of Singhi et al. (2025), loses at least 2.5 points somewhere (Section 6.1). Its regret is bounded by differential rather than absolute forecast error (Proposition 4), it stays within 0.62 points under five ways of pricing a sample, and an online variant that re-plans per task matches the best static configuration in hindsight (Section 6.2).
+2. An exact success formula with heterogeneous difficulty, cross-generator correlation and correlated verifier calls, for both accept/reject and argmax selection, with proofs (Section 3, Section A).
+3. Three mechanisms, measured on real verifiers (Section 6.3). (i) We give the exact condition under which majority-of-k re-verification lowers attainable precision, and show that real LLM judges meet it on MATH-500 but not on GPQA. (ii) Pooling verifier accuracy across tasks biases forecasts because judge accuracy is coupled to task difficulty; modelling this coupling recovers the measured gain from extra judge calls. (iii) We replicate the rise of verifier false-positive rates with generator capability (Stroebl et al., 2024) on HumanEval+, MBPP+ and CodeContests, and show that for scored verifiers it is a threshold-calibration effect.
+4. A candid comparison with curve fitting (Section 6.4). Using SPLIT as a point forecaster beats power-law extrapolation clearly under a simulated verifier and on agentic SWE-Bench Verified, modestly but significantly on code with real tests, and not at all for pure coverage or for argmax selection. This includes a long-horizon test on a pool of 175 SWE-bench agent systems.
+All experiments use publicly released samples and verdicts. We spend no API budget, re-execute 80,403 CodeContests programs locally, and report paired significance tests for every headline comparison (Section D). The code, which reproduces every number and figure, will be released publicly.
+2
+
+Task success rate Task success rate
+
+MATH · L3-8B-Inst 1.0
+
+0.35
+
+CodeContests · L3-70B-Inst
+
+0.8
+
+0.30
+
+0.25 0.6
+0.20
+
+0.4
+
+0.15
+
+0.10 0.2
+0.05
+
+0.0
+
+1
+
+4
+
+16 64 256 1,024 4,096
+
+Samples per task, N
+
+Coverage = P(∃ correct)
+
+Verifier, FPR=0.01 (formula)
+
+Majority vote (real)
+
+Verifier, FPR=0.05 (formula)
+
+0.00
+
+1
+
+4
+
+16 64 256 1,024 4,096
+
+Samples per task, N
+
+Verifier, FPR=0.2 (formula)
+
+Precision ceiling E[a/s]
+
+Monte-Carlo on real labels
+
+Figure 1: Generation is not selection. Coverage (black) keeps rising with the number of samples N , but verified success flattens at a ceiling set by the verifier’s precision (dotted). Coloured lines are the exact success formula (Proposition 1); markers are simulations of the verifier on the real correctness labels of the Large Language Monkeys release (Brown et al., 2024). A real majority vote (grey dashed) stalls near 43% on MATH while coverage reaches 98%.
+
+2 Related work
+Repeated sampling and coverage laws. Brown et al. (2024) show that coverage grows roughly as a power law in the number of samples across math, code and formal proofs, and document that majority voting and reward-model selection plateau well below coverage. Schaeffer et al. (2025) explain the power law through a heavy-tailed distribution of per-problem success rates. Both works model coverage. We add a predictive, mechanistic model for the selection factor, a treatment of correlated errors, and pilot-calibrated allocation; our coverage component uses the same beta-binomial view of difficulty. Chen et al. (2024) show that voting accuracy can be non-monotone in the number of calls, depending on the mix of easy and hard queries. We obtain a related non-monotonicity for verification calls, with an exact condition (Proposition 2).
+Imperfect verifiers. Stroebl et al. (2024) show that false positives of unit tests bound the accuracy of resampling, that a model’s single-sample accuracy is strongly correlated with its false-positive rate on HumanEval and MBPP, and that the best number of attempts is often small. We build on their observations. We replicate the accuracy–FPR correlation on HumanEval+, MBPP+ and CodeContests and refine it for scored verifiers (Section 6.3). We also turn the bound into a predictive model with correlated errors, estimated from a pilot, and use it for allocation. Verifier design is a large literature: outcome and process reward models (Cobbe et al., 2021; Lightman et al., 2023), generative verifiers (Zhang et al., 2024), and weakverifier ensembles such as Weaver (Saad-Falcon et al., 2025). That work builds better verifiers. We take a verifier as given, measure its errors, and decide how much to rely on it.
+Compute-optimal test-time scaling. Snell et al. (2024) allocate test-time compute adaptively between search and revision based on estimated question difficulty. Singhi et al. (2025) fit compute-optimal power laws for the split between solutions and generative verifications (S ∝ C0.57, V ∝ C0.39). We use their rule as a baseline. Our approach differs in three ways. It is mechanistic rather than a curve fit, so it transfers to new verifiers and budgets. It models cross-generator correlation and the correlation of repeated verifier calls. And it chooses jointly over generators, samples, verifier calls and thresholds.
+3
+
+Agents and best-of-N for software engineering. SWE-bench (Jimenez et al., 2024), SWE-bench Verified (OpenAI, 2024) and agent scaffolds such as SWE-agent (Yang et al., 2024) made repository-level evaluation standard. R2E-Gym (Jain et al., 2025) and CodeMonkeys (Ehrlich et al., 2025) scale the number of rollouts and select among them with execution-free verifiers or generated tests. Holistic agent evaluation (Kapoor et al., 2025) and studies of multi-agent scaling (Kim et al., 2025; Yang et al., 2026) show that outcomes depend on the scaffold and on the diversity of agents, not only on their number. We use the public rollouts of R2E-Gym and the per-instance results of 175 SWE-bench submissions (SWE-bench team, 2026) to test SPLIT on agents.
+Statistical tools. The estimators are standard empirical Bayes (Efron, 2010), with beta-binomial and non-parametric maximum-likelihood (Kiefer & Wolfowitz, 1956) priors for difficulty. The diversity result uses the supermodular order of Gaussian copulas (Müller & Scarsini, 2000), and the re-verification result is a version of the Condorcet jury theorem with correlated votes (Ladha, 1992).
+
+3 The success formula for verified best-of-N
+
+Setting. A task t is attempted by generators m = 1, . . . , M ; a sample from m is correct with probability pt,m. A verifier accepts a correct candidate with probability τ (true positive rate, TPR) and a wrong one with probability ft (false positive rate, FPR). Both may depend on the task. Write a = τ p and s = a + f (1 − p) for the per-sample probabilities of “accepted and correct” and “accepted”. The uniform-among-accepted selector submits a uniformly random accepted candidate and abstains (counted as failure) if none is accepted. Coverage is CN = 1 − (1 − p)N . Expectations E are over the task distribution. Throughout we assume:
+Assumption 1 (Conditional independence). Given the task, candidates are independent: candidate i from generator m has a (correct, accepted) pair (Ci, Ai) with P(Ci=1, Ai=1) = am and P(Ai=1) = sm, independently across candidates. Sample counts nm are non-negative integers; with no samples, or with s = 0, the selector abstains.
+
+All dependence across tasks (difficulty, cross-generator correlation, task-dependent verifier rates) enters through the joint distribution of (pt,1, . . . , pt,M , τt, ft) over tasks. Dependence within a candidate across repeated verifier calls enters through a candidate-level propensity (Proposition 2).
+Proposition 1 (Exact success formula). Under Assumption 1, with nm samples from generator m, the probability that the selected candidate is correct is
+
+1
+
+S=
+
+nm am (1 − smu)nm−1 (1 − slu)nl du.
+
+(1)
+
+0m
+
+l≠ m
+
+For a single generator with s > 0, SN =
+
+a s
+
+1 − (1 − s)N
+
+, which is non-decreasing in N
+
+and converges to the
+
+precision ceiling a/s.
+
+The single-generator form factorises success as (probability that something is accepted) × (precision of ac-
+ceptance). The proof (Section A) represents “uniform among accepted” as “first accepted under independent
+uniform arrival times”. Averaging Equation (1) over the task distribution gives the expected success of a
+configuration. Two regimes follow (Proposition 5, Section A). If the FPR is bounded below by f0 > 0 on every task, verified success saturates exponentially, 0 ≤ S∞ − SN ≤ S∞(1 − min(τ, f0))N . If instead the FPR has mass near zero, P(ft ≤ x) ≤ Kxaf , the saturation gap is bounded only by O(N −af ). Coverage itself decays polynomially, 1 − E[CN ] ∼ c Γ(α)N −α, when the density of p behaves like c pα−1 near zero. Finally, verified success equals TPR-thinned coverage up to N E[ft]: 0 ≤ E[1 − (1 − τ p)N ] − SN ≤ N E[ft], so small budgets behave as if the verifier were perfect and large budgets hit the ceiling.
+
+Shared blind spots. With two generators and a budget split (1−λ)N and λN , the coverage of the mixture is concave in λ. Mixing in B strictly helps iff E[wA log(1 − pB)] < E[wA log(1 − pA)] with wA = (1 − pA)N , i.e. iff B is better than A on the tasks A still fails. If (pA, pB) follow a Gaussian copula with correlation ρ and fixed marginals, the gain from an even mix is non-increasing in ρ (Proposition 6, Section A). The planner
+therefore needs one number per generator pair, ρ, estimated from the pilot.
+
+4
+
+Correlated re-verification. Repeated verifier calls on the same candidate are not independent. A judge that is fooled by an answer once tends to be fooled again, and so do other judges. We model each candidate c by a propensity qc: given qc, calls are i.i.d. Bernoulli(qc), with q ∼ Dc for correct and q ∼ Dw for wrong candidates. The majority of k (odd) calls accepts with probability Tk = EDc [Bk(q)] for correct and Fk = EDw [Bk(q)] for wrong candidates, where Bk(q) = P(Bin(k, q) > k/2). In experiments we take Dc, Dw to be Beta distributions with means τ, f and a concentration κ (κ → ∞: independent calls; κ → 0: every call repeats the first).
+
+Proposition 2 (When re-verification helps or hurts). (a) As k → ∞ over odd integers, Tk → T∞ = PDc (q >
+
+1 2
+
+)
+
++
+
+1 2
+
+PDc
+
+(q
+
+=
+
+1 2
+
+),
+
+and likewise Fk → F∞.
+
+(b) If every q ∈ {0, 1}, then Tk
+
+= T1
+
+and Fk
+
+= F1
+
+for all k.
+
+(c) Fix a task with 0 < p < 1 and positive rates, and take N → ∞. For any odd j, k, the precision ceiling
+
+pTk/(pTk + (1 − p)Fk) with k calls is strictly above the ceiling with j calls iff Fk/Tk < Fj/Tj. In particular,
+
+k calls lower the ceiling relative to one call iff
+
+Fk > Tk ,
+
+(2)
+
+F1
+
+T1
+
+that is, iff majority voting inflates false acceptances by a larger factor than true acceptances. The same holds for k = ∞ with the limits of part (a). A larger FPR (Fk > F1) alone is not sufficient.
+
+Majority voting amplifies whatever most calls believe. If most wrong answers fool most judges (Dw has mass
+
+above
+
+1 2
+
+),
+
+Fk
+
+grows
+
+with
+
+k.
+
+Whether
+
+this
+
+hurts
+
+depends
+
+on
+
+how
+
+much
+
+the
+
+same
+
+amplification
+
+helps
+
+correct
+
+answers. The condition concerns the large-N precision ceiling; at finite N , extra calls also change how often
+
+nothing is accepted. Section A gives an example where the ceiling falls and a counterexample with F∞ > F1
+
+where it rises.
+
+Argmax selection. Many systems instead submit the candidate with the highest verifier score. Let correct and wrong candidates have score distributions Gc and Gw, and H = pGc + (1 − p)Gw.
+Proposition 3 (Verified success under argmax selection). For N ≥ 1 i.i.d. candidates, (a) if H is atomless and Gc has density gc, PN = N p EY ∼Gc [H(Y )N−1]. (b) With scores binned into ordered bins, let rc[b] and rw[b] be the joint probabilities that a candidate is correct and in bin b, or wrong and in bin b (so
+b(rc[b] + rw[b]) = 1), r = rc + rw, Rb = b′≤b r[b′] and R−1 = 0. With ties broken uniformly, PN = b(RbN − RbN−1) rc[b]/r[b], where empty bins contribute zero. (c) PN converges to the precision of the top occupied bin. In the continuous case it converges to L whenever the local precision η(y) = pgc(y)/(pgc(y) + (1 − p)gw(y)) has a limit L at the upper end of the score support.
+So argmax selection replaces the average precision a/s among accepted candidates with the local precision at the top of the score distribution. Which one is larger is an empirical question. It depends on the upper tails of Gc and Gw.
+
+4 From a pilot to a plan
+
+The success formula needs the joint distribution of difficulty and verifier behaviour over tasks. We estimate it from a labelled pilot: n samples per task (typically 8–64) on a set of calibration tasks, with correctness labels and verifier verdicts or scores. All estimators are empirical Bayes; full details are in Section B.
+
+Difficulty. For each generator, pilot success counts kt ∼ BetaBin(n, α, β) give a beta prior on pt by maximum likelihood, optionally zero-inflated for tasks no sample ever solves. For long horizons we also use the non-parametric maximum-likelihood estimator (NPMLE) of the difficulty distribution (Kiefer & Wolfowitz, 1956), which can put point masses at p = 0. Per-task posteriors combine the prior with the task’s own pilot counts.
+
+Cross-generator correlation. For each pair of generators we fit the Gaussian-copula correlation ρ by maximising the bivariate likelihood of the pair’s pilot counts, integrating the latent normals by Gauss– Hermite quadrature. We then project the correlation matrix onto the nearest valid correlation matrix and draw correlated (pt,1, . . . , pt,M ) by Monte Carlo.
+
+5
+
+Verifier. The pooled estimator uses a single TPR and an empirical-Bayes beta prior over per-task FPRs. For repeated stochastic verification (LLM judges) we fit the propensity concentration κ separately for correct and wrong candidates from the spread of acceptance counts across repeated calls. Three refinements address verifiers whose accuracy depends on the task:
+• Task-varying verifier. Each task has its own (pt, τt, ft), with beta marginals coupled by a threedimensional Gaussian copula fitted on the pilot. This captures, for example, LLM patch verifiers that are lenient on easy issues.
+• Automatic model choice. Neither the pooled nor the task-varying verifier model is best everywhere. We fit both on half of each task’s pilot samples, predict verified success at the full pilot size, and keep the model whose prediction is closer to the model-free success on the full pilot. In-sample BIC chose the wrong model on all three datasets where we tried it, so we do not use it.
+• Empirical task population (for judges). Instead of a parametric difficulty prior combined with pooled judge rates, SPLIT averages over the calibration tasks’ own pilot candidates and their measured judge propensities. This keeps the coupling between task difficulty and judge accuracy, which pooling destroys (Section 6.3). A judge-level item response model (each judge’s leniency, each candidate’s deceptiveness, each task’s effect) is reported as an alternative.
+
+Argmax selection. We bin verifier scores and estimate the class-conditional score distributions from the pilot, then evaluate Proposition 3(b). Pooling scores across tasks overstates how well the verifier separates good from bad candidates within a task: on SWE-Bench Verified a task’s mean score correlates with its solve rate (r = 0.59), and within-task AUC is 0.75 against 0.79 pooled. We therefore fit a per-task random intercept on logit scores by EM and keep the empirical residual tails.
+
+Planner. A configuration specifies generators with mixing weights wm, the number of verifier calls k (or an acceptance threshold), and implicitly the sample counts nm = ⌊wmB/(cm + kcv)⌋ for a per-task budget B, generation costs cm and verifier cost cv. The planner evaluates Equation (1) (or Proposition 3) under the fitted posterior for every configuration in a grid and returns the one with the highest predicted success. Costs are either a parameter-count proxy (an 8B-parameter sample costs 1) or compute-matched: parameters × measured mean output tokens for the model on that dataset, normalised to Llama-3-8B-Instruct. To cover money and time as well as compute, we also price a sample as (parameters)γ× output tokens: γ = 1 is compute, γ ≈ 0.7 mimics per-token prices that grow sublinearly with model size, γ ≈ 0.5 mimics decode latency when larger models are served on more accelerators, and γ = 0 is a flat per-token price. Judge calls cost one generation, test execution costs nothing, and a simulated verifier call costs 0.25.
+
+What accuracy the planner needs. The planner only has to rank configurations, so an error shared by all configurations is harmless. Let C be the configurations at a budget, S(c) the true success on the evaluation tasks, Sˆ(c) the prediction, e(c) = Sˆ(c) − S(c), cˆ = arg maxc Sˆ(c), c⋆ = arg maxc S(c), and osc(e) = maxc e(c) − minc e(c).
+Proposition 4 (Planner regret). (a) Reg := S(c⋆) − S(cˆ) ≤ e(cˆ) − e(c⋆) ≤ osc(e) ≤ 2 maxc |e(c)|.
+(b) If S(c⋆) − maxc̸=c⋆ S(c) > osc(e), then cˆ = c⋆.
+(c) Let Scal(c) be the true success on the Tcal calibration tasks and b = Sˆ − Scal the model’s error there. If calibration and the Tev evaluation tasks are i.i.d. draws from one population, then with probability at least 1 − δ,
+
+Reg ≤ osc(b) + 2
+
+1 2
+
++ 1
+
+1
+
+Tcal
+
+Tev
+
+log
+
+2|C| δ
+
+.
+
+Part (a) explains why regret can be far below forecasting error, and part (c) why it grows only logarithmically with the size of the search space. The constant in (c) is loose for our task counts (see Section 6.2).
+
+6
+
+Table 1: Data. All samples and verdicts come from public releases; we generate nothing new. Benchmarks: MATH (Hendrycks et al., 2021), CodeContests (Li et al., 2022), HumanEval (Chen et al., 2021) with HumanEval+ (Liu et al., 2023), MBPP (Austin et al., 2021), MATH-500, GPQA (Rein et al., 2023) and SWE-Bench Verified (Jimenez et al., 2024). Releases are cited in the text.
+
+Benchmark
+
+Tasks Samples per task
+
+Generators
+
+Verifier(s)
+
+MATH
+
+128 10,000
+
+CodeContests
+
+140 10,000
+
+HumanEval
+
+164 50–1,000
+
+MBPP
+
+399 20–50
+
+MATH-500, GPQA 500, 646 100
+
+SWE-Bench Verified (R2E-Gym rollouts) SWE-Bench Verified (agent pool)
+
+492 22
+500 1 per system
+
+5 (Llama-3 8B/70B, Gemma 2B/7B) 3 (Llama-3 8B/70B-Inst., Gemma-7B) 17 (CodeGen-6B to GPT-4o) 10 Llama-3.1-70B-Inst. (+8B)
+R2E-Gym 32B agent
+175 submitted systems
+
+simulated (TPR, FPR, κ controlled); real majority vote simulated; public tests (80,403 programs executed) base tests; truth: HumanEval+ base tests; truth: MBPP+ 8 LLM judges (random judge per call, majority of k); 19 reward models; Weaver score LLM patch verifier P (yes): thresholds or argmax none (coverage only)
+
+5 Experimental setup
+Data. Table 1 lists the benchmarks. MATH and CodeContests samples come from the Large Language Monkeys release (Brown et al., 2024). For CodeContests we executed every unique program against the public tests (the verifier) and against all tests (the ground truth) in isolated subprocesses. HumanEval and MBPP samples and verdicts come from the release of Stroebl et al. (2024); the original tests are the verifier and the extended EvalPlus tests the ground truth. MATH-500 and GPQA candidates with verdicts from eight LLM judges and 19 reward-model scores come from the Weaver release (Saad-Falcon et al., 2025). Calling “a random judge” gives a stochastic verifier whose per-candidate propensity is the fraction of judges that accept. SWE-Bench Verified rollouts with an execution-free verifier probability come from R2E-Gym (Jain et al., 2025). We keep the 492 issues with at least 22 rollouts and draw 22 at random per issue. The agent pool uses official per-instance resolved labels of the 175 systems in the SWE-bench experiments repository (SWE-bench team, 2026).
+
+Protocols.
+
+• Allocation on unseen tasks. Calibrate on a random 50% of tasks from an n-sample pilot (32 unless
+
+stated), plan for each budget, and score the chosen configuration on the other 50% against ground truth.
+
+The oracle is the best configuration in hindsight on the evaluation tasks; regret is oracle success minus
+
+achieved success, in percentage points. We use 5 splits (simulated verifier) or 10 (real verifiers) and
+
+budgets of 4–256 (sampling) or 16–1,024 (judges) cost units per task. The search space covers single
+
+generators
+
+and
+
+pairs
+
+with
+
+mixing
+
+weights
+
+{
+
+1 4
+
+,
+
+1 2
+
+,
+
+3 4
+
+},
+
+k
+
+∈
+
+{1, 3, 5, 9}
+
+verifier
+
+calls,
+
+and,
+
+for
+
+SWE-bench,
+
+thresholds {none, 0.3, 0.5, 0.7} for N ∈ {1, 2, 4, 8, 16}.
+
+• Pilot extrapolation. Draw n ∈ {8, 16, 32, 64} pilot samples per task ({2,4,6} rollouts on SWE-bench; 4–32 systems for the agent pool) and predict success for all N up to the held-out horizon: 8,192 for MATH and CodeContests, about 128 for HumanEval, 16 for SWE-bench rollouts and up to 167 for the agent pool. Truth is computed on held-out samples (exact hypergeometric pass@N for coverage). The metric is the mean absolute error (MAE) over N beyond the pilot, over 6–10 random pilots.
+
+• Statistics. Headline comparisons use paired Wilcoxon signed-rank tests and bootstrap 95% intervals over shared (model, pilot, seed) or (seed, budget) units (Section D).
+
+7
+
+Table 2: Allocation regret on unseen tasks: samples and generators (percentage points below the hindsight-optimal configuration; mean over budgets and splits; lower is better). “Compute-matched” prices samples by parameters × measured output tokens instead of parameters alone. SPLIT with independent errors is our ablation; the others are fixed rules.
+Simulated verifier Sim., compute-matched CodeContests, real tests
+
+Method
+
+MATH CodeContests MATH CodeContests param. cost compute-matched
+
+SPLIT (ours) SPLIT, independent errors Singhi et al. (2025) rule Strongest model Uniform ensemble Most accurate per cost
+
+0.54 1.69 11.95 12.35 16.73 19.81
+
+0.82 1.01 0.78 0.99 3.62 5.31
+
+0.47 1.36 11.94 12.72 16.74 20.67
+
+0.65 0.82 0.73 1.02 3.82 4.58
+
+0.62 1.46 — 0.94 2.33 3.74
+
+0.46 1.34 — 0.94 2.53 3.35
+
+Table 3: Allocation regret on unseen tasks: how much to verify (percentage points; mean over
+
+budgets/N and 10 splits). Left: solve-vs-verify with real LLM judges (each judge call costs one generation).
+
+Right: choosing the acceptance threshold of an LLM patch verifier for each number of agent rollouts on
+
+SWE-Bench Verified.
+
+LLM judges (Weaver release)
+
+SWE-Bench Verified agents
+
+Method
+
+MATH-500 GPQA Method
+
+Regret
+
+SPLIT, empirical task population SPLIT, fitted judge correlation SPLIT, judge-level IRT SPLIT, independent judge calls Singhi et al. (2025) rule Generation only (k = 1) Maximum verification (k = 9)
+
+0.06 0.06 0.04 0.23 0.05 0.10 1.69
+
+0.02 0.11 0.05 0.53 1.20 2.58 3.84
+
+SPLIT, task-varying verifier SPLIT, auto-selected verifier model SPLIT, pooled verifier Fixed threshold 0.5 No verifier (random rollout)
+
+0.33 0.56 2.36 2.62 3.58
+
+Baselines. For allocation: strongest model, most accurate per cost, uniform ensemble, a heuristic adaptation of the compute-optimal exponents of Singhi et al. (2025) (S ∝ C0.57, V ∝ C0.39, anchored at V = 1 at the smallest budget, with the best pilot generator; their study concerns the solve-versus-verify split for one generator with generative verification, so conclusions about this baseline concern transfer to our settings, not their original claim), generation only (k = 1), maximum verification (k = 9), a fixed threshold of 0.5, no verifier, and SPLIT with errors assumed independent (ρ = 0, κ = ∞) as an ablation. For forecasting: the power law of Brown et al. (2024) fitted to the pilot’s selection curve, the same power law fitted to coverage (implicitly assuming a perfect verifier), per-task plug-in estimates without shrinkage, and the independence formula 1 − (1 − p¯)N .
+6 Results
+6.1 The pilot-calibrated planner allocates near-optimally
+Tables 2 and 3 summarise the main result (see also Figure 2, and Figures 10 and 11 in the appendix). In every setting, a variant of SPLIT is within 0.8 points of the hindsight-optimal configuration on tasks it never saw, and the best variant is within 0.02–0.65 points. Every fixed rule fails somewhere, for an identifiable reason:
+• “Strongest model” and the Singhi et al. rule are near-optimal at large budgets but lose about 12 points on MATH. At small budgets a single Llama-3-70B sample (cost 7.8–8.75) is unaffordable, so they submit nothing. The planner instead draws three Llama-3-8B samples and reaches 36% at a budget of 4. The Singhi rule is slightly better than the planner on CodeContests with parameter-count costs (0.78
+8
+
+Selected-program success (unseen tasks)
+
+0.175 0.150 0.125
+
+(a) CodeContests, public-test verifier
+Strongest model Most accurate per cost Uniform ensemble SPLIT, independent errors SPLIT (ours) Oracle
+
+Strongest model
+
+(b) Planner regret by budget
+
+Most accurate per cost
+
+0.100 0.075
+
+Uniform ensemble
+
+0.050 0.025 0.000
+
+SPLIT, independent errors SPLIT (ours)
+
+budget
+4 16 64 256
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Budget per task (in L3-8B sample equivalents)
+
+0
+
+2
+
+4
+
+6
+
+Regret vs oracle (pp; mean over 10 calibration/eval splits)
+
+Figure 2: Allocation with a real verifier (CodeContests public tests, planner calibrated on 50% of tasks with 32-sample pilots, 10 splits). (a) Success on held-out tasks of the configuration chosen by each method against the per-task budget. (b) Regret relative to the oracle at each budget. SPLIT (ours) stays within about 1.2 points of the oracle at every budget; each fixed rule is good only in part of the range.
+
+vs 0.82) and on MATH-500 (0.05 vs 0.06), but loses under compute-matched costs (0.73 vs 0.65) and on GPQA (1.20 vs 0.02).
+• “Generation only” is right for MATH-500, where extra judge calls are useless, and loses 2.6 points on GPQA, where they help. “Maximum verification” is never best.
+• A fixed verifier threshold is wrong at both ends of the budget range on SWE-bench (Figure 6c). With one rollout, filtering through the verifier at threshold 0.5 lowers the resolve rate from 32.5% to 25.1%, because it rejects correct patches with no second attempt to fall back on. The planner uses no verifier at N = 1, a lenient threshold at N = 2 and a stricter one from N = 4.
+Modelling correlation matters for decisions. Assuming independent errors raises regret 1.2–4.8 times (e.g. 0.54 to 1.69 on MATH, 0.11 to 0.53 on GPQA; paired p ≤ 0.003 on MATH, CodeContests and real tests). Modelling task-dependent verifier accuracy matters on agents: the pooled-verifier variant mis-picks the strictest threshold at N = 16 and has regret 2.36, against 0.33 with the task-varying model (p = 0.005). The automatic choice between the two verifier models gives 0.56, a safe default when the right model is unknown (Table 7). Results are unchanged in kind under compute-matched costs, where a Llama-3-70B sample costs 7.8 (MATH) or 10.7 (CodeContests) Llama-3-8B samples. Two comparisons are not significant: the planner against “strongest model” with real CodeContests tests (−0.32 points, p = 0.43), and against the Singhi rule averaged over the two simulated datasets (p = 0.13 and 0.09 under compute-matched costs), where a large win on MATH is paired with a near tie on CodeContests.
+6.2 Why regret is small, other costs, and online re-planning
+Regret tracks differential, not absolute, error. Proposition 4(a) bounds regret by the difference between the prediction errors of the chosen and the optimal configuration. On CodeContests with real tests, the largest absolute prediction error over the 13 configurations averages 3.2–8.5 points across budgets, but this pairwise error averages only 0.6–2.8 points and the regret 0.2–1.2 (Table 10). On MATH with a simulated verifier the gap is wider still: the largest absolute error averages 11.1 points, the regret 0.54. Most of the absolute error is shared by all configurations and comes from the task sample: the calibration and evaluation halves differ by up to 3–8 points in true success, while SPLIT’s own error on the calibration tasks varies by only 0.6–4.9 points across configurations. The finite-sample term of Proposition 4(c) is vacuous here (60 points at Tcal = Tev = 70, |C| = 13, δ = 0.05), so the guarantee explains consistency and the log |C| dependence, not the size of the observed regret.
+9
+
+Regret vs oracle (pp) Success minus static plan (pp)
+
+(a) Allocation regret under five cost models
+
+SPLIT (ours)
+
+SPLIT, independent errors
+
+Strongest model
+
+4
+
+Most accurate per cost
+
+Uniform ensemble
+
+3
+
+2
+
+1
+
+0
+
+params
+
+γ=1
+
+(compute)
+
+γ=0.7 (price)
+
+0
+γ=0.5 (latency)
+
+Cost of a sample
+
+00
+γ=0 (flat)
+
+1.50 1.25
+
+(b) Online policies vs the static plan
+Static plan (SPLIT) Static oracle Early stop, static mix (pooled budget) Online re-planning (pooled budget)
+
+1.00
+
+0.75
+
+0.50
+
+0.25
+
+0.00
+
+−0.25 4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Average budget per task (cost units)
+
+Figure 3: Cost models and online re-planning (CodeContests, public tests as the verifier, 10 splits). (a) Regret of each allocation rule when a sample costs (parameters)γ× output tokens; “params” prices by parameters only. Zero bars are labelled. (b) Success of online policies minus the static plan (mean ± s.e. over splits). Budgets are pooled across the evaluation tasks.
+
+Table 4: Online re-planning on unseen CodeContests tasks (success in %, mean over 10 splits; 16 Monte Carlo replays per split). “Spent” is the fraction of the budget used. Policies with a per-task budget stop a task at its first accepted candidate. Policies with a pooled budget give the savings to unresolved tasks.
+
+B=4
+
+B = 16
+
+B = 64
+
+B = 256
+
+Policy
+
+success spent success spent success spent success spent
+
+Static plan (SPLIT) Static oracle (hindsight)
+
+2.90 1.00 7.14 1.00 11.04 1.00 15.31 1.00 3.22 1.00 7.32 1.00 11.85 1.00 16.47 1.00
+
+Early stop, static mix, per task 2.82 0.95 6.90 0.93 10.91 0.85 15.21 0.75
+
+Re-planning, per task
+
+2.79 0.95 7.42 0.93 11.09 0.86 15.13 0.75
+
+Early stop, static mix, pooled 2.98 1.00 7.16 1.00 11.68 1.00 16.03 1.00
+
+Re-planning, pooled
+
+3.16 1.00 7.82 1.00 11.61 1.00 16.03 1.00
+
+Other prices. Which fixed rule is right depends on how a sample is priced (Figure 3a). On CodeContests with real tests, “strongest model” is optimal when per-token prices are flat or grow with the square root of model size (γ ≤ 0.5), and loses 0.9 points otherwise. “Most accurate per cost” is optimal under flat prices and loses 3.3–4.7 points under every other price. The planner’s regret stays between 0.45 and 0.62 points under all five cost models. It is never worse than 0.62, but under flat or latency-like prices, where one model dominates, a fixed rule that happens to pick that model beats it by about half a point (0.45–0.50, p ≤ 0.001). With the simulated verifier under γ = 0.7 prices, the planner’s regret is 0.16 points on MATH and 0.79 on CodeContests, against 10.44 and 1.06 for “strongest model” and 9.69 and 0.68 for the Singhi rule. This repeats the pattern of Table 2: a large win on MATH and a near tie on CodeContests.
+Online re-planning. The planner fixes a configuration before seeing any task. Under uniform-amongaccepted selection, once one candidate of a task is accepted, its success equals the precision and further samples cannot raise it. So a policy can stop a task at its first acceptance and spend the remainder elsewhere. We evaluate two online policies on the E7 splits, simulating samples from each evaluation task’s measured correctness and verifier rates, the same rates that score the static plan (Table 4 and Figure 3b). Early stopping keeps the static plan’s generator mix. Re-planning keeps a per-task posterior over the generators’ rates (importance weights on the copula prior draws, updated by each rejection) and draws the generator,
+10
+
+Table 5: Gain from 9 judge calls instead of 1 on GPQA (percentage points of verified success), real versus predicted from a 32-sample pilot on calibration tasks.
+
+N = 4 N = 16 N = 64
+
+Real SPLIT, empirical task population SPLIT, pooled judge rates SPLIT, judge-level IRT
+
++1.2 +1.2 +3.7 +3.4
+
++3.3 +3.3 +7.3 +6.6
+
++4.8 +4.6 +10.0 +9.6
+
+and with a pooled budget the task, with the highest posterior probability of a correct acceptance per unit cost. With a per-task budget, stopping at the first acceptance reaches the static plan’s success while spending 5–25% less. Pooling the savings raises success above the static plan by 0.56 points on average (95% bootstrap interval 0.30–0.80; Wilcoxon p < 10−5; better in 33 of 40 split–budget pairs). This is statistically indistinguishable from the best static configuration in hindsight (−0.06 points, p = 0.49), which re-planning beats at B = 16. Most of the gain comes from early stopping with a pooled budget. Per-task generator switching adds to it only at small budgets (0.66 points at B = 16); averaged over budgets, re-planning and early stopping with the static mix differ by 0.19 points, which is not significant (p = 0.28). The gains are modest in absolute terms because most CodeContests tasks are never solved by any generator and the public tests rarely accept wrong programs, which leaves little to re-allocate.
+6.3 Mechanisms
+Re-verification lowers the precision ceiling exactly when Equation (2) holds. We treat a call to a random judge among the eight LLM judges in the Weaver release as a stochastic verifier and take the majority of k calls. Pooled over MATH-500 candidates, going from k = 1 to k = 9 multiplies the acceptance of wrong answers by 1.052 (0.507 → 0.534) but the acceptance of correct answers by only 1.026 (0.931 → 0.955). Because pooled ratios mix heterogeneous tasks, we also evaluate the condition task by task, using each task’s own candidates and judge propensities. Nine calls lower the precision ceiling on 61% of MATH-500 tasks, and the mean per-task ceiling is flat (0.717 vs 0.718). Measured verified success changes by only −0.3 to +0.1 points across N (Figure 4b). Many wrong MATH answers fool most judges (Figure 4a): a third of the 11,015 wrong answers are accepted by at least six of the eight judges. Majority voting therefore amplifies the error. On GPQA, pooled wrong-answer acceptance falls (×0.75) while correct-answer acceptance rises (×1.07). Nine calls raise the ceiling on 86% of tasks (mean 0.569 to 0.638) and add +1.2, +3.3 and +4.8 points of verified success at N = 4, 16 and 64 (Figure 4c).
+Pooling verifier accuracy across tasks biases forecasts. SPLIT with pooled judge rates gets the direction of these effects right but overstates the GPQA gain about twofold (Table 5). The cause is not the difficulty prior: a non-parametric prior does no better, and with each task’s true rates SPLIT matches simulation to 0.2 points. The cause is that judge accuracy is coupled to task difficulty. On GPQA, the per-task TPR and FPR of the judge pool have Spearman correlations of 0.54 and 0.65 with task difficulty, and a pooled rate erases this. Averaging the formula over the calibration tasks’ own candidates and judge propensities (the empirical task population) removes the bias. It predicts the gain at every N to within 0.2 points (Table 5) and gives the lowest allocation regret on GPQA (0.02 points). A judge-level IRT model improves decisions but not the size of the effect. The same coupling appears on agents. An LLM patch verifier is more lenient on easy issues, and modelling per-issue verifier rates halves the forecast error on SWE-bench (5.35 to 2.74 points; Table 6).
+A strong scorer is not a universal selector. Submitting the candidate with the highest Weaver aggregated score (Saad-Falcon et al., 2025) reaches 86–93% on MATH-500 (N = 4 to 64), well above judge-based selection (≈81%). On GPQA it reaches only ≈43%, below a single judge call (46–49%). Which selector to use is itself a decision that a pilot can make.
+11
+
+(a) Judges share blind spots (MATH-500)
+wrong answers: within-task judge concentration κ ≈ 14.5 6 (κ→∞ would mean independent calls)
+
+5
+
+Density
+
+4
+
+correct answers
+
+wrong answers 3
+
+2
+
+1
+
+0 0.0 0.2 0.4 0.6 0.8 1.0
+Fraction of the 8 LLM judges that accept a candidate
+
+Selected-answer success (%)
+
+(b) MATH500: re-verification with real judges
+
+82.0 81.5
+
+N=4: real judges N=16: real judges N=64: real judges SPLIT, empirical task population SPLIT, pooled judge TPR
+
+81.0
+
+80.5
+
+80.0
+
+79.5
+
+1
+
+3
+
+5
+
+7
+
+9
+
+Judge calls per candidate, k (majority vote)
+
+Selected-answer success (%)
+
+(c) GPQA: re-verification with real judges 62.5
+
+60.0
+
+57.5
+
+55.0
+
+52.5
+
+50.0
+
+47.5
+
+45.0
+
+1
+
+3
+
+5
+
+7
+
+9
+
+Judge calls per candidate, k (majority vote)
+
+Selected-answer success (unseen tasks)
+
+0.82
+
+(d) MATH500: solve vs verify
+
+0.81
+
+0.80
+
+0.79
+
+0.78 0.77 0.76 0.75 0.74
+
+Generation only (k=1) Max verification (k=9) Singhi et al. rule SPLIT, independent judge calls SPLIT, fitted judge correlation (ours) SPLIT, judge-level IRT SPLIT, empirical task population Oracle
+
+16 32 64 128 256 512 1,024 Budget per task (1 judge call = 1 generation)
+
+Selected-answer success (unseen tasks)
+
+0.55
+
+(e) GPQA: solve vs verify
+
+Generation only (k=1)
+
+(f) Planner regret
+
+0.50 0.45
+
+Max verification (k=9) Singhi et al. rule
+SPLIT, independent judge calls
+
+0.40 0.35
+
+SPLIT, fitted judge correlation (ours) SPLIT, judge-level IRT
+SPLIT, empirical task population
+
+MATH500 GPQA
+
+16
+
+32
+
+64 128 256 512 1,024
+
+Budget per task (1 judge call = 1 generation)
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+Regret vs oracle (pp; mean over budgets × 10 splits)
+
+Figure 4: Stochastic LLM-judge verification (Weaver release, Llama-3.1-70B-Instruct candidates). (a) Many wrong MATH-500 answers are accepted by most of the eight judges. (b, c) Verified success against the number of judge calls k for N = 4, 16, 64: real (solid), SPLIT with the empirical task population (dashed), and SPLIT with pooled judge rates (dotted). Extra calls are useless on MATH-500 and help on GPQA. (d–f) Solve-vs-verify allocation on unseen tasks and planner regret.
+
+Stronger generators fool fixed tests more; for scored verifiers this is calibration. Stroebl et al. (2024) reported that a model’s single-sample accuracy is strongly correlated with its false-positive rate on HumanEval and MBPP. We replicate this with per-task FPRs on the HumanEval+ ground truth: Spearman ρ = 0.97 across 17 models (p = 6 × 10−11), from 1.5% for Vicuna-7B to 31% for GPT-4o. We also replicate it on MBPP+ (ρ = 0.95 across 10 models, p = 2 × 10−5), and find the same ordering for CodeContests public tests (Figure 5a). For scored verifiers the picture differs. Across 19 reward models on MATH-500, the wrong answers of Llama-3.1-70B-Instruct pass a fixed threshold more often than those of Llama-3.1-8B-Instruct for 16 of 19 reward models (sign test p = 0.004). When the threshold is re-tuned so that each generator’s correct answers pass at the same 90% rate, the effect disappears (9 of 19, p = 1). The capability effect for reward models is a shift of the whole score distribution, which per-generator calibration removes; pass/fail tests offer no such knob. For allocation, this means the verifier must be re-measured whenever the generator changes, which the pilot does.
+Shared blind spots set the value of mixing models. Generators mostly fail on the same problems. On MATH, the per-problem solve rates of Llama-3-8B-Instruct and Gemma-7B correlate at 0.80, and 38 of the 128 problems are solved less than 5% of the time by both. Pilot-estimated copula correlations between model pairs are 0.67–0.96 on MATH and CodeContests (Figure 9, Section C). Assuming independent failures overstates the gain from mixing two models by up to about 7 points, with a mean error of 2.81 points, whereas SPLIT (with the copula) predicts the gain with a mean error of 0.43 points. For Llama-3-8B-Instruct and Gemma-7B on MATH (ρˆ = 0.83), independence promises +5 points; the real gain is +1.6 and the SPLIT predicts +2.4. The same structure appears among agents: of 500 SWE-Bench Verified issues, 26 are resolved by none of 175 submitted systems and 67 by fewer than 5% of them (Figure 7d).
+12
+
+Verifier FPR (%): wrong programs that pass FPR with Llama-3.1-70B generator (%) FPR with Llama-3.1-70B generator (%)
+
+(a) Fixed test suites: stronger generators fool them more
+
+CodeContests (n=3, ρ=1.00)
+
+HumanEval+ (n=17, ρ=0.97)
+
+40
+
+MBPP+ (n=10, ρ=0.95)
+
+(b) Reward models, one fixed threshold 100
+80
+
+30 60
+
+20 40
+
+10
+
+0 0.0
+
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+Generator pass@1 (strict ground truth)
+
+20
+0 0
+
+70B > 8B for 16/19 RMs sign test p = 0.0044
+
+20
+
+40
+
+60
+
+80
+
+100
+
+FPR with Llama-3.1-8B generator (%)
+
+(c) Reward models, threshold re-tuned (TPR = 0.9) 100
+
+80
+
+60
+
+40
+
+20
+0 0
+
+70B > 8B for 9/19 RMs sign test p = 1
+
+20
+
+40
+
+60
+
+80
+
+100
+
+FPR with Llama-3.1-8B generator (%)
+
+Figure 5: Capability and verifier false positives. (a) For fixed test suites, the FPR rises with generator pass@1 on HumanEval+, MBPP+ and CodeContests (replicating Stroebl et al., 2024). (b, c) For 19 reward models, the stronger generator’s wrong answers pass a fixed threshold more often (b), but not once the threshold is re-tuned to equal TPR (c).
+
+Table 6: Extrapolation error (MAE in percentage points over all N beyond the pilot; mean over pilot sizes and seeds unless stated). “Ours” is the best-justified variant per row: pooled verifier for a simulated verifier and CodeContests; task-varying verifier for HumanEval and SWE-bench thresholds; issue-level score shift for argmax; NPMLE prior for the agent pool. Paired p-values compare ours with the power law.
+
+Setting
+
+Target Horizon Ours Power law Plug-in p
+
+MATH + CodeContests, sim. verifier (pilot 32) MATH + CodeContests (pilot 32) CodeContests, public tests HumanEval, base tests (17 models) SWE-bench, LLM verifier thresholds SWE-bench, argmax of verifier score SWE-bench agent pool (175 systems)
+
+selection coverage selection selection selection selection coverage
+
+8,192 8,192 8,192 ≈128
+16 16 25–167
+
+1.9 3.3 2.13 1.69 2.74 3.28 2.23
+
+7.6 2.6 2.77 2.13 6.70 1.58 1.94
+
+— < 10−3
+
+—
+
+—
+
+5.54 0.002 4.55 < 10−3 4.07 < 10−3
+
+2.11 0.006
+
+4.75 0.57
+
+6.4 Forecasting success far beyond the pilot
+The allocation results need SPLIT to rank configurations correctly, not to forecast exact success rates. Table 6 reports how well it does as a forecaster. The picture is mixed, and we report it in full.
+Where SPLIT helps. With a verifier that has a non-zero FPR, success plateaus. A power law fitted to the pilot keeps predicting growth and misses by 7.6 points at 8,192 samples; SPLIT misses by 1.9 (simulated verifier; Figure 12). The power law fitted to coverage, which implicitly assumes a perfect verifier, is off by 6–24 points with real verifiers. With real tests the margin over the power law is small but significant: 0.6 points on CodeContests (80,403 executed programs, Figure 8) and 0.4 points on HumanEval across 17 generators (Figure 13). On agentic SWE-bench the task-varying verifier model is 4 points better than the power law.
+Where it does not. For pure coverage, the power law is slightly better than the beta-binomial prior in SPLIT (2.6 vs 3.3 points), consistent with the heavy-tailed explanation of Schaeffer et al. (2025). For argmax selection on SWE-bench, our estimator improves from 4.5 to 3.3 points with the per-issue score shift, and its error at N = 16 (+2.4) matches the power law’s (+2.3). Averaged over N , the power law is still better (1.6 points, p = 0.006; Table 9, Figure 14). The estimator is sensitive to the upper tail of the score distribution, as Proposition 3 predicts: replacing the empirical residual tails with Gaussian tails turns a 5-point over-prediction into a 7-point under-prediction.
+13
+
+Resolved rate of selected patch (%) Extrapolation MAE (pp), pilot = 6 rollouts
+Resolved rate (unseen issues)
+
+(a) SWE-Bench Verified · P(yes)>=0.5
+
+Coverage (oracle selector)
+
+60
+
+Truth (held-out rollouts)
+
+Ours (pooled verifier)
+
+Power law (LLM Monkeys) on pilot selection curve
+
+55
+
+Coverage power law (perfect-verifier assumption)
+
+Ours + task-varying verifier
+
+Empirical (real verdicts)
+
+50
+
+45
+
+40
+
+35
+
+30
+
+25 1
+
+2
+
+4
+
+8
+
+16
+
+Rollouts per issue, N
+
+(b) Prediction error on agent rollouts
+
+Ours (pooled verifier)
+
+Ours + task-varying verifier
+
+30
+
+Ours, auto-selected verifier model Power law (LLM Monkeys) on pilot selection curve
+
+Coverage power law (perfect-verifier assumption)
+
+Plug-in per task
+25
+
+20
+
+15
+
+10
+
+5
+
+0
+
+0.3
+
+0.5
+
+0.7
+
+Verifier acceptance threshold on P(yes)
+
+(c) Choosing the verifier threshold from a pilot
+
+0.425 0.400 0.375 0.350 0.325 0.300 0.275 0.250
+1
+
+No verifier (random pick) Fixed threshold 0.5 SPLIT threshold (ours) SPLIT + task-varying verifier SPLIT, auto-selected verifier model Oracle threshold Argmax P(yes) (R2E-Gym selector, reference)
+
+2
+
+4
+
+8
+
+16
+
+Rollouts per issue, N
+
+Figure 6: Agentic setting: SWE-Bench Verified rollouts with an execution-free LLM verifier (R2E-Gym release). (a) Resolved rate of the selected patch at threshold 0.5: truth, SPLIT (pooled and taskvarying verifier) and baselines, from a 6-rollout pilot. (b) Extrapolation error by threshold. (c) Choosing the threshold for each number of rollouts on unseen issues. Argmax of the verifier score (pink) matches the best threshold at N = 1 and exceeds every threshold for N ≥ 2.
+
+Coverage: some agent resolves the issue (%) Coverage: some agent resolves the issue (%)
+Issues
+
+(a) Random pilot of 16 systems 100
+
+90
+
+80
+
+70
+
+Truth (held-out systems)
+
+Ours, non-parametric prior (NPMLE)
+
+60
+
+Ours (SPLIT, beta-binomial) Ours, zero-inflated prior
+
+Power law (LLM Monkeys)
+
+Plug-in per task
+
+Independence 1-(1-p)^N
+
+1
+
+2
+
+4
+
+8 16 32 64 128
+
+Agents (submitted systems) per issue, N
+
+(b) Pilot = 16 oldest systems (drift) 100
+90 80
+
+(c) Prediction error out to all held-out systems
+all 175 systems (pilot 16)
+
+70
+
+60
+
+90 single-attempt systems (pilot 16)
+
+50
+
+40
+
+30
+
+41 mini-SWE-agent runs (pilot 8)
+
+20
+
+1
+
+2
+
+4
+
+8 16 32 64 128
+
+Agents (submitted systems) per issue, N
+
+0
+
+2
+
+4
+
+6
+
+8
+
+10 12
+
+Extrapolation MAE (pp), random splits × 10
+
+(d) Shared blind spots 60
+26 issues unsolved by all 67 solved by < 5%
+50
+
+40
+
+30
+
+20
+
+10
+
+0
+
+0
+
+20 40 60 80 100
+
+Share of the 175 systems that resolve the issue (%)
+
+Figure 7: A pool of 175 SWE-Bench Verified submissions as attempts (coverage only; no shared verifier). (a) Random pilot of 16 systems; (b) pilot of the 16 oldest systems (capability drift); (c) extrapolation error over 10 random splits for three pools; (d) share of systems that resolve each issue. Issues no system resolves cap coverage.
+
+A long horizon with real agents. No public release we found has more than about 25 labelled rollouts of one agent per SWE-bench issue. As a long-horizon test of the coverage component (the difficulty prior), we treat an “attempt” as a system drawn at random from the 175 SWE-bench Verified submissions. Random splitting makes systems exchangeable, so for each issue the held-out systems behave as draws with a common success rate pt and the coverage term of the formula applies. There is no shared verifier, so this does not test selection, and the attempts come from different policies rather than repeated runs of one agent. We calibrate on a random pilot of 4–32 systems and predict coverage out to every held-out system, up to about 20 times the pilot for the smallest pilots (Figure 7, Table 8). The power law and SPLIT with an NPMLE prior are statistically tied (1.9 vs 2.2 points, p = 0.57). The beta prior is worse (3.8 points) because it puts too little mass on unsolvable issues. With the NPMLE prior, SPLIT is nearly unbiased at the largest N : its mean signed error is −2.3 to +0.1 points, while the power law over-predicts in every configuration (+0.5 to +3.6). It is noisier from pilot to pilot, however, so its mean absolute end-point error is larger (2.9 vs 2.0, p = 0.004). When the pilot consists of the oldest systems, every method under-predicts badly for small pilots, because later systems are much stronger. A pilot must represent the generators that will actually be deployed.
+14
+
+Fraction of tasks Selected-program success Extrapolation MAE to N = 8,192 (pp)
+
+(a) Real verifier: heavy-tailed FPR 1.0
+
+0.8
+
+0.6 L3-8B-Inst L3-70B-Inst Gemma-7B
+0.4
+
+0.2
+TPR Gemma-7B: 0.937 TPR L3-70B-Inst: 0.977
+TPR L3-8B-Inst: 0.974
+
+0.0
+
+0.0
+
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+Per-task false-positive rate of public tests
+
+(b) CodeContests · L3-70B-Inst with public-test filtering
+
+0.40 0.35 0.30
+
+Coverage (oracle selector) Truth (all hidden tests + measured rates) Ours (pooled verifier) Power law (LLM Monkeys) on pilot selection curve Coverage power law (perfect-verifier assumption) Plug-in per task Empirical (real verdicts, 64-sample pool)
+
+0.25
+
+0.20
+
+0.15
+
+0.10
+
+0.05
+0.00 1
+
+pilot (n=32)
+
+4
+
+16
+
+64 256 1,024 4,096
+
+Samples per task, N
+
+(c) Prediction error, 3 models × 10 pilots 10
+
+1
+
+8
+
+16
+
+32
+
+64
+
+Pilot samples per task (with real verdicts)
+
+Ours (pooled verifier) Ours + task-varying verifier Ours, auto-selected verifier model Power law (LLM Monkeys) on pilot selection curve Coverage power law (perfect-verifier assumption) Plug-in per task Independence (pooled p, FPR)
+
+Figure 8: CodeContests public tests as a real verifier. (a) Per-task FPR is zero for most tasks but heavy-tailed. (b) Truth (all tests) versus predictions from a 32-sample pilot. (c) Extrapolation error to N = 8,192 against pilot size for three generators and 10 pilots.
+
+7 Limitations and conclusion
+Limitations.
+• Point forecasts. SPLIT’s advantage over power-law extrapolation is large only under a simulated verifier and on SWE-bench thresholds. It is small (0.4–0.6 points) with real tests, absent for pure coverage, and negative for argmax selection (Table 6). Our claims rest on decisions and mechanisms, not on forecasting accuracy.
+• Same-policy agent horizons. The longest same-agent horizon we can test is 16 held-out rollouts per issue, because no public release we found has more. The 175-system pool tests long horizons for coverage only, with no shared verifier. Testing selection at long horizons with one agent needs new rollouts. We release a pipeline that collects, scores and analyses them (Section E), but have not run it: at 64 rollouts per issue it needs about 32,000 agent runs.
+• Representative pilots. All estimators assume the pilot is exchangeable with deployment. Under capability drift (pilot of older systems), every method fails for small pilots (Section 6.4). Some refinements also need labelled calibration tasks with repeated judge verdicts.
+• Costs. Prices and latency enter through a one-parameter family, (parameters)γ× measured tokens, not through quoted provider prices. Latency is modelled as additive cost, which ignores parallel sampling. Judge calls are priced as one generation.
+• Model choice. Neither the pooled nor the task-varying verifier model is best on every dataset. Our out-of-sample selection rule is never the worse of the two but is significantly behind the better one on two of three datasets (Section C).
+• Theory. The propositions are exact under conditional independence of candidates given the task (Assumption 1). Dependence among candidates within a task, such as duplicated or near-duplicated answers, is not modelled and may bias SPLIT, especially at large N . The verifier propensity models repeated calls on one candidate, not correlated candidates. The planner’s finite-sample regret guarantee (Proposition 4) is vacuous at our task counts; it explains consistency, not the size of the observed regret.
+• Online policy. The re-planning policy is a greedy index, not an optimal sequential policy. It ignores the risk that a false acceptance ends a task, and is evaluated only on CodeContests, by simulation from measured per-task rates.
+
+15
+
+• Agent pool. The 175-system experiment treats different systems as exchangeable attempts. This tests the difficulty prior at long horizons but is not a test of one agent’s repeated sampling or of selection.
+Conclusion. Test-time compute is limited by selection as much as by generation. A small labelled pilot, interpreted through an exact success formula that accounts for difficulty, shared blind spots and correlated verifier errors, is enough to decide how many samples to draw, which generators to mix, and how much to verify. Across math, science QA, code and agents this decision is within a fraction of a point of the best possible, where fixed rules can lose 2.5 to 20 points. The planner needs only to rank configurations, so its regret is bounded by differential, not absolute, forecast error, and it stays near-optimal when samples are priced by compute, by sublinear per-token prices or by latency. The same model explains when reverification backfires and why pooled verifier statistics mislead. Re-planning online, by stopping a task at its first accepted candidate and moving the savings to unresolved tasks, recovers the gap to the best static configuration in hindsight. The most useful next step is to test selection on long same-agent rollouts, for which we release a ready-to-run pipeline.
+Broader Impact Statement
+This work helps practitioners spend inference compute more efficiently, which can reduce the cost and energy use of deployed language-model systems. It also documents failure modes that matter for oversight. Stronger generators produce wrong outputs that pass fixed checks more often, and asking more LLM judges can make acceptance of wrong answers more likely when judges share blind spots. Systems that rely on automated verification for safety-relevant decisions should re-measure verifier error rates whenever the generator changes, and should not assume that majority votes of judges converge to the truth. Our planner optimises measured success on a benchmark-defined notion of correctness; when that notion is itself flawed (e.g. weak tests), the planner will optimise the flawed target. All data are public releases; we collected no human data.
+References
+Jacob Austin, Augustus Odena, Maxwell Nye, Maarten Bosma, Henryk Michalewski, David Dohan, Ellen Jiang, Carrie Cai, et al. Program synthesis with large language models. arXiv preprint arXiv:2108.07732, 2021.
+Bradley Brown, Jordan Juravsky, Ryan Ehrlich, Ronald Clark, Quoc V. Le, Christopher Ré, and Azalia Mirhoseini. Large language monkeys: Scaling inference compute with repeated sampling. arXiv preprint arXiv:2407.21787, 2024.
+Lingjiao Chen, Jared Quincy Davis, Boris Hanin, Peter Bailis, Ion Stoica, Matei Zaharia, and James Zou. Are more LLM calls all you need? towards scaling laws of compound inference systems. arXiv preprint arXiv:2403.02419, 2024.
+Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique Ponde de Oliveira Pinto, Jared Kaplan, Harri Edwards, Yuri Burda, et al. Evaluating large language models trained on code. arXiv preprint arXiv:2107.03374, 2021.
+Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz Kaiser, Matthias Plappert, Jerry Tworek, et al. Training verifiers to solve math word problems. arXiv preprint arXiv:2110.14168, 2021.
+Bradley Efron. Large-Scale Inference: Empirical Bayes Methods for Estimation, Testing, and Prediction. Cambridge University Press, 2010.
+Ryan Ehrlich, Bradley Brown, Jordan Juravsky, Ronald Clark, Christopher Ré, and Azalia Mirhoseini. CodeMonkeys: Scaling test-time compute for software engineering. arXiv preprint arXiv:2501.14723, 2025.
+Dan Hendrycks, Collin Burns, Saurav Kadavath, Akul Arora, Steven Basart, Eric Tang, Dawn Song, and Jacob Steinhardt. Measuring mathematical problem solving with the MATH dataset. In Advances in Neural Information Processing Systems, Datasets and Benchmarks Track, 2021.
+16
+
+Naman Jain, Jaskirat Singh, Manish Shetty, Liang Zheng, Koushik Sen, and Ion Stoica. R2E-Gym: Procedural environments and hybrid verifiers for scaling open-weights SWE agents. arXiv preprint arXiv:2504.07164, 2025.
+
+Carlos E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, and Karthik Narasimhan. SWE-bench: Can language models resolve real-world GitHub issues? In International Conference on Learning Representations, 2024.
+
+Sayash Kapoor, Benedikt Stroebl, Peter Kirgis, Nitya Nadgir, Zachary S. Siegel, Boyi Wei, Tianci Xue, Ziru Chen, et al. Holistic agent leaderboard: The missing infrastructure for AI agent evaluation. arXiv preprint arXiv:2510.11977, 2025.
+
+J. Kiefer and J. Wolfowitz. Consistency of the maximum likelihood estimator in the presence of infinitely many incidental parameters. The Annals of Mathematical Statistics, 27(4):887–906, 1956.
+
+Yubin Kim, Ken Gu, Chanwoo Park, Chunjong Park, Samuel Schmidgall, A. Ali Heydari, Yao Yan, Zhihan Zhang, et al. Towards a science of scaling agent systems. arXiv preprint arXiv:2512.08296, 2025.
+
+Krishna K. Ladha. The Condorcet jury theorem, free speech, and correlated votes. American Journal of Political Science, 36(3):617–634, 1992.
+
+Yujia Li, David Choi, Junyoung Chung, Nate Kushman, Julian Schrittwieser, Rémi Leblond, Tom Eccles, James Keeling, et al. Competition-level code generation with AlphaCode. Science, 378(6624):1092–1097, 2022.
+
+Hunter Lightman, Vineet Kosaraju, Yura Burda, Harri Edwards, Bowen Baker, Teddy Lee, Jan Leike, John Schulman, et al. Let’s verify step by step. arXiv preprint arXiv:2305.20050, 2023.
+
+Jiawei Liu, Chunqiu Steven Xia, Yuyao Wang, and Lingming Zhang. Is your code generated by ChatGPT really correct? rigorous evaluation of large language models for code generation. In Advances in Neural Information Processing Systems, 2023.
+
+Alfred Müller and Marco Scarsini. Some remarks on the supermodular order. Journal of Multivariate Analysis, 73(1):107–119, 2000.
+
+OpenAI.
+
+Introducing SWE-bench
+
+introducing-swe-bench-verified/, 2024.
+
+verified.
+
+https://openai.com/index/
+
+David Rein, Betty Li Hou, Asa Cooper Stickland, Jackson Petty, Richard Yuanzhe Pang, Julien Dirani, Julian Michael, and Samuel R. Bowman. GPQA: A graduate-level Google-proof Q&A benchmark. arXiv preprint arXiv:2311.12022, 2023.
+
+Jon Saad-Falcon, E. Kelly Buchanan, Mayee F. Chen, Tzu-Heng Huang, Brendan McLaughlin, Tanvir Bhathal, Shang Zhu, Ben Athiwaratkun, et al. Shrinking the generation-verification gap with weak verifiers. arXiv preprint arXiv:2506.18203, 2025.
+
+Rylan Schaeffer, Joshua Kazdan, John Hughes, Jordan Juravsky, Sara Price, Aengus Lynch, Erik Jones, Robert Kirk, et al. How do large language monkeys get their power (laws)? arXiv preprint arXiv:2502.17578, 2025.
+
+Nishad Singhi, Hritik Bansal, Arian Hosseini, Aditya Grover, Kai-Wei Chang, Marcus Rohrbach, and Anna Rohrbach. When to solve, when to verify: Compute-optimal problem solving and generative verification for LLM reasoning. arXiv preprint arXiv:2504.01005, 2025.
+
+Charlie Snell, Jaehoon Lee, Kelvin Xu, and Aviral Kumar. Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv preprint arXiv:2408.03314, 2024.
+
+Benedikt Stroebl, Sayash Kapoor, and Arvind Narayanan. The limits of inference scaling through resampling. arXiv preprint arXiv:2411.17501, 2024.
+
+17
+
+SWE-bench team. SWE-bench experiments: per-instance evaluation results of submitted systems. https: //github.com/SWE-bench/experiments, 2026. Accessed October 2026.
+Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed Chi, Sharan Narang, Aakanksha Chowdhery, and Denny Zhou. Self-consistency improves chain of thought reasoning in language models. In International Conference on Learning Representations, 2023.
+John Yang, Carlos E. Jimenez, Alexander Wettig, Kilian Lieret, Shunyu Yao, Karthik Narasimhan, and Ofir Press. SWE-agent: Agent-computer interfaces enable automated software engineering. arXiv preprint arXiv:2405.15793, 2024.
+Yingxuan Yang, Chengrui Qu, Muning Wen, Laixi Shi, Ying Wen, Weinan Zhang, Adam Wierman, and Shangding Gu. Understanding agent scaling in LLM-based multi-agent systems via diversity. arXiv preprint arXiv:2602.03794, 2026.
+Lunjun Zhang, Arian Hosseini, Hritik Bansal, Mehran Kazemi, Aviral Kumar, and Rishabh Agarwal. Generative verifiers: Reward modeling as next-token prediction. arXiv preprint arXiv:2408.15240, 2024.
+18
+
+A Proofs
+Throughout, Assumption 1 holds, abstention counts as failure, a/s := 0 when s = 0, and 00 = 1. Numerical checks of every statement below, of the corrected conditions and of the edge cases (26 checks) are included in the code release.
+
+A.1 Proposition 1 (exact success formula)
+
+Proof. Give each candidate an independent arrival time Ui ∼ Unif(0, 1), independent of all (Cj, Aj). Choosing uniformly among accepted candidates has the same distribution as choosing the accepted candidate with the smallest Ui, because the arrival order is a uniformly random permutation independent of acceptance. Candidate i is selected and correct iff it is accepted and correct and every j with Uj < Ui is rejected. Conditioning on Ui = u and using independence across candidates,
+
+P(i selected and correct | Ui = u) = ai (1 − sju),
+j̸=i
+
+since P(Aj = 1, Uj < u) = sju. Integrating over u and summing over i, grouping the nm exchangeable
+
+candidates of generator m, gives Equation (1). For one generator,
+
+1 0
+
+N
+
+a(1
+
+−
+
+su)N
+
+−1
+
+du
+
+=
+
+a s
+
+(1
+
+−
+
+(1
+
+−
+
+s)N
+
+)
+
+for s > 0, which is non-decreasing in N with limit a/s. If s = 0 then a = 0 and SN = 0.
+
+The implementation uses the closed form for one generator and evaluates the mixed-generator integral by 480-node log-spaced trapezoidal quadrature; it agrees with Monte Carlo to within 3 × 10−3.
+
+A.2 Convergence regimes
+
+Proposition 5 (Regimes). Let p ∼ π on [0, 1], τ ∈ (0, 1], one generator, and S∞ = E[a/s].
+
+(a) If ft ≥ f0 > 0 for all tasks, then 0 ≤ S∞ − SN ≤ S∞(1 − min(τ, f0))N ≤ S∞e−N min(τ,f0). (b) If π has a density with π(p)/(c pα−1) → 1 as p → 0 for some c, α > 0, then E[(1 − p)N ] ∼ c Γ(α)N −α.
+(c) If P(ft ≤ x) ≤ Kxaf for 0 ≤ x ≤ x0, with af , x0 > 0, then S∞ − SN ≤ (1 − τ )N + KΓ(af + 1)N −af + e−Nx0 . This is an upper bound only.
+(d) For any FPRs ft ≥ 0 and any N , 0 ≤ E[1 − (1 − τ p)N ] − SN ≤ N E[ft(1 − p)] ≤ N E[ft].
+
+Proof. (a) S∞ − SN = E[(a/s)(1 − s)N ], and s = τ p + f (1 − p) is a convex combination of τ and f , so
+
+s ≥ min(τ, f0); then use 1 − x ≤ e−x. (b) Fix δ with π(p) ≤ 2cpα−1 on (0, δ). The integral over [δ, 1] is at
+
+most (1 − δ)N . On (0, δ), substitute p = x/N : N α
+
+δ 0
+
+(1
+
+−
+
+p)N
+
+π(p)
+
+dp
+
+=
+
+N 0
+
+δ
+
+(1
+
+−
+
+x/N
+
+)N
+
+N
+
+α−1π(x/N
+
+)
+
+dx.
+
+The
+
+integrand converges to c xα−1e−x and is dominated by 2c xα−1e−x, so dominated convergence gives c Γ(α)
+
+(cf. Schaeffer et al., 2025). (c) As in (a), a/s ≤ 1 and st ≥ min(τ, ft), so S∞ − SN ≤ (1 − τ )N + E[e−Nft ].
+
+Writing the expectation through
+
+∞ x0
+
+N e−Nxdx
+
+≤
+
+K Γ(af
+
++
+
+1)N −af
+
+the CDF, E[e−Nft + e−Nx0 . The true
+
+]= gap
+
+∞
+0
+can
+
+N e−NxP(ft decay faster
+
+≤ x) dx ≤ (for instance
+
+x0 0
+
+N
+
+e−N x K xaf
+
+dx
+
+if tasks with small
+
++ ft
+
+also have small p). (d) Couple the verifier with FPR ft to one with FPR 0: same labels, same acceptance of
+
+correct candidates, same arrival times, and wrong candidates accepted only by the first verifier. If no wrong
+
+candidate is accepted, both selectors make the same choice. The FPR-0 selector succeeds iff some correct
+
+candidate is accepted, with probability 1 − (1 − τ p)N . The other can only do worse, and only on the event
+
+that a wrong candidate is accepted, which has probability at most N ft(1 − p) by a union bound.
+
+A.3 Shared blind spots
+Proposition 6 (Diversity). Let two generators have per-task rates (pA, pB) with pA, pB < 1 a.s., conditionally independent labels given (pA, pB), a perfect verifier, a budget N > 0 split as (1 − λ)N and λN (λ ∈ [0, 1] continuous), and F (λ) = 1 − E[(1 − pA)(1−λ)N (1 − pB)λN ]. Assume the weighted log-moments below are finite.
+
+19
+
+(a) F is concave.
+
+(b) F (λ) > F (0) for some λ > 0 iff E[wA log(1 − pB)] < E[wA log(1 − pA)] with wA = (1 − pA)N . An interior λ strictly better than both endpoints exists iff F+′ (0) > 0 and F−′ (1) < 0.
+
+(c)
+
+If
+
+pA
+
+and
+
+pB
+
+have
+
+the
+
+same
+
+marginal
+
+law,
+
+F
+
+(
+
+1 2
+
+)
+
+≥
+
+F
+
+(0),
+
+with
+
+equality
+
+iff
+
+pA
+
+= pB
+
+a.s.
+
+(d) If pA = FA−1(Φ(ZA)), pB = FB−1(Φ(ZB)) with (ZA, ZB) standard bivariate normal with correlation ρ,
+
+then
+
+F
+
+(
+
+1 2
+
+)
+
+−
+
+F (0)
+
+is
+
+non-increasing
+
+in
+
+ρ
+
+∈
+
+[−1, 1].
+
+Proof. (a) With ℓA = log(1 − pA) and ℓB = log(1 − pB), 1 − F (λ) = E[exp(N ((1 − λ)ℓA + λℓB))] is an expectation of the exponential of an affine function of λ, hence convex. (b) F+′ (0) = −N E[(1−pA)N (ℓB −ℓA)], and by concavity F exceeds F (0) somewhere iff F+′ (0) > 0. If F+′ (0) > 0 and F−′ (1) < 0, a maximiser of the concave F cannot be at an endpoint and is strictly better than both endpoints. Conversely, if
+
+F (λ) > max(F (0), F (1)) at an interior λ, concavity gives F+′ (0) ≥ (F (λ) − F (0))/λ > 0, and symm√etrically
+
+√F−′ (1) < 0.
+
+(c) With X
+
+= (1 − pA)N
+
+and Y
+
+=
+
+(1
+
+−
+
+pB)N ,
+
+Cauchy–Schwarz
+
+gives
+
+1
+
+−
+
+F
+
+(
+
+1 2
+
+)
+
+=
+
+E
+
+XY ≤
+
+EX EY = EX = 1 − F (0). Equality iff X ∝ Y a.s., i.e. X = Y , i.e. pA = pB since x → (1 − x)N is
+
+injective for N > 0. (d) φ(x, y) = g(x)g(y) with g(p) = (1 − p)N/2 is a product of two non-negative functions
+
+monotone in the same direction, hence supermodular. Gaussian copulas increase in ρ in the supermodular
+
+order
+
+(Müller
+
+&
+
+Scarsini,
+
+2000),
+
+so
+
+1
+
+−F
+
+(
+
+1 2
+
+)
+
+=
+
+Eφ(pA,
+
+pB )
+
+is
+
+non-decreasing
+
+in
+
+ρ
+
+while
+
+F
+
+(0)
+
+does
+
+not
+
+depend
+
+on ρ.
+
+With identical marginals the gain decreases to zero as ρ → 1; with unequal marginals it is only non-increasing. We make no analytic claim for imperfect verifiers; the planner evaluates Equation (1) numerically over mixing weights.
+
+A.4 Proposition 2 (re-verification)
+
+Proof.
+
+(a)
+
+For
+
+q
+
+≠
+
+1 2
+
+,
+
+Bk (q )
+
+→
+
+⊮{q
+
+>
+
+1 2
+
+}
+
+by
+
+the
+
+law
+
+of
+
+large
+
+numbers;
+
+for
+
+odd
+
+k,
+
+Bk
+
+(
+
+1 2
+
+)
+
+=
+
+1 2
+
+exactly
+
+by symmetry. Bounded convergence gives the limits. (b) Bk(0) = 0 and Bk(1) = 1 for all k. (c) Given
+
+the propensities, majority verdicts satisfy Assumption 1 with a = pTk and s = pTk + (1 − p)Fk > 0, so
+
+Proposition
+
+1
+
+gives
+
+the
+
+ceiling
+
+pTk /(pTk
+
++ (1 −
+
+p)Fk )
+
+=
+
+1/(1 +
+
+1−p p
+
+·
+
+Fk Tk
+
+),
+
+strictly
+
+decreasing
+
+in
+
+Fk /Tk
+
+for
+
+0 < p < 1. Hence the ceiling with k calls exceeds the ceiling with j calls iff Fk/Tk < Fj/Tj; with j = 1 this
+
+is the negation of Equation (2). Since Fk/Tk → F∞/T∞ by (a), the same comparison holds for k = ∞. At
+
+p ∈ {0, 1} the ceiling is 0 or 1 for every k. For a joint limit in which k and N grow together while Tk, Fk → 0,
+
+one additionally needs N (pTk + (1 − p)Fk) → ∞ so that abstention vanishes.
+
+Example and counterexample. Let Dw = 0.4 δ0.05 + 0.6 δ0.75, so 60% of wrong answers fool most calls: F1 = 0.47 and F∞ = 0.6. If Dc = 0.9 δ1 + 0.1 δ0, then T1 = T∞ = 0.9 and the ceiling at p = 0.4 falls from 0.561 to 0.500. If instead Dc = δ0.6, then T1 = 0.6 and T∞ = 1, so T∞/T1 ≈ 1.67 > F∞/F1 ≈ 1.28, and the ceiling rises from 0.460 to 0.526 even though F∞ > F1.
+
+A.5 Proposition 3 (argmax selection)
+Proof. (a) The maximum score is a.s. unique because H is atomless. By exchangeability it belongs to candidate 1 with probability 1/N , so PN = N P(C1 = 1, Y1 = maxi Yi) = N p gc(y)H(y)N−1dy. (b) The top occupied bin is b with probability RbN − RbN−1 (R−1 = 0). Conditional on lying in bin b, a candidate is correct with probability rc[b]/r[b], independently of the others. Given that b is the top occupied bin, exchangeability and the uniform tie-break give success probability rc[b]/r[b]. Empty bins contribute zero. (c) Binned: Rb < 1 for b < b∗ and Rb = 1 for b ≥ b∗, so RbN → ⊮{b ≥ b∗} and only the b∗ term survives. Continuous: let MN = maxi Yi. Conditional on MN = y, the maximiser is correct with probability η(y), so PN = E[η(MN )]. Since H(y) < 1 for y below the upper endpoint y∗, P(MN ≤ y) = H(y)N → 0, so MN → y∗ in probability. As η ∈ [0, 1] converges to L at y∗, bounded convergence gives PN → L. Without the existence of this limit no ceiling of this form follows.
+
+20
+
+A.6 Proposition 4 (planner regret)
+Proof. (a) Since cˆ maximises Sˆ, Sˆ(c⋆) ≤ Sˆ(cˆ). Hence S(c⋆)−S(cˆ) = [Sˆ(c⋆)−e(c⋆)]−[Sˆ(cˆ)−e(cˆ)] ≤ e(cˆ)−e(c⋆), which is at most max e − min e ≤ 2 max |e|. (b) If cˆ ≠ c⋆, then Reg ≥ S(c⋆) − maxc̸=c⋆ S(c) > osc(e), contradicting (a). (c) Write e = b+d with d = Scal−S. Oscillation is subadditive, so osc(e) ≤ osc(b)+osc(d) ≤ osc(b) + 2 maxc |d(c)|. For a fixed c, d(c) is a difference of two independent means of per-task success values in [0, 1] with equal expectations, so Hoeffding’s inequality gives P(|d(c)| ≥ u) ≤ 2 exp{−2u2/(Tc−al1 + Te−v1)}. A union bound over C and (a) complete the proof. The bound holds for any estimator: b may depend on the pilot arbitrarily, because d does not involve the estimator.
+B Estimation details
+Difficulty. Beta-binomial (optionally zero-inflated) hyper-parameters are fitted by maximum likelihood on the pilot counts of the calibration tasks. Per-task posteriors are Beta(α + kt, β + n − kt), or the corresponding mixture when zero-inflated. The NPMLE uses EM on a fixed grid of 200 support points that is dense near 0 and 1 and includes the endpoints.
+Copula. Pairwise correlations are fitted by maximising the bivariate beta-binomial likelihood under a Gaussian copula, using 48 × 48 Gauss–Hermite quadrature. This is accurate for pilot-scale n (up to a few hundred). The matrix is projected to the nearest correlation matrix, and 212–214 Monte Carlo draws of (p1, . . . , pM ) represent the prior.
+Verifier. The pooled model estimates the TPR from the accepted fraction of correct pilot samples, and a beta prior over per-task FPRs by beta-binomial maximum likelihood on the accepted counts of wrong pilot samples. The task-varying model fits beta-binomial marginals for p, TPR and FPR and a 3 × 3 Gaussiancopula correlation from per-task pilot counts. Each task’s TPR is observed through its correct samples and its FPR through its wrong ones. For LLM judges, a candidate’s propensity is the fraction of the eight judges that accept it. The concentrations κc and κw are fitted by beta-binomial likelihood on these acceptance counts (typical values: κc ≈ 2.5, κw ≈ 14 on MATH-500; κc ≈ 4, κw ≈ 60–270 on GPQA). The simulated verifier of Table 2 uses τ = 0.9, per-task FPR ∼ Beta with mean 0.1 and concentration 2, and κ = 4.
+Automatic verifier-model choice. Both verifier models are fitted on the first half of each calibration task’s pilot samples. Each predicts verified success at the full pilot size. We keep the model whose prediction is closer to the model-free success of uniform-among-accepted selection on the full pilot.
+Argmax. Verifier probabilities are binned into 20 equal-width bins on [0, 1]. The issue-level model is yti = µCti + ut + eti on logit scores, with a random intercept ut ∼ N (0, su2 ) fitted by EM. Class-conditional residual distributions are kept empirical. Predictions combine the posterior of pt with the shifted classconditional bin probabilities.
+C Additional results
+
+Table 7: Choosing the verifier model automatically (extrapolation MAE in points, mean over pilot sizes). Paired tests: the automatic choice is significantly better than the worse fixed model on every dataset (p ≤ 0.03), ties the better one on HumanEval (p = 0.52), and is behind it on CodeContests and SWE-bench (0.28 and 0.71 points, p < 0.01).
+
+Dataset
+
+Pooled verifier Task-varying Automatic Picks task-varying
+
+CodeContests (3 models)
+
+2.13
+
+2.64
+
+2.40
+
+43%
+
+HumanEval (17 models)
+
+1.85
+
+1.69
+
+1.73
+
+56%
+
+SWE-Bench Verified (3 thresholds)
+
+5.35
+
+2.74
+
+3.45
+
+59%
+
+21
+
+Table 8: Agent pool: extrapolation MAE (points; random splits, 10 seeds). Horizon = all held-out systems.
+
+Pool, pilot
+
+Horizon Beta prior NPMLE prior Power law Plug-in Independence
+
+All 175 systems, 16
+
+159
+
+3.23
+
+All 175 systems, 32
+
+143
+
+2.84
+
+90 single-attempt systems, 32 58
+
+2.39
+
+41 mini-SWE-agent runs, 16
+
+25
+
+3.39
+
+2.58 1.27 1.14 1.65
+
+1.71
+
+4.93
+
+1.58
+
+2.56
+
+0.73
+
+2.66
+
+1.48
+
+2.68
+
+8.40 7.51 7.87 10.95
+
+Table 9: Argmax selection on SWE-Bench Verified (6-rollout pilot, 10 draws).
+
+Method
+
+MAE (points) Error at N = 16
+
+Power law
+
+1.6
+
+Plug-in per task
+
+2.1
+
+Ours, issue-level score shift
+
+3.3
+
+Ours, pooled score distributions
+
+4.5
+
+Ours, issue shift with Gaussian tails (ablation)
+
+3.8
+
+Ours, joint Dirichlet over bins (ablation)
+
+20.3
+
++2.3 −2.9 +2.4 +5.3 −7.4 +22.6
+
+(a) MATH: shared blind spots L3-8B-Inst 1.00 L3-70B-Inst 0.84 1.00
+L3-8B 0.89 0.82 1.00 Gemma-7B 0.83 0.81 0.91 1.00 Gemma-2B 0.74 0.67 0.86 0.89 1.00
+L3-8B-InsLt3-70B-Inst L3-8B Gemma-7GBemma-2B
+
+(b) CodeContests: shared blind spots 1.0
+
+L3-8B-Inst 1.00
+
+0.9
+
+0.8
+
+L3-70B-Inst 0.82
+
+1.00
+
+0.7
+
+Gemma-7B 0.96
+
+0.85
+
+1.00
+
+0.6
+
+0.5 L3-8B-Inst L3-70B-Inst Gemma-7B
+
+latent error correlation ρ Predicted from 32-sample pilot (pp)
+
+8 7 6 5 4 3 2 1 0
+0
+
+(c) Is mixing worth it?
+
+method Ours (SPLIT, copula) Independent errors dataset CodeContests MATH
+
+MAE Independent errors: 2.81 pp MAE Ours: 0.43 pp
+
+2
+
+4
+
+6
+
+8
+
+True diversity premium (pp)
+
+Gain over best single model (pp)
+
+(d) MATH: L3-8B-Inst + Gemma-7B
+
+6
+
+Truth (held-out)
+
+Ours (SPLIT, copula)
+
+4
+
+Independent errors
+
+2
+
+0
+
+−2
+
+−4
+
+0.0
+
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+1.0
+
+Fraction of N=64 samples from Gemma-7B (λ)
+
+(e) CodeContests: L3-8B-Inst + Gemma-7B 6
+
+(f) Ignoring correlation over-promises diversity 8
+
+Prediction bias of premium (pp)
+
+Gain over best single model (pp)
+
+4 2 0 −2
+0.0 0.2 0.4 0.6 0.8 1.0 Fraction of N=1,024 samples from Gemma-7B (λ)
+
+6
+
+4
+
+2
+
+0
+
+−2
+
+0.7
+
+0.8
+
+0.9
+
+1.0
+
+Pilot-estimated error correlation ρ
+
+Figure 9: Shared blind spots. (a, b) Pilot-estimated copula correlations between generator pairs on MATH and CodeContests. (c) Predicted versus real gain from the best two-model mix: the SPLIT with the copula (ours) against the independence assumption. (d, e) Mixing curves. (f) The independence over-promise grows with correlation.
+
+22
+
+optimal verifier calls per candidate k*
+
+Cross-generator error correlation ρ
+
+(a) Best use of the budget (cell: gain over 'sample more', pp)
+
+0.99
+
+0.0
+
+0.0
+
+0.0
+
+0.0
+
+0.0
+
+0.0
+
+0.0
+
+0.2
+
+1.3
+
+2.2
+
+2.7
+
+2.3
+
+0.95
+
+0.3
+
+0.3
+
+0.3
+
+0.3
+
+0.2
+
+0.1
+
+0.0
+
+0.2
+
+1.2
+
+2.3
+
+2.8
+
+2.1
+
+0.90
+
+1.2
+
+1.2
+
+1.1
+
+1.1
+
+1.0
+
+0.9
+
+0.6
+
+0.9
+
+1.6
+
+2.4
+
+3.0
+
+2.2
+
+measured ρ
+
+0.85
+
+2.2
+
+2.2
+
+2.0
+
+2.0
+
+2.0
+
+1.7
+
+1.4
+
+1.5
+
+2.1
+
+2.7
+
+2.9
+
+2.2
+
+(this pair,
+
+32-sample
+
+0.80
+
+3.1
+
+2.9
+
+2.9
+
+2.8
+
+2.7
+
+2.4
+
+2.3
+
+2.2
+
+2.9
+
+3.4
+
+2.9
+
+2.3
+
+pilot) = 0.83
+
+0.70
+
+4.6
+
+4.6
+
+4.4
+
+4.4
+
+4.1
+
+4.2
+
+3.5
+
+3.6
+
+4.0
+
+4.1
+
+3.6
+
+2.1
+
+0.60
+
+6.0
+
+6.0
+
+5.9
+
+5.7
+
+5.6
+
+5.4
+
+4.9
+
+5.0
+
+4.9
+
+5.1
+
+4.5
+
+2.4
+
+0.50
+
+7.4
+
+7.2
+
+7.1
+
+7.0
+
+6.9
+
+6.4
+
+6.3
+
+5.9
+
+6.0
+
+6.3
+
+5.2
+
+2.8
+
+0.30
+
+9.8
+
+9.8
+
+9.6
+
+9.5
+
+9.1
+
+9.0
+
+8.3
+
+8.4
+
+7.9
+
+8.0
+
+6.3
+
+3.5
+
+0.00 13.0 13.2 13.0 12.8 12.4 12.1 11.6 11.3 11.1 10.4 8.5
+
+4.8
+
+0.003 0.005 0.008 0.012 0.019 0.031 0.049 0.078 0.124 0.197 0.314 0.500
+
+Verifier false-positive rate (single call)
+
+Sample more
+
+Diversify
+
+Verify more
+
+Diversify + verify
+
+Verifier self-correlation 1/(1+κ)
+
+(b) Re-verify only if verifier errors decorrelate 9
+
+0.80
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+8
+
+0.67
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+0.50
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+5
+
+7
+
+0.33
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+5
+
+9
+
+6
+
+0.20
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+5
+
+5
+
+9
+
+5
+
+0.11
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+3
+
+5
+
+9
+
+9
+
+4
+
+0.06
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+5
+
+5
+
+9
+
+9
+
+3
+
+0.02
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+3
+
+5
+
+5
+
+9
+
+9
+
+2
+
+0.00
+
+1
+
+1
+
+1
+
+1
+
+1
+
+1
+
+3
+
+3
+
+5
+
+5
+
+9
+
+9
+
+1
+
+0.003 0.005 0.008 0.012 0.019 0.031 0.049 0.078 0.124 0.197 0.314 0.500
+
+Verifier false-positive rate (single call)
+
+Figure 10: Which lever to pull (theory). (a) Best use of a fixed budget as a function of verifier FPR and cross-generator correlation: sample more, diversify, verify more, or both. (b) The optimal number of verifier calls stays at one when repeated calls are highly correlated.
+
+Selected-answer success (unseen tasks) Selected-answer success (unseen tasks)
+
+MATH: cost-matched allocation 0.8
+
+0.7
+
+0.6
+
+0.5
+
+0.4
+
+0.3
+
+0.2
+
+0.1
+
+0.0
+
+4
+
+8 16 32 64 128 256
+
+Budget per task (in L3-8B sample equivalents)
+
+CodeContests: cost-matched allocation
+
+0.175
+
+Strongest model
+
+0.150 0.125
+
+Most accurate per cost
+
+0.100
+
+Uniform ensemble
+
+Planner regret
+
+0.075
+
+Singhi et al. rule
+
+0.050 0.025 0.000
+
+SPLIT, independent errors SPLIT (ours)
+
+MATH CodeContests
+
+4
+
+8 16 32 64 128 256
+
+Budget per task (in L3-8B sample equivalents)
+
+0
+
+5
+
+10
+
+15
+
+20
+
+Regret vs oracle (pp; mean over budgets × 5 seeds)
+
+Strongest model
+
+Most accurate per cost
+
+Uniform ensemble
+
+Singhi et al. rule
+
+SPLIT, independent errors
+
+SPLIT (ours)
+
+Oracle
+
+Figure 11: Allocation with a simulated verifier (MATH and CodeContests, 5 splits). Success of the chosen configuration on unseen tasks by budget, and regret relative to the oracle.
+
+Table 10: Planner-regret diagnostics (Proposition 4; percentage points, mean over budgets and splits). Pairwise error is e(cˆ)−e(c⋆), which bounds regret. Model spread is osc(b), the variation across configurations
+of SPLIT’s error on the calibration tasks. Task gap is maxc |Scal(c) − S(c)|. Hoeffding is the finite-sample term of Proposition 4(c) at δ = 0.05.
+
+Setting
+
+|C| Tcal Regret Pairwise error max |e| Model spread Task gap Hoeffding
+
+MATH, simulated verifier
+
+140 64 0.54
+
+CodeContests, simulated verifier 48 70 0.82
+
+CodeContests, real tests
+
+13 70 0.62
+
+0.96
+
+11.12
+
+7.20
+
+2.81
+
+7.59
+
+3.69
+
+1.48
+
+6.03
+
+2.63
+
+10.40
+
+73.4
+
+5.79
+
+65.7
+
+5.50
+
+59.8
+
+23
+
+Coverage
+
+Selected-answer success
+
+MATH · Gemma-7B — oracle selector 1.0
+
+0.8
+
+0.6
+
+0.4
+
+0.2
+pilot (n=32)
+0.0
+MATH · Gemma-7B — verifier, FPR=0.1 1.0
+
+0.8
+
+0.6
+
+0.4
+
+0.2
+0.0 1
+
+pilot (n=32)
+
+4
+
+16
+
+64
+
+256 1,024 4,096
+
+Samples per task, N
+
+Selected-answer success
+
+Coverage
+
+CodeContests · L3-70B-Inst — oracle selector
+
+0.5
+
+0.4
+
+0.3
+
+0.2
+
+0.1
+pilot (n=32)
+0.0
+CodeContests · L3-70B-Inst — verifier, FPR=0.1
+
+0.30
+
+0.25
+
+0.20
+
+0.15
+
+0.10
+
+0.05
+0.00 1
+
+pilot (n=32)
+
+4
+
+16
+
+64
+
+256 1,024 4,096
+
+Samples per task, N
+
+Truth (held-out)
+
+Ours (SPLIT, beta-binomial)
+
+Power law (LLM Monkeys)
+
+Plug-in per task
+
+Independence 1-(1-p)^N
+
+MATH · Oracle selector (coverage)
+
+MATH · Imperfect verifier (FPR = 0.1)
+
+10 10
+
+Extrapolation MAE (pp)
+
+1 1
+CodeContests · Oracle selector (coverage) CodeContests · Imperfect verifier (FPR = 0.1)
+
+Extrapolation MAE (pp)
+
+10 10
+
+1
+
+8
+
+16
+
+32
+
+64
+
+128
+
+8
+
+Pilot samples per task
+
+Ours (SPLIT, beta-binomial)
+
+Power law (LLM Monkeys)
+
+16
+
+32
+
+64
+
+128
+
+Pilot samples per task
+
+Plug-in per task
+
+Independence 1-(1-p)^N
+
+Figure 12: Pilot extrapolation with a simulated verifier (FPR 0.1). Top: predicted curves from a 32-sample pilot. Bottom: error against pilot size for coverage and selection.
+
+24
+
+FPR of HumanEval base tests (wrong programs that pass)
+
+(a) Stronger generators fool the verifier more
+
+0.4
+
+GPT-4o Spearman ρ = 0.98 (17 models; FPR pooled over tasks)
+Llama-3.1-405B-Inst
+
+(b) Coverage (dotted) vs verified success (solid) 0.9
+
+0.3 0.2 0.1 0.0
+
+Vicuna-7B
+
+Llama-3.1-70B-Inst Phi-3-mini CodeLlama-13B
+
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+Generator pass@1 on HumanEval+
+
+Success
+
+0.8
+
+0.7
+
+0.6
+
+CodeLlama-13B
+
+0.5
+
+Llama-3.1-70B-Inst GPT-4o
+
+0.4
+
+coverage (oracle) SPLIT from 32-sample pilot
+
+0.3
+
+empirical, real verdicts
+
+1
+
+2
+
+4
+
+8
+
+16 32 64 128
+
+Samples per task, N
+
+Predicted from 32-sample pilot (%)
+
+(c) Pilot predictions, one point per model 100
+Ours (MAE 3.0 pp)
+
+Power law (MAE 3.0 pp)
+
+80
+
+Coverage power law (MAE 10.8 pp)
+
+60
+
+40
+
+20
+
+0
+
+0
+
+20
+
+40
+
+60
+
+80
+
+100
+
+True verified success at held-out horizon (%)
+
+(d) Prediction error, 17 models × 10 pilots
+
+(e) Per-model error (models sorted by pass@1)
+
+MAE (pp), 16-sample pilot
+
+Extrapolation MAE up to held-out horizon (pp)
+
+10
+
+10
+
+1
+
+8
+
+16
+
+32
+
+Pilot samples per task (real verdicts)
+
+Command-LightVicunaC-o7dBeGen2-C7oBdeGen-6BMistrSatl-a7rBCoder-15BCommCaonddeT5pC-1o6dBeLlamCoad-7eBLlama-1C3oBmLmlaamnad--3R.1-8B-InstPhi-3-Pmhiin-3iL-lmamedai-u3m.L1la-7m0aB--3In.1s-t405B-Inst
+
+GPT-4o
+
+Ours (pooled verifier)
+
+Power law (LLM Monkeys) on pilot selection curve
+
+Plug-in per task
+
+Ours + task-varying verifier
+
+Coverage power law (perfect-verifier assumption)
+
+Independence (pooled p, FPR)
+
+Ours, auto-selected verifier model
+
+Figure 13: HumanEval base tests as a real verifier, HumanEval+ as ground truth, 17 generators. (a) FPR, pooled over tasks, against pass@1 (Spearman 0.98; 0.97 with per-task FPRs as in Section 6.3). (b) Coverage and verified success for three generators. (c) Predicted versus true success at the held-out horizon. (d) Error against pilot size. (e) Error per generator.
+
+Resolved rate of selected patch Extrapolation MAE, N = 6..16 (pp)
+
+0.65 0.60 0.55 0.50
+
+(a) Best-of-N by verifier score on SWE-Bench Verified
+Truth: argmax on held-out rollouts Truth: best accept/reject threshold Ours (argmax SPLIT + issue score shift) Ours (argmax SPLIT: p posterior x score dists) Plug-in per task (pilot bins) Power law (LLM Monkeys) on pilot argmax curve Issue shift, Gaussian residuals (ablation) Argmax SPLIT, joint Dirichlet (ablation)
+
+0.45
+
+0.40
+
+0.35
+
+0.30
+
+pilot (6 rollouts)
+
+1
+
+2
+
+4
+
+8
+
+16
+
+Rollouts per issue, N
+
+(b) Prediction error, 10 pilot draws
+
+20.0
+
+17.5
+
+15.0
+
+12.5
+
+10.0
+
+7.5
+
+5.0
+
+2.5
+
+0.0
+Ours +issue shift
+
+Ours (pooled)
+
+Plug-in
+
+Power law
+
+Gaussian
+
+Joint
+
+tails (abl.) Dirichlet (abl.)
+
+Figure 14: Argmax (best-of-N ) selection on SWE-Bench Verified. (a) Truth and predictions; the best fixed accept/reject threshold (grey; 0.3, 0.5 or 0.7, scored as a failure when no rollout is accepted) is below argmax at every N , by 1.8 points at N = 1 and 4.4 at N = 16. (b) Extrapolation error.
+
+25
+
+D Significance tests
+
+Table 11: Paired tests for headline comparisons. Mean difference (ours minus comparator; negative favours ours) with bootstrap 95% interval and Wilcoxon signed-rank p-value. Units are shared (model, pilot, seed) for MAE and (dataset, seed, budget) for regret.
+
+Comparison
+
+Mean diff. [95% CI]
+
+p
+
+Selection MAE, sim. verifier: SPLIT vs power law CodeContests MAE: SPLIT vs power law HumanEval MAE: SPLIT, task-varying vs power law SWE-bench MAE: SPLIT, task-varying vs power law SWE-bench argmax MAE: SPLIT, issue shift vs power law Agent-pool coverage MAE: SPLIT, NPMLE vs power law Agent-pool |error| at max N : SPLIT, NPMLE vs power law
+
+−5.71 [−6.17, −5.22] −0.65 [−1.00, −0.32] −0.44 [−0.55, −0.33] −3.97 [−4.34, −3.59] +1.71 [+1.00, +2.35] +0.30 [−0.11, +0.72] +0.99 [+0.46, +1.56]
+
+< 10−3 0.002 < 10−3 < 10−3 0.006 0.57 0.004
+
+Regret, sim.: SPLIT vs independent errors Regret, sim.: SPLIT vs strongest model Regret, sim.: SPLIT vs Singhi et al. (2025) Regret, sim., compute-matched: SPLIT vs Singhi et al. (2025) Regret, real tests: SPLIT vs independent errors Regret, real tests: SPLIT vs strongest model Regret, judges: empirical task population vs Singhi et al. (2025) Regret, judges: empirical task population vs judge-level IRT Regret, SWE-bench: SPLIT, task-varying vs fixed threshold 0.5 Regret, SWE-bench: SPLIT, task-varying vs pooled verifier
+
+−0.67 [−1.10, −0.30] −5.99 [−10.03, −2.47] −5.69 [−9.87, −2.08] −5.78 [−9.98, −2.16] −0.84 [−1.22, −0.50] −0.32 [−0.92, +0.23] −0.58 [−0.76, −0.42] −0.00 [−0.03, +0.02] −2.29 [−3.12, −1.52] −2.03 [−3.37, −0.88]
+
+0.003 0.009 0.13 0.09 < 10−3 0.43 < 10−3 0.93 < 10−3 0.005
+
+Regret, real tests, γ = 0.7: SPLIT vs strongest model Regret, real tests, γ = 0.7: SPLIT vs most accurate per cost Regret, real tests, γ = 0.5: SPLIT vs strongest model Regret, real tests, γ = 0: SPLIT vs strongest model Regret, sim., γ = 0.7: SPLIT vs Singhi et al. (2025) Regret, online: re-planning (pooled) vs static plan Regret, online: re-planning (pooled) vs static oracle Regret, online: re-planning vs early stopping (both pooled)
+
+−0.32 [−0.90, +0.21] −4.13 [−5.28, −2.92] +0.45 [+0.22, +0.72] +0.50 [+0.26, +0.80] −4.71 [−9.01, −1.02] −0.56 [−0.81, −0.31] +0.06 [−0.34, +0.49] −0.19 [−0.54, +0.15]
+
+0.55 < 10−3 < 10−3
+0.001
+0.59 < 10−3
+0.48
+0.28
+
+E Data, compute and reproducibility
+Data sources. MATH and CodeContests samples: Large Language Monkeys release (Brown et al., 2024). HumanEval and MBPP samples with EvalPlus verdicts: release accompanying Stroebl et al. (2024). MATH500 and GPQA candidates with LLM-judge verdicts, reward-model scores and Weaver scores: Weaver release (Saad-Falcon et al., 2025). SWE-Bench Verified rollouts with verifier probabilities: R2E-Gym release (Jain et al., 2025). Per-instance results of 175 systems: SWE-bench experiments repository (SWE-bench team, 2026). We use these releases under their respective licences. We do not redistribute model outputs. The code release includes only derived per-sample correctness labels and verifier verdicts, so that the main experiments run without the multi-gigabyte downloads.
+Compute. All experiments run on a single 8-core laptop CPU. Executing the CodeContests programs takes about 1.5 hours; the remaining experiments take roughly 5–8 hours in total. No GPU or model API is used.
+Reproducibility. The code will be released publicly. It contains the estimators, the planner, the online policies, scripts that regenerate every number and figure in this paper from the public releases, 35 unit tests, and 26 numerical checks of the propositions. Random seeds are fixed. Token counts for compute-matched and price costs are measured from the released samples.
+26
+
+Long same-agent rollouts. The code release also contains a pipeline for the experiment that public data cannot support: collect R rollouts of one fixed agent per SWE-Bench Verified issue with a standard opensource scaffold, score them with the official evaluation harness and an execution-free LLM verifier (P (yes) from the first-token log-probabilities), and re-run the threshold and argmax analyses with pilots of 4–16 rollouts and horizons up to R − 16. At R = 64 this is 32,000 agent runs. A self-test runs the analysis path on resampled public rollouts.
+27
+
+

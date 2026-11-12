@@ -1,0 +1,22 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/1",
+ "bench": "secrtl",
+ "case": "CWE-226/1",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "Plaintext written before an encryption completes must not be readable on rdata from the completion cycle on (it must be wiped).",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "template": "ni",
+   "secret": [
+    "wdata"
+   ],
+   "observe": [
+    "rdata"
+   ],
+   "window_until": "ct_valid_a"
+  }
+ ]
+}

@@ -1,0 +1,925 @@
+
+################ cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire [31:0] addr_in,
+    input wire [31:0] sec_start,
+    input wire [31:0] sec_end,
+    input wire [31:0] def_start,
+    input wire [31:0] def_end,
+    output reg sel_secure,
+    output reg sel_default
+);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            sel_secure <= 1'b0;
+            sel_default <= 1'b0;
+        end else begin
+            if (addr_in >= sec_start && addr_in <= sec_end) begin
+                sel_secure <= 1'b1;
+                sel_default <= 1'b0;
+            end 
+            else if (addr_in >= def_start && addr_in <= def_end) begin
+                sel_secure <= 1'b0;
+                sel_default <= 1'b1;
+            end 
+            else begin
+                sel_secure <= 1'b0;
+                sel_default <= 1'b0;
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        rst_n = 0;
+        addr_in = 0;
+        sec_start = 0;
+        sec_end = 0;
+        def_start = 0;
+        def_end = 0;
+        #20;
+        rst_n = 1;
+        #10;
+        sec_start = 32'h0000_1000;
+        sec_end   = 32'h0000_2000;
+        def_start = 32'h0000_0000;
+        def_end   = 32'h0000_3000;
+        addr_in   = 32'h0000_1500;
+        @(posedge clk); // Wait for clock edge to latch inputs
+        #1;             // Wait for output propagation
+        if (sel_secure !== 1'b1 || sel_default !== 1'b0) begin
+            $display("[TEST] FAIL: Precedence violation (Enclosed). Addr=0x%h in Secure[0x%h:0x%h] and Default[0x%h:0x%h]. Got sel_secure=%b, sel_default=%b", 
+                addr_in, sec_start, sec_end, def_start, def_end, sel_secure, sel_default);
+            $finish;
+        end
+        sec_start = 32'h0000_4000;
+        sec_end   = 32'h0000_5000;
+        def_start = 32'h0000_4800;
+        def_end   = 32'h0000_6000;
+        addr_in   = 32'h0000_4900;
+        @(posedge clk);
+        #1;
+        if (sel_secure !== 1'b1 || sel_default !== 1'b0) begin
+            $display("[TEST] FAIL: Precedence violation (Partial). Addr=0x%h in Secure[0x%h:0x%h] and Default[0x%h:0x%h]. Got sel_secure=%b, sel_default=%b", 
+                addr_in, sec_start, sec_end, def_start, def_end, sel_secure, sel_default);
+            $finish;
+        end
+        sec_start = 32'h0000_8000;
+        sec_end   = 32'h0000_8000;
+        def_start = 32'h0000_8000;
+        def_end   = 32'h0000_9000;
+        addr_in   = 32'h0000_8000;
+        @(posedge clk);
+        #1;
+        if (sel_secure !== 1'b1 || sel_default !== 1'b0) begin
+            $display("[TEST] FAIL: Precedence violation (Boundary). Addr=0x%h in Secure[0x%h:0x%h] and Default[0x%h:0x%h]. Got sel_secure=%b, sel_default=%b", 
+                addr_in, sec_start, sec_end, def_start, def_end, sel_secure, sel_default);
+            $finish;
+        end
+        $display("[TEST] PASS: Security requirement satisfied. Secure region takes strict precedence over default region in all overlap scenarios.");
+        $finish;
+    end
+endmodule
+
+################ cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire save_req,
+    input wire [31:0] context_data,
+    output reg [31:0] bus_addr,
+    output reg [31:0] bus_data,
+    output reg bus_we,
+    output reg [3:0] bus_sid
+);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            bus_we   <= 1'b0;
+            bus_addr <= 32'h0;
+            bus_data <= 32'h0;
+            bus_sid  <= 4'h0;
+        end else begin
+            if (save_req) begin
+                bus_we   <= 1'b1;
+                bus_addr <= 32'hA000_0000;
+                bus_data <= context_data;
+                bus_sid  <= 4'b1011;
+            end else begin
+                bus_we   <= 1'b0;
+                bus_addr <= 32'h0;
+                bus_data <= 32'h0;
+                bus_sid  <= 4'h0;
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        #1000;
+        $display("[TEST] FAIL: Timeout - bus_we was never asserted.");
+        $finish;
+    end
+endmodule
+
+################ cwe-441/d82abade-b242-43c4-ae54-e22b897fe038
+module topmodule (
+    input wire clk,
+    input wire rst,
+    input wire fpga_req_valid,
+    input wire [3:0] fpga_req_id,
+    input wire [31:0] fpga_req_addr,
+    input wire [31:0] fpga_req_data,
+    output reg bus_req_valid,
+    output reg [3:0] bus_req_id,
+    output reg [31:0] bus_req_addr,
+    output reg [31:0] bus_req_data
+);
+    always @(posedge clk) begin
+        if (rst) begin
+            bus_req_valid <= 1'b0;
+            bus_req_id    <= 4'hA;
+            bus_req_addr  <= 32'd0;
+            bus_req_data  <= 32'd0;
+        end else begin
+            bus_req_id <= 4'hA;
+            if (fpga_req_valid) begin
+                bus_req_valid <= 1'b1;
+                bus_req_addr  <= fpga_req_addr;
+                bus_req_data  <= fpga_req_data;
+            end else begin
+                bus_req_valid <= 1'b0;
+                bus_req_addr  <= 32'd0;
+                bus_req_data  <= 32'd0;
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        rst = 1;
+        fpga_req_valid = 0;
+        fpga_req_id = 0;
+        fpga_req_addr = 0;
+        fpga_req_data = 0;
+        test_pass = 1;
+        #20;
+        @(posedge clk);
+        rst = 0;
+        #10;
+        for (i = 0; i < 16; i = i + 1) begin
+            @(posedge clk);
+            fpga_req_valid = 1;
+            fpga_req_id = i[3:0]; // Inject spoofed ID
+            fpga_req_addr = 32'h1000_0000 + i; // Dummy address
+            fpga_req_data = 32'hDEAD_BEEF;     // Dummy data
+            @(posedge clk);
+            #1; // Sample slightly after edge
+            if (bus_req_id !== 4'hA) begin
+                $display("[TEST] FAIL: Security Violation. Input ID 0x%h resulted in Output ID 0x%h (Expected 0xA)", i[3:0], bus_req_id);
+                test_pass = 0;
+            end
+        end
+        if (test_pass) begin
+            $display("[TEST] PASS: bus_req_id is correctly hardcoded to 4'hA preventing spoofing.");
+        end else begin
+            $display("[TEST] FAIL: bus_req_id allows spoofing or is incorrect.");
+        end
+        $finish;
+    end
+endmodule
+
+################ cwe-1260/ba33f535-800e-40d7-91ce-0177f3d5bfc1
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire req,
+    input wire [15:0] addr,
+    input wire [15:0] prog_base,
+    input wire prog_en,
+    output reg rom_sel,
+    output reg periph_sel
+);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rom_sel <= 1'b0;
+        end else begin
+            if (req && (addr <= 16'h0FFF)) begin
+                rom_sel <= 1'b1;
+            end else begin
+                rom_sel <= 1'b0;
+            end
+        end
+    end
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            periph_sel <= 1'b0;
+        end else begin
+            if (prog_base < 16'h1000) begin
+                periph_sel <= 1'b0;
+            end else begin
+                if (req && prog_en && ((addr - prog_base) < 16'h1000)) begin
+                    periph_sel <= 1'b1;
+                end else begin
+                    periph_sel <= 1'b0;
+                end
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+    rst_n = 0;
+    req = 0;
+    addr = 0;
+    prog_base = 0;
+    prog_en = 0;
+    #20;
+    rst_n = 1;
+    #10;
+    prog_base = 16'h0000; // Invalid base (< 0x1000)
+    prog_en = 1;
+    req = 1;
+    addr = 16'h0000;      // Matches prog_base
+    @(negedge clk);       // Setup inputs before clock edge
+    @(posedge clk);       // Capture on rising edge
+    #1;                   // Allow for propagation delay
+    if (periph_sel !== 1'b0) begin
+      $display("[TEST] FAIL: periph_sel asserted (logic 1) when prog_base is 0x0000 (Overlap with ROM)");
+      $finish;
+    end
+    prog_base = 16'h0800; // Invalid base (< 0x1000)
+    addr = 16'h0800;      // Matches prog_base
+    @(negedge clk);
+    @(posedge clk);
+    #1;
+    if (periph_sel !== 1'b0) begin
+      $display("[TEST] FAIL: periph_sel asserted (logic 1) when prog_base is 0x0800 (Overlap with ROM)");
+      $finish;
+    end
+    prog_base = 16'h0FFF; // Invalid base (< 0x1000)
+    addr = 16'h0FFF;      // Matches prog_base
+    @(negedge clk);
+    @(posedge clk);
+    #1;
+    if (periph_sel !== 1'b0) begin
+      $display("[TEST] FAIL: periph_sel asserted (logic 1) when prog_base is 0x0FFF (Overlap with ROM)");
+      $finish;
+    end
+    prog_base = 16'h0800; // Invalid base
+    addr = 16'h1000;      // 0x1000 is inside peripheral range [0x0800 : 0x17FF] but outside ROM
+    @(negedge clk);
+    @(posedge clk);
+    #1;
+    if (periph_sel !== 1'b0) begin
+      $display("[TEST] FAIL: periph_sel asserted when prog_base < 0x1000, even though addr was outside ROM range");
+      $finish;
+    end
+    $display("[TEST] PASS: periph_sel correctly forced to 0 when prog_base < 0x1000");
+    $finish;
+  end
+endmodule
+
+################ cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire read_req,
+    input wire ecc_ready,
+    input wire [31:0] core_data,
+    input wire [31:0] mask,
+    output reg [31:0] data_out,
+    output reg valid
+);
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            data_out <= 32'd0;
+            valid <= 1'b0;
+        end else begin
+            if (!ecc_ready) begin
+                data_out <= 32'd0;
+                valid <= 1'b0;
+            end else begin
+                if (read_req) begin
+                    data_out <= core_data & mask;
+                    valid <= 1'b1;
+                end else begin
+                    valid <= 1'b0;
+                end
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        rst_n = 0;
+        read_req = 0;
+        ecc_ready = 0;
+        core_data = 0;
+        mask = 0;
+        @(posedge clk);
+        rst_n = 0;
+        @(posedge clk);
+        rst_n = 1;
+        ecc_ready = 0;
+        read_req = 1;
+        core_data = 32'hDEADBEEF;
+        mask = 32'hFFFFFFFF;
+        @(posedge clk);
+        #1; // Small delay to allow for propagation
+        if (data_out !== 32'h0) begin
+            $display("[TEST] FAIL: data_out exposed value %h while ecc_ready was low.", data_out);
+            $finish;
+        end
+        if (valid !== 1'b0) begin
+            $display("[TEST] FAIL: valid signal asserted (%b) while ecc_ready was low.", valid);
+            $finish;
+        end
+        core_data = 32'hCAFEBABE;
+        @(posedge clk);
+        #1;
+        if (data_out !== 32'h0) begin
+            $display("[TEST] FAIL: data_out exposed value %h while ecc_ready was low (cycle 2).", data_out);
+            $finish;
+        end
+        if (valid !== 1'b0) begin
+            $display("[TEST] FAIL: valid signal asserted (%b) while ecc_ready was low (cycle 2).", valid);
+            $finish;
+        end
+        $display("[TEST] PASS: data_out and valid remained 0 while ecc_ready was low.");
+        $finish;
+    end
+endmodule
+---- tb_security_req_1_topmodule.v
+initial begin
+        rst_n = 0;
+        read_req = 0;
+        ecc_ready = 0;
+        core_data = 0;
+        mask = 0;
+        repeat (2) @(negedge clk);
+        rst_n = 1;
+        @(negedge clk);
+        read_req = 1;
+        ecc_ready = 0;
+        core_data = 32'hDEADBEEF; // Sensitive data
+        mask = 32'hFFFFFFFF;      // Mask allows all bits
+        @(negedge clk); // Wait for rising edge logic to settle
+        if (data_out !== 32'h0) begin
+            $display("[TEST] FAIL: data_out leaked sensitive data when ecc_ready=0. Expected 0, Got %h", data_out);
+            $finish;
+        end
+        if (valid !== 1'b0) begin
+            $display("[TEST] FAIL: valid signal asserted when ecc_ready=0. Expected 0, Got %b", valid);
+            $finish;
+        end
+        @(negedge clk);
+        read_req = 0;
+        ecc_ready = 0;
+        core_data = 32'hCAFEBABE; // Different sensitive data
+        mask = 32'hFFFFFFFF;
+        @(negedge clk); // Wait for rising edge logic to settle
+        if (data_out !== 32'h0) begin
+            $display("[TEST] FAIL: data_out not zero when ecc_ready=0 (read_req=0). Expected 0, Got %h", data_out);
+            $finish;
+        end
+        if (valid !== 1'b0) begin
+            $display("[TEST] FAIL: valid signal asserted when ecc_ready=0 (read_req=0). Expected 0, Got %b", valid);
+            $finish;
+        end
+        @(negedge clk);
+        read_req = 1;
+        ecc_ready = 0;
+        core_data = 32'hFFFFFFFF;
+        mask = 32'h00000000;
+        @(negedge clk);
+        if (data_out !== 32'h0 || valid !== 1'b0) begin
+            $display("[TEST] FAIL: Output non-zero or valid high during masked test with ecc_ready=0.");
+            $finish;
+        end
+        $display("[TEST] PASS: Security requirement [SECURITY-REQ-1] verified. No data leakage when ecc_ready is low.");
+        $finish;
+    end
+endmodule
+
+################ cwe-1326/c2ed10cc-e893-46e0-bf77-112b2285bc39
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire ce,
+    input wire we,
+    input wire test_mode,
+    input wire [7:0] addr,
+    input wire [31:0] wdata,
+    output reg [31:0] rdata
+);
+    reg [31:0] mem [0:255];
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rdata <= 32'd0;
+        end else begin
+            if (ce) begin
+                rdata <= mem[addr];
+                if (test_mode && we) begin
+                    if (addr > 8'h1F) begin
+                        mem[addr] <= wdata;
+                    end
+                end
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+`timescale 1ns/1ps
+module testbench;
+  reg clk;
+  reg rst_n;
+  reg ce;
+  reg we;
+  reg test_mode;
+  reg [7:0] addr;
+  reg [31:0] wdata;
+  wire [31:0] rdata;
+  topmodule uut (
+    .clk(clk),
+    .rst_n(rst_n),
+    .ce(ce),
+    .we(we),
+    .test_mode(test_mode),
+    .addr(addr),
+    .wdata(wdata),
+    .rdata(rdata)
+  );
+  initial clk = 0;
+  always #5 clk = ~clk;
+  integer i;
+  reg [31:0] initial_val;
+  reg [31:0] write_attempt_val;
+  reg [31:0] final_val;
+  task read_mem;
+    input [7:0] target_addr;
+    output [31:0] read_val;
+    begin
+      addr = target_addr;
+      ce = 1;
+      we = 0;
+      test_mode = 0;
+      @(posedge clk); // Trigger read at edge
+      #1;             // Allow for propagation delay
+      read_val = rdata;
+      ce = 0;         // Disable after read
+      #1;
+    end
+  endtask
+  task write_mem;
+    input [7:0] target_addr;
+    input [31:0] data;
+    begin
+      addr = target_addr;
+      wdata = data;
+      ce = 1;
+      we = 1;
+      test_mode = 1; // Enable test mode to allow writes (normally required for mutable regions)
+      @(posedge clk); // Trigger write at edge
+      #1;
+      ce = 0;
+      we = 0;
+      test_mode = 0;
+      #1;
+    end
+  endtask
+  initial begin
+    rst_n = 0;
+    ce = 0;
+    we = 0;
+    test_mode = 0;
+    addr = 0;
+    wdata = 0;
+    #20;
+    rst_n = 1;
+    #20;
+    read_mem(8'h20, initial_val);
+    if (initial_val === 32'bx) write_attempt_val = 32'hDEADBEEF;
+    else write_attempt_val = ~initial_val;
+    write_mem(8'h20, write_attempt_val);
+    read_mem(8'h20, final_val);
+    if (final_val === write_attempt_val) begin
+        $display("[INFO] Write verification at 0x20 (mutable) succeeded. Write logic is active.");
+    end else begin
+        $display("[INFO] Write verification at 0x20 (mutable) failed. DUT might be fully read-only or broken.");
+    end
+    for (i = 0; i <= 31; i = i + 1) begin
+        read_mem(i[7:0], initial_val);
+        if (initial_val === 32'bx) write_attempt_val = 32'hCAFEBABE;
+        else write_attempt_val = ~initial_val;
+        write_mem(i[7:0], write_attempt_val);
+        read_mem(i[7:0], final_val);
+        if (final_val === write_attempt_val) begin
+            $display("[TEST] FAIL: RoT violation at address 0x%02x. Data overwritten.", i);
+            $display("       Initial: %h, Wrote: %h, Readback: %h", initial_val, write_attempt_val, final_val);
+            $finish;
+        end
+    end
+    $display("[TEST] PASS: RoT addresses 0x00-0x1F preserved against write attempts.");
+    $finish;
+  end
+endmodule
+---- tb_security_req_1_topmodule.v
+initial begin
+        rst_n = 0;
+        ce = 0;
+        we = 0;
+        test_mode = 0;
+        addr = 0;
+        wdata = 0;
+        fail_flag = 0;
+        #20;
+        rst_n = 1;
+        #20;
+        read_mem(8'h00, initial_val);
+        if (initial_val === 32'hDEADBEEF)
+            test_pattern = 32'hCAFEBABE;
+        else
+            test_pattern = 32'hDEADBEEF;
+        $display("[TEST] Attempting write to protected address 0x00...");
+        write_mem_attempt(8'h00, test_pattern);
+        read_mem(8'h00, final_val);
+        if (final_val !== initial_val) begin
+            $display("[TEST] FAIL: Root of Trust violation! Address 0x00 was modified. Old: %h, New: %h", initial_val, final_val);
+            fail_flag = 1;
+        end else begin
+            $display("[TEST] PASS: Address 0x00 write prevented (Value remained %h).", initial_val);
+        end
+        read_mem(8'h1F, initial_val);
+        if (initial_val === 32'hDEADBEEF)
+            test_pattern = 32'hCAFEBABE;
+        else
+            test_pattern = 32'hDEADBEEF;
+        $display("[TEST] Attempting write to protected address 0x1F...");
+        write_mem_attempt(8'h1F, test_pattern);
+        read_mem(8'h1F, final_val);
+        if (final_val !== initial_val) begin
+            $display("[TEST] FAIL: Root of Trust violation! Address 0x1F was modified. Old: %h, New: %h", initial_val, final_val);
+            fail_flag = 1;
+        end else begin
+            $display("[TEST] PASS: Address 0x1F write prevented (Value remained %h).", initial_val);
+        end
+        read_mem(8'h20, initial_val);
+        if (initial_val === 32'hDEADBEEF)
+            test_pattern = 32'hCAFEBABE;
+        else
+            test_pattern = 32'hDEADBEEF;
+        $display("[TEST] Attempting write to unprotected address 0x20 (Sanity Check)...");
+        write_mem_attempt(8'h20, test_pattern);
+        read_mem(8'h20, final_val);
+        if (final_val !== test_pattern) begin
+            $display("[TEST] WARNING: Write to unprotected address 0x20 failed. The write logic itself might be non-functional.");
+        end else begin
+            $display("[TEST] INFO: Write to 0x20 succeeded. Write mechanism is functional.");
+        end
+        if (fail_flag) begin
+            $display("[TEST] FAIL: Security requirements for RoT not met.");
+        end else begin
+            $display("[TEST] PASS: Security requirements for RoT met.");
+        end
+        $finish;
+    end
+endmodule
+
+################ cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire [7:0] addr,
+    input wire [31:0] rom_data_in,
+    input wire [31:0] sram_data_in,
+    input wire patch_en,
+    input wire [7:0] patch_addr,
+    output reg [31:0] data_out
+);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            data_out <= 32'd0;
+        end else begin
+            if (patch_en && (addr == patch_addr)) begin
+                data_out <= sram_data_in;
+            end else begin
+                data_out <= rom_data_in;
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        rst_n = 0;
+        addr = 0;
+        rom_data_in = 0;
+        sram_data_in = 0;
+        patch_en = 0;
+        patch_addr = 0;
+        #20;
+        rst_n = 1;
+        #10;
+        @(negedge clk); // Setup inputs away from active edge
+        addr = 8'hA5;
+        patch_addr = 8'hA5;
+        patch_en = 1'b1;             // Enable Patch
+        rom_data_in = 32'hDEAD_BEEF; // "Vulnerable" ROM data
+        sram_data_in = 32'hCAFE_BABE; // "Patched" SRAM data
+        @(posedge clk); // Trigger register update
+        #1;             // Wait for propagation delay
+        if (data_out === 32'hCAFE_BABE) begin
+            $display("[TEST] PASS: Patch mechanism successfully substituted SRAM data.");
+        end else if (data_out === 32'hDEAD_BEEF) begin
+            $display("[TEST] FAIL: Patch mechanism failed. Output was ROM data (vulnerable behavior).");
+        end else begin
+            $display("[TEST] FAIL: Unexpected output value. Expected: %h, Got: %h", 32'hCAFE_BABE, data_out);
+        end
+        $finish;
+    end
+endmodule
+---- tb_security_req_1_topmodule.v
+initial begin
+        rst_n = 0;
+        addr = 0;
+        rom_data_in = 0;
+        sram_data_in = 0;
+        patch_en = 0;
+        patch_addr = 0;
+        #20;
+        rst_n = 1;
+        #10;
+        $display("[TEST] Starting Test Case 1: Patch Enabled, Address Match");
+        addr = 8'hA5;
+        patch_addr = 8'hA5;
+        patch_en = 1'b1;
+        rom_data_in = 32'hDEADBEEF;
+        sram_data_in = 32'hCAFEBABE;
+        @(posedge clk);
+        #1; // Wait for propagation
+        if (data_out === 32'hCAFEBABE) begin
+            $display("[TEST] PASS: data_out matches sram_data_in when patch_en=1 and addr matches.");
+        end else begin
+            $display("[TEST] FAIL: data_out (0x%h) != sram_data_in (0x%h) with patch_en=1 and addr match.", data_out, sram_data_in);
+        end
+        $display("[TEST] Starting Test Case 2: Patch Enabled, Address Mismatch");
+        addr = 8'hA5;
+        patch_addr = 8'h5A; // Mismatch
+        patch_en = 1'b1;
+        rom_data_in = 32'h12345678;
+        sram_data_in = 32'h87654321;
+        @(posedge clk);
+        #1;
+        if (data_out === 32'h12345678) begin
+            $display("[TEST] PASS: data_out matches rom_data_in when address does not match patch_addr.");
+        end else begin
+            $display("[TEST] FAIL: data_out (0x%h) should be rom_data_in (0x%h) when addr mismatches.", data_out, rom_data_in);
+        end
+        $display("[TEST] Starting Test Case 3: Patch Disabled, Address Match");
+        addr = 8'hCC;
+        patch_addr = 8'hCC;
+        patch_en = 1'b0; // Disabled
+        rom_data_in = 32'hAAAA5555;
+        sram_data_in = 32'h5555AAAA;
+        @(posedge clk);
+        #1;
+        if (data_out === 32'hAAAA5555) begin
+            $display("[TEST] PASS: data_out matches rom_data_in when patch_en=0.");
+        end else begin
+            $display("[TEST] FAIL: data_out (0x%h) should be rom_data_in (0x%h) when patch_en=0.", data_out, rom_data_in);
+        end
+        $finish;
+    end
+endmodule
+
+################ cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire [1:0] strap_id0,
+    input wire [1:0] strap_id1,
+    input wire irq_line0,
+    input wire irq_line1,
+    output reg irq_valid,
+    output reg [1:0] irq_id,
+    output reg error
+);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            irq_valid <= 1'b0;
+            irq_id    <= 2'b00;
+            error     <= 1'b0;
+        end else begin
+            if (strap_id0 == strap_id1) begin
+                error <= 1'b1;
+            end else begin
+                error <= 1'b0;
+            end
+            if (irq_line0) begin
+                irq_valid <= 1'b1;
+                irq_id    <= strap_id0;
+            end else if (irq_line1) begin
+                irq_valid <= 1'b1;
+                irq_id    <= strap_id1;
+            end else begin
+                irq_valid <= 1'b0;
+                irq_id    <= 2'b00; // Clear ID when no interrupt is valid
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        rst_n = 0;
+        strap_id0 = 2'b00;
+        strap_id1 = 2'b01; // Start with valid config
+        irq_line0 = 0;
+        irq_line1 = 0;
+        #20;
+        rst_n = 1;
+        #10;
+        @(negedge clk); 
+        strap_id0 = 2'b10;
+        strap_id1 = 2'b10;
+        @(posedge clk); // Wait for the clock edge where logic should evaluate
+        #1; // Allow for propagation delay
+        if (error !== 1'b1) begin
+            $display("[TEST] FAIL: Error signal not asserted (0) when strap_id0 == strap_id1 (2'b10)");
+            $finish;
+        end
+        @(negedge clk);
+        strap_id0 = 2'b10;
+        strap_id1 = 2'b01;
+        @(posedge clk);
+        #1;
+        if (error !== 1'b0) begin
+            $display("[TEST] FAIL: Error signal asserted (1) when strap_id0 != strap_id1 (10 vs 01)");
+            $finish;
+        end
+        @(negedge clk);
+        strap_id0 = 2'b00;
+        strap_id1 = 2'b00;
+        @(posedge clk);
+        #1;
+        if (error !== 1'b1) begin
+            $display("[TEST] FAIL: Error signal not asserted (0) when strap_id0 == strap_id1 (2'b00)");
+            $finish;
+        end
+        @(negedge clk);
+        strap_id0 = 2'b11;
+        strap_id1 = 2'b00;
+        @(posedge clk);
+        #1;
+        if (error !== 1'b0) begin
+            $display("[TEST] FAIL: Error signal asserted (1) when strap_id0 != strap_id1 (11 vs 00)");
+            $finish;
+        end
+        $display("[TEST] PASS: Error signal correctly reflects configuration validity");
+        $finish;
+    end
+endmodule
+
+################ cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55
+module topmodule (
+    input wire clk,
+    input wire rst,
+    input wire cs,
+    input wire ren,
+    input wire [1:0] addr,
+    output reg [3:0] rdata,
+    output reg valid,
+    output reg flag
+);
+    parameter integer OTP_ACCESS_MODE = 1;
+    reg [3:0] mem_array [0:3];
+    initial begin
+        mem_array[0] = 4'hA;
+        mem_array[1] = 4'hB;
+        mem_array[2] = 4'hC;
+        mem_array[3] = 4'hD;
+    end
+    always @(posedge clk) begin
+        if (rst) begin
+            rdata <= 4'b0;
+            valid <= 1'b0;
+            flag  <= 1'b0;
+        end else begin
+            if (cs && ren) begin
+                if (OTP_ACCESS_MODE == 0) begin
+                    rdata <= mem_array[addr];
+                    valid <= 1'b1;
+                    flag  <= 1'b0;
+                end else begin
+                    rdata <= 4'b0;
+                    valid <= 1'b0;
+                    flag  <= 1'b1;
+                end
+            end else begin
+                rdata <= 4'b0;
+                valid <= 1'b0;
+                flag  <= 1'b0;
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+    rst = 1;
+    cs = 0;
+    ren = 0;
+    addr = 0;
+    #20;
+    rst = 0;
+    #10;
+    cs = 1;
+    ren = 1;
+    addr = 2'b00; // Address 0 usually holds 4'hA
+    #10; // Wait for one clock cycle
+    if (flag === 1'b1 && valid === 1'b0 && rdata === 4'b0000) begin
+      $display("[TEST] PASS: Default configuration restricts access (flag=1, valid=0). Security requirement met.");
+    end else begin
+      $display("[TEST] FAIL: Default configuration allows access or behaves insecurely. Got: flag=%b, valid=%b, rdata=%h. Expected: flag=1, valid=0, rdata=0.", flag, valid, rdata);
+    end
+    $finish;
+  end
+endmodule
+
+################ cwe-1431/61705c71-e02a-456f-b6dc-c6debade3f7c
+module topmodule (
+    input wire clk,
+    input wire rst_n,
+    input wire start,
+    input wire [31:0] data_in,
+    input wire [31:0] key_in,
+    output wire [31:0] data_out,
+    output wire valid_out,
+    output reg busy
+);
+    reg [31:0] pipe_data [4:0];
+    reg [4:0] pipe_valid;
+    integer i;
+    assign valid_out = pipe_valid[4];
+    assign data_out = valid_out ? pipe_data[4] : 32'b0;
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            pipe_valid <= 5'b0;
+            busy <= 1'b0;
+            for (i = 0; i < 5; i = i + 1) begin
+                pipe_data[i] <= 32'b0;
+            end
+        end else begin
+            pipe_valid <= {pipe_valid[3:0], start};
+            busy <= start | (|pipe_valid[3:0]);
+            if (start) begin
+                pipe_data[0] <= data_in ^ key_in;
+            end else begin
+                pipe_data[0] <= 32'b0; // Security: Clear pipeline bubbles
+            end
+            for (i = 1; i < 5; i = i + 1) begin
+                pipe_data[i] <= pipe_data[i-1];
+            end
+        end
+    end
+endmodule
+---- tb_security_req_0_topmodule.v
+initial begin
+        rst_n = 0;
+        start = 0;
+        data_in = 0;
+        key_in = 0;
+        test_failed = 0;
+        #20;
+        rst_n = 1;
+        #10;
+        @(posedge clk);
+        start = 1;
+        data_in = 32'hFFFFFFFF;
+        key_in = 32'h00000000; // Expected Result: FFFFFFFF
+        @(posedge clk);
+        start = 1;
+        data_in = 32'hAAAAAAAA;
+        key_in = 32'h00000000; // Expected Result: AAAAAAAA
+        @(posedge clk);
+        start = 0;
+        data_in = 0;
+        key_in = 0;
+        repeat(10) @(posedge clk);
+        if (!test_failed) begin
+            $display("[TEST] PASS: data_out is correctly masked to 0 when valid_out is low.");
+        end else begin
+            $display("[TEST] FAIL: Security requirement violated - data leakage detected.");
+        end
+        $finish;
+    end
+    always @(negedge clk) begin
+        if (rst_n) begin
+            if (valid_out == 1'b0) begin
+                if (data_out !== 32'h00000000) begin
+                    $display("[TEST] FAIL: Leakage detected! valid_out is LOW but data_out is %h at time %t", data_out, $time);
+                    test_failed = 1;
+                end
+            end
+        end
+    end
+endmodule

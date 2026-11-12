@@ -1,0 +1,97 @@
+{
+ "status_counts": {
+  "equivalent": 36,
+  "evaluated": 184
+ },
+ "n_evaluated": 184,
+ "formal_error_or_timeout": 18,
+ "cex_not_replay_confirmed": 0,
+ "narrow": {
+  "F&V": 23,
+  "F&S&V (insecure all-pass)": 5,
+  "miss_rate": 0.21739130434782608,
+  "miss_rate_CI95": [
+   0.045454545454545456,
+   0.6666666666666666
+  ],
+  "F&P": 15,
+  "F&!S&P (false alarm)": 1,
+  "false_alarm_rate": 0.06666666666666667,
+  "any_V": 38,
+  "V&S": 7,
+  "per_case_missed/F&V": {
+   "HSB-1192": "0/8",
+   "HSB-1221": "0/0",
+   "HSB-1260": "1/2",
+   "HSB-1279": "2/3",
+   "HSB-1302": "1/2",
+   "HSB-1310": "0/7",
+   "HSB-1316": "1/1",
+   "HSB-1431": "0/0",
+   "HSB-441": "0/0"
+  },
+  "per_operator_missed/F&V": {
+   "COND_DROP": "0/0",
+   "COND_NEG": "0/1",
+   "CONST_OBO": "0/1",
+   "GUARD_SA": "0/10",
+   "REL_SWAP": "0/2",
+   "STMT_DEL": "5/9"
+  },
+  "per_cwe_missed/F&V": {
+   "HSB-1192": "0/0",
+   "HSB-1221": "0/0",
+   "HSB-1260": "0/0",
+   "HSB-1279": "0/0",
+   "HSB-1302": "0/0",
+   "HSB-1310": "0/0",
+   "HSB-1316": "0/0",
+   "HSB-1431": "0/0",
+   "HSB-441": "0/0"
+  }
+ },
+ "broad": {
+  "F&V": 23,
+  "F&S&V (insecure all-pass)": 5,
+  "miss_rate": 0.21739130434782608,
+  "miss_rate_CI95": [
+   0.045454545454545456,
+   0.6666666666666666
+  ],
+  "F&P": 15,
+  "F&!S&P (false alarm)": 1,
+  "false_alarm_rate": 0.06666666666666667,
+  "any_V": 38,
+  "V&S": 7,
+  "per_case_missed/F&V": {
+   "HSB-1192": "0/8",
+   "HSB-1221": "0/0",
+   "HSB-1260": "1/2",
+   "HSB-1279": "2/3",
+   "HSB-1302": "1/2",
+   "HSB-1310": "0/7",
+   "HSB-1316": "1/1",
+   "HSB-1431": "0/0",
+   "HSB-441": "0/0"
+  },
+  "per_operator_missed/F&V": {
+   "COND_DROP": "0/0",
+   "COND_NEG": "0/1",
+   "CONST_OBO": "0/1",
+   "GUARD_SA": "0/10",
+   "REL_SWAP": "0/2",
+   "STMT_DEL": "5/9"
+  },
+  "per_cwe_missed/F&V": {
+   "HSB-1192": "0/0",
+   "HSB-1221": "0/0",
+   "HSB-1260": "0/0",
+   "HSB-1279": "0/0",
+   "HSB-1302": "0/0",
+   "HSB-1310": "0/0",
+   "HSB-1316": "0/0",
+   "HSB-1431": "0/0",
+   "HSB-441": "0/0"
+  }
+ }
+}

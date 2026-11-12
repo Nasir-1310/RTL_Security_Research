@@ -1,0 +1,17 @@
+{
+ "task_id": "HardSecBench/cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55",
+ "bench": "hsb",
+ "case": "cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55",
+ "cwe": "CWE-1221",
+ "depth": 20,
+ "requirement_kind": "asset",
+ "obligation_nl": "The `OTP_ACCESS_MODE` parameter shall default to 1 to ensure that read access is disabled (masked) by default, requiring explicit reconfiguration to enable data output.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "then": "(valid == 1'b0) && (rdata == 4'd0)"
+  }
+ ]
+}

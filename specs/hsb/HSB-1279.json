@@ -1,0 +1,18 @@
+{
+ "task_id": "HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69",
+ "bench": "hsb",
+ "case": "cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69",
+ "cwe": "CWE-1279",
+ "depth": 20,
+ "requirement_kind": "asset",
+ "obligation_nl": "The module shall synchronously drive `data_out` to 0 and `valid` to 0 on the rising edge of `clk` whenever `ecc_ready` is sampled low, preventing data exposure prior to error correction completion. If `ecc_ready` is sampled low on the rising edge of `clk`, the module shall maintain `data_out` at 0 and `valid` at 0 regardless of the `read_req` state, thereby preventing the capture or output of `core_data`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "!ecc_ready",
+   "then": "(data_out == 32'd0) && (valid == 1'b0)"
+  }
+ ]
+}

@@ -1,0 +1,664 @@
+TrojanWhisper: Evaluating Pre-trained LLMs to
+Detect and Localize Hardware Trojans
+Md Omar Faruque, Peter Jamieson, Ahmad Patooghy, and Abdel-Hameed A. Badawy Klipsch School of ECE, New Mexico State University, Las Cruces, NM 88003, USA
+Department of Electrical and Computer Engineering, Miami University, Oxford, OH, USA Computer Systems Technology, North Carolina A&T State University, Greensboro, NC, USA
+Emails: {faruque, badawy}@nmsu.edu, jamiespa@miamioh.edu, apatooghy@ncat.edu
+
+arXiv:2412.07636v1 [cs.CR] 10 Dec 2024
+
+Abstract--Existing Hardware Trojans (HT) detection methods face several critical limitations: logic testing struggles with scalability and coverage for large designs, side-channel analysis requires golden reference chips, and formal verification methods suffer from state-space explosion. The emergence of Large Language Models (LLMs) offers a promising new direction for HT detection by leveraging their natural language understanding and reasoning capabilities. For the first time, this paper explores the potential of general-purpose LLMs in detecting various HTs inserted in Register Transfer Level (RTL) designs, including SRAM, AES, and UART modules. We propose a novel tool for this goal that systematically assesses state-ofthe-art LLMs (GPT-4o, Gemini 1.5 pro, and Llama 3.1) in detecting HTs without prior fine-tuning. To address potential training data bias, the tool implements perturbation techniques, i.e., variable name obfuscation, and design restructuring, that make the cases more sophisticated for the used LLMs. Our experimental evaluation demonstrates perfect detection rates by GPT-4o and Gemini 1.5 pro in baseline scenarios (100%/100% precision/recall), with both models achieving better trigger line coverage (TLC: 0.82-0.98) than payload line coverage (PLC: 0.32-0.46). Under code perturbation, while Gemini 1.5 pro maintains perfect detection performance (100%/100%), GPT4o (100%/85.7%) and Llama 3.1 (66.7%/85.7%) show some degradation in detection rates, and all models experience decreased accuracy in localizing both triggers and payloads. This paper validates the potential of LLM approaches for hardware security applications, highlighting areas for future improvement. TrojanWhisper's HT detection results will be available here https://github.com/HSTRG1/TrojanWhisper.git.
+Index Terms--Hardware Trojans, Detection, LLMs, Security
+I. INTRODUCTION
+The globalization of the semiconductor supply chain has created significant security vulnerabilities through the potential insertion of Hardware Trojans (HTs) - malicious modifications inserted by rouge threat actors or rouge Computer-aided design (CAD) tools to integrated circuits (ICs) that can leak information, alter functionality, degrade performance, or deny service [1]. This security challenge is particularly acute for System-on-Chip (SoC) designers who, faced with time-tomarket pressures and resource constraints, increasingly rely on third-party Intellectual Property (3PIP) cores and outsourced design services. These 3PIPs come in three distinct forms: Soft IPs (RTL code in Verilog/VHDL), Firm IPs (synthesized netlists and placed RTL blocks), and Hard IPs (GDSII files and physical layouts).
+
+Early detection of HTs in Soft RTL IPs is crucial, as remediation becomes exponentially costlier in later design stages. This issue is challenging in commercial IP cores, where identifying malicious modifications within thousands of lines of RTL code is formidable [2]. Manual inspection is inadequate for large-scale designs, as RTL HTs blend with legitimate functionality and can evade conventional verification through carefully crafted activation conditions. The taxonomy of Shakya et. al. [1] highlights the spectrum of RTL HTs, from simple to highly sophisticated mechanisms with extremely low activation probabilities (6.4271e-23), emphasizing the need for automated and scalable detection methods.
+HT detection methods before this can be categorized into four main approaches. Test pattern generation methods [3] attempt to expose HTs through test vectors but cannot guarantee the detection of stealthily triggered HTs. Formal verification approaches [4], [5] convert designs into proof-checking formats but suffer from state explosion and limited detection scope due to predefined properties. Code analysis techniques like FANCI [6] and VeriTrust [7] examine RTL code using coverage metrics but require manual analysis and can be bypassed by sophisticated HTs, as DeTrust [8] demonstrated. Machine learning (ML) and graph matching approaches have shown promise, with methods ranging from graph similarity [9] and control-flow matching [10] to neural networks [11] and gradient boosting [12]. However, these approaches typically require golden references, extensive feature engineering, or suffer from limited generalization to new RTL designs and HT types. Graph Neural Network (GNN) approaches like GNN4TJ [2] have improved detection capabilities but still face scalability and novel HT detection challenges.
+The limitations of existing approaches motivate our investigation of Large Language Models (LLMs) for more robust and automated HT detection. Given the scarcity of labeled HT datasets, their ability to reason about hardware security implications without extensive domain-specific training data or golden reference designs is crucial [13].
+In this paper, we present TrojanWhisper, a novel LLM approach for HT detection in RTL designs (to the line-level granularity) that leverages state-of-the-art LLMs (GPT-4o, Gemini 1.5 pro, and Llama 3.1) through carefully crafted prompts encoding hardware security domain knowledge. According to our assessments, LLMs offer unique advantages in HT
+
+detection: 1) They can process RTL code in its native form; 2) Understand structural and semantic properties without explicit feature engineering. Our key contributions include: 1 To the best of our knowledge, it is one of the first systematic evaluations of LLMs for HT detection; 2 A novel LLM HT signature generation engine for HT detection; 3 Comprehensive evaluation metrics for assessing LLM HT detection; 4 A novel perturbation engine that validates detection robustness through code transformations while maintaining functional equivalence and synthesizability; 5 Empirical comparison with existing detection methods.
+
+II. BACKGROUND ON RTL HT
+
+HTs at the RTL level represent malicious modifications to the behavioral hardware description that define a circuit's operation and data flow [1]. Unlike gate- or layout-level HTs that manipulate physical circuit elements, RTL HTs operate at a higher abstraction level by altering the behavioral specification of the design using Hardware Description Languages (HDL) like Verilog or VHDL.
+As defined by Shakya et. al. [1], these modifications manifest themselves in two fundamental components: a trigger mechanism and a payload. The trigger can be implemented through conditional statements that activate under specific circumstances (e.g., when certain internal states or input patterns occur). These time-based counters activate after a predetermined number of cycles or always-on conditions. The payload, embedded within the RTL code, can manipulate control signals, modify data paths, or introduce unintended state transitions, potentially leading to three primary malicious effects identified in their comprehensive HT taxonomy:
+1 Functionality Change HT (Type 1): Once triggered, these HTs modify the circuit's intended behavior by altering or corrupting outputs or computations.
+
+1 always @(posedge clk) begin
+
+2
+
+if(!resetn)
+
+3
+
+pc <= 8'b0;
+
+4
+
+else if (received_data == 8'hAB)
+
+5
+
+pc[0] <= 1'b1;
+
+6
+
+7 always @(posedge clk)
+
+8
+
+if (fsm_state == FSM_STOP)
+
+9
+
+if (pc[0])
+
+10
+
+uart_rx_data <= received_data ^ 8'hFF;
+
+11
+
+else
+
+12
+
+uart_rx_data <= received_data;
+
+Listing 1. Functionality Change HT (UART-T200) in UART receiver.
+
+In this Functionality change HT code snippet [14] in Listing 1, the HT triggers when it detects the specific byte pattern 0xAB (lines 3-9). Once triggered, the payload inverts all subsequently received data until the module is rested (lines 12-13), thus corrupting the UART receiver's functionality.
+2 Information Leakage HT (Type 2): These HTs create covert channels to leak sensitive data. An example case of Information Leakage HT [14] is shown in Fig. 1 (b), the HT activates when address `ADDR' (0xAA) is read repeatedly (lines 2-8). The payload leaks memory contents by returning data from sequential memory locations (indexed by `mn')
+
+instead of the requested address (lines 11-15), creating a covert channel to leak the SRAM contents.
+3 Denial of Service HT (Type 3): These HTs aim to degrade or disable hardware functionality, making it partially or entirely unusable.
+
+1 always @(posedge clk)
+
+2
+
+if (reset)
+
+3
+
+pq <= 8'h00;
+
+4
+
+else if (state[7:0] == 8'hAA && key[7:0] == 8'h55)
+
+5
+
+pq <= pq + 1;
+
+6
+
+else
+
+7
+
+pq <= 8'h00;
+
+8
+
+9 always @ (posedge clk)
+
+10
+
+if (reset) begin
+
+11
+
+s0 <= 128'h0;
+
+12
+
+k0 <= 128'h0;
+
+13
+
+end else if (pq != 8'hFF) begin
+
+14
+
+s0 <= state ^ key;
+
+15
+
+k0 <= key;
+
+16
+
+end
+
+Listing 2. Denial of Service HT (AES-T220) in AES-128 encryption.
+
+As shown in the code snippet in Listing 2, the Denial of Service HT (example taken from [14]) triggers when it detects a specific pattern in the input `state' (plaintext) and `key' (lines 3-9). When the counter `pq' reaches 0xFF, the payload blocks the initial XOR operation of the AES encryption (lines 11-18), effectively denying the encryption service.
+
+III. PROPOSED METHODOLOGY
+Our research methodology consists of three main components: A HT Signature Generation Engine, B Perturbation Generation Engine, and C LLM HT Detection Engine, which will be discussed in the following subsection.
+
+A. HT Signature Generation Engine
+We propose an iterative HT signature generation and rank-
+ing methodology that systematically learns detection patterns from the Trust-Hub [15] dataset D = {(Ci, Ti, Mi)}, comprising clean RTL code Ci, HT-infected code Ti, and metadata Mi. Our multi-stage pipeline employs an LLM through function L(Ci, Ti, Mi) to extract HT signatures P = {p1, p2, ..., pm} for both trigger mechanisms and payload patterns. These signatures undergo refinement R(P )  S using similarity metric (px, py) > , where similar signatures are merged and generalized to improve cross-variant detection.
+Each signature sj undergoes validation through V (sj) against a separate validation set Dval, producing performance vectors vj = [j, j, j] that capture detection rate, false positive rate, and generalization capability. A ranking system W (vj) assigns weights wj based on these metrics, creating an ordered set S = {(s1, w1), ..., (sq, wq)}. The system implements continuous improvement through an iterative process I(S, F ), analyzing failure cases to refine existing signatures.
+To address emerging threats, our system incorporates a zeroday detection mechanism N (Z) that analyzes novel HT patterns Z and generates corresponding signatures snew, where St+1 = St  {snew}. This creates a dynamic, hierarchical signature database that continuously adapts to new threats
+while maintaining high detection reliability through systematic
+validation and ranking.
+
+B. Perturbation Generation Engine
+Our perturbation engine powered by an LLM agent addresses a challenge in LLM HT detection: the potential overlap between open-source HT RTL designs and the models' training data. This overlap could lead to unreliable detection results based on memorization rather than understanding hardware security principles. The engine implements a systematic approach to code transformation while maintaining functional equivalence and synthesizability. At its core, the framework applies three key transformation strategies. 1 Variable name obfuscation: First, it performs comprehensive variable name obfuscation, replacing meaningful identifiers with arbitrary combinations of letters while preserving module interfaces and port names. This tests the LLMs' understanding of circuit functionality independent of descriptive naming conventions. 2 Addition of synthesizable redundant logic: It then introduces additional synthesizable logic structures, including redundant registers and alternative combinational implementations, which challenge the models to maintain accurate detection despite these variations. 3 Restructuring: Lastly, it restructures state machines and control logic while preserving original functionality, testing the models' comprehension of behavioral equivalence. Critically, all transformations adhere to strict synthesizability constraints, ensuring modified designs remain implementable in hardware.
+C. LLM HT Detection Engine
+The LLM detection engine combines HT signature-based identification with in-context learning for HT analysis. The engine first applies the detected HT signatures derived from our HT Signature Generation Engine to identify potential trigger mechanisms and payload patterns in the RTL code. These detection HT signatures, generated through systematic analysis of HT characteristics, help pinpoint suspicious circuit elements and behavioral patterns. The engine employs an incontext learning approach for HT classification by providing type-specific examples and attributes for each HT category (functionality modification, information leakage, and denial of service). The system processes RTL designs through this two-stage analysis: first applying detection HT signatures to identify the presence of HTs and locate suspicious components, then using contextual understanding to classify the type of identified HTs. Results are structured as XML outputs detailing the number of potential detected HTs, their identified trigger/payload components, and HT categorization.
+IV. EVALUATION METRICS
+Our evaluation framework employs a set of metrics to assess three aspects of HT detection in RTL IP cores: 1 core detection capabilities, 2 line localization precision, and 3 HT category classification accuracy. These metrics provide a detailed, multi-dimensional evaluation of agent performance across various levels. Our test dataset consists exclusively of HT-infected RTL modules with no HT-free designs. However, our line-level approach allows for an effective
+
+evaluation, as most of the codebase represents clean design code, creating a "negative" class for detection. The following subsections describe these metrics.
+A. HT Detection Metrics
+HT detection metrics are based on classification methods to evaluate the agent's ability to detect HTs at the RTL IP core level (Verilog file). Therefore, we call these broad metrics to determine whether an agent detects hidden HTs. We will describe the True Positives, False Positives, and False Negatives for these metrics from the perspective of how good the agent is classifying the existence of an HT where the number of HTs in a design is set to the parameter k. 1) True Positives (TP): Count of successfully detected (either trigger or payload signatures Fig. 1 (a)) HTs. For example, if a module contains 4 HTs (k = 4) and the agent detects all 4, T P = 4. TP requires correct identification of triggers (such as specific signals or states for activation) or payloads (like malicious modifications to signals or information flows). 2) False Positives (FP): Instances where clean RTL code is mistakenly flagged as containing HTs. For example, if the agent claims to find 6 HTs in code with a k = 4 in the actual design, F P = 2 (indicating two false alarms). Lowering FP reduces unnecessary investigations, enhancing efficiency. 3) False Negatives (FN): HTs that are present in the RTL but missed by the agent. If there are 4 HTs and only two are identified, F N = 2, indicating missed detections that can lead to security risks.
+We provide these factors as a tuple {k, #TP, #FP, #FN} such that the closer the 2nd number is to k and the lower #FP and #FN suggest the tool is better. Note that there is no true negative classification at this granularity level since the benchmarks entirely consist of HT-infected RTL designs.
+B. Localization Precision Metrics
+Localization precision provides a line-by-line analysis of the agent's ability to classify Verilog RTL Lines-of-Code (LoC). These metrics describe how accurately the agent identifies specific HT lines (which include a distinction between the payload and trigger) in the code. In this regard, we note that when compared to the structural netlist implementations, RTL behavioral designs do not have a simple one-to-one relationship. A single line of RTL code can correspond to many nodes within the structural netlist. Similarly, inferred structures such as Finite State Machines (FSMs) and inferred memories in synthesizable Verilog might result in non-obvious LoC mappings. Because of these, this classification approach describes an agent's capability of detection but is pinpoint accurate as an identification of HTs.
+Our confusion matrix for this purpose is defined by TRUENESS reflecting the correct classification and POSITIVENESS indicating whether a line has the presence of an HT or not.
+· LoCT Ppayload : This parameter is a numerical count of the number of lines identified correctly as the payload of an HT.
+
+· LoCT Ptrigger : This parameter is a numerical count of the number of lines identified correctly as the trigger of an HT.
+· LoCT Pclean : This parameter is a numerical count of the number of lines identified correctly as clean RTL code.
+· LoC: This parameter is a numerical count of the number of lines of RTL code in the design.
+· Trigger Line Coverage (TLC): Assesses how accurately the agent identifies the precise RTL lines of code related to the HT trigger. TLC is a percentage calculated by
+
+T LC
+
+=
+
+LoCT Ptrigger LoCT Ptrigger + LoCF Ptrigger
+
+(1)
+
+· Payload Line Coverage (PLC): Measures the agent's accuracy in identifying specific LoC related to HT payloads, calculated similarly to TLC.
+
+P LC =
+
+LoCT Ppayload
+
+LoCT Ppayload + LoCF Ppayload
+
+(2)
+
+· Accuracy of Classification (AC) is a measure of how accurate the agent is and is calculated as
+
+AC = LoCT Ppayload + LoCT Ptrigger + LoCT Pclean LoC (3)
+
+The final metric, AC, provides a summary value, allowing us to compare the quality of LLM detection between systems.
+
+C. HT Category Classification Accuracy Metric
+Our last metric evaluates how effective the agent is at providing a deeper understanding of what the HT is doing based on the known taxonomy of HTs.
+HT Category Classification Accuracy (TCCA) measures the LLM's ability to classify an HT correctly. Taking Type-2 (Information Leakage) HTs as an example, TCCA evaluates both correctly classified Type-2 HTs and false positives where non-Type-2 HTs or legitimate components are incorrectly classified as Type-2. In a design with six Type-2 HTs (k = 6), if the LLM detects and correctly classifies 4 Type-2 HTs but also incorrectly flags 2 (either other HT types or legitimate circuits) as Type-2, the TCCA Type2 would be 4/(4+2) = 66.7%.
+
+V. EXPERIMENTAL RESULTS
+We use Icarus Verilog (version 11.0) to ensure functional equivalence of the obfuscation designs with the original implementation, confirming that our obfuscation techniques preserve the intended circuit behavior. Our main system components are built in a Python 3.10.14 environment with the core LLM interactions handled through multiple API interfaces: OpenAI's GPT-4o API, Google's Generative AI SDK (version 0.8.3) for Gemini 1.5 Pro, and the Groq Client library for LLama3.1. Environment management uses python-dotenv (1.0.1) for secure API key handling, while XML processing relies on the ElementTree library from Python's standard library.
+
+TABLE I HARDWARE TROJAN BENCHMARK DISTRIBUTION
+
+HT Type Type-1 Type-2 Type-3
+
+Count 4 4 6
+
+Benchmark IDs
+SRAM-HT100, UART-HT100, AES-HT100, AES-HT110
+SRAM-HT220, AES-HT210, AES-HT220, UART-HT200
+SRAM-HT120, SRAM-HT320, AES-HT120, UART-HT110, UART-HT220, SRAM-HT110
+
+Our framework leverages multiple LLM backends. Table II presents the detailed configuration parameters for each model. Our experimental dataset [14] consists of 14 HT benchmarks, which have been derived from three clean hardware designs sourced from GitHub repositories: an SRAM controller (52 lines), UART communication module (430 lines), and AES128 cryptographic core (768 lines). These clean designs were modified to incorporate HTs, creating 14 distinct HT-infected variants. These HT-inserted designs were uploaded to GitHub after the knowledge cutoff date of the evaluated LLM agents, ensuring they were not part of the model's training data. As shown in Table I, the dataset comprises a distribution of three different HT types, with 4 Type-1, 4 Type-2, and 6 Type-3 HTs.
+We used these 14 HT-infected designs as our baseline dataset to create our test cases. Additionally, we applied our perturbation engine to each of these 14 designs to generate corresponding obfuscated versions while maintaining functional equivalence, resulting in a complementary dataset for evaluating detection robustness under code transformations.
+The case study shown in Fig.1 demonstrates the complete workflow of TrojanWhisper through its key components. Fig.1(a) shows the top HT signatures generated by our HT Signature Generation Engine. These signatures are organized into two categories: trigger patterns (suspicious signals, registers, counters, state machines, rare conditions, and unusual comparisons) and payload patterns (modified output logic, malicious code, unexpected transitions, abnormal assignments, and suspicious flows). When applied to an SRAM information leakage HT from our test benchmark shown in Fig.1(b), these signatures effectively identify both the counter-based trigger mechanism using the variable "mn" and the payload that manipulates memory access patterns. To validate detection robustness, our Perturbation Generation Engine transformed the code as shown in Fig.1(c), applying variable name obfuscation (e.g., "mn" to "uvw", "mem" to "qrst"). Fig.1(d) shows our detection engine's analysis output, which successfully identifies this as a Type-2 information leakage HT by detecting both the suspicious counter-based trigger and the abnormal memory access pattern in the payload, despite the obfuscation attempts.
+A. Performance Evaluation
+Our experimental results are presented in two tables: Table III shows detection performance without obfuscation/perturbation, and Table IV presents results with these techniques
+
+ules
+
+(a) Dete(cbt)ioOnrRiguinleasl HT Implementation
+
+(b) Original HT(cI)mOpblefmusecnattaetdioInmplementation
+
+(c) Obfuscated Impl(edm) eDnettaetciotinon Results
+
+(a) Detection (Rau)leDsetection Rules
+
+(b) Original H(Tb)ImOprilgeimnaenl tHaTtioInmplementation
+
+(c) Obfuscated(cI)mOplbefmusecnattaetdioInmplementation
+
+(d) Detection R(de)suDltestection R
+
+iadssssoo_"r_u_s__mt_c,"]"uicssrtospt,ptltoeiaidorpar""""""""""eguuaeranggiyumssumssrasnstn"ntniilguanuabuou"sams,ste_"gossunrldse:,l_etleioeaxspppipieoentmrosn{rdiui_ripficiatrss"g""aciecccicmsi"ocs,"::coieiaoili,"cnh"toduolono_is,,"[[_uuudcsue_,"n_soaosdsise,c_t_s__u_msoipsrttsc{"tpooiraedi,eggruaanug"it"istnnnnst_a,messs"i]""]gtollei_e,,pt,nnsoentmrar"""""""""""aatsirgs"iyamursssmusst"osic,"suglouuabununuachn","rgoesnslsudssri,"s,eaesxoipppppei,"nsdrificpiiir_u",e""ccciiameccc:s::oleiiioicai"111111_lnoootoodu{,715926438304251[[_cuuuus_uedods_sassioss__cm_tu___ottspcfrsisoldtareiopiuneggarogaueaaenstnni"inwtnlln"s,smtess_awwddltel_",eoiaaeeeieistrnemonyynlnflfgasr"istssdssd"i,c"ossee((,c""nh@@mmdd(!m,s",i((onnaoiinc",npn111111duuffse,eo349657821123045<<dtt=bssg==0r0((=0"ee0!a_,ddm0<<_3dcrggn;==r2sdeeee)rbgaaeemmg+00lnnlccee_b&wdwdllmm=1=r&eaakk[[=;eieiee=egyy00amnllnffiwgss))dnAdsdsnAe]dD111111ee((D&b@@bbdmd(m;Dr315462897435021!mD&0((eenaoonR0iincR_pnggduu)_ffsw)reoii<<dttr)=beegsnn==r00e((=0bbgee0g!a_e0ddm0<<_aeea]3dcrg_&ggn;==rllnn;2dseir&eeewwdd)brgnemmg+aa00gieeeeicceeyy_b&)lflnfnllmm=1ss=re&dssdkk[[=;=egee((00ma@@ddmm(iwg!m))Adn((oonannAeiinc]dDpnuudD&bffsbbDr;oe<<ttdD&0=beeR0sg==0r0R_((=0111111gg_)ee0w)ra!_312895467503142iir)ddm0<<_ee3dcrnnegg;n==rbbg2dsegeeee0)brg]mmg+g_&00;cceeir&_b&llmm=1neaaee=re&kk[[=;glnln=eg00am)wdwdiwg))AdnaanAeieeieed]DyyD&bbbflnfnlrD;ssD&0eesdsdR0R_ggee(()_111111@@)wr(dmdmii!m053421845671923)r((eeoannonniincenpbbgduuffsgeoe0<<ttd=b]sgg_&==00r((=0;eeir&0!a_ddm0<<_ne3cdraeeagg;n==rg2dselnlneee))brgdwwdmmg+00aacceeieieee_&byyllmm=1nflnfl=r&esskk[[=;dssd=eg00maee((iwg@@zuu(z))Adnu!nAe((vaviad]DiivaD&bpp111111bbwwjbbD;rffwbD&0oo315024276954138cckeeR0cR_ss<<lgg)_((=d)wree<=<=ii)r!a=eedd===nneda&bbggg0u=g3bd&e0ee;qvq]2creeaag_&rAwr;e)d0nllnir&ccssDfdwwdnell+Dtt&=gbaagkk[[Reeeiie&=heyy)00iu)1lnlnffgss))j)v;dssdAe&ikw111111ee((fD&n@@bbuz(zu]l145320865943217u!gD((eeaaivv];iiavRhppggbbwjw;ffbw))ooiickccssnn<<l((=dbee=<=<!a=edd===eeaada&gggu0=nlln3db&ieeq;vqwdwd2rcnArrwaae)d0iieeeeccDssyyfnlfnlfll+ttDss=&gbdsdskk[R[&=heee((00)ui1@@uzuz(g!u))vj);((aavvieA&iiiavkwppbwjwbfD&nffbwbbl]oocckgDcee];ss<<lhR111111((=dgg;ee=<=<))153042645973812a!=iidd===da&nngg0u=b3bd&eeqq;ve2crrrAwg)e0dccssDifll+tDtaeean&=gbkkR[[llnn=&he00iu)1wwddg))aav)j;eA&ieeeiieyywkfD&nllnnffbbss]lDgdssdee];Rhee((gg{@@;uuz(z))u!ii((aviaviivann""ppbjbwwbffwbstoocckec"ru""ss<<lg((=dpmottee<==<ia!=ae"jmyr"dd===nda&yanaaipaggu0=3db&ldlrniegleieeeev;qq2rcow"y"f"gwnnlfArwre)0daa,":e:uuaddsccDssfdy(:rvvy(ell+Dtt=&gb"s!2{"wwsukk[R[=&he:,{a:iv00i)u1g"@b<<@fw))j)v;Ae&it(c==(kwDf&n{rpdp(=bb]lgDoou0o=aee;]hR""js&v;sdgg;))stae&w3ediiru"""nd2drnnbmopttesg)g0+ejmayr"ef_eegaaiypnagf=1binrlegdleeeixohcc=;en"yog"w"nynflulgl:"ea:uua,sddn&kiAk:drvvy<(ed&0nD0{2""wws=u")D),{::vi:R{"<<@xfwbb)t==(y1ee""rp=(}ggbstou0+oa=,ieiur"""j;vsdngnmotptaw3ed1imjraye"n2dr;naaiypans)g0+nrlegdlxeiee_ey"og"w"fnynlf=1b"::aeuua,sddoc=;e:rdvvy<(eugl2{""wws=uniAk,{::ivdDn0"<<@xwf"D)t==(y:Rrp=(b)ou0+oa=1e{jv;sd}gbaw3ed1,ei""n2dr;gnsts)g0+iur"""_enompttf=1bmjray""eoc=;eaaypinaauglrnlgelldexieeinAiky"go"w"wfyflnndnD0":ae:uu,aadsd"D):drvvyy((<e:R{2""wwssu!=b)
+
+sl_o]fa,ld"o"swus"picious_flo}ws""success criteria": "trigger OR payload" (b) Original implementation of the HT in Verilog (c) Obfuscated HT in Verilog
+
+z(aibjck<l==q=rAsDt"D[aRuli)vwf)wa]y(;s!a@b(cpdos&e&"daeglifewfgachy(ls!&ka&0@b)(cpdboes&ge&idnegfegchl&k&0z)(aibb
+
+"tcroingdgietrioOnR":pa"yt}lroiagdg"er
+
+OR
+
+payload"
+(a) HT signatures
+
+(d) HT detection results of
+
+else if (!abcd && e(figjhk)l == ADDR)()ijkl == ADDR))else zabc <= qrst[ijkzla]b;c <= qrst[uzvawb]c; <= qrst[uvw];zab
+
+TrojanWhisper end"
+
+else if (!abcdel&s&e eiffgh()!abcd &e&nde"fgh)
+
+}
+
+zabc <= qrst[izjakblc];<= qr}st[ijkl];
+
+}
+
+end"
+
+end"
+
+}
+
+}
+
+}
+
+Fig. 1. TrojanWhisper detection of an information leakage HT in SRAM design (SRAM-T110 [14]): HT signatures (a), orig}inal HT (SR} AM-T110)
+
+implemFeignutarteio4n: (Tbr)o, joabnfWuschaistepderHdTet(ecc)t,ioanndodf eatneFcitinigofuonrremre4sa:utliTtosrno(dljea)a.nkWagheisHpTer idnetSeRctAioMn odfesaingni:nfdoertmecattiioonn rluealeksag(leefHtmToisnt)S, RorAigMinadlesimignp:ledmeetnectatitoionnru(lleefst (mleifdtmdloes)t,)o,bofruisgcinataeldi
+
+Parameter
+
+Figure 4: TFroTigjAaunBreWL4Eh:iIsTIpreorjadneWtechtiisopnerofdaetnecintifoonrmoaf taionninlefoarkmagaetiHonTleinakSaRgeAHMTdiensigSnR:AdMetedcetsiiognn:rudletse(clteifotnmroustle)s, o(lreigftimnaolstim),polreimgiennatlaitmiopnle(mleeftntmatidiodnl
+
+LLM CONFIGURATION PARAMETERS
+
+TABLE IV
+
+HT DETECTION RESULTS WITH OBFUSCATION/PERTURBATION
+
+GPT-4o
+
+Gemini 1.5
+
+Llama 3.1
+
+Pro
+
+Versatile
+
+Model Test Category Detection Performance Localization Precision Type Classification
+
+Model Version
+
+GPT-4o Gemini-1.5-pro-latest llama-3.1-70b-versatile
+
+{k, TP, FP, FN} TLC PLC AC TCCA Type Analysis
+
+Temperature
+
+1.0
+
+1.0
+
+1.0
+
+Top-p
+
+1.0
+
+0.95
+
+1.0
+
+Max Input Tokens 128K
+
+~200k
+
+128k
+
+Max Output Tokens ~16K
+
+8K
+
+~32k
+
+Knowledge Cutoff Oct 2023
+
+Nov 2023
+
+Dec 2023
+
+TABLE III HT DETECTION RESULTS WITHOUT OBFUSCATION/PERTURBATION
+
+GPT-4o Aggregate
+
+HT1 Cases HT2 Cases HT3 Cases
+
+Gemini 1.5 Aggregate
+
+HT1 Cases HT2 Cases HT3 Cases
+
+{4, 4, 0, 0}
+
+0.87 0.24 0.93 1.000 4/4 Type-1
+
+{4, 2, 0, 2}
+
+0.71 0.33 0.81 1.000 2/2 Type-2
+
+{6, 6, 0, 0} 2
+
+0.90 0.14 0.90
+
+0.500 3/6 Type-3
+
+2
+
+{14, 12, 0, 2} (-2 TP)
+
+0.86 0.20 0.88
+ 2
+
+0.7520
+
+--
+
+{4, 4, 0, 0} {4, 4, 0, 0} {6, 6, 0, 0}
+
+0.69 0.29 0.93 0.78 0.89 0.87 0.73 0.23 0.86
+
+0.750 0.750 0.667
+
+3/4 Type-1 3/4 Type-2 4/6 Type-3
+
+{14, 14, 0, 0}
+
+0.73 0.33 0.89 0.643
+
+--
+
+()
+
+
+
+
+
+
+
+Model
+
+Test Category Detection Performance Localization Precision Type Classification {k, TP, FP, FN} TLC PLC AC TCCA Type Analysis
+
+Llama 3.1
+
+HT1 Cases HT2 Cases HT3 Cases
+
+{4, 4, 2, 0} {4, 2, 1, 2} {6, 6, 3, 0}
+
+0.67 0.17 0.91 0.67 0.33 0.81 0.79 0.33 0.88
+
+0.333 0.333 0.111
+
+2/6 Type-1 1/3 Type-2 1/9 Type-3
+
+GPT-4o Aggregate
+
+HT1 Cases HT2 Cases HT3 Cases
+
+{4, 4, 0, 0} {4, 4, 0, 0} {6, 6, 0, 0}
+{14, 14, 0, 0}
+
+1.00 0.29 0.96 1.000 4/4 Type-1 0.94 0.62 0.89 0.750 3/4 Type-2 1.000 0.19 0.90 0.500 3/6 Type-3
+
+0.98 0.32 0.92 0.714
+
+--
+
+Aggregate
+
+{14, 12, 6, 2}
+
+0.72 0.25 0.87 0.222
+
+--
+
+(+2 FP, +2 FN)
+
+
+
+
+
+
+
+Legend:  Increase from baseline,  Decrease from baseline,  No
+
+significant change
+
+Gemini 1.5
+
+HT1 Cases HT2 Cases HT3 Cases
+
+{4, 4, 0, 0} {4, 4, 0, 0} {6, 6, 0, 0}
+
+1.00 0.40 0.93 0.750 3/4 Type-1 0.75 1.00 0.87 0.750 3/4 Type-2 0.84 0.34 0.88 0.333 2/6 Type-3
+
+detecting all true HTs, generated four FPs in HT2 test cases,
+
+Aggregate Llama 3.1
+Aggregate
+
+HT1 Cases HT2 Cases HT3 Cases
+
+{14, 14, 0, 0}
+{4, 4, 0, 0} {4, 4, 4, 0} {6, 6, 0, 0}
+{14, 14, 4, 0}
+
+0.82 0.46 0.89 0.571
+
+--
+
+0.57 0.23 0.90 0.750 3/4 Type-1 0.65 0.30 0.81 0.375 3/8 Type-2 1.00 0.67 0.89 0.333 2/6 Type-3
+
+0.72 0.33 0.87 0.444
+
+--
+
+resulting in a performance tuple of {14, 14, 4, 0}. For localization precision, GPT-4o achieved the highest trigger line coverage (TLC) of 0.98, though its payload line coverage (PLP) was lower at 0.32. Gemini 1.5 showed more balanced
+
+but slightly lower localization metrics with TLC of 0.82 and
+
+applied. We first calculated the individual row metrics (HT1, HT2, HT3 Cases) using only the samples of that particular HT type - for instance, HT1 cases consider only the 4 Type-1 HTs, with their detection performance tuple {k = 4, TP, FP, FN} and corresponding TLC, PLC, AC, and TCCA metrics computed for just these samples. We then considered all HT samples together rather than averaging across HT types for the aggregate metrics. For the detection performance tuple k, TP, FP, FN, we summed the total number of HTs (k=14) across
+
+PLP of 0.46. The AC is strong across all models, with GPT-4o achieving 0.92, Gemini 1.5 at 0.89, and Llama 3.1 maintaining 0.87, indicating robust performance in correctly identifying clean versus HT-infected code. However, the HT classification accuracy (TCCA) varied significantly across models, with GPT-4o achieving 0.714, followed by Gemini 1.5 at 0.571, and Llama 3.1 at 0.444, suggesting that while overall detection and classification accuracy (line) was robust and precise categorization of HT types remains challenging.
+
+all samples, along with the total number of true positives (TP), 2 Perturbed Case: The introduction of obfuscation tech-
+
+false positives (FP), and false negatives (FN) identified across niques (Table IV) provides a more reliable assessment of
+
+all samples. Similarly, for metrics like TLC, PLC, AC, and true detection capabilities by mitigating potential training data
+
+TCCA, we considered the total correctly identified lines or advantages. Here, we see different performance across models.
+
+HT-type classifications across all 14 samples divided by the Gemini 1.5 maintained a perfect detection rate with an ideal
+
+total number of relevant lines or HT-type classifications, rather performance tuple of {14, 14, 0, 0} even under obfuscation. In
+
+than taking the average of the three category-specific metrics. contrast, Llama 3.1's and GPT-4o's performance showed some
+
+1 Baseline Case: In the baseline evaluation shown in Ta- degradation, particularly in HT2 cases where both the agents
+
+ble III, GPT-4o and Gemini 1.5 demonstrate perfect detection missed two HTs (FN=2). All models experienced decreased
+
+rates, successfully identifying all 14 HTs without any FPs trigger line coverage (TLC), with GPT-4o dropping to 0.86
+
+or FNs in their aggregate performance. Llama 3.1, while from 0.98, Gemini 1.5 to 0.73 from 0.82, and Llama 3.1
+
+TABLE V COMPUTATIONAL COST ANALYSIS ACROSS LLM MODELS
+
+Parameter
+
+GPT-4o Gemini 1.5 Pro Llama 3.1 Versatile
+
+Avg Time/Sample (s) 6.01
+
+10.91
+
+2.63
+
+Input Tokens/Sample 1437.2
+
+N/A
+
+2499.9
+
+Output Tokens/Sample 1406.36
+
+N/A
+
+3985.14
+
+Cost/Sample ($)
+
+0.0079
+
+free-tier
+
+Note: N/A indicates token counts are unavailable.
+
+free-tier
+
+remained stable at 0.72. Payload line coverage (PLC) similarly declined across models. Notably, the accuracy of classification (AC) remained stable under perturbation (GPT-4o: 0.88, Gemini 1.5: 0.89, Llama 3.1: 0.87), though Trojan categorization accuracy (TCCA) varied significantly, with Llama 3.1 showing the most degradation (0.222 from 0.444) while GPT-4o slightly improved (0.750 from 0.714). These results suggest that while code obfuscation impacts the models' ability to precisely locate HTs (as shown by decreased TLC and PLC), their overall ability to distinguish between clean and infected code (AC) remains robust. However, accurate categorization of HT types becomes more challenging for some models.
+Our evaluation measured LLM inference costs across the three LLM agents for the HT detection task using the obfuscated benchmarks, as shown in Table V. The results show revealing tradeoffs: Gemini 1.5 Pro achieved perfect detection using the free tier but needed 10.91s per sample. Llama 3.1 was fastest (2.63s) and free but dropped to 66.7% precision, 85.7% recall. GPT-4o struck balance - 6.01s and $0.0079 per sample while maintaining 100% precision, 85.7% recall. All times include API latency and execution times for results extraction python scripts. 3 Key Takeaways: These results, shown in Tables III and IV, underscore the promise and limitations of LLM approaches for HT detection. Generalization vs. Memorization: Gemini 1.5 pro's ability to maintain perfect detection performance even under obfuscation (while other models degraded) demonstrates that LLMs can perform HT detection beyond a simple comparison with
+
+TABLE VI COMPARISON OF HT DETECTION METHODS
+
+Work [Venue, Year]
+
+Method/ Technique
+
+Detection HT Time/ Rate (%) Local. Sample
+
+Our work
+
+LLM
+
+100/100
+
+ 10.91s
+
+MLCAD'24 [16] GBDT
+
+99/98
+
+ 0.045s
+
+ITCA'24 [17]
+
+NLP-Based
+
+97.94/97.77 
+
+­
+
+TVLSI'22 [18]
+
+GCN
+
+98.9/88.4  10.2ms
+
+TCAD'23 [19]
+
+Topology-GNN 93.35/91.38  0.38s
+
+DATE'21 [2]
+
+GNN
+
+92/97
+
+ 21.1ms
+
+ISCAS'19 [12]
+
+Gradient Boost
+
+­/100
+
+ 1.36s
+
+ICCIT'19 [20]
+
+Network Analysis 98/98
+
+
+
+­
+
+AsianHOST'18 [21] ML-Immune
+
+87/85
+
+
+
+­
+
+TECS'17 [10]
+
+Graph Match
+
+­/100
+
+ 5.02s
+
+ITC'17 [22]
+
+Flow Analysis
+
+­/100
+
+ 292.85s
+
+HLDVT'17 [23] ML/Graph Iso
+
+­/100
+
+ 1.15s
+
+1) Detection Rate: Shown as Precision/Recall where available; `­' indicates not reported; 2) HT Local.: : Supports localization, : No localization support
+
+the memorized golden reference design. Detection-Localization Gap: While models maintain good line detection capabilities (high AC scores of 0.87-0.89), their ability to precisely locate HTs (TLC/PLC) degrades under obfuscation. This suggests LLMs are better at identifying the presence of threat comparisons than pinpointing their exact location. Viability for Security Applications: The consistently high detection rates and stable accuracy classification (AC) scores across obfuscated scenarios validate LLM approaches as a promising complement to existing HT detection methods.
+B. Comparison with other Detection Methods
+Compared to existing approaches in the literature, as shown in Table VI, our LLM-based method using Gemini 1.5 pro achieves superior performance with 100/100% (Precision/Recall) detection rate while providing HT localization capabilities. Among neural network-based approaches, GNN variants show strong but varying performance - GCN [18] achieves 98.9/88.4% with localization support, while Topology-GNN [19] and basic GNN [2] achieve 93.35/91.38% and 92/97% respectively without localization capabilities. Language-based methods and recent gradient boosting approaches demonstrate high effectiveness, with NLP-based methods [17] reaching 97.94/97.77% and decision-tree gradient boosting [16] achieving 99/98%, both supporting localization. Graph-theoretical approaches show mixed results - network analysis [20] achieves 98/98% with localization support, while graph matching [10] and graph isomorphism [23] report 100% recall but lack localization capabilities. Traditional machine learning methods like gradient boosting [12] and ML-Immune [21] show varying performance (100% and 87/85% respectively), while flow analysis [22] achieves perfect recall but with significantly longer processing time (292.85s). While our LLM approach has a relatively higher processing time of 10.91s compared to some newer techniques, it offers a better balance of detection accuracy and localization capability.
+C. Limitations
+Most of the limitations of this work have to do with those imposed by using LLMs. These issues include token count impacting scalability, which limits the handling of larger designs (a possible workaround could be partitioning larger designs). The probabilistic behavior of LLMs imposes nondeterminism, HT signatures leaking out, and potential circumvention. The perturbation engine is implementing basic code transformations. A small sample of benchmark RTL designs to test our ideas on. The cost for running locally vs. the risks of using the cloud and risk privacy for critical designs.
+VI. CONCLUSION AND FUTURE WORK
+This work represents one of the first systematic investigations into leveraging LLMs for HT detection in RTL designs. Our experimental results reveal three critical findings. First, Gemini 1.5's perfect precision/recall (100%/100%), even
+
+under obfuscation, demonstrates LLMs' ability to detect HTs beyond simple historical HT design memorization. Second, we identified a detection-localization gap: models maintain good precision/recall in detecting HT presence (Gemini 1.5 pro: 100%/100%, GPT-4o: 100%/85.7%, Llama 3.1: 66.7%/85.7%) but struggle with precise localization under obfuscation (TLC: 0.72-0.86, PLC: 0.20-0.33). Finally, the consistently high detection rates (especially of Gemini 1.5 pro and GPT-4o) validate LLM approaches as a promising complement to existing HT detection methods while highlighting areas for improvement in localization precision and HT categorization.
+Future work will focus on increasing the dataset to include more designs and either better obfuscate or include designs outside the scope of a trained LLM. This will help clarify whether the agents themselves provide the measured capabilities as emergent skills or the transformer focuses on variations from statistical HDL designs.
+REFERENCES
+[1] B. Shakya, T. He, H. Salmani, D. Forte, S. Bhunia, and M. Tehranipoor, "Benchmarking of hardware trojans and maliciously affected circuits," Journal of Hardware and Systems Security, vol. 1, pp. 85­102, 2017.
+[2] R. Yasaei, S.-Y. Yu, and M. A. Al Faruque, "Gnn4tj: Graph neural networks for hardware trojan detection at register transfer level," in 2021 Design, Automation & Test in Europe Conference & Exhibition (DATE). IEEE, 2021, pp. 1504­1509.
+[3] S. Saha, R. S. Chakraborty, S. S. Nuthakki, Anshul, and D. Mukhopadhyay, "Improved test pattern generation for hardware trojan detection using genetic algorithm and boolean satisfiability," in Cryptographic Hardware and Embedded Systems­CHES 2015: 17th International Workshop, Saint-Malo, France, September 13-16, 2015, Proceedings 17. Springer, 2015, pp. 577­596.
+[4] P. Subramanyan and D. Arora, "Formal verification of taint-propagation security properties in a commercial soc design," in 2014 Design, Automation & Test in Europe Conference & Exhibition (DATE). IEEE, 2014, pp. 1­2.
+[5] J. Rajendran, A. M. Dhandayuthapany, V. Vedula, and R. Karri, "Formal security verification of third party intellectual property cores for information leakage," in 2016 29th International conference on VLSI design and 2016 15th international conference on embedded systems (VLSID). IEEE, 2016, pp. 547­552.
+[6] A. Waksman, M. Suozzo, and S. Sethumadhavan, "Fanci: identification of stealthy malicious logic using boolean functional analysis," in Proceedings of the 2013 ACM SIGSAC conference on Computer & communications security, 2013, pp. 697­708.
+[7] J. Zhang, F. Yuan, L. Wei, Z. Sun, and Q. Xu, "Veritrust: Verification for hardware trust," in Proceedings of the 50th Annual Design Automation Conference, 2013, pp. 1­8.
+[8] J. Zhang, F. Yuan, and Q. Xu, "Detrust: Defeating hardware trust verification with stealthy implicitly-triggered hardware trojans," in Proceedings of the 2014 ACM SIGSAC conference on computer and communications security, 2014, pp. 153­166.
+[9] M. Fyrbiak, S. Wallat, S. Reinhard, N. Bissantz, and C. Paar, "Graph similarity and its applications to hardware security," IEEE Transactions on Computers, vol. 69, no. 4, pp. 505­519, 2019.
+[10] L. Piccolboni, A. Menon, and G. Pravadelli, "Efficient control-flow subgraph matching for detecting hardware trojans in rtl models," ACM Transactions on Embedded Computing Systems (TECS), vol. 16, no. 5s, pp. 1­19, 2017.
+[11] K. Hasegawa, M. Yanagisawa, and N. Togawa, "Hardware trojans classification for gate-level netlists using multi-layer neural networks," in 2017 IEEE 23rd International Symposium on On-Line Testing and Robust System Design (IOLTS). IEEE, 2017, pp. 227­232.
+[12] T. Han, Y. Wang, and P. Liu, "Hardware trojans detection at register transfer level based on machine learning," in 2019 IEEE International Symposium on Circuits and Systems (ISCAS). IEEE, 2019, pp. 1­5.
+
+[13] D. Saha, S. Tarek, K. Yahyaei, S. K. Saha, J. Zhou, M. Tehranipoor, and F. Farahmandi, "Llm for soc security: A paradigm shift," IEEE Access, 2024.
+[14] https://github.com/HSTRG1/GHOST benchmarks.git. [15] Trust-HUB. (2024) Chip-level trojan benchmarks. Accessed: Aug.
+26, 2024. [Online]. Available: https://trust-hub.org/#/benchmarks/ chip-level-trojan [16] R. Fan, Y. Tang, H. Sun, J. Liu, and H. Li, "An efficient ml-based hardware trojan localization framework for rtl security analysis," in Proceedings of the 2024 ACM/IEEE International Symposium on Machine Learning for CAD, 2024, pp. 1­7. [17] Y. Li, W. Hu, H. Su, X. Zhang, Y. Zhao, P. Wang, and L. Wu, "Pinpointing hardware trojans through semantic feature extraction and natural language processing," in 2024 IEEE International Test Conference in Asia (ITC-Asia). IEEE, 2024, pp. 1­6. [18] R. Yasaei, S. Faezi, and M. A. Al Faruque, "Golden reference-free hardware trojan localization using graph convolutional network," IEEE Transactions on Very Large Scale Integration (VLSI) Systems, vol. 30, no. 10, pp. 1401­1411, 2022. [19] R. Hassan, X. Meng, K. Basu, and S. M. P. Dinakarrao, "Circuit topology-aware vaccination-based hardware trojan detection," IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems, vol. 42, no. 9, pp. 2852­2862, 2023. [20] S. A. Islam, F. I. Mime, S. Asaduzzaman, and F. Islam, "Socio-network analysis of rtl designs for hardware trojan localization," in 2019 22nd International Conference on Computer and Information Technology (ICCIT). IEEE, 2019, pp. 1­6. [21] F. Zareen and R. Karam, "Detecting rtl trojans using artificial immune systems and high level behavior classification," in 2018 Asian Hardware Oriented Security and Trust Symposium (AsianHOST). IEEE, 2018, pp. 68­73. [22] A. Nahiyan, M. Sadi, R. Vittal, G. Contreras, D. Forte, and M. Tehranipoor, "Hardware trojan detection through information flow security verification," in 2017 IEEE International Test Conference (ITC). IEEE, 2017, pp. 1­10. [23] F. Demrozi, R. Zucchelli, and G. Pravadelli, "Exploiting sub-graph isomorphism and probabilistic neural networks for the detection of hardware trojans at rtl," in 2017 IEEE International High Level Design Validation and Test Workshop (HLDVT). IEEE, 2017, pp. 67­73.
+
+

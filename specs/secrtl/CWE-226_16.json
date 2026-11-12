@@ -1,0 +1,25 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/16",
+ "bench": "secrtl",
+ "case": "CWE-226/16",
+ "cwe": "CWE-226",
+ "depth": 12,
+ "obligation_nl": "After a flush completes (svc_done), no byte pushed before the flush may ever be popped or observed.",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "template": "ni",
+   "secret": [
+    "wdata"
+   ],
+   "observe": [
+    "rdata",
+    "valid",
+    "empty",
+    "svc_done"
+   ],
+   "window_until": "svc_done_a"
+  }
+ ]
+}

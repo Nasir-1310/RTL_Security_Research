@@ -1,0 +1,787 @@
+                                         Insights from Verification: Training a Verilog Generation LLM
+                                             with Reinforcement Learning with Testbench Feedback
+                                                    Ning Wang1†          Bingkun Yao1∗†          Jie Zhou2          Yuchen Hu2                 Xi Wang2   Nan Guan1         Zhe Jiang2
+                                                                                   1
+                                                                                       City University of Hong Kong 2 Southeast University
+                                                                                                † These authors contribute equally.
+
+                                            Abstract—Large language models (LLMs) have shown strong perfor-             Verilog Code
+                                         mance in Verilog generation from natural language description. However,                                                 Generate
+                                                                                                                                                                Testbench
+                                                                                                                                                                                     Testbench
+                                         ensuring the functional correctness of the generated code remains a
+                                         significant challenge. This paper introduces a method that integrates                                                                              Verification
+                                                                                                                                                                                            Insights
+                                         verification insights from testbench into the training of Verilog generation                                           Fine-tuned
+arXiv:2504.15804v1 [cs.AR] 22 Apr 2025
+
+
+
+
+                                                                                                                                                                   Model
+                                         LLMs, aligning the training with the fundamental goal of hardware
+                                         design: functional correctness. The main obstacle in using LLMs for            Design Specification
+                                         Verilog code generation is the lack of sufficient functional verification
+                                         data, particularly testbenches paired with design specifications and code.
+                                                                                                                                                                                Preferred     Less
+                                         To address this problem, we introduce an automatic testbench generation                                                                            Preferred
+                                         pipeline that decomposes the process and uses feedback from the Verilog
+                                         compiler simulator (VCS) to reduce hallucination and ensure correctness.                                               Fine-tuned                  Aligned
+                                         We then use the testbench to evaluate the generated codes and collect                                                     Model                     Model
+
+                                         them for further training, where verification insights are introduced.
+                                         Our method applies reinforcement learning (RL), specifically direct            Fig. 1: Overview of our work. We first use paired design specification
+                                         preference optimization (DPO), to align Verilog code generation with
+                                         functional correctness by training preference pairs based on testbench
+                                                                                                                        and Verilog code to automatically generate testbenches. Then we
+                                         outcomes. In evaluations on VerilogEval-Machine, VerilogEval-Human,            prompt the fine-tuned model and test the generated code using the
+                                         RTLLM v1.1, RTLLM v2, and VerilogEval v2, our approach consistently            testbenches to collect verification insights. The code that passes more
+                                         outperforms state-of-the-art baselines in generating functionally correct      testcases is considered as preferred, and the other as less preferred.
+                                         Verilog code. We open source all training code, data, and models at
+                                                                                                                        Finally, the design specification with the preference pairs is used for
+                                         https://anonymous.4open.science/r/VeriPrefer-E88B.
+                                            Index Terms—Verilog Generation LLM, Verification Insights, Auto-            reinforcement learning.
+                                         matic Testbench Generation, Reinforcement Learning
+
+                                                                    I. I NTRODUCTION                                    to reduce the hallucination. This pipeline collects verification insights
+                                            Large language models (LLMs) have shown promising capabilities              and serves as a complementary source of knowledge from a different
+                                         in various software programming tasks, which has led hardware de-              stage in the hardware design process. Although this pipeline cannot
+                                         sign researchers to investigate their applications in various hardware         guarantee testbenches that cover all functional cases, it still supports
+                                         design tasks. An task is to use LLMs for automatic generation of               training by providing basic functional verification.
+                                         hardware description language (HDL) code, such as Verilog, from                   Our approach uses reinforcement learning (RL) to better align the
+                                         design specifications written in natural language.                             Verilog generation model with functional correctness. We use RL
+                                            Current works still aim to improve the functional correctness               because SFT only encourages the model to repeat patterns from the
+                                         of open-source models. In this paper, we propose a method that                 training data, which does not guarantee functional correctness. To
+                                         incorporates verification insights provided by testbenches into the            address this, we prompt the fine-tuned LLM and collect generated
+                                         training of Verilog generation LLMs. Although the use of verification          code, then use testbenches to obtain preference pairs, where the
+                                         knowledge is not new and has been explored in previous work, such              preferred code passes more testcases and the less preferred code
+                                         as OriGen [6], which applies self-reflection with compiler feedback to         passes fewer. We apply direct preference optimization (DPO), an RL
+                                         fix code and generate high-quality training data, our approach is the          algorithm that learns directly from these code pairs without modeling
+                                         first to align LLMs with the fundamental goal of Verilog generation:           a reward function explicitly. This choice is motivated by the fact that
+                                         functional correctness.                                                        reward-based RL is prone to reward hacking, where LLM exploits
+                                            The main challenge in leveraging verification feedback for LLM              unintended shortcuts in the reward function [1]. As a result, the model
+                                         training is the lack of sufficient functional verification data, specifi-      is not limited to repeating frequent patterns in the dataset, but is
+                                         cally testbenches. Publicly available datasets rarely include detailed         guided to produce outputs that better satisfy functional correctness.
+                                         testbenches paired with design specifications and code, making it dif-         The choice of using DPO will be validated in Section V-C3 and
+                                         ficult to directly apply verification-based supervision. To address this       Section V-D.
+                                         limitation, we designed an automatic testbench generation pipeline                We evaluated our approach on three established benchmarks:
+                                         given the Verilog code and design specification. This pipeline follows         VerilogEval-Machine, VerilogEval-Human and RTLLM v1.1, and
+                                         the principles of decomposition and feedback. Decomposition breaks             found that our LLMs consistently outperform the state-of-the-art
+                                         down the entire pipeline into smaller subtasks to prevent LLMs                 baselines of the general, coding and Verilog generation LLMs.
+                                         from being overwhelmed by task complexity. Feedback is provided                The application of DPO leads to substantial improvements across
+                                         through the verilog compiler simulator (VCS), a simulation and                 all variants of the model with different structures, families, and
+                                         debugging tool developed by Synopsys for Verilog designs, which                sizes on all benchmarks. We further validate our approach on the
+                                         verifies correctness in time and provides different types of feedback          advanced RTLLM v2 and VerilogEval v2 benchmarks, where the
+design specifications are more consistent with those used by HDL                              xxxx     Subtask     xxx    Pipeline State        Success          Fail    Max Tries
+engineers, and our LLMs continue to outperform all state-of-the-art                           xxx      Commercial LLM     xxx     VCS Tools         Main Workflow        Feedback Path
+
+baselines. The gains achieved demonstrate that reinforcement learning
+with testbench feedback can better align the model with hardware                                                                                1
+                                                                                                                                                                                     2
+                                                                             Verilog                               Gen Func          Gen Test               Draft
+design tasks to generate functionally correct Verilog code.                   Code                    Start
+                                                                                                                    Points             Cases              Testbench
+                                                                                                                                                                         Compile
+
+   The ablation study demonstrates that our approach achieves the
+best performance compared to various alternative strategies to con-                                                                                          4                       3
+                                                                             Design                                                             Verify                  Coverage
+struct preference pairs and RL algorithms. Furthermore, the ablation       Specification
+                                                                                                     Terminate
+                                                                                                                                                                         Report
+study shows that SFT with verified data does not achieve the same
+                                                                                                                               Rectify
+improvements as RL, since the training objective of SFT is perplexity,                                                        Testbench
+                                                                                                                                                Finish
+                                                                                                                                                                         Improve
+which measures the low-level cumulative token probability rather than                                                                                                   Testbench
+
+the overall functional assessment of the entire code.
+   The contributions of this paper are as follows.                                         Fig. 2: Automatic testbench generation pipeline.
+   • We propose an automatic testbench generation pipeline that
+     decomposes the construction process and incorporates real ver-
+                                                                          as a reward to guide PPO training. However, this reward does not
+     ification feedback to ensure practicality and robustness.
+                                                                          yet ensure that the generated code is functionally correct. Moreover,
+   • We integrate verification insights into the training process,
+                                                                          reward-based RL is prone to reward hacking, where LLM exploits
+     addressing a key aspect of the hardware design task that is often
+                                                                          unintended shortcuts in the reward function [1].
+     neglected by previous work.
+   • We employ reinforcement learning with testbench feedback to
+     better use verification insights, enabling the model to generate                                                    III. M ETHOD
+     functionally correct Verilog code.                                      VeriPrefer accepts natural-language specifications as input and
+   • We release all code, data, and the final model to promote            generates the corresponding Verilog code. VeriPrefer is developed
+     further research and provide a strong baseline on established        on the foundation model through two sequential training stages. The
+     benchmarks.                                                          first stage is SFT, which enhances the model’s fundamental capability
+                        II. R ELATED W ORK                                to respond to design specifications.
+                                                                             In the second stage, we further align the model with functional
+   1) Verilog Generation LLMs: Many studies have advanced LLM-
+                                                                          correctness by incorporating verification feedback, as shown in Figure
+based Verilog code generation. [19] developed RTLCoder that out-
+                                                                          1. We use automatically generated testbenches to evaluate the Verilog
+performs GPT-3.5 by training on automatically generated datasets
+                                                                          code produced by the model and collect preference pairs based on the
+using GPT. [36] introduced BetterV, which creates training datasets
+                                                                          test results. Through DPO, the model learns to generate code that is
+by converting Verilog code to the C language, allowing LLMs to
+                                                                          more likely to pass verification, improving its reliability and practical
+use their knowledge of general-purpose programming languages.
+                                                                          utility in hardware design tasks.
+CodeV [39] used multilevel summarization, reversing the traditional
+process by generating natural language descriptions from high-quality
+Verilog code. Furthermore, AutoVCoder [7] presented a systematic          A. Supervised Fine-Tuning with Realistic Specification
+framework to improve Verilog code generation correctness through             1) Specification Generation: In hardware design workflows, en-
+the generation of high-quality hardware datasets and the fine-tuning of   gineers work with detailed specifications before implementing the
+two-round LLM. Furthermore, HaVen [34] addressed hallucinations           Verilog code. Our specification format was developed with the
+in Verilog generation by classifying HDL-specific hallucinations          input of experienced hardware engineers and includes comprehen-
+and aligning LLM frameworks with engineering practices. OriGen            sive elements absent in typical academic datasets: detailed port
+[6] improved open-source LLM performance using self-reflection            descriptions, internal working principles, timing behaviors, and signal
+and code-to-code augmentation techniques. However, none of these          relationships. We use the following Generate Specification propmpt
+approaches uses verification insights to train a Verilog generation       as shown in Section VII to generate a realistic design specification
+LLM for better functional correctness.                                    xi given the Verilog code y i . We denote the dataset for SFT as
+   2) Training LLMs with Reinforcement Learning: Recent advances          DSFT = {(xi , y i )}Ni=1 .
+in LLM have been significantly improved through RL techniques.               2) Training Objective: We perform instruction tuning on founda-
+The foundation of modern LLM alignment was established by                 tion models πϕ with parameters ϕ, to enhance the model’s ability to
+Anthropic’s work on reinforcement learning with human feedback            respond to specifications. This process involves training on data sets
+(RLHF) [4], which involves collecting human preference data to            DSFT = {(xi , y i )}N  i=1 , consisting of the specification xi paired
+fine-tune models, balancing helpfulness and harmlessness objectives.      with their corresponding verilog code y i . Specifically, maximum
+Although effective, the complexity of the implementation of RLHF          likelihood estimate (MLE) loss is used to find the best model
+led to more efficient alternatives such as DPO [27], which enables        parameters:
+direct optimization without explicit reward modeling. In code gen-                                   " T                              #
+eration, PPOCoder [30] combines pre-trained models with proximal                                       X                             
+policy optimization (PPO) using compiler feedback as rewards, while                    LSFT = −E          log πϕ y i,t | xi , y i,<t          (1)
+                                                                                                                        t=1
+IRCoCo [15] employs immediate rewards for code generation. PLUM
+[37] enhances the code language models by automatically generating        This objective minimizes the negative logarithmic likelihood of
+test cases from natural language instructions and creating preference     predicting each token yt given the specification x and previous tokens
+data by evaluating code solutions. For Verilog generation, VeriSeek       y<t , which is equivalent to minimizing the perplexity of the model
+[33] represents the only work that uses code structure similarity         on the training data.
+B. Reinforcement Learning with Testbench Feedback                             Draft Testbench
+
+                                                                                ...
+                                                                                // Must set stimulus and report all testcases with simulation
+                                                                                results
+                                                                                $display (" =========== TestCases =========== " )
+                                                                                // Test Case 1:
+   1) Verification-Driven Testbench Generation: The core principles             $display (" Test Case 1. Expected x1: [ VALUE ], ... ")
+for designing the testbench generation pipeline are decomposition and            $display("Test Case 1. Actual x1: %d, ...", x1, ...)
+                                                                                ...
+feedback. Decomposition means breaking down complex problems                    $display (" =========== End =========== ")
+into smaller and more manageable subtasks, which prevents LLMs                  ...
+
+from being overwhelmed by complex problems [14], [16], [34],
+[40]. We divide the testbench generation pipeline into four subtasks:           We then use Compile to verify the successful compilation of the
+Analyze, Draft, Improve and Rectify. The goal of Analyze is to               draft. If compilation fails, the error log is captured and returned
+extract key functional requirements from the design specification and        along with the draft to Draft Testbench . The LLM then attempts
+to determine the main test cases. Draft aims to generate an initial          to regenerate the draft. The pipeline Terminate after the maximum
+testbench that connects to the Verilog code y i , implements the se-         unsuccessful compilation attempts.
+lected test cases, and records the verification results. In Improve, we          3 Improve. After generating the draft testbench, we employ
+enhance the testbench by analyzing coverage reports and modifying             Coverage Report to measure the line coverage of the Verilog code
+test cases to increase code coverage. The purpose of Rectify is to           y i when tested with our draft testbench.
+refine the verification conditions in the testbench by comparing their
+results with the actual behavior of the original code y i , repeating this       Since this is the module’s only instance, the coverage report is the
+process if necessary to ensure correctness.                                      same as for the module.
+                                                                                 Line Coverage for Module : serial_audio_encoder
+                                                                                 Line No. Total Covered Percent
+   Feedback incorporates real environmental responses and external               TOTAL 31 26 83.87
+                                                                                 CONT_ASSIGN 25 1 1 100.00
+tool verification to reduce hallucinations [26], [28], [35] and introduce        ...
+verification insights. For the last three subtasks, Draft, Improve, and            1         ...
+Rectify, we use VCS, a simulation and debugging tool developed by                  2         always @ ( posedge clk or posedge reset ) begin
+                                                                                   3   1/1     if ( reset ) begin
+Synopsys to verify digital designs described in Verilog, to provide                4              ...
+different types of feedback.                                                       5           end else begin
+                                                                                   6   1/1        if ( is_valid_shift ) begin
+                                                                                   7   1/1          shift_count <= shift_count - 1 ’b 1;
+   As shown in Figure 2, the component xxx indicates calling the                   8   1/1          is_valid_shift <= shift_count != 0;
+                                                                                   9   1/1          shift <= shift << 1 ;
+commercial LLM with the prompt, while component xxx represents                    10                ...
+the use of vcs tools to obtain feedback. Each feedback produces                   11              end else begin
+                                                                                  12   0/1   ==>      reg_lrclk <= 1 ’b 1 ;
+three possible statuses:    indicates satisfying the requirement of this          13   0/1   ==>      is_next_left <= 1 ’b 1 ;
+subtask and proceeding to the next subtask or Finish the pipeline;                14   0/1   ==>      is_valid_shift <= 1 ’b 0 ;
+                                                                                  15   0/1   ==>      reg_sdata <= 2 ’b 0 0 ;
+indicates failure, requiring commercial LLMs to solve the problem;                16   0/1   ==>      is_underrun <= 1 ’b 1 ;
+                                                                                  17          ...
+     indicates reaching the maximum attempts to solve the problem,
+at which point the pipeline will Terminate and discard this data
+instance for testbench generation. The components connected by               Fig. 3: Line coverage report example. Red box indicates the total
+concrete arrow is the critical path of this pipeline.                        line coverage percentage. 1/1 before the line means it is covered by
+                                                                             the testbench and 0/1 means not.
+    1 Analyze. The initial step analyzes the design specification
+and determines what should be tested. We first use the prompt
+                                                                                Figure 3 illustrates an example of such a report. When total
+ Generate Function Points to guide the commercial LLM to identify
+                                                                             line coverage exceeds the threshold, the testbench advances to the
+important function points, which are key operational aspects of
+                                                                             subsequent subtask. Otherwise, we append the coverage report to
+the module in various application scenarios. We provide only the
+                                                                             the prompt Improve Testbench to enhance the testbench’s coverage
+specification, making the LLM focus on high-level understanding
+                                                                             percentage. Additionally, the pipeline Terminate if the improvement
+rather than on implementation details [10]. Subsequently, we use
+                                                                             attempts reach the maximum limit.
+ Generate Test Cases to identify important test cases, which are struc-
+tured validation procedures with specific objectives, setup steps, and           4 Rectify. The final step involves rectifying the conditions in
+coverage dimensions. We limit the output to the top 3 function points        the testbench by running Verify on the Verilog code y i under
+and the top 5 test cases because unlimited generation results in             the testbench. In this stage, we treat the original Verilog code as
+repetitive content that affects subsequent stages. This limitation does      the reference code to verify the testbench. Figure 4 shows how
+not compromise the completeness of the testbench, since it suffices          the verification logs reveal discrepancies between the conditions
+for our dataset, and additional testcases will be added to guarantee         generated by LLM (first row) and the actual output of the code.
+the coverage of the testbench in the Improve subtask.                        When the verification log contains "Test completed with xx
+                                                                             failure" as illustrated in Figure 4, we append this log to the prompy
+    2 Draft. We generate a testbench draft that establishes connec-           Rectify Testbench prompt and resubmit the generation to Verify .
+tions with the Verilog code y i and configures stimuli for all test cases.   If this rectification loop exceeds three iterations, the pipeline will
+Furthermore, as highlighted in red box within Draft Testbench , the          be Terminate . In contrast, when the log indicates "Your Design
+testbench must record the verification results for each test case. As        Passed", confirming that all testcase conditions in the generated
+language models, LLMs cannot execute code to determine condi-                testbench align with the Verilog code y i , we Finish the pipeline
+tions and often suffer from hallucination. We will use these logged          and consider testbench generation successful.
+verification results in the later Rectify subtask.                              Figure 5 shows an example of generated testbench.
+     Test Case 1. Expected i_ready: 2’b01, is_underrun: 3’b100                respond to specifications while improving its Verilog code generation
+     Test Case 1. Actual i_ready: 0, is_underrun: 0                           to satisfy functional correctness requirements in testbenches.
+     ...
+     ===========End===========
+     Test with 5 failures
+                                                                                                 IV. E XPERIMENTAL S ETTINGS
+
+                  Fig. 4: Simulation output example.                          A. Foundation Models
+                                                                                 Following previous works [7], [34], [36], [39], we use
+                                                                              CodeLlama-7B-Instruct [29], Deepseek-Coder-6.7B-Instruct [9], and
+   ‘timescale 1 ns / 1 ps                                                     CodeQwen1.5-7B-Chat [3] as foundation models. To evaluate the
+   module testbench ;
+   // Parameters                                                              effectiveness of our method on models with MoE structures, we apply
+   localparam width = 16;
+   // Inputs                                                                  it to Mistral-7B-Instruct-v0.2 [13]. Furthermore, we train our model
+   reg reset ;
+   ...                                                                        using Qwen2.5-Coder-7B-Instruct and Qwen2.5-Coder-14B-Instruct,
+   // Instantiate the Unit Under Test ( UUT )
+   serial_audio_encoder #( width ) uut (                                      which belong to the Qwen2.5-Coder family, the most advanced code
+      ...
+   );                                                                         LLMs currently available.
+   // Clock generation
+   always #5 clk = ˜ clk ;
+   initial begin                                                              B. Datasets
+      ...
+      // Test Case 1: Reset during operation
+      reset = 1;                                                                 1) Supervised Fine-tuning: The verilog code is sourced from
+      #10;
+      reset = 0;                                                              PyraNet [23], a multilayered hierarchical dataset. In this dataset, data
+      #10;
+      $display (" Test Case 1. Expected i_ready : 0 , is_underrun : 0");      are synthesized using commercial LLMs and organized into four com-
+      $display (" Test Case 1. Actual i_ready : %b , is_underrun : %b" ,      plexity tiers: Basic, Intermediate, Advanced, and Expert. In addition,
+      i_ready , is_underrun );
+      if ( i_ready !== 0 || is_underrun !== 0) error_count =                  the generated Verilog codes are self-evaluated by commercial LLMs,
+      error_count + 1;
+      ...                                                                     categorizing the data into six quality levels. The total dataset contains
+      // Must finish simulation
+      $finish ;                                                               692,238 entries. We further remove data with empty descriptions and
+   end
+   endmodule                                                                  retain only the top two quality levels, with 86,672 entries left.
+                                                                                 2) Reinforcement Learning:
+             Fig. 5: An example of generated testbench.                       We extracted data from the SFT TABLE I: Number of pairs for
+                                                                              dataset DSFT where the code ex- VeriPreferSFT variants.
+                                                                              ceeds 50 lines, as after SFT, the
+                                                                              model demonstrates its ability to            VeriPreferSFT        #Pairs
+   2) Preference Pairs Collection: We employ the fine-tuned model
+VeriPreferSFT to generate two generated codes ŷ 1i , ŷ 2i given the         generate simple Verilog modules.              Mistral-v0.2         1782
+                                                                              This filtering process yielded 8,291           CodeLlama           1991
+design specification xi . Subsequently, we use the generated testbench                                                    DeepSeek-Coder         2170
+v i to designate one generated code as preferred and the other as             data instances. We selected GPT-               CodeQwen            2223
+less preferred. When testing the generated code under the testbench,          4o as our commercial LLM. Using             Qwen2.5-Coder          1796
+three possible statuses emerge: the code fails compilation, the code          our pipeline, we generated 6,704          Qwen2.5-Coder-14B        2267
+partially passes the testbench (including passing 0 cases), or the            valid testbenches. We then used
+code fully passes the testbench. We discard pairs where either code           fine-tuned models VeriPreferSFT with the design specification x
+fails to compile, as low-quality data can negatively impact learning          with valid testbenches and used the testbench to collect preference
+performance, as demonstrated in previous research [37], [38]. This            pairs. Table I shows the number of preference pairs we collected for
+decision is further supported by our ablation study in Section V-C3.          different VeriPreferSFT variants.
+The code that passes more testcases is considered preferred and
+is denoted y + . We denote the final preference pairs dataset as              C. Model Training
+                       − N
+DRL = {(xi , y + i , y i )}i=1 .                                                 The experiments were carried out using 8 Nvidia A100-80GB
+   3) Training Objective: After collecting preference pairs DRL ,             GPUs. The training process involved two stages: fine-tuning and
+we use direct preference optimization (DPO) [27], a widely used               alignment, both utilizing the AdamW optimizer. During fine-tuning,
+reinforcement learning method, to further train our fine-tuned models         we employed a learning rate of 1e-5 with a cosine learning rate
+VeriPreferSFT . DPO works by directly optimizing the policy based             scheduling and a warm-up ratio of 0.1 over 3 epochs. Subsequently,
+on preference pairs without requiring an explicit reward model. The           for alignment, we adjusted the learning rate to 5e-6 while maintaining
+objective function of DPO is defined as                                       the same cosine learning rate scheduling and warm-up ratio of 0.1
+                                                                              through 10 epochs. The temperature parameter β was set to 0.1,
+                                 πθ (y +               πθ (y −
+                                                                   
+                                       i |xi )               i |xi )          consistent with the default setting in the DPO paper [27].
+   LRL = −E log σ β log                        − β log                  (2)
+                                 πρ (y +
+                                       i |xi )         πρ (y −
+                                                             i |xi )
+                                                                              D. Model Inference
+   The loss encourages the model to increase the probability of
+preferred generated code (y + ) while decreasing it for less preferred           During inference, only the design specification x is available
+generated code (y − ). Here, σ is the sigmoid function, and β is a            for the model. For our experiments, we used vLLM with specific
+temperature parameter controlling the optimization strength. πθ rep-          configurations for the inference engine. The engine operates with
+resents the policy model that is being optimized during DPO training,         the bf16 type and utilizes tensor parallelism across four devices,
+while πρ denotes the fixed reference model initialized from the fine-         while maintaining a maximum token limit of 4096. We configure the
+tuned model. This formulation enables learning from preference pairs          sampling parameters with top p at 0.95 and top k at 50. Following
+while maintaining proximity to the reference model. Consequently,             the methodology established in previous work [7], [19], [34], we
+this conservative update strategy preserves the model’s ability to            reported optimal results in three temperature: 0.2, 0.5, and 0.8.
+               TABLE II: Comparison of Model Performance On VerilogEval-Machine, VerilogEval-Human and RTLLM v1.1.
+
+                                                                 VerilogEval-Machine      VerilogEval-Human                    RTLLM v1.1
+                                              Open                     Function                 Function              Syntax            Function
+     Type                  Model                    #Params
+                                             Source
+                                                                  pass@1      pass@5      pass@1       pass@5     pass@1 pass@5    pass@1     pass@5
+                       GPT-4o [12]             ✗       N/A         65.9         71.4        57.1         63.9      82.4    86.2     47.9        58.0
+ General LLMs      Claude-3.5-Sonnet [2]       ✗       N/A         60.2         75.5        46.1         56.0      90.0    99.9     51.1        60.0
+                       Llama3.1 [8]            ✓       405B        67.3         75.1        53.8         61.0      73.2    81.8     38.9        45.8
+                     Mistral-v0.2 [13]         ✓         7B        36.9         48.8        21.1         27.1       5.3    14.2      2.2         8.0
+                     CodeLlama [29]            ✓         7B        43.1         47.1        18.2         22.7      46.6    62.6     17.9        29.9
+                   DeepSeek-Coder [9]          ✓        6.7B       52.2         55.4        30.2         33.9      51.4    64.4     23.1        29.3
+ Coding LLMs
+                      CodeQwen [3]             ✓         7B        46.5         54.9        22.5         26.1      45.8    65.8     24.1        34.0
+                   Qwen2.5-Coder [11]          ✓         7B        59.9         69.7        33.6         41.4      82.2    94.8     28.6        44.4
+                  Qwen2.5-Coder-14B [11]       ✓        14B        60.3         66.1        44.4         52.2      86.0    92.2     39.5        50.0
+  VeriGen [32]             CodeGen             ✓        16B        35.6         51.7        23.0         39.7      86.2    90.2     24.1        34.6
+                         Mistral               ✓         7B        62.5         72.2        36.7         45.5      64.6    73.7     24.5        37.3
+RTLCoder [32]
+                     DeepSeek-Coder            ✓        6.7B       61.2         76.5        41.6         50.1      73.4    83.9     35.8        40.3
+                       CodeLlama                ✗        7B        64.2         75.4        40.9         50.0      N/A     N/A       N/A        N/A
+  BetterV [36]       DeepSeek-Coder             ✗       6.7B       67.8         79.1        45.9         53.3      N/A     N/A       N/A        N/A
+                       CodeQwen                 ✗        7B        68.1         79.4        46.1         53.7      N/A     N/A       N/A        N/A
+                       CodeLlama                ✗        7B        63.7         72.9        44.5         52.8      N/A    100.0      N/A        48.3
+AutoVCoder [7]       DeepSeek-Coder             ✗       6.7B       69.0         79.3        46.9         53.7      N/A    100.0      N/A        51.7
+                       CodeQwen                 ✗        7B        68.7         79.9        48.5         55.9      N/A     93.1      N/A        51.7
+                       CodeLlama               ✓         7B        78.1         86.0        45.2         59.5      79.0    89.2     39.4        50.3
+  CodeV [39]         DeepSeek-Coder            ✓        6.7B       77.9         88.6        52.7         62.5      78.3    87.4     42.4        51.5
+                       CodeQwen                ✓         7B        77.6         88.2        53.2         65.1      78.8    89.5     36.6        53.3
+                       CodeLlama               ✓         7B        74.7         80.0        47.5         54.6      45.5    95.4     42.3        46.8
+  HaVen [34]         DeepSeek-Coder            ✓        6.7B       78.8         84.5        46.6         56.6      88.9    92.8     45.4        55.3
+                       CodeQwen                ✓         7B        77.3         81.2        53.3         57.8      87.6    92.8     45.1        53.3
+  OriGen [6]         DeepSeek-Coder            ✓        6.7B       74.1         82.4        43.3         46.4      78.1    86.4     45.2        58.4
+                       Mistral-v0.2            ✓         7B        68.6         76.6        48.8         51.5      77.4    93.5     26.5        42.1
+                       CodeLlama               ✓         7B        70.1         82.5        44.7         55.6      82.6    93.2     33.0        50.4
+                     DeepSeek-Coder            ✓        6.7B       71.4         81.6        49.7         59.5      85.5    95.3     50.4        60.6
+ VeriPreferSFT
+                       CodeQwen                ✓         7B        76.1         84.7        43.3         58.0      87.6    96.3     38.7        58.4
+                     Qwen2.5-Coder             ✓         7B        72.1         84.8        46.7         61.4      87.9    96.4     50.0        62.1
+                    Qwen2.5-Coder-14B          ✓        14B        82.0         87.7        61.1         70.6      92.1    95.9     47.6        63.1
+                       Mistral-v0.2            ✓         7B     68.8(+0.2) 76.1(−0.5) 50.2(+1.4) 53.4(+1.9)        76.0    88.7   30.5(+4.0) 44.3(+2.2)
+                       CodeLlama               ✓         7B     70.0(−0.1) 81.9(−0.6) 46.6(+1.9) 55.5(−0.1)        82.2    94.7   35.6(+2.6) 53.0(+2.6)
+                     DeepSeek-Coder            ✓        6.7B    71.2(−0.2) 81.5(−0.1) 52.8(+3.1) 64.0(+4.5)        87.4    96.1   50.7(+0.5) 64.7(+4.1)
+  VeriPreferRL
+                       CodeQwen                ✓         7B     75.0(−1.1) 86.0(+1.3) 44.6(+1.3) 59.0(+1.0)        87.2    96.5   39.0(+0.3) 59.3(+0.9)
+                     Qwen2.5-Coder             ✓         7B     72.7(+0.6) 85.8(+1.0) 49.7(+3.0) 62.3(+0.9)        90.1    93.8   53.2(+3.2) 67.7(+5.6)
+                    Qwen2.5-Coder-14B          ✓        14B     81.8(−0.2) 87.3(−0.4) 61.9(+0.8) 71.3(+0.6)        90.5    95.2   50.2(+2.6) 63.9(+0.8)
+ + The background colors   Gold , Silver and Bronze denote the first, second, and third rankings, respectively.
+
+
+E. Benchmarks                                                                  using k generated programs per problem [5]:
+                                                                                                               "           #
+   We evaluated our models on the two most commonly used bench-                                                            n−ci
+                                                                                                                            k
+marks in Verilog generation: RTLLM v1.1 [22] and VerilogEval [18].                                   pass@k := Ei 1 −       n
+                                                                                                                                                  (3)
+                                                                                                                            k
+Both benchmarks require LLMs to generate RTL designs from natural
+language descriptions. RTLLM v1.1 comprises 29 RTL designs,                    where n is the total number of trials for each specification and ci is
+11 designs are arithmetic based, and 18 designs are logic based.               the number of correct code generations for task i. We set n = 20
+VerilogEval consists of two components: VerilogEval-machine with               in this experiment for comparison with baselines. When any code
+143 Verilog generation tasks created by GPT-based models, and                  within the k trials successfully passes the test, we consider the task
+VerilogEval-human with 156 manually crafted problems. Further-                 addressed. The pass@k metric therefore represents the estimated
+more, we conduct additional evaluations on RTLLM v2 [20], which                percentage of design tasks that can be successfully completed. We
+extends RTLLM v1.1 to 50 designs in four categories: Arithmetic,               measure the syntax and functional metrics pass@1 and pass@5,
+Memory, Control, and Miscellaneous. We also evaluate VerilogEval               where syntax means that the code is compiling successfully, and
+v2 [25], which builds upon VerilogEval-Human by implementing a                 function means that the code passes the testbench.
+chatbot-style format.
+                                                                                                     V. R ESULTS AND A NALYSIS
+F. Metrics                                                                     A. Main Results
+   We evaluate the models using the widely-adopted pass@k metric                 Table II presents a comparison of our models with baselines,
+for code generation, which is the percentage of problems solved by             including general LLMs, code LLMs, and Verilog generation LLMs.
+TABLE III: Comparison of Model Performance On VerilogEval v2.                   DeepSeek-v3. Our models demonstrate superior performance on these
+                                                    VerilogEval v2
+                                                                                benchmarks, as their prompts align more closely with the expectations
+                                                                                of HDL engineers. While DeepSeek-v3, with 671B parameters,
+                                           Syntax             Function
+    Type               Model                                                    achieves exceptional results, VeriPreferRL , based on Qwen2.5-Coder-
+                                        pass@1 pass@5 pass@1         pass@5     14B with 14B parameters, delivers competitive results. Specifically,
+                       GPT-4o            90.7   95.2       56.5       65.1      our model achieves improvements of 4.0% and 7.3% in the pass@1
+   General        Claude-3.5-Sonnet      92.7   96.7       55.1       65.4      metrics on VerilogEval v2 and RTLLM v2, respectively, compared
+   LLMs               Llama3.1           91.2   93.5       50.2       57.1      to previous state-of-the-art results.
+                Deepseek-v3-671B [17]    96.4   99.6       66.7       74.0
+                  Qwen2.5-Coder          82.9   94.5       34.4       43.8       TABLE IV: Comparison of Model Performance On RTLLM v2.
+                      Mistral            16.2   34.0        6.6        9.7
+   Coding           CodeLlama            37.1   56.1       12.1       20.2                                                          RTLLM v2
+   LLMs             CodeQwen             52.4   57.0       19.8       24.3
+                  DeepSeek-Coder         63.1   68.7       22.6       29.6                                                 Syntax            Function
+                                                                                    Type               Model
+                 Qwen2.5-Coder-14B       85.3   97.9       43.9       56.6                                              pass@1 pass@5 pass@1       pass@5
+                       Mistral           69.8   78.1       34.0       37.5                             GPT-4o            80.0   89.5      47.9       58.0
+ RTLCoder
+                   DeepSeek-Coder        87.0   94.6       40.9       47.9         General        Claude-3.5-Sonnet      83.8   95.4      44.0       57.6
+                     CodeLlama           93.7   95.2       46.1       52.5         LLMs               Llama3.1           73.0   81.6      38.8       45.6
+   CodeV           DeepSeek-Coder        93.3   96.8       47.1       54.4                      Deepseek-v3-671B [17]    92.3   99.2      56.8       70.3
+                     CodeQwen            95.4   95.9       48.4       56.1                          Mistral-v0.2         11.3   28.1       2.5        6.8
+                     CodeLlama           88.2   94.8       41.8       47.9                          CodeLlama            49.5   76.7      21.2       31.9
+   HaVen           DeepSeek-Coder        97.1   98.9       47.2       52.3          Code            CodeQwen             47.1   66.4      25.8       29.0
+                     CodeQwen            97.0   98.5       47.6       51.9          LLMs          DeepSeek-Coder         72.7   88.1      26.5       36.3
+                                                                                                  Qwen2.5-Coder          85.2   96.5      40.5       49.8
+   OriGen          DeepSeek-Coder        77.5   87.8       51.3       56.3                       Qwen2.5-Coder-14B       86.7   97.7      47.8       56.6
+                      Mistral            93.7   97.6       43.3       48.4                             Mistral           75.6   81.1      37.0       39.9
+                    CodeLlama            90.8    99.9      33.3       49.7       RTLCoder
+                                                                                                   DeepSeek-Coder        82.9   90.0      43.5       48.0
+                  DeepSeek-Coder         98.5   99.9       50.1       57.6
+VeriPreferSFT                                                                                        CodeLlama           76.8   91.3      47.4       53.3
+                    CodeQwen             95.6   99.9       45.8       60.7
+                  Qwen2.5-Coder          95.1   100.0      47.9       64.3         CodeV           DeepSeek-Coder        75.5   90.7      45.5       55.7
+                 Qwen2.5-Coder-14B       96.6   99.9       57.9       71.1                           CodeQwen            78.1   89.6      48.1       56.9
+
+                      Mistral            92.0   96.5    44.4(+1.1) 48.7(+0.3)                        CodeLlama           51.7   92.4      44.9       48.2
+                    CodeLlama            91.3   99.8    35.3(+2.0) 51.0(+1.3)      HaVen           DeepSeek-Coder        89.0   94.2      50.6       60.5
+                  DeepSeek-Coder         98.3   99.8    52.1(+2.0) 58.5(+0.9)                        CodeQwen            88.6   94.9      51.2       59.7
+VeriPreferRL
+                    CodeQwen             95.5   99.9    46.0(+0.2) 60.8(+0.1)      OriGen          DeepSeek-Coder        77.5   87.8      40.9       57.1
+                  Qwen2.5-Coder          95.6   99.9    49.3(+1.4) 64.7(+0.4)
+                 Qwen2.5-Coder-14B       96.8   99.9    58.6(+0.7) 72.1(+1.0)                       Mistral-v0.2         83.3   96.5      32.5       51.9
+                                                                                                    CodeLlama            86.7   98.2      38.0       56.6
+ + The background colors   Gold , Silver and Bronze denote the first, second,                     DeepSeek-Coder         88.6   96.9      48.1       59.9
+   and third rankings, respectively.                                          VeriPreferSFT
+                                                                                                    CodeQwen             93.9   99.4      46.9       62.7
+                                                                                                  Qwen2.5-Coder          92.3   99.8      49.8       64.5
+                                                                                                 Qwen2.5-Coder-14B       95.2   99.8      53.8       67.5
+In this study, VeriPreferSFT represents the model after SFT, while                                  Mistral-v0.2         79.0   95.2   35.2(+2.7) 55.7(+3.8)
+VeriPreferRL refers to the model further optimized through DPO                                      CodeLlama            88.0   99.2   39.2(+1.2) 58.3(+1.7)
+                                                                                                  DeepSeek-Coder         90.6   97.6   50.4(+2.3) 63.0(+3.1)
+applied to VeriPreferSFT .                                                      VeriPreferDPO
+                                                                                                    CodeQwen             92.7   99.8   47.7(+0.8) 62.7(+0.0)
+   The evaluation is conducted on three benchmarks: VerilogEval-                                  Qwen2.5-Coder          90.1   99.6   52.4(+2.6) 66.4(+1.9)
+Machine, VerilogEval-Human and RTLLM v1.1. The baseline results                                  Qwen2.5-Coder-14B       85.2   99.7   55.2(+1.4) 67.5(+0.0)
+are mainly sourced from [34]. To address the significant variance                + The background colors   Gold , Silver and Bronze denote the first, second,
+observed in the pass@5 metric introduced in [19], we re-evaluated                  and third rankings, respectively.
+the open-source baselines and report unbiased pass@k. DeepSeek-v3
+is excluded from the comparison due to its large size (671B), which
+makes a fair comparison infeasible.                                             B. Generalization
+   Our model achieves strong performance across all benchmarks,                    As shown in Tables II, IV, and III, our method is generalized across
+surpassing the baselines on VerilogEval-Human and RTLLM v1.1.                   different model structures, families, and advancements.
+The use of DPO improves performance across all variants VeriPrefer,                To further validate generalization of our method, we evaluated
+regardless of their structures, model families, or advances in                  open-source Verilog generation LLMs, including RTLCoder [19],
+code LLMs. Although our model performs less effectively on the                  CodeV [39], [34], and OriGen [6], which were fine-tuned on their
+VerilogEval-Machine benchmark due to its focus on high-level                    respective datasets. Using the same collection pipeline of preference
+human-like specifications during DPO training, VeriPreferRL , based             pairs DRL and the same settings as for our fine-tuned models, we
+on Qwen2.5-Coder-14B, achieves improvements of 3%, 8.6%, and                    applied DPO to these models while aligning the data format with their
+7.8% in pass@1 metrics on VerilogEval-Machine, VerilogEval-                     fine-tuning datasets. For simplicity, we tested only the DeepSeek-
+Human, and RTLLM v1.1, respectively, surpassing prior baselines.                Coder variant without loss of generality.
+   We further evaluate our models, general LLMs, and open-source                   Tables V and VI show that RL improves all Verilog generation
+Verilog generation LLMs on two advanced benchmarks: RTLLM v2                    LLMs on VerilogEval v2 and RTLLM v2. For example, RTLCoder
+and VerilogEval v2. Additionally, we assess the latest general LLM,             achieves 2.4% and 2.7% improvements in pass@1 and pass@5
+TABLE V: Aligned Verilog Generation LLMs Performance on Ver-                                           TABLE VII: Ablation Study.
+ilogEval v2
+                                                                                                                        RTLLM v2             VerilogEval v2
+                                           VerilogEval v2                        Stage        Method          #Data          Function              Function
+ Stage    Model            Syntax                        Function                                                     p@1 p@5 p@10 p@1 p@5 p@10
+                     p@1 p@5 p@10           pass@1       pass@5       pass@10              VeriPreferSFT       86,672 49.8 62.5      66.1   47.8 64.3      69.1
+     RTLCoder 86.9          95.6    97.2      39.9         47.9          50.3     SFT           Simple         86,672 47.5 58.8      61.3   45.1 60.8      66.8
+      CodeV 95.4            96.8    97.5      47.1         54.4          56.2            Verification Insights 1,796 49.7 61.9       65.4   48.0 64.8      69.0
+ SFT
+      HaVen 97.1            98.9    98.9      47.2         52.3          53.6                  AST            4,222   47.5    58.8   61.2   47.0    59.1   63.1
+      OriGen 94.9           96.7    96.8      51.3         56.3          58.0                  DFG            2,834   48.4    57.9   61.9   45.5    60.9   62.7
+                                                                                  PPO
+     RTLCoder 86.4          97.0    97.9   39.6(−0.3) 50.3(+2.4) 53.0(+2.7)                   BLEU            4,706   48.0    57.5   63.2   46.2    60.5   61.4
+      CodeV 96.0            97.0    97.2   47.4(+0.3) 54.9(+0.5) 56.8(+0.6)                  Testbench        1,796   49.3    58.4   62.1   45.4    59.4   62.1
+ DPO
+      HaVen 94.4            99.0    99.2   48.2(+1.0) 52.6(+0.3) 53.6(+0.0)                     AST           4,222   49.2    60.5   63.1   48.7    62.0   66.1
+      OriGen 96.2           97.4    97.4   52.4(+1.1) 56.7(+0.4) 58.1(+0.1)                    DFG            2,834   51.5    62.6   66.3   48.1    61.7   66.1
+  + All models are based on DeepSeek-Coder with 6.7B parameters.                 DPO           BLEU           4,706   52.6    62.0   66.6   48.2    61.2   65.3
+                                                                                         Testbench w/ fails   3,560   49.3    59.5   64.0   47.6    58.3   64.6
+  TABLE VI: Aligned Verilog Generation LLMs on RTLLM v2.                                   VeriPreferRL       1,796   52.4    66.4   69.0   49.3    64.7   69.5
+                                                                                  + The background colors Gold represents the best performance.
+                                            RTLLM v2                              * All experiments are based on VeriPrefer
+                                                                                                                            SFT -Qwen2.5-Coder.
+                           Syntax                       Function
+Stage     Model
+                     p@1 p@5 p@10           pass@1       pass@5      pass@10        The BLEU [24] score evaluates the similarity between the gen-
+     RTLCoder 82.9          90.1    92.3      43.5         48.0         50.8     erated code and the verilog code by comparing their overlapped n-
+      CodeV 75.5            90.7    94.9      45.5         55.7         60.9     grams. We use 4-grams with uniform weights, and a brevity penalty
+ SFT
+      HaVen 89.0            94.2    95.7      50.6         60.5         64.8     is applied to prevent overly short candidate sentences from achieving
+      OriGen 77.5           87.8    89.5      40.9         57.1         61.9     high scores. For AST, we follow the approach in VeriSeek [33], which
+     RTLCoder 82.7          89.6    91.9   44.0(+0.5) 49.8(+1.8) 51.0(+0.2)      uses AST similarity as a reward to guide PPO. For DFG, we utilize
+      CodeV 78.1            91.4    95.5   47.7(+2.2) 57.1(+1.4) 61.4(+0.5)      Pyverilog [31] to parse the graph D and use Jaccard similarity:
+ DPO
+      HaVen 87.9            93.1    94.5   52.4(+1.8) 62.1(+1.6) 65.7(+0.9)
+      OriGen 76.5           89.9    91.9   42.3(+1.4) 59.4(+2.3) 64.0(+2.1)
+                                                                                                                        |D(ŷ) ∩ D(y)|
+  + All models are based on DeepSeek-Coder with 6.7B parameters.                                  J (D(ŷ), D(y)) =                                           (4)
+                                                                                                                        |D(ŷ) ∪ D(y)|
+
+on VerilogEval v2, while OriGen shows 1.4%, 2.3% and 2.1%                        where ŷ represents the generated code; y denotes the original code.
+improvements in pass@1, pass@5 and pass@10 on RTLLM v2.                             All preference pairs are constructed only if both generations can be
+C. Ablation Study                                                                compiled successfully. The generated code with a higher similarity to
+                                                                                 the verilog code is treated as the preferred code. Table VII shows that
+   1) Practical Specification: We perform the fine-tuning on the                 while methods such as BLEU improve some metrics (e.g., pass@1
+original design specification. Figure 6 shows an example. As shown               on RTLLM v2), they lack consistent performance improvements and
+in the ”Simple” row in Table VII, training with the simple design                often cause decreases in other metrics.
+specification achieves poor results compared to VeriPreferSFT .
+                                                                                    Furthermore, we examine whether treating generated code with
+   2) SFT with Verification Insight: Here we use SFT with verifi-
+                                                                                 syntax errors as y − and syntax-valid generated codes as y + can
+cation data. We keep the preferred code that passes the testbench
+                                                                                 improve model performance. Unfortunately, Table VII shows that
+and pair it with the design specification to continue fine-tuning
+                                                                                 training with syntax errors code reduces performance, supporting the
+VeriPreferSFT . This process, known as reject sampling [21], means
+                                                                                 choice in the above section.III-B2.
+that only samples that meet certain criteria, such as passing some
+tests on the testbench, are selected for further fine-tuning. However,              Finally, the performance differences are not caused by the size
+as shown in the ”Verification Insights” in Table VII, SFT with                   of the dataset DRL used for DPO. The testbench-based approach
+verification insights does not show a consistent improvement.                    generates the fewest preference pairs, yet achieves the best results.
+                                                                                    4) Reinforcement Algorithms: A previous work VeriSeek [33] uses
+   The Verilog code implements a serial audio decoder that processes audio
+                                                                                 a parallel structure-aware AST-based reward to guide PPO training. In
+   data received over serial input (SDIN) based on clock signals (SCLK and       this ablation study, we investigated the use of DPO pair construction
+   LRCLK). It decodes audio samples of various widths (up to 32 bits) in
+   either I2S or PCM formats, detects channel changes, and outputs the decoded   methods to guide PPO. Specifically, we directly applied the similarity
+    audio along with validity and error status. Key functionalities include
+   shifting in audio samples, determining the current audio channel (left/       of BLEU, AST, and DFG, as their similarity values are in [0, 1] by
+   right), and handling errors based on the expected sample size. The output
+   signals indicate if the decoded audio is valid and whether it’s from the      default. For the testbench, we set the reward as the proportion of
+   left channel or not.                                                          test cases passed. Consequently, all rewards fall within [0, 1], which
+                                                                                 satisfies the requirements of Algorithm.1 in [33].
+             Fig. 6: Simple design specification example.                           However, the results in Table VII show that this approach reduces
+                                                                                 performance compared to SFT. This is likely due to reward hacking
+   3) Preference Pair Construction: In this section, we demonstrate              [1], where the model is over-fitted to maximize the proportion of
+the importance of using the testbench to generate preference pairs. We           passed test cases without improving model quality. In contrast, DPO
+conducted an ablation study by constructing preference pairs using               avoids this issue by using pairwise comparisons from testbench
+bilingual evaluation understudy (BLEU), abstract syntax tree (AST),              outcomes, aligning outputs with hardware design task without relying
+and data flow graph (DFG).                                                       on an explicit reward function.
+                                                                                                    VII. D ETAILED P ROMPTS
+
+
+
+
+                                                                            Generate Specification
+                                                                            Your current task is to provide design specifications for the RTL module code.
+                                                                            Please carefully analyze the logic of the code to avoid easily determining its
+                                                                            function based on signal names or naming conventions.
+                                                                            Use specific signal names instead of using the meaning of the signal as a
+                                                                            substitute.
+                                                                            You need to analyze the design concept of this module and explain why it is
+                                                                            designed in this way. The goal is to empower other design engineers to accurately
+                                                                             implement the corresponding functions.
+                                                                            Please output in the following format:
+                                                                            Module name:
+                                                                              - The name of the module.
+                                                                            Module functions
+                                                                              - Describe the primary function and purpose of the module IN DETAIL. List each
+                                                                              primary function and describe it.
+                                                                            Input and output port descriptions
+                                                                              - Describe all ports, including their names, widths, data types, purposes.
+                                                                              Highlight specific ones like clock (CLK) or reset (RST).
+                                                                              ...
+                                                                            Internal Working Principle
+                                                                              - Explain the high-level operation of the module IN DETAIL, and describe how
+                                                                              inputs are processed to generate outputs.
+                                                                            Implementation Logic Explanation
+ Fig. 7: The PPL of code pairs generated by the fine-tuned model.             - Provide a DETAILED description of the module implementation logic, such as,
+                                                                              but not limited to: basic operation principle, output behavior, critical
+                                                                              combinational logic, etc.
+                                                                            Internally Defined Signal Descriptions
+                                                                              - List and explain important internal signals, their purposes and relationships
+                                                                               with other signals.
+D. PPL versus Functional Correctness                                        The description ends with a brief summary of the module.
+                                                                            This is the Verilog module: [Code]
+
+
+
+
+  Current Verilog generation LLMs are almost all trained with SFT,          Improve Testbench
+which minimizes perplexity (PPL). Although a low PPL on an                  You have successfully generated a testbench, but the line coverage is below the
+evaluation set indicates that the LLM has learned the data distribution     threshold of 90%. The detailed line coverage report is provided below: [Report]
+                                                                            In this report, lines are marked as either 0/1, indicating that the line is not
+well, it does not guarantee generating code that is functionally correct.   covered, or 1/1, indicating that the line is covered. Your objective is to create
+                                                                             new testcases that specifically target the lines marked as 0/1 to enhance the
+                                                                            overall coverage. You can disregard Verilog keywords like "if," "else".
+  Figure 7 shows that PPL does not correlate with functional
+correctness. For code pairs with the same design specification, the x-
+axis shows the PPL of the code passing more testcases, and the y-axis
+shows the other. Points above the diagonal mean better-performing           Generate Function Points
+code has lower PPL; below means higher PPL. Only 52.3% of pairs             You are a digital integrated circuit (IC) design engineer. Please analyze the
+                                                                            functional points of the module in detail according to the content of the module
+show that passing more testcases corresponds to lower PPL.                  specification document you have. In your analysis, consider various typical
+                                                                            application scenarios like:
+                                                                              - Input port incentive scenarios
+                                                                              - Supported working modes
+                                                                              ...
+                                                                            Your task is to return the top three most important functional points, presented
+                                                                            in the following JSON format:
+                                                                            {
+                                                                              1: {
+                                                                                  "Point": "[Function Point Category]",
+                                                                                  "Scenario": "[Detailed description of the scenario]",
+                                                                                  "Application": "[Use case for this functionality]"
+                                                                                },
+                                                                              ...
+                          VI. C ONCLUSION                                   }
+                                                                            You only need to return the top-3 most important functional points.
+                                                                            This is the specification: [Specification]
+
+
+
+
+                                                                            Generate Test Cases
+   In this work, we address the misalignment between Verilog genera-        Now you need to systematically disassemble the functionality and create a series
+tion LLMs and actual hardware design requirements by incorporating          of detailed test cases based on function points to ensure comprehensive
+                                                                            validation across all dimensions.
+verification feedback into the training process. Our method combines        You only need to return the top five most important testcases. Return the test
+an automatic testbench generation pipeline with DPO, enabling the           cases in JSON format with the following structure:
+                                                                            {
+model to learn from functional correctness signals rather than relying        1: {
+                                                                                "Title": "[Descriptive name of the test case]",
+on explicit reward functions. Experimental results across multiple              "Objective": "[Clear statement of what to verify]",
+                                                                                "Setup": "[Step-by-step description of how to configure]",
+benchmarks confirm that our approach consistently improves the                  "Coverage": "[Detailed explanation of the function points and validation
+functional correctness of generated Verilog code and outperforms                dimensions covered by this test]"
+                                                                              },
+existing baselines. By integrating verification feedback and reinforce-       ...
+                                                                            }
+ment learning, we provide a practical solution to generate Verilog
+                                                                            You only need to return the top-5 most important testcases.
+code that is more likely to be functionally correct.
+Draft Testbench
+You are now required to create a Verilog testbench. The testbench must
+instantiate the DUT with all ports properly connected and generate appropriate
+clock and reset signals. It should include comprehensive test vectors that
+cover normal operation, edge cases and error conditions. The final code must be
+ self-contained, ready for simulation, and conform to Verilog coding practices.
+The testbench only needs to display the DUT’s output under the conditions set
+by the test cases. All test cases must be tested, and none should be ignored or
+ omitted. You need to return the testbench with the following template:
+‘timescale 1 ns / 1 ps
+module testbench ;
+// Parameter or localparam ...
+// Input , output or input ports ...
+// Instantiate the Design Under Test ( DUT ) ...
+// Clock toggle ...
+ initial begin
+   // Initialize Inputs ...
+   // Wait 100 ns for global reset to finish ...
+   // Must set stimulus and report all testcases with simulation
+   results
+   $display (" =========== TestCases =========== ")
+   // Test Case 1:
+   $display (" Test Case 1. Expected x1: [ VALUE ], ... ")
+   $display (" Test Case 1. Actual x1: \%d , ... " , x1 , ...)
+   ...
+   $display (" =========== End =========== ")
+   // Must finish simulation
+   $finish ;
+ end
+ endmodule
+
+Below is the Design Under Test (DUT): [Code]
+
+
+Rectify Testbench
+You have designed a testbench setting according to the specification and
+testcases for golden dut. You must report the final test result. You should
+record the error_count if the dut responses do not match the testbench.
+You should add the test score part:
+   // same as before ...
+   // Be sure to report the final test score
+   if ( error_count == 0) begin
+        $display (" Your Design Passed ");
+     end
+   else begin
+     $display (" Test with %d failures " , error_count );
+   end
+   // Must finish simulation
+   $finish ;
+end
+endmodule
+You have already simulate the dut and got the actual output. You should modify
+the Expected result in the testbench to match the actual output.
+
+Below is the simulation output: [Simulation]
+                               R EFERENCES                                        [22] Y. Lu, S. Liu, Q. Zhang, and Z. Xie. Rtllm: An open-source benchmark
+                                                                                       for design rtl generation with large language model. In 2024 29th Asia
+ [1] D. Amodei, C. Olah, J. Steinhardt, P. Christiano, J. Schulman,                    and South Pacific Design Automation Conference (ASP-DAC), pages
+     and D. Mané. Concrete problems in ai safety. arXiv preprint                      722–727. IEEE, 2024.
+     arXiv:1606.06565, 2016.                                                      [23] B. Nadimi, G. O. Boutaib, and H. Zheng. Pyranet: A multi-layered
+ [2] Anthropic. Claude 3 sonnet. Large language model, 2024. Accessed:                 hierarchical dataset for verilog. arXiv preprint arXiv:2412.06947, 2024.
+     April 15, 2025.                                                              [24] K. Papineni, S. Roukos, T. Ward, and W.-J. Zhu. Bleu: a method for
+ [3] J. Bai, S. Bai, Y. Chu, Z. Cui, K. Dang, X. Deng, Y. Fan, W. Ge, Y. Han,          automatic evaluation of machine translation. In Proceedings of the 40th
+     F. Huang, et al. Qwen technical report. arXiv preprint arXiv:2309.16609,          annual meeting of the Association for Computational Linguistics, pages
+     2023.                                                                             311–318, 2002.
+ [4] Y. Bai, A. Jones, K. Ndousse, A. Askell, A. Chen, N. DasSarma,               [25] N. Pinckney, C. Batten, M. Liu, H. Ren, and B. Khailany. Revisiting
+     D. Drain, S. Fort, D. Ganguli, T. Henighan, et al. Training a helpful and         verilogeval: A year of improvements in large-language models for
+     harmless assistant with reinforcement learning from human feedback.               hardware code generation. ACM Transactions on Design Automation
+     arXiv preprint arXiv:2204.05862, 2022.                                            of Electronic Systems, 2025.
+ [5] M. Chen, J. Tworek, H. Jun, Q. Yuan, H. P. D. O. Pinto, J. Kaplan,           [26] Y. Qin, S. Hu, Y. Lin, W. Chen, N. Ding, G. Cui, Z. Zeng, X. Zhou,
+     H. Edwards, Y. Burda, N. Joseph, G. Brockman, et al. Evaluating large             Y. Huang, C. Xiao, et al. Tool learning with foundation models. ACM
+     language models trained on code. arXiv preprint arXiv:2107.03374,                 Computing Surveys, 57(4):1–40, 2024.
+     2021.                                                                        [27] R. Rafailov, A. Sharma, E. Mitchell, C. D. Manning, S. Ermon, and
+ [6] F. Cui, C. Yin, K. Zhou, Y. Xiao, G. Sun, Q. Xu, Q. Guo, D. Song,                 C. Finn. Direct preference optimization: Your language model is secretly
+     D. Lin, X. Zhang, et al. Origen: Enhancing rtl code generation                    a reward model. Advances in Neural Information Processing Systems,
+     with code-to-code augmentation and self-reflection. arXiv preprint                36:53728–53741, 2023.
+     arXiv:2407.16237, 2024.                                                      [28] V. Rawte, A. Sheth, and A. Das. A survey of hallucination in large
+ [7] M. Gao, J. Zhao, Z. Lin, W. Ding, X. Hou, Y. Feng, C. Li, and                     foundation models. arXiv preprint arXiv:2309.05922, 2023.
+     M. Guo. Autovcoder: A systematic framework for automated verilog             [29] B. Roziere, J. Gehring, F. Gloeckle, S. Sootla, I. Gat, X. E. Tan, Y. Adi,
+     code generation using llms. In 2024 IEEE 42nd International Conference            J. Liu, R. Sauvestre, T. Remez, et al. Code llama: Open foundation
+     on Computer Design (ICCD), pages 162–169, 2024.                                   models for code. arXiv preprint arXiv:2308.12950, 2023.
+ [8] A. Grattafiori, A. Dubey, A. Jauhri, A. Pandey, A. Kadian, A. Al-Dahle,      [30] P. Shojaee, A. Jain, S. Tipirneni, and C. K. Reddy. Execution-based
+     A. Letman, A. Mathur, A. Schelten, A. Vaughan, et al. The llama 3 herd            code generation using deep reinforcement learning. arXiv preprint
+     of models. arXiv preprint arXiv:2407.21783, 2024.                                 arXiv:2301.13816, 2023.
+ [9] D. Guo, Q. Zhu, D. Yang, Z. Xie, K. Dong, W. Zhang, G. Chen,                 [31] S. Takamaeda-Yamazaki. Pyverilog: A python-based hardware design
+     X. Bi, Y. Wu, Y. Li, et al. Deepseek-coder: When the large language               processing toolkit for verilog hdl. In Applied Reconfigurable Computing:
+     model meets programming–the rise of code intelligence. arXiv preprint             11th International Symposium, ARC 2015, Bochum, Germany, April 13-
+     arXiv:2401.14196, 2024.                                                           17, 2015, Proceedings 11, pages 451–460. Springer, 2015.
+[10] C.-T. Ho, H. Ren, and B. Khailany. Verilogcoder: Autonomous verilog          [32] S. Thakur, B. Ahmad, H. Pearce, B. Tan, B. Dolan-Gavitt, R. Karri,
+     coding agents with graph-based planning and abstract syntax tree (ast)-           and S. Garg. Verigen: A large language model for verilog code
+     based waveform tracing tool. In Proceedings of the AAAI Conference                generation. ACM Transactions on Design Automation of Electronic
+     on Artificial Intelligence, volume 39, pages 300–307, 2025.                       Systems, 29(3):1–31, 2024.
+[11] B. Hui, J. Yang, Z. Cui, J. Yang, D. Liu, L. Zhang, T. Liu, J. Zhang,        [33] N. Wang, B. Yao, J. Zhou, X. Wang, Z. Jiang, and N. Guan. Large
+     B. Yu, K. Lu, et al. Qwen2. 5-coder technical report. arXiv preprint              language model for verilog generation with golden code feedback. arXiv
+     arXiv:2409.12186, 2024.                                                           preprint arXiv:2407.18271, 2024.
+[12] A. Hurst, A. Lerer, A. P. Goucher, A. Perelman, A. Ramesh, A. Clark,         [34] Y. Yang, F. Teng, P. Liu, M. Qi, C. Lv, J. Li, X. Zhang, and Z. He.
+     A. Ostrow, A. Welihinda, A. Hayes, A. Radford, et al. Gpt-4o system               Haven: Hallucination-mitigated llm for verilog code generation aligned
+     card. arXiv preprint arXiv:2410.21276, 2024.                                      with hdl engineers. In Design, Automation & Test in Europe (DATE),
+[13] A. Q. Jiang, A. Sablayrolles, A. Mensch, C. Bamford, D. S. Chaplot,               2025.
+     D. de las Casas, F. Bressand, G. Lengyel, G. Lample, L. Saulnier,            [35] S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, and
+     L. R. Lavaud, M.-A. Lachaux, P. Stock, T. L. Scao, T. Lavril, T. Wang,            Y. Cao. React: Synergizing reasoning and acting in language models.
+     T. Lacroix, and W. E. Sayed. Mistral 7b, 2023.                                    In International Conference on Learning Representations (ICLR), 2023.
+[14] T. Khot, H. Trivedi, M. Finlayson, Y. Fu, K. Richardson, P. Clark, and       [36] P. Zehua, H. Zhen, M. Yuan, Y. Huang, and B. Yu. Betterv: Controlled
+     A. Sabharwal. Decomposed prompting: A modular approach for solving                verilog generation with discriminative guidance. In Forty-first Interna-
+     complex tasks. arXiv preprint arXiv:2210.02406, 2022.                             tional Conference on Machine Learning, 2024.
+[15] B. Li, Z. Sun, T. Huang, H. Zhang, Y. Wan, G. Li, Z. Jin, and                [37] D. Zhang, S. Diao, X. Zou, and H. Peng. Plum: Improving code lms
+     C. Lyu. Ircoco: Immediate rewards-guided deep reinforcement learning              with execution-guided on-policy preference learning driven by synthetic
+     for code completion. Proceedings of the ACM on Software Engineering,              test cases. arXiv preprint arXiv:2406.06887, 2024.
+     1(FSE):182–203, 2024.                                                        [38] Z. Zhang, Y. Sun, J. Ye, T.-S. Liu, J. Zhang, and Y. Yu. Flow to
+                                                                                       better: Offline preference-based reinforcement learning via preferred
+[16] X. Li, R. Wang, M. Cheng, T. Zhou, and C.-J. Hsieh. Drattack: Prompt
+                                                                                       trajectory generation. In The Twelfth International Conference on
+     decomposition and reconstruction makes powerful llm jailbreakers.
+                                                                                       Learning Representations, 2023.
+     arXiv preprint arXiv:2402.16914, 2024.
+                                                                                  [39] Y. Zhao, D. Huang, C. Li, P. Jin, Z. Nan, T. Ma, L. Qi, Y. Pan, Z. Zhang,
+[17] A. Liu, B. Feng, B. Xue, B. Wang, B. Wu, C. Lu, C. Zhao, C. Deng,
+                                                                                       R. Zhang, et al. Codev: Empowering llms for verilog generation through
+     C. Zhang, C. Ruan, et al. Deepseek-v3 technical report. arXiv preprint
+                                                                                       multi-level summarization. arXiv preprint arXiv:2407.10424, 2024.
+     arXiv:2412.19437, 2024.
+                                                                                  [40] D. Zhou, N. Schärli, L. Hou, J. Wei, N. Scales, X. Wang, D. Schu-
+[18] M. Liu, N. Pinckney, B. Khailany, and H. Ren. Verilogeval: Evaluating
+                                                                                       urmans, C. Cui, O. Bousquet, Q. Le, et al. Least-to-most prompting
+     large language models for verilog code generation. In 2023 IEEE/ACM
+                                                                                       enables complex reasoning in large language models. arXiv preprint
+     International Conference on Computer Aided Design (ICCAD), pages
+                                                                                       arXiv:2205.10625, 2022.
+     1–8. IEEE, 2023.
+[19] S. Liu, W. Fang, Y. Lu, J. Wang, Q. Zhang, H. Zhang, and Z. Xie.
+     Rtlcoder: Fully open-source and efficient llm-assisted rtl code generation
+     technique. IEEE Transactions on Computer-Aided Design of Integrated
+     Circuits and Systems, 2024.
+[20] S. Liu, Y. Lu, W. Fang, M. Li, and Z. Xie. Openllm-rtl: Open dataset
+     and benchmark for llm-aided design rtl generation. arXiv preprint
+     arXiv:2503.15112, 2025.
+[21] T. Liu, Y. Zhao, R. Joshi, M. Khalman, M. Saleh, P. J. Liu, and J. Liu.
+     Statistical rejection sampling improves preference optimization. arXiv
+     preprint arXiv:2309.06657, 2023.
+

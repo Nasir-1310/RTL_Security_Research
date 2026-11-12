@@ -1,0 +1,761 @@
+                                             Don’t CWEAT It: Toward CWE Analysis Techniques in Early
+                                                           Stages of Hardware Design
+                                                       Baleegh Ahmad                                       Wei-Kai Liu                                      Luca Collini
+                                                      New York University                                 Duke University                               New York University
+
+                                                     Hammond Pearce                                      Jason M. Fung                                Jonathan Valamehr
+                                                     New York University                                 Intel Corporation                                Intel Corporation
+
+                                                 Mohammad Bidmeshki                                      Piotr Sapiecha                                    Steve Brown
+                                                       Intel Corporation                                 Intel Corporation                                Intel Corporation
+arXiv:2209.01291v1 [cs.CR] 2 Sep 2022
+
+
+
+
+                                                Krishnendu Chakrabarty                                    Ramesh Karri                                    Benjamin Tan
+                                                        Duke University                                New York University                             University of Calgary
+
+                                        ABSTRACT                                                                        vulnerable to attack” [26]. CWEs serve as a “common language” for
+                                        To help prevent hardware security vulnerabilities from propagating              navigating weaknesses. Identifying different weaknesses requires
+                                        to later design stages where fixes are costly, it is crucial to identify        different levels of context about the design, designers’ intent, and
+                                        security concerns as early as possible, such as in RTL designs. In              security policies. To the best of our knowledge, early-stage analy-
+                                        this work, we investigate the practical implications and feasibility            ses of hardware-based security weaknesses are largely a manual
+                                        of producing a set of security-specific scanners that operate on                effort [12] that includes human inspection of hardware description
+                                        Verilog source files. The scanners indicate parts of code that might            language (HDL) code [8]. Ideally, this process of code inspection
+                                        contain one of a set of MITRE’s common weakness enumerations                    should be supported through automated scanning, with feedback
+                                        (CWEs). We explore the CWE database to characterize the scope                   to designers as they go. This analysis subsequently complements
+                                        and attributes of the CWEs and identify those that are amenable to              other later-stage efforts related to simulation/testing (e.g., [25]),
+                                        static analysis. We prototype scanners and evaluate them on 11 open             and formal verification (e.g., [29, 30]) as part of an overall security
+                                        source designs – 4 system-on-chips (SoC) and 7 processor cores                  development lifecycle (SDL) (e.g., [14]).
+                                        – and explore the nature of identified weaknesses. Our analysis                    In this work, we explore the practical implications and feasibility
+                                        reported 53 potential weaknesses in the OpenPiton SoC used in                   of automating the detection of hardware CWEs, focusing on a
+                                        Hack@DAC-21, 11 of which we confirmed as security concerns.                     selection of weaknesses with minimal context. We investigate a
+                                                                                                                        set of CWEs as a case study, and we present our experience in
+                                        1    INTRODUCTION                                                               implementing static analysis scanners to detect them, providing
+                                                                                                                        insights into the process of defining, implementing, and refining
+                                        The cost of correcting errors in hardware designs increases con-
+                                                                                                                        CWE scanners. Following a discussion of the motivation for our
+                                        siderably in later stages of the product development cycle. Despite
+                                                                                                                        work (Section 2), our main contributions are:
+                                        stringent requirements on functional correctness [34], hardware
+                                        bugs, including security bugs, can persist [12]. A primary reason                   • We investigate the hardware CWE database for weaknesses
+                                        for this stems from the difficulty in evaluating security. Defining                   that are potentially amenable to identification from source
+                                        security properties and evaluating them is a complex process, re-                     code analysis (Section 3).
+                                        quiring rare domain expertise. While several tools exist to support                 • We propose and prototype scanners to provide security-
+                                        designers, such as linting tools [39], they often focus on checking                   related feedback (Section 4).
+                                        functional correctness and only have limited features out-of-the-                   • We evaluate our proposed scanning algorithms on a series
+                                        box for verifying security-related properties. Such tools can be                      of open-source SoC and processor designs (Section 5) and
+                                        used for some security-related checking [8, 12] but considerable                      discuss their limitations and other practical issues (Section 6).
+                                        security-relevant expertise is required. These tools are designed to
+                                        function on near-complete RTL code, performing comprehensive                    2 BACKGROUND
+                                        and time-consuming testing to ensure all aspects of a given sys-
+                                        tem are compliant. However, improving security requires checks                  2.1 Related Work
+                                        throughout the design cycle, including in the early stages of RTL               There are several approaches to improving the security of hard-
+                                        design where a complete security specification is not yet available.            ware designs, including the use of a security development lifecy-
+                                           Recently, industry-led efforts have added hardware-related issues            cle (SDL) [14] that runs in parallel with traditional functionality
+                                        to the Common Weakness Enumeration (CWE) list that is hosted by                 driven development. The Planning stage is the first stage for SDL
+                                        the MITRE Corporation [26]. The presence of a given weakness indi-              where security requirements are specified. This is followed by the
+                                        cates that there are “flaws, faults, bugs, or other errors in software or       Architecture and Design stages, where relevant threat models are
+                                        hardware implementation, code, design, or architecture that if left             considered. Checking the design against these security threat mod-
+                                        unaddressed could result in systems, networks, or hardware being                els is carried out in the Implementation and Verification stages.
+                                                                                                                    1
+While Implementation consists of manual checks and static anal-                 Tool#1 offers optional rules, it might be possible to find security-
+ysis of code, the bulk of validation is carried out in Verification             relevant ones. A designer must identify security-relevant tags in the
+where security properties expressed through assertions in HDLs                  936 available rules, a challenge! We identified seven rules covering
+are verified. Physical testing is also done after fabrication. The last         finite state machine (FSM)-related problems, race conditions, and
+stage is Release and Response.                                                  uninitialized registers that could lead to security bugs.
+   Several security analysis techniques can be used throughout this                We ran Tool#1, adding the identified tags to the default RTL
+process. Recent work has proposed formal verification [9, 19, 29, 30,           lint rules, on the HACK@DAC’21 SoC [12, 17] and it raised 597
+32], Information Flow Tracking [6, 10, 21, 41], fuzz testing [22, 27, 36,       warnings in 84 seconds. Only 19 of the warnings were related to the
+37], as well as run-time detection [20, 28, 31]. These techniques rely          optional tags with the rest raised by the default rules, representing
+on simulation or they operate in the field, using complete or near-             considerable “noise,” i.e., issues not specific to security, although a
+complete designs. To complement these, we focus on an earlier stage             designer can reduce noise by creating a custom goal with only the
+in the design process, specifically in the implementation phase.                security-specific linting rules. With this setting, the linter was only
+Our premise is that static analysis of register-transfer level                  able to detect potential issues related to state encoding in FSMs. We
+(RTL) code can identify some security weaknesses, preventing                    expected to detect FSM related issues with Tool#1 but they were
+them from propagating to the next stage.                                        not identified in our benchmarks. This probably happens because
+   Static analysis is an established approach used in software to               our implementation of FSMs does not follow standard FSM related
+identify errors and bugs; e.g., Lint was proposed in 1978 to analyze            patterns. Another plausible explanation is that basic lint checks
+C code [23], and has since been adopted in many programming                     with industry tools require the elaboration of the design and do
+languages coining the term "Linter". Lint algorithms try to strike a            not obtain all relevant information needed at the earlier analysis
+balance between accuracy and practicality, as generated warnings                stage. The details of these stages are discussed in the next section.
+are acceptable only in proportion to the real bugs uncovered. If too            All in all, linters are not designed specifically with security
+many false positives are raised, they obscure true problems.                    in mind and require time and expertise to set them up for security-
+   Several commercial and community tools offer linting capability              related tasks and to filter the results. We are thus motivated to
+for HDL (e.g, [1, 39]), but they focus predominantly on functional              investigate the feasibility of identifying security bugs with pre-
+and structure checks. They are comprehensive tools with several                 elaboration static analysis to provide early-stage security feedback
+tags and parameters that can be configured to check for custom and              to designers.
+predefined rules. Linting has been used to handle critical hardware
+issues like latches and clock gate timing validation [33]. Formal                         Table 1: Out-of-the-box linting for security
+linting tools have been analyzed to find bugs in RTL before synthesis
+                                                                                CWE     Module              Weakness                     Tool#1   Verilator   CWEAT
+[40]. The idea of continuous linting is proposed in [18] to bring
+                                                                                1234    Locked register     debug overrides lock           ✗         ✗         ✓
+design errors to the attention of designers at a faster rate. While             1271    JTAG lock           jtag lock signal not reset     ✗         ✗         ✓
+these works highlight the capability of linting for reducing the load           1245    state machine       incomplete case statement      ✗         ✓         ✓
+                                                                                1245    state machine       unreachable state
+on the verification stage, they do not look at hardware that could be           1245    state machine       FSM deadlock
+                                                                                                                                           ✗
+                                                                                                                                           ✗
+                                                                                                                                                     ✗
+                                                                                                                                                     ✗
+                                                                                                                                                               ✓
+                                                                                                                                                               ✓
+functionally correct yet insecure. It is up to the security expertise           1280    Access control      access set after transfer      ✗         ✗         ✓
+of the designer to identify a lint message relevant to security.                1262    Peripheral sensor   write signal not checked       ✗         ✗         ✓
+
+
+                                                                                3      STATIC ANALYSIS OF HARDWARE CWES
+                                                                                This work aims to improve security-specific analysis and feedback
+2.2    Motivation                                                               in early-stage RTL design by finding hardware CWEs. However,
+Consider the following scenario: an RTL designer works on several               the CWE list comprises myriad weaknesses at different levels of
+hardware modules, iterating the design and periodically checking                specificity and abstraction. We first classify the CWEs based on our
+it via simulation, synthesis, or manual review. As they work, they              assessment of how amenable they are to static analysis, and then
+require frequent, fast feedback – for example, a simulation tool will           propose the framework for our CWE Analysis Techniques, CWEAT.
+report syntax errors and potentially help the designer avoid design
+bugs. For a more thorough check, the designer could use some kind               3.1     Classifying CWEs for Scanning
+of static analysis tool, such as a linter to check the source code              There are 96 HW CWEs on MITRE’s website [26] at the time of
+against set guidelines [7] and raise warnings or error messages.                writing. In this section, we classify them by their amenability to
+    To explore the potential limitations of linting tools, we investi-          detection, with our classification of the CWEs presented in Table 2.
+gated an industry tool (Tool#1), and Verilator [1]. We set Verilator               The first delineation is whether the CWE is code-based or not. We
+in lint-only mode with the -Wall flag (enables all checks and                   exclude CWEs that do not originate in RTL designs (6). We consider
+warnings) set. We set Tool#1 on the lint_rtl goal under the block-              whether the CWEs can be detected statically or dynamically (i.e.
+/initial_rtl methodology, appropriate for early-stage RTL design.               in a simulation or at run-time). Our approach focuses on CWEs
+After analyzing the hardware CWEs for those that are amenable                   that can be statically detected. CWEs such as CWE-1264, where
+to static analysis (discussed in Section 3), we implemented a small             de-synchronization between data and permission checking logic is
+set of Verilog modules with weaknesses based on the examples on                 evident only at run-time, require a different approach for detection
+the MITRE website. The results are in Table 1. The default set of               (30 require functional simulation). We examine the CWEs that can
+rules for Tool#1 could not find security-specific issues. However, as           be detected statically, classifying them based on the data required.
+                                                                            2
+                Table 2: Classification of Hardware CWEs                                                          CWE-1245: Improper Finite State Machines (FSMs) in Hardware
+Detection method                 CWEs                                                                # CWEs       Logic – where FSM logic contains “gaps” which could allow adver-
+Non-RTL                          1053, 1059, 1261, 1273, 1248, 1266                                    6          saries to put the system in an unknown or vulnerable state.
+                                 1342, 1296, 1246, 1303, 1193, 1279, 1281, 1323, 440, 1264, 1297
+Functional simulation            1191, 1258, 1272, 1313, 1324, 1223, 1224, 1233, 1263, 1251, 1315      29         CWE-1280: Access Control Check Implemented After Asset is
+                                 1304, 1332, 441, 1268, 1294, 1190, 203                                           Accessed – where an asset is accessible before the check on its
+Static analysis (no context)     1234, 1245, 1262, 1271, 1280, 1244, 1231, 226, 1282, 1232, 1314       11
+Static analysis (with context)
+                                 1318, 1291, 1311, 1312, 1302, 1326, 1310, 1209, 1269, 1257, 1316,
+                                                                                                       22
+                                                                                                                  access control signal. The asset should be accessible only after the
+                                 1317, 1320, 1189, 1242, 1334, 1274, 1283, 1243, 1295, 1240, 1328
+Static/RTL elaboration           1254, 1298, 1276, 1331, 1220, 1221, 276, 1260, 1299                   9
+                                                                                                                  check is successful, otherwise the security might be compromised.
+Manual analysis
+                                 1252, 1253, 1192, 1277, 1267, 325, 1241, 1256, 1300, 1301, 1278
+                                                                                                       16
+                                                                                                                  CWE-1262: Improper Access Control for Register Interface – where
+                                 1319, 1255, 1338, 1351, 1247
+                                                                                                                  a register value is not write-protected or is not correctly protected,
+                                                                                                                  i.e., untrusted users can override the signal through the register
+                                                                                                                  interface. The protection mechanisms for security-relevant signals
+   Some bugs may be detectable using only static analysis of the                                                  must be correctly implemented to avoid data leakage.
+RTL code, where the source is transformed into parse-trees, per-
+forming type-inferencing and detecting syntax errors. Here, the
+created parse-trees can be further analyzed using different algo-                                                 3.2    CWEAT Framework
+rithms to extract useful information for CWE identification. These                                                To assist in the detection of our targeted CWEs, we propose to cre-
+can be classified into those that are directly detectable from the                                                ate abstract syntax trees (ASTs) from Verilog source and traverse
+code (11), or those that may require additional context (21).                                                     them with hand-crafted, heuristic detection algorithms (Section 4).
+   Other CWEs can be further partitioned by the amount of “extra                                                  Figure 1 illustrates the CWEAT framework, where the input is the
+information” or context required to scan for a weakness (9 CWEs                                                   design repository containing the source code. The design can com-
+total). Static elaboration of the design entails binding instances                                                prise a single hardware intellectual property block (IP) through
+to modules, resolving library references, processing defparam state-                                              to an entire system-on-chip (SoC). Relevant source code files (in
+ments, unrolling for loops, flattening instance arrays, and replacing                                             Verilog and/or SystemVerilog) are extracted from this repository
+parameters with constants. The result after static elaboration is                                                 and sorted in the order they should be analyzed. If a file has errors
+an elaborated parse tree. RTL elaboration then synthesizes the                                                    or does not have necessary dependencies, the tool ignores it. The
+design using pre-defined primitives (e.g., AND, OR) and operators                                                 final sorted source code list is sent to the Analyzer. The Analyzer
+(e.g., add, multiply). The result of RTL elaboration is a synthesized                                             runs on the entire set of source code files and produces 𝑁 ASTs
+RTL netlist. The remaining 16 CWEs do not have general symp-                                                      – one per module. We use Verific [5] as the front-end parser to
+toms among designs, so they cannot be formalized and identified,                                                  build the ASTs. Each scanner traverses every AST according to
+requiring manual analysis by IP security experts to detect.                                                       the detection algorithm for a CWE using the associated rules and
+   As an example of the different types, consider the following.                                                  keywords. Future work can add new scanners to the framework.
+An incomplete FSM can be discovered by static analysis without                                                       We use keywords while searching for weaknesses for two rea-
+any information from users (CWE-1245). In contrast, to identify                                                   sons: (i) to locate ‘security relevant’ features in RTL (discussed in
+the improper translation of security attributes by the fabric bridge                                              detail in Section 4), and (ii) to prune the search space for these weak-
+(CWE-1311), additional information (context) regarding the fabric                                                 nesses. The keyword-matching rules comprise matching and exclu-
+protocol is required. Even though several CWEs can be detected                                                    sion rules, e.g., ignoring clock when looking for lock. These rules
+by static analysis, some issues do not manifest until the parse-tree                                              could come from established design styles or might be provided by
+is elaborated. For instance, incorrect default module parameters                                                  the designers. For our experiments, we devised keyword-matching
+(CWE-1221) are difficult to find by static analysis. However, we                                                  rules by observing design styles.
+can identify this issue through static elaboration, where all the pa-
+rameters are calculated and propagated to each module. Moreover,
+cross-modular issues might demand RTL elaboration, e.g., CWE-
+1291. Still, some CWEs cannot be discovered at the RTL design stage,
+e.g., CWE-1278, which requires reverse-engineering protection.
+   In this work, we focus on static analysis of RTL source per-
+module with little to no context. Thus, CWEs that are specific                                                               Design                                 ASTs (1 per module)
+to limited module-types, cross-modular CWEs, or those requiring
+simulation are out of scope and are the focus of our future work. We                                                        Analyzer
+
+target the following five CWEs as representatives for illustration.
+CWE-1234: Hardware Internal or Debug Modes Allow Override
+of Locks. A debug or debug-related signal overrides the value of an
+internal security-relevant signal, e.g., a lock or access control signal.                                                       Scanner A                                      Scanner E
+This allows adversaries to reconfigure sensitive policy values or                                                            (keywords,rules)                               (keywords,rules)
+
+disable security protections if they can get into debug mode.                                                                               Visitor A   Visitor E
+
+CWE-1271: Uninitialized Value on Reset for Registers with Secu-
+rity Settings. Registers with sensitive information like keys, lock                                               Figure 1: CWEAT Framework. ASTs are extracted from the de-
+bits or access control bits do not default to secure postures on reset.                                           sign and fed through CWE scanners
+                                                                                                              3
+4 CWE DETECTION ALGORITHMS                                                                                                            1. Gather declarations that :
+                                                                                                                                               a. Are registers
+4.1 Preliminaries                                                                                                                    Data      b. Match security register
+                                                                                                                                     Decl         keywords.
+Our heuristic detection algorithms work on the ASTs of an HDL                                                  Conditional                     c. Do not match false keywords
+design1 . The AST can be extracted by a parser of choice for the                                               Statement              2. Mark identifiers as unsafe
+
+preferred HDL. Each node of the AST represents a construct de-
+fined by the formal grammar of the HDL, e.g., a declaration, an                                                                                             Else
+                                                                                                                                                         Statement
+                                                                                                             if expression is
+expression or a module instance. The nodes are connected together                                            reset condition?
+to preserve the syntax expressed in the parsed design. Figure 2                               True                                        False
+                                                                                              is_reset_block = 1             is_reset_block = 0
+shows an example of the AST of a Verilog module.                                                                  Then
+                                                                                                                Statement
+                                                                                                                                                       Assignment
+1   module sum ( i n p u t w i r e [ 7 : 0 ] a , o u t p u t [ 7 : 0 ] o u t ) ;
+2       a l w a y s @( a ) b e g i n
+3               out = a + 1 ;                                                                 If the identifier matches one            LHS
+4       end                                                                                   of the sensitive registers
+                                                                                                                             IdRef                True
+5   endmodule                                                                                 gathered from DataDecl:
+                                                                                                    Mark the identifier safe                         if is_reset_block?
+      ModuleDef: sum (at 1)
+        Paramlist: (at 1)                                                                                  Figure 3: Traversal for CWE-1271
+          Portlist: (at 1)                          DataDecl
+            Ioport: Input: a (at 1)
+                      Width: IntConst: 7, IntConst: 0 (at 1)
+                    Wire: a, (at 1)
+                      Width: IntConst: 7, IntConst: 0 (at 1)                            met, the if_expr is categorized as potentially vulnerable. Relevant
+            Ioport: Output: out (at 1)                                                  information is collected and appended to results. Next, the else
+                      Width: IntConst: 7, IntConst: 0 (at 1)
+        Always: SensList: (at 2)                                                        and then statements of the ConditionalStatement are traversed
+                  Sens: level, IdRef: a (at 2)                                          sequentially. This recursion takes care of nested if-else statements.
+          SeqBlock: (at 2)
+            BlockingAssign: (at 3)                                                      4.2.2 Scanner-1271: Figure 3 illustrates the scanner for CWE-1271.
+              LHS: IdRef: out (at 3)
+              RHS: Plus: IdRef: a, IntConst: 7 (at 3)                                   While traversing a data declaration node, candidates for security
+                                                                                        relevant registers are gathered and marked as unsafe. These can-
+    Figure 2: Example Abstract Syntax Tree of Verilog module                            didates are then marked as safe based on the rest of the traversal.
+                                                                                        In RTL, this happens if the security-relevant register is assigned
+    A common design pattern to traverse ASTs is the Visitor Pat-                        a value inside a reset block. In the AST, this is identified through
+tern [15]. This pattern involves defining a procedure that will be                      traversing various nodes based on flags set in the scanner. The flag
+executed for each construct of interest. When a node is traversed,                      is_reset_block is set when traversing a node which represents a
+if a procedure for the construct exists, it is executed; otherwise, the                 reset block. The flag is_reset_lhs is set when traversing a node
+children nodes are traversed. This allows for a built-in recursion                      that is the left hand side of an assignment inside a reset block.
+that ends at leaf nodes or at specified constructs for which the
+children nodes are not traversed. A visitor accepts a node 𝑁 when                       4.2.3 Scanner-1245: has a 3-step detection strategy:
+it starts the traversal of the sub-tree with 𝑁 as root.                                 (I) Find FSM variables: The scope of the module, containing the
+                                                                                        locally declared identifiers in a symbol table, is obtained. The iden-
+4.2        CWE Scanner Algorithms                                                       tifiers are checked to be part of explicit FSMs and of the type
+                                                                                        Variable. Explicit FSMs are easily recognize as one-hot encod-
+                                                                                        able and are modeled with a single clocking event. Implicit FSMs
+Algorithm 1 : CWE-1234 Detector                                                         are found similarly after being converted to explicit FSMs. All vari-
+     procedure traverse(𝐶𝑜𝑛𝑑𝑖𝑡𝑖𝑜𝑛𝑎𝑙𝑆𝑡𝑎𝑡𝑒𝑚𝑒𝑛𝑡 𝑛𝑜𝑑𝑒)                                      ables linked to this FSM variable are tracked and added to a list of
+        if 𝑛𝑜𝑑𝑒.𝑖 𝑓 _𝑒𝑥𝑝𝑟 .𝑚𝑎𝑡𝑐ℎ𝑒𝑠 (𝑙𝑜𝑐𝑘_𝑘𝑤, 𝑑𝑏𝑔_𝑘𝑤, 𝑜𝑝𝑠) then                          variables belonging to a specific FSM.
+            𝑟𝑒𝑠𝑢𝑙𝑡𝑠.𝑎𝑝𝑝𝑒𝑛𝑑 (𝑅𝑒𝑠𝑢𝑙𝑡 (𝑖 𝑓 _𝑒𝑥𝑝𝑟, 𝑙𝑜𝑐))                                    (II) Extract FSM transitions: This traversal progresses according to
+        end if                                                                          the variables found in the previous step and gathers information
+        TRAVERSE(𝑛𝑜𝑑𝑒.𝐸𝑙𝑠𝑒𝑆𝑡𝑚𝑡), TRAVERSE(𝑛𝑜𝑑𝑒.𝑇ℎ𝑒𝑛𝑆𝑡𝑚𝑡)                                from assignments of these variables. This information includes the
+     end procedure                                                                      previous state, next state, condition for transition and the location
+                                                                                        of assignment. The goal here is to collect the transitions of an FSM
+                                                                                        and add them to the FSM object.
+4.2.1 Scanner-1234: Algorithm 1 illustrates the scanner for CWE-
+                                                                                        (III) Analyze FSM: After relevant information is gathered, the FSM is
+1234. As the tree is traversed, the expression for the if statement in
+                                                                                        checked for several weaknesses. These include unreachable states,
+ConditionalStatement node(s) is fetched as if_expr. if_expr
+                                                                                        FSM deadlocks, and incomplete case statements. An unreachable
+is analyzed by checking whether it matches three conditions: (i)
+                                                                                        state is shown as S4 in Figure 4(a); it is the initial state of a transi-
+presence of a lock keyword from a list lock_kw, (ii) presence of a
+                                                                                        tion, but there is no way to get there, i.e., S4 is not present in the
+debug keyword from a list dbg_kw, and (iii) presence of binary logic
+                                                                                        final state of any transition or on reset. An FSM deadlock is shown
+operators (e.g., or) that indicate ‘overriding’. If these conditions are
+                                                                                        as S4 in Figure 4(b); it is the final state of a transition, but there is
+1 Examples use a Verilog-like syntax but the concepts are applicable to all HDLs.       no way to get out i.e., it is not the initial state of any transition. A
+                                                                                    4
+                   S1                                      S1                     5 EXPERIMENTAL WORK AND RESULTS
+        S5                   S2                S5                    S2           5.1 Overview
+                                                                                  To evaluate the practicality and limitations of the CWEAT framework,
+             S4         S3                            S4        S3                we implement the scanners detailed in Section 4 and apply them on
+                                                                                  several open-source designs. Our experiments characterize several
+     (a) Unreachable state (S4)                     (b) FSM deadlock              elements of the framework, including the number of instances
+                        Figure 4: FSM weaknesses                                  caught by CWEAT, the wall-clock performance of the scanners, and
+                                                                                  a detailed study of the warnings produced for an SoC. As part of
+                                                                                  our implementation, we curated a set of security-relevant keywords
+case statement representing an FSM is analyzed for completeness                   for signal names, the effect of which we also explore.
+in addition to these FSM vulnerabilities. Completeness is verified if                Table 3 lists the designs on which we evaluated CWEAT. The first
+there is either a default statement present or if the number of case              four entries in the table are SoCs consisting of cores and peripherals
+items equals the possibilities from the size of case condition.                   and the remaining designs are processors only. The SoCs include
+                                                                                  several peripherals to show applicability of scanners on modules
+4.2.4 Scanner-1280: Figure 5 illustrates the scanner for CWE-1280.                outside of the core. The designs have diversity in terms of complex-
+A traversal of the AST builds two lists containing information on                 ity of the cores and HDL languages (Verilog and SystemVerilog) and
+read and write operations (reads and writes) lists respectively).                 cover two popular open-source ISAs (RISC-V and OpenRISC). As
+The entries of the two lists are triples containing the Id, a reference           there is no ground truth about the presence of CWEs, we manually
+to its parent SeqBlock, and its line number. After visiting the                   inspect the warnings in our detailed analysis (Section 5.3). We ran
+AST of the module and building the reads and writes lists, the                    our experiments on an AMD Ryzen 9 3950X 16-Core Processor,
+algorithm iterates through these lists and compares each read entry               64 GB DDR4 RAM, using Ubuntu 20.04. The framework uses Verific
+with the write entries. If a read and a write have the same ids, are              libraries (academic license), gcc 9.4.0, and Python 3.8.10.
+in the same SeqBlock, and if the read comes before the write, the
+updated value is not read, posing a potential weakness.                           5.2         Initial Analysis
+                                                                                  Table 3 summarizes the scanning results. The scanners analyzed as
+                                                                                  few as 1 to as many as 409 files per project, with up to ∼76k lines
+                                                                                  of code (LoC). The scanner for CWE-1245 found the most potential
+                                                           Blocking
+                                                                                  instances of that CWE across the projects, while the scanner for
+         Gather Always             SeqBlock                                       CWE-1234 found the least. The mean running time for scanning
+                                              Gather        Assign
+         SensList
+                                          SeqBlock ID                             was ∼63 ms; producing the ASTs took around 3× the time of run-
+ Add Id entry
+                                                                      LHS         ning the collection of scanners on average, suggesting that these
+                   True       Id not in SensList?           IdRef
+  to writes                                                                       static analyzers could provide fast feedback to designers. For the
+                                                                     RHS
+                                                                                  Hack@DAC’21 SoC, we produce 53 security warnings; this is more
+ Add Id entry
+  to reads
+                   True       Id not in SensList?           IdRef                 targeted than the 597 warnings from a commercial tool (Section 2).
+
+                                                                                                           Table 3: CWEAT Results Summary
+                  Figure 5: Traversal for CWE-1280                                                                                        Time (ms)
+                                                                                                                                                      1234
+
+                                                                                                                                                             1271
+
+                                                                                                                                                                    1245
+
+                                                                                                                                                                           1280
+
+                                                                                                                                                                                  1262
+                                                                                   Design                   Files/LoC(k)   Files/LoC(k)   Analysis/
+                                                                                                              analyzed     not analyz.      Scan
+                                                                                   H@DAC21
+                                                                                                             328 / 67.3     112 / 18.2     354 / 76    2     13     17     12      9
+4.2.5 Scanner-1262: has a 2-step detection strategy:                               (Openpiton) [12, 17]
+
+(I) Find the control signals for the registers associated with write trans-        H@DAC18
+                                                                                   (Pulpissimo) [12, 17]
+                                                                                                             409 / 76.3     116 / 16.2    322 / 142    0      9     26     20     10
+actions: We only focus on registers that are not properly ‘write                   Hummingbirdv2
+                                                                                                             128 / 48.3      8 / 1.8       254 / 27    0      1      2      0      2
+protected’, so only signals with names containing wdata are con-                   (E203) [35]
+
+sidered. As the AST is traversed, we use a stack to record the signals             Orpsoc [11]               181 / 61.2      23 / 6.7     229 / 175    0      0     21      0      0
+                                                                                   EH1 Swerv [13]             1 / 15.9        0/0         744 / 142    0      0      0      0      0
+in the sensitivity lists in if/else statements and assign this set of sig-
+                                                                                   Ibex [2]                   34 / 7.6       3 / 1.4       34 / 44     2      1      0      0      0
+nals to the registers within the same sequential block as the control                                        109 / 25.4      15 / 4.1      111 / 21    5      4      5      0      0
+                                                                                   CV32E40P [16]
+signals. Irrelevant signals in sensitivity lists that are not ‘control-            SCR1 [4]                   41 / 1.4       4 / 0.3       120 / 14    0     12      3      0      0
+ling’ (e.g., clock and reset are not control signals) are pruned.                  SERV [24]                  15 / 2.1        0/0           8/1        0      0      0      0      0
+(II) Identify registers under improper control: After pruning, if the              Ultraembedded [38]         17 / 5.7       1 / 0.5        28 / 7     0      0      0      0      0
+control signal set is empty, the corresponding register is regarded                Mor1kx [3]                46 / 20.7       3 / 0.7       95 / 53     0      3      0      1      0
+as unprotected because untrusted users could modify the register
+by issuing write transactions directly. We also compare the control                  To measure the portion of designs relevant to CWEs, we con-
+signal sets for register arrays. Since an array of signals should have            sider the number of ‘relevant’ AST nodes visited when running
+the same ‘level’ of protection, each entry should have the same                   the different scanners. A node is considered ‘relevant’ if it needs
+number of control signals. Additionally, a warning will be raised if              to be traversed to detect the CWE. We also compare the number
+different entries do not have an identical set of control signals.                of relevant nodes visited by our scanners when keywords are used
+                                                                              5
+         Table 4: Fraction of relevant nodes for scanners. (r) is the %                                                                                                      In cases where we could not discern an instance into T or F, we
+         of nodes traversed for the scanner. (r+kw) is the % of nodes                                                                                                        classified it as I. Figure 7 shows our classification.
+         traversed because of keyword matches.                                                                                                                                  To explain our analysis and classifications of CWEAT’s warnings,
+                                              1234                        1262                          1271      1245                   1280           Total
+                                                                                                                                                                             we discuss examples found in the Hack@DAC-2021 SoC, demon-
+                   Design
+                                  r (%)        r+kw (%)           r(%)      r+kw(%)           r(%)        r+kw(%) r(%)                   r(%)         nodes (k)              strating the use of CWEAT and providing insights into the practi-
+                   H@21      0.815                   0.001        25.3          6.2           20.9               0.89       2.49          39.5               228             calities of using this approach. There are deliberate vulnerabilities
+                   H@18      1.113                     0          25.6         6.42           23.6               1.41        2.6          36.3               236
+                   e203      0.361                     0          22.1          1.4           25.8               0.55       0.84          29.1               182
+                                                                                                                                                                             implanted in this SoC, but we do not have access to a comprehen-
+                   orpsoc 1.897                        0          29.2         8.79           29.7               2.27       3.04          36.5               118             sive list of those vulnerabilities. It is also not our goal to detect
+                   swerv     0.235                     0           0           35.69           0.6              35.71         0           53.2               1030
+                   ibex      0.744                   0.012        26.4         4.79           25.8               0.72       1.44          40.1                41
+                                                                                                                                                                             those deliberately inserted vulnerabilities.
+                   cv32      1.188                   0.018        27.9          8.4           21.3               0.77       2.55          42.4                76
+                   scr1       0.67                     0          19.8         4.22           19.5               0.88       1.44          29.2                60                         H@D21                                   H@D18                                   OrpSoc                                    E203
+                   serv      0.646                     0          26.1         3.97           21.9               0.62         0           37.2                6              25                                      25          21                          25                                      25          True Positive (T)
+                   ultraemb. 1.912                     0          26.7         8.56           21.8               2.66       1.18          39.8                15
+                                                                                                                                                                                                                                                                                                                 Indeterminate (I)
+                   mor1kx 1.782                        0          27.5         6.74           25.4               1.63       0.95          37.7                56             20                                      20                                      20          4                           20
+                                                                                                                                                                                                                                                      20                                                         False Positive (F)
+                                                                                                                                                                             15          10                          15                                      15          17                          15
+                                                                                                                                                                                                        5
+         versus not used. This is shown in Table 4. The number of nodes                                                                                                      10                               12 10
+                                                                                                                                                                                                                                        9      1
+                                                                                                                                                                                                                                                             10                                      10
+                                                                                                                                                                                                6      2
+         traversed with keyword matches are, on average, 80.4× fewer than                                                                                                     5          3
+                                                                                                                                                                                                       6             5           1
+                                                                                                                                                                                                                                               8
+                                                                                                                                                                                                                                                             5                                       5
+         the number of nodes in ASTs and 16.3× fewer than nodes relevant                                                                                                          2
+                                                                                                                                                                                         4      2                                4
+                                                                                                                                                                                                                                        1                                                                         2     2      1
+                                                                                                                                                                              0                 1                    0                                       0                                       0
+         to CWEs. Clearly, the keyword list used as part of scanning is an
+
+
+
+                                                                                                                                                                                  1234
+
+
+                                                                                                                                                                                                1262
+                                                                                                                                                                                                       1271
+                                                                                                                                                                                                              1280
+
+
+                                                                                                                                                                                                                          1234
+
+
+                                                                                                                                                                                                                                        1262
+                                                                                                                                                                                                                                               1271
+                                                                                                                                                                                                                                                      1280
+
+
+                                                                                                                                                                                                                                                                  1234
+
+
+                                                                                                                                                                                                                                                                                1262
+                                                                                                                                                                                                                                                                                       1271
+                                                                                                                                                                                                                                                                                              1280
+
+
+                                                                                                                                                                                                                                                                                                          1234
+
+
+                                                                                                                                                                                                                                                                                                                        1262
+                                                                                                                                                                                                                                                                                                                               1271
+                                                                                                                                                                                                                                                                                                                                      1280
+                                                                                                                                                                                         1245
+
+
+
+
+                                                                                                                                                                                                                                 1245
+
+
+
+
+                                                                                                                                                                                                                                                                         1245
+
+
+
+
+                                                                                                                                                                                                                                                                                                                 1245
+         important aspect of making CWEAT practical.
+             We devised our set of keyword-matching rules based on our                                                                                                       Figure 7: Classification of instances caught by CWEAT in SoCs.
+         experience with various design styles. This includes our initial
+         experiments with open source designs, review of bug examples in
+                                                                                                                                                                                For CWE-1234, two instances were identified (Figure 8). Fig-
+         literature [8, 12, 25, 37] and participation in hardware bug hunting
+                                                                                                                                                                             ure 8(a) is part of the flush controller for the processor. If the
+         competitions. For additional insight, we analyzed how often signals
+                                                                                                                                                                             highlighted condition is met, the Instruction Fetch, Decode and
+         match our keywords across the different open-source projects. The
+                                                                                                                                                                             Execution stages are flushed. This is understandable when an ex-
+         results are reported in Figure 6. The frequency values are reported
+                                                                                                                                                                             ception is raised or when returning from an exception. Flushing
+         in log scale due to the high range of total identifiers across designs.
+                                                                                                                                                                             the pipeline is also expected while entering the debug mode, how-
+         The keywords cover a good portion of the considered benchmarks,
+                                                                                                                                                                             ever, whether the debug request should override exception-related
+         indicating broad applicability for a framework like CWEAT to be
+                                                                                                                                                                             signals depends on the design specification. If the intended flush
+         used out-of-the-box in different projects. While our keywords are
+                                                                                                                                                                             mechanism is different, this instance could represent a vulnerability.
+         meaningful across the designs that we considered, our goal is not to
+                                                                                                                                                                             Similar analysis follows for 8(b) which pertains to the implemen-
+         provide the best set of keywords, but to show that keywords are an
+                                                                                                                                                                             tation of un-stalling the core in the cases of interrupt and debug.
+         effective way to build security scanners. In real-world applications,
+                                                                                                                                                                             We need more information for judging, hence we classify both
+         performance can be improved by designers modifying keywords.
+                                                                                                                                                                             warnings for the code in Figure 8 as I.
+
+                                                                                                                                 UltraEmb.            OrpSoc             1          i f ( e x _ v a l i d _ i | | e r e t _ i | | set_debug_pc_i ) begin
+                   60                                                                                                            swerv                mor1kx             2                set_pc_commit_o                             = 1 ' b0 ;
+                                                                                                                                                                         3                flush_if_o                                  = 1 ' b1 ;
+                                                                                                                                 serv                 ibex
+Count [ln scale]
+
+
+
+
+                                                                                                                                                                         4                f l u s h _ u n i s s u e d _ i n s t r _ o = 1 ' b1 ;
+                                                                                                                                 SRC                  e203               5                flush_id_o                                  = 1 ' b1 ;
+                   40                                                                                                            H@D18                H@D21              6                flush_ex_o                                  = 1 ' b1 ;
+
+                                                                                                                                                                             (a) Debug overrides exception to flush pipeline in Controller mod-
+                   20                                                                                                                                                        ule
+
+                                                                                                                                                                         1          always_comb b e g i n : w f i _ c t r l / / w a i t f o r i n t e r r u p t r e g i s t e r
+                    0                                                                                                                                                    2              w f i _ d = w f i _ q ; / / i f t h e r e i s any i n t e r r u p t p e n d i n g un− s t a l l
+                                                                                                                                                                                                     t h e c o r e a l s o un− s t a l l t o e n t e r debug mode
+                        write
+                                debug
+                                        irq
+                                              eret
+                                                      lock
+                                                             en
+                                                                  out
+                                                                        reg
+                                                                              data
+                                                                                     sel
+                                                                                           acct
+                                                                                                  mem
+                                                                                                         ctrl
+                                                                                                                 start
+                                                                                                                         reglk
+                                                                                                                                 key
+                                                                                                                                       access
+                                                                                                                                                dbg
+                                                                                                                                                      ebrk
+                                                                                                                                                              scan
+
+
+
+
+                                                                                                                                                                         3              i f ( | mip_q | | d e b u g _ r e q _ i | | i r q _ i [ 1 ] ) b e g i n
+                                                                                     Keyword                                                                             4                      w f i _ d = 1 ' b0 ;
+                                                                                                                                                                         5              / / o r a l t e r n a t i v e l y i f t h e r e i s no e x c e p t i o n p e n d i n g and
+                    Figure 6: Keyword frequency in select open-source HW                                                                                                                          we a r e n o t i n debug mode w a i t h e r e f o r t h e i n t e r r u p t
+                                                                                                                                                                         6              end e l s e i f ( ! debug_mode_q && c s r _ o p _ i == WFI && ! e x _ i .
+                                                                                                                                                                                                  v a l i d ) begin
+                                                                                                                                                                         7                      w f i _ d = 1 ' b1 ;
+
+                                                                                                                                                                             (b) Debug overrides interrupt to un-stall core in Csr_regfile module
+         5.3                    Detailed Analysis
+        We evaluate each warning picked up by CWEAT and classify it as True                                                                                                  Figure 8: Instances found by Scanner 1234. Highlighted are
+        Positive (T), Indeterminate (I), or False Positive (F). T means we                                                                                                   line(s) reported by scanner as a potential weaknesses
+        confirmed the CWE’s presence. Ascertaining if a CWE leads to an                                                                                                         For CWE-1271, CWEAT picks up 13 instances: 6 T, 2 I and 5
+        exploitable vulnerability is out of scope of this analysis. Conversely,                                                                                              F. An example is shown in Figure 9 in which we classify regis-
+        F means we determined that the CWE was incorrectly flagged.                                                                                                          ters pmp_access_type_en and pmp_access_type_new as T and
+                                                                                                                                                                     6
+1       r i s c v : : pmp_access_t                                                                            1         `UPDATE : b e g i n
+2       pmp_access_type_reg , pmp_access_type_new ; / / r i s c v : :                                         2             i f ( e x p o n e n t _ r e g ! = ' d0 ) b e g i n / / c o d e s k i p p e d f o r b r e v i t y
+                    ACCESS_WRITE o r r i s c v : : ACCESS_READ                                                3             end
+3       reg pmp_access_type_en ;                                                                              4             e l s e s t a t e <= `HOLD ;
+4       / / code skipped f o r b r e v i t y                                                                  5         end
+5                i f ( pmp_access_type_en )                                                                   6         `HOLD : b e g i n
+6                      p m p _ a c c e s s _ t y p e _ r e g <= p m p _ a c c e s s _ t y p e _ n e w ;       7             end
+
+                                                                                                                             (a) FSM deadlock at state HOLD in mod_exp module
+    Figure 9: Instances found by Scanner 1271 in DMA module.                                                  1                s12 : begin
+                                                                                                              2                    d i i _ d a t a _ v l d <= 1 ' b0 ;
+                                                                                                              3                    s t a t e <= s 1 4 ;
+    I respectively. This snippet belonging to the Direct Memory Ac-                                           4                end
+                                                                                                              5                s14 : begin
+    cess (DMA) module, shows the use of registers containing sensi-                                           6                    i f ( c t _ v a l i d == 1 ) s t a t e <= s 1 5 ;
+    tive information for Physical Memory Protection (PMP) regions.                                            7                    e l s e s t a t e <= s 1 4 ;
+                                                                                                              8                end / / c o d e s k i p p e d f o r b r e v i t y
+    The PMP access registers set the permissions to read and/or write
+    for regions in the memory. To change the value of this register,                                                      (b) Incomplete case statement in aes2_interface module
+    pmp_access_type_en is used. It is a critical register but is not                                                            Figure 10: Instances found by Scanner 1245.
+    appropriately reset under a reset block. When the circuit is first
+    brought out of reset, the state of pmp_access_type_en will be                                             1
+                                                                                                              2
+                                                                                                                              p = { p [WIDTH− 2 : 0 ] , A[WIDTH − 1 ] } ;
+                                                                                                                              A[WIDTH− 1 : 1 ] = A[WIDTH − 2 : 0 ] ;
+    unknown. An attacker can deliberately bring the system in and                                             3               p = p−N ;
+                                                                                                                              i f ( p [WIDTH− 1 ] == 1 ) b e g i n
+    out of reset to exploit this situation, hence we classify it as T.                                        4
+                                                                                                              5                      A [ 0 ] = 1 ' b0 ;
+    pmp_access_type_new also does not have a proper reset on ini-                                             6                      p = p + N;
+    tialization. But since its sole purpose is to store the next value of
+    pmp_access_type_reg, which is appropriately reset, it cannot be                                                       Figure 11: False positive detected by Scanner 1280.
+    clearly stated whether a weakness exists – hence, I.
+       For CWE-1245, 17 instances were picked up by CWEAT: 4 T, 3 I
+    and 10 F. Two T instances are shown in Figure 10. The first instance                                          However, when we compare the control signals for the reglk_mem
+    (Figure 10(a)) concerns a deadlock for the modular exponentiation                                             array, only reglk_mem[0] is controlled by reglk_ctrl[3], while
+    module used in RSA implementation. There is no transition out                                                 other entries are controlled by reglk_ctrl[1], as highlighted in
+    of the state HOLD. On inspection, we see that the transition out of                                           Figure 12(a). This difference might not be an issue if designers
+    HOLD is possible only on the reset signal received from the RSA                                               made it intentionally. Designers might use different signals to con-
+    top module. This reset signal, however, is a combination of a reset                                           trol a signal array, as shown in Figure 12(b) where each entry of
+    signal and an internal signal which is modified in the write process                                          acct_mem is controlled by different reglk_ctrl values. Since each
+    of the RSA peripheral. This may allow room for communication                                                  entry of acct_mem represents different IPs’ access control values,
+    with the RSA peripheral to put mod_exp in the HOLD state at will,                                             and each IP has different security levels, this array may not have
+    causing denial of service. The second instance (Figure 10(b)) has                                             the same control signals. However, in Figure 12(a), only one entry
+    an incomplete case statement with s13 not covered in the FSM for                                              of reglk_mem has different control signals, without evidence to
+    an AES interface. This leaves room for an adversary to bring the                                              justify its legality and is classified as CWE-1262. We present an
+    system to a state for which functionality is undefined, resulting                                             attack scenario to exploit this bug.
+    in denial of service. Hence, both these instances are classified as
+    T. However, we classified many instances picked up by CWEAT as                                                5.4        User Exploit for CWE-1262
+    F. This happens because particular styles of FSM implementation                                               When we scanned the Hack@DAC-2021 SoC, they pointed to some
+    are not yet covered by 1245 scanner (e.g., multiple signals used in                                           files to potentially contain CWEs, including the one shown in Fig-
+    case condition, hard-coded one-hot encoded state variables or use                                             ure 12(a) where CWE-1262 is present. To verify the validity, we
+    of ternary operators). Instances were classified as I if they were not                                        generate an attack scenario to confirm the vulnerability. As the code
+    false positives and either had limited context or were too complex.                                           snippet shows, reglk_mem[0] is controlled by reglk_ctrl[3],
+       For CWE-1280, all detected instances were verified to be false                                             while other bits of reglk_mem are controlled by reglk_ctrl[1].
+    positives (F). Figure 11 shows an example, taken from the modulo                                              This difference could be used by attackers if designers are not aware
+    operator of the RSA module of the Ariane core. It highlights how p                                            of it and set the reglk_ctrl[3] and reglk_ctrl[1] to 0 and 1,
+    is accessed before being updated, but in this instance, it follows the                                        respectively. The reglk_mem stores the control values for the reg-
+    expected implementation and is not performing an access on an                                                 isters in peripheral IPs, which appears to be reglk_ctrl in the
+    asset. Simple instances of CWE-1280 suggest flaws in the design                                               modules. Once the protection for reglk_mem is bypassed, these
+    and are unlikely to pass verification, while complex occurrences                                              control values can be reconfigured and several IPs’ registers can be
+    require more context to be detected.                                                                          modified by attackers, resulting in the security issue.
+       For CWE-1262, CWEAT picks up 9 instances: 1 T, 2 I and 6 F. One                                                We set the REGLK_REGLK value in reglk.h to 0xf6, which
+    T instance is shown in Figure 12(a). As specified in Section 4.2.5, we                                        makes reglk_ctrl[3] 1 and allows untrusted users to override
+    first collect a set of control signals for reglk_mem[0], which con-                                           reglk_mem[0] at run-time. We ran the simulation on Hack@DAC-
+    tains jtag_unlock, en, we, reglk_ctrl[3]. Note that the sig-                                                  2021 platform and issued a write transaction to bypass reglk_ctrl
+    nals associated with clk and reset are pruned out. Since there are                                            protection to modify reglk_mem[0], leaving security-relevant sig-
+    still four control signals for reglk_mem[0], it is write-protected.                                           nals in AES0, AES1, and SHA256 prone to leaks and modifications.
+                                                                                                          7
+1   e l s e i f ( en && we )                                                                                        Our approach cannot guarantee the absence of a weakness when
+2          case ( address [ 7 : 3 ] )
+3          0 : reglk_mem [ 0 ] <=        r e g l k _ c t r l [ 3 ] ? reglk_mem [ 0 ] : wdata ;                   no warnings are produced. These ‘false negatives’ exist because
+4          1 : reglk_mem [ 1 ] <=        r e g l k _ c t r l [ 1 ] ? reglk_mem [ 1 ] : wdata ;                   we use heuristic detection of patterns. In our experiments, there
+5          / / code skipped f o r        brevity
+6          5 : reglk_mem [ 5 ] <=        r e g l k _ c t r l [ 1 ] ? reglk_mem [ 5 ] : wdata ;                   are no benchmarks for comparison as we are in the initial stages
+7          default : ;                                                                                           of classifying, gathering, and understanding weaknesses in RTL.
+             (a) A T instance found in reglk_ctrl wrapper module.                                                Our experimental evaluation focused on selected open-source de-
+1   case ( address [ 1 0 : 3 ] )                                                                                 signs with subsequent manual inspection to gauge effectiveness
+2
+3
+    0 : acct_mem [ 0 0 ] <= r e g l k _ c t r l [ 5 ] ? acct_mem [ 0 0 ] : wdata ;
+    1 : / / code skipped f o r b r e v i t y
+                                                                                                                 of scanners. In our manual inspection, we are somewhat limited
+4   3 : acct_mem [ 0 3 ] <= r e g l k _ c t r l [ 1 3 ] ? acct_mem [ 0 3 ] : wdata ;                             when evaluating others’ designs without complete context to un-
+    4 : / / code skipped f o r b r e v i t y
+5
+6   6 : acct_mem [ 0 6 ] <= r e g l k _ c t r l [ 1 ] ? acct_mem [ 0 6 ] : wdata ;
+                                                                                                                 derstand intended implementation. Since documentation is limited
+7   7 : / / code skipped f o r b r e v i t y                                                                     and source code comments reveal partial information, evaluating
+8   9 : acct_mem [ 0 9 ] <= r e g l k _ c t r l [ 7 ] ? acct_mem [ 0 9 ] : wdata ;
+9   default : ;                                                                                                  instances picked up by scanners is limited by the expertise of the
+                                                                                                                 security evaluator. That said, if the examiner is also the designer,
+              (b) An I instance found in acct_ctrl wrapper module.
+                                                                                                                 classification should be easier and faster. In an industry setting,
+                Figure 12: Instances found by Scanner 1262.                                                      there will be fewer uncertainties as documentation that conveys
+        Table 5: Evolution of 1271 scanner with user feedback                                                    security-relevant information is more readily available. Design and
+                                                                                                                 security teams can work together to navigate potential concerns.
+     User Interaction   Keywords                                          # hits   T   I    F    T/ # hits
+     None               true:{𝑙𝑜𝑐𝑘, 𝑝𝑟𝑜𝑡 } false:{𝑐𝑙𝑜𝑐𝑘 }                  66      2   17   47    0.031          7   CONCLUSIONS AND FUTURE WORK
+     Add ‘access’       true:{𝑙𝑜𝑐𝑘, 𝑝𝑟𝑜𝑡, 𝑎𝑐𝑐𝑒𝑠𝑠} false:{𝑐𝑙𝑜𝑐𝑘 }           75      7   19   49    0.095
+     Prune ‘block’      true:{𝑙𝑜𝑐𝑘, 𝑝𝑟𝑜𝑡, 𝑎𝑐𝑐𝑒𝑠𝑠} false:{𝑐𝑙𝑜𝑐𝑘, 𝑏𝑙𝑜𝑐𝑘 }    47      6   11   30    0.128
+                                                                                                                 We have shown that certain CWEs can be detected during the early
+    Prune ‘ar_lock’     true:{𝑙𝑜𝑐𝑘, 𝑝𝑟𝑜𝑡, 𝑎𝑐𝑐𝑒𝑠𝑠}                          18      6   2    10    0.333
+                                                                                                                 RTL Implementation stage. In the 11 open-source designs, 180 in-
+    ‘aw_lock’           false:{𝑐𝑙𝑜𝑐𝑘, 𝑏𝑙𝑜𝑐𝑘, 𝑎𝑟, 𝑎𝑤 }                                                            stances were caught by CWEAT. We evaluated the 144 found in SoCs
+                                                                                                                 and confirmed weakness in 35 (24.31%) of the instances. 19 (13.1%)
+                                                                                                                 were indeterminate and 90 (62.5%) were not weaknesses. We have
+                                                                                                                 also shown that CWEAT restricts the search for particular weak-
+    6       DISCUSSION AND LIMITATIONS                                                                           nesses to a smaller subset. Instead of having to go over thousands
+    While developing our scanners, we faced a challenge: balancing                                               of lines of source code, the search for specific issues is limited to
+    accuracy (ratio of true positives over total instances caught by scan-                                       a few signals and modules. By adding new scanners, other CWEs
+    ner) and comprehensiveness (number of true positives identified).                                            could be analyzed, increasing the level of security of the design.
+    This trade-off exists because, to increase comprehensiveness, we                                                The CWEs are varied in nature and can be detected at various
+    need to cast a wider net (increase keyword breadth) and traverse                                             stages. This provides two concrete directions for research. Firstly,
+    more source code. This will identify more weaknesses but can also                                            scanners can be developed for the 21 CWEs that can be detected
+    flag more false positives. A decrease in accuracy of the tool makes                                          statically with specification files as shown in Table 2. Secondly,
+    it less practical to use. Conversely, if the goal is to more accurately                                      more accurate and comprehensive scanners can be developed for
+    identify weaknesses, some true positives will not be picked up, in-                                          the CWEs we have targeted. Both approaches aim to standardize
+    creasing the probability of weaknesses persisting in designs. While                                          detection of hardware weaknesses, which we believe is significant.
+    this trade-off is an important consideration for static analysis tools,
+    the goal of this work is not to provide the best scanners, but to show                                       ACKNOWLEDGMENTS
+    that such static scanners can be implemented in a way that                                                   We thank Verific Design Automation for generously providing aca-
+    can be useful for designers to write more secure modules.                                                    demic access to linkable libraries, examples, and documentation for
+        An approach to improve the scanners could involve “learning”                                             their RTL parsers. This research work is supported in part by a gift
+    the coding style of a given project, i.e., using user feedback to update                                     from Intel Corporation. This work does not in any way constitute
+    the scanning. Interaction between designers and warnings gener-                                              an Intel endorsement of a product or supplier. We acknowledge the
+    ated can be used to iteratively increase accuracy. However, caution                                          support of the Natural Sciences and Engineering Research Council
+    must be taken to avoid the pitfall of designers providing poor feed-                                         of Canada (NSERC), RGPIN-2022-03027.
+    back (e.g., marking everything safe to avoid alarm fatigue). An
+    example user-driven refinement is shown in Table 5, which shows
+    the results after revising keywords in the scan of the Hack@DAC
+    2021 SoC. By default, we scan the design using a default list (first
+    row). This includes matches with sensitive signal names in the true
+    list and prunes out matched with the false list. The user can add
+    signals they consider ‘security-relevant’(second row). This results
+    in more hits. The user can then mark certain signals as irrelevant
+    by appending to the false list (third and fourth row). In this case,
+    one true weakness is missed, but drastically improves the number
+    of true positives as a fraction of the total number of instances/hits
+    caught by the scanner.
+                                                                                                             8
+REFERENCES                                                                                     [26] The MITRE Corporation (MITRE). 2021. CWE-1194: CWE VIEW: Hardware
+ [1] 2021. Verilator User’s Guide — Verilator 4.202 documentation. https://verilator.               Design. https://cwe.mitre.org/data/definitions/1194.html
+     org/guide/latest/#                                                                        [27] Sujit Kumar Muduli, Gourav Takhar, and Pramod Subramanyan. 2020. Hy-
+ [2] 2022. Ibex RISC-V Core. https://github.com/lowRISC/ibex original-date: 2017-                   perfuzzing for SoC security validation. In Proceedings of the 39th International
+     08-08T12:16:36Z.                                                                               Conference on Computer-Aided Design (ICCAD ’20). Association for Computing
+ [3] 2022. mor1kx - an OpenRISC processor IP core. https://github.com/openrisc/                     Machinery, New York, NY, USA, 1–9. https://doi.org/10.1145/3400302.3415709
+     mor1kx original-date: 2012-08-21T08:45:53Z.                                               [28] Maria Mushtaq, Jeremy Bricq, Muhammad Bhatti, Ayaz Akram, Vianney Lapotre,
+ [4] 2022. SCR1 RISC-V Core. https://github.com/syntacore/scr1 original-date:                       Guy Gogniat, and Pascal Benoit. 2020. WHISPER: A Tool for Run-Time Detection
+     2017-05-09T04:29:07Z.                                                                          of Side-Channel Attacks. IEEE Access 8 (2020), 83871–83900. https://doi.org/10.
+ [5] 2022. Verific Design Automation. https://www.verific.com/                                      1109/ACCESS.2020.2988370 Conference Name: IEEE Access.
+ [6] Armaiti Ardeshiricham, Wei Hu, Joshua Marxen, and Ryan Kastner. 2017. Register            [29] Kyndylan Nienhuis, Alexandre Joannou, Thomas Bauereiss, Anthony Fox,
+     transfer level information flow tracking for provably secure hardware design. In               Michael Roe, Brian Campbell, Matthew Naylor, Robert Norton, Simon Moore,
+     Design, Automation Test in Europe Conference Exhibition (DATE), 2017. 1691–1696.               Peter Neumann, Ian Stark, Robert Watson, and Peter Sewell. 2020. Rigorous engi-
+     https://doi.org/10.23919/DATE.2017.7927266 ISSN: 1558-1101.                                    neering for hardware security: Formal modelling and proof in the CHERI design
+ [7] Lionel Bening and Harry Foster. 2001. Principles of Verifiable RTL Design. Springer            and implementation process. In 2020 IEEE Symposium on Security and Privacy
+     US, Boston, MA. https://doi.org/10.1007/0-306-47631-2_10                                       (SP). 1003–1020. https://doi.org/10.1109/SP40000.2020.00055 ISSN: 2375-1207.
+ [8] Mohammad Bidmeshki, Yunjie Zhang, Monir Zaman, Liwei Zhou, and Yiorgos                    [30] Sayak Ray, Nishant Ghosh, Ramya Masti, Arun Kanuparthi, and Jason Fung.
+     Makris. 2021. Hunting Security Bugs in SoC Designs: Lessons Learned. IEEE De-                  2019. INVITED: Formal Verification of Security Critical Hardware-Firmware
+     sign & Test 38, 1 (Feb. 2021), 22–29. https://doi.org/10.1109/MDAT.2020.3013727                Interactions in Commercial SoCs. In 2019 56th ACM/IEEE Design Automation
+ [9] Roderick Bloem, Hannes Gross, Rinat Iusupov, Bettina Könighofer, Stefan Man-                   Conference (DAC). 1–4. ISSN: 0738-100X.
+     gard, and Johannes Winter. 2018. Formal Verification of Masked Hardware                   [31] Smruti Sarangi, Abhishek Tiwari, and Josep Torrellas. 2006. Phoenix: Detecting
+     Implementations in the Presence of Glitches. In Advances in Cryptology –                       and Recovering from Permanent Processor Design Bugs with Programmable
+     EUROCRYPT 2018 (Lecture Notes in Computer Science), Jesper Buus Nielsen                        Hardware. In 2006 39th Annual IEEE/ACM International Symposium on Microar-
+     and Vincent Rijmen (Eds.). Springer International Publishing, Cham, 321–353.                   chitecture (MICRO’06). 26–37. https://doi.org/10.1109/MICRO.2006.41 ISSN:
+     https://doi.org/10.1007/978-3-319-78375-8_11                                                   2379-3155.
+[10] Christopher Brant, Prakash Shrestha, Benjamin Mixon-Baca, Kejun Chen, Said                [32] Johanna Sepulveda, Damian Aboul-Hassan, Georg Sigl, Bernd Becker, and
+     Varlioglu, Nelly Elsayed, Yier Jin, Jedidiah Crandall, and Daniela Oliveira. 2021.             Matthias Sauer. 2018. Towards the formal verification of security properties
+     Challenges and Opportunities for Practical and Effective Dynamic Information                   of a Network-on-Chip router. In 2018 IEEE 23rd European Test Symposium (ETS).
+     Flow Tracking. Comput. Surveys 55, 1 (Nov. 2021), 17:1–17:33. https://doi.org/10.              1–6. https://doi.org/10.1109/ETS.2018.8400692 ISSN: 1558-1780.
+     1145/3483790                                                                              [33] Nancy Soliman, Khaled Salah, and Ahmed Madian. 2018. Automatic RTL coding
+[11] OpenRISC Community. 2021. orpsoc-cores. https://github.com/openrisc/orpsoc-                    correction Linting tool for critical issues. In 2018 30th International Conference on
+     cores original-date: 2013-08-19T19:24:09Z.                                                     Microelectronics (ICM). 252–255. https://doi.org/10.1109/ICM.2018.8704117
+[12] Ghada Dessouky, David Gens, Patrick Haney, Garrett Persyn, Arun Kanuparthi,               [34] Serdar Tasiran and Keutzer Keutzer. 2001. Coverage metrics for functional
+     Hareesh Khattri, Jason Fung, Ahmad-Reza Sadeghi, and Jeyavijayan Rajendran.                    validation of hardware designs. IEEE Design Test of Computers 18, 4 (July 2001),
+     2019. Hardfails: Insights into Software-Exploitable Hardware Bugs. In Proceed-                 36–45. https://doi.org/10.1109/54.936247
+     ings of the 28th USENIX Conference on Security Symposium (SEC’19). USENIX                 [35] Nuclei System Technology. 2022. Hummingbirdv2 E203 Core and SoC - GitHub.
+     Association, Santa Clara, CA, USA, 213–230. event-place: Santa Clara, CA, USA.                 https://github.com/riscv-mcu/e203_hbirdv2 original-date: 2020-07-29T06:28:49Z.
+[13] Western Digital. 2022. EH1 RISC-V SweRV CoreTM 1.9 from Western Digital.                  [36] Timothy Trippel, Kang Shin, Alex Chernyakhovsky, Garret Kelly, Dominic Rizzo,
+     https://github.com/chipsalliance/Cores-SweRV                                                   and Matthew Hicks. 2021. Fuzzing Hardware Like Software. arXiv:2102.02308
+[14] Vernetta Dorsey and Camille Morhardt. 2020. Intel Security Development Lifecycle.              [cs] (Feb. 2021). http://arxiv.org/abs/2102.02308 arXiv: 2102.02308.
+     Technical Report. Intel Corporation. https://newsroom.intel.com/wp-content/               [37] Aakash Tyagi, Addison Crump, Ahmad-Reza Sadeghi, Garrett Persyn, Jeyavijayan
+     uploads/sites/11/2020/10/sdl-2020-whitepaper.pdf                                               Rajendran, Patrick Jauernig, and Rahul Kande. 2022. TheHuzz: Instruction Fuzzing
+[15] Erich Gamma. 1995. Design patterns : elements of reusable object-oriented                      of Processors Using Golden-Reference Models for Finding Software-Exploitable
+     software.     Reading, Mass. : Addison-Wesley.          http://archive.org/details/            Vulnerabilities. arXiv:2201.09941 [cs] (Jan. 2022). http://arxiv.org/abs/2201.09941
+     designpatternsel00gamm                                                                         arXiv: 2201.09941.
+[16] Michael Gautschi, Pasquale Davide Schiavone, Andreas Traber, Igor Loi, Antonio            [38] ultraembedded. 2022. RISC-V Core. https://github.com/ultraembedded/riscv
+     Pullini, Davide Rossi, Eric Flamand, Frank Gurkaynak, and Luca Benini. 2017.                   original-date: 2014-08-31T10:38:22Z.
+     Near-Threshold RISC-V Core With DSP Extensions for Scalable IoT Endpoint                  [39] vclint. 2022. Synopsys VC SpyGlass Lint.                https://www.synopsys.com/
+     Devices. https://doi.org/10.1109/TVLSI.2017.2654506                                            verification/static-and-formal-verification/vc-spyglass/vc-spyglass-lint.html
+[17] HACK@EVENT. 2022. HACK@DAC21 – HacK@EVENT. https://hackatevent.                           [40] Akhilesh Yadav, Poonam Jindal, and Devaraju Basappa. 2020. Study and Analysis
+     org/hackdac21/                                                                                 of RTL Verification Tool. In 2020 IEEE Students Conference on Engineering Systems
+[18] Daniel Hansson. 2014. Continuous Linting with Automatic Debug. In 2014                         (SCES). 1–6. https://doi.org/10.1109/SCES50439.2020.9236747
+     15th International Microprocessor Test and Verification Workshop. 70–72. https:           [41] Danfeng Zhang, Yao Wang, Edward Suh, and Andrew Myers. 2015. A Hardware
+     //doi.org/10.1109/MTV.2014.25 ISSN: 2332-5674.                                                 Design Language for Timing-Sensitive Information-Flow Security. In Proceedings
+[19] Jiaji He, Xiaolong Guo, Travis Meade, Raj Dutta, Yiqiang Zhao, and Yier Jin. 2019.             of the Twentieth International Conference on Architectural Support for Programming
+     SoC interconnection protection through formal verification. Integration 64 (Jan.               Languages and Operating Systems. ACM, Istanbul Turkey, 503–516. https://doi.
+     2019), 143–151. https://doi.org/10.1016/j.vlsi.2018.09.007                                     org/10.1145/2694344.2694372
+[20] Matthew Hicks, Cynthia Sturton, Samuel King, and Jonathan Smith. 2015. SPECS:
+     A Lightweight Runtime Mechanism for Protecting Software from Security-
+     Critical Processor Bugs. In Proceedings of the Twentieth International Conference
+     on Architectural Support for Programming Languages and Operating Systems -
+     ASPLOS ’15. ACM Press, Istanbul, Turkey, 517–529. https://doi.org/10.1145/
+     2694344.2694366
+[21] Wei Hu, Baolei Mao, Jason Oberg, and Ryan Kastner. 2016. Detecting Hardware
+     Trojans with Gate-Level Information-Flow Tracking. Computer 49, 8 (Aug. 2016),
+     44–52. https://doi.org/10.1109/MC.2016.225 Conference Name: Computer.
+[22] Accellera Systems Initiative. 2021. Draft Standard for Security Annotation for
+     Electronic Design Integration. https://www.accellera.org/images/downloads/
+     drafts-review/Accellera_SA-EDI_Standard_Draft_for_Public_Review.pdf
+[23] Stephen Johnson. 1978. Lint, a C Program Checker. In COMP. SCI. TECH. REP.
+     78–1273.
+[24] Olof Kindgren. 2022. SERV. https://github.com/olofk/serv original-date: 2018-
+     10-31T07:15:00Z.
+[25] Xingyu Meng, Shamik Kundu, Arun Kanuparthi, and Kanad Basu. 2021. RTL-
+     ConTest: Concolic Testing on RTL for Detecting Security Vulnerabilities. IEEE
+     Transactions on Computer-Aided Design of Integrated Circuits and Systems (2021),
+     1–1. https://doi.org/10.1109/TCAD.2021.3066560
+
+                                                                                           9
+

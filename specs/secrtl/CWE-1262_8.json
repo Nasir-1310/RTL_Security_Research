@@ -1,0 +1,22 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1262/8",
+ "bench": "secrtl",
+ "case": "CWE-1262/8",
+ "cwe": "CWE-1262",
+ "depth": 20,
+ "obligation_nl": "hash_word may only be written, and read back, by an access with policy_en=1 and hw_lock=0; denied reads return 0.",
+ "checks": [
+  {
+   "name": "policy_denied_access",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/CWE-1262_8__policy_denied_access.v"
+  },
+  {
+   "name": "integrity_and_read_protection",
+   "strength": "broad",
+   "template": "custom",
+   "harness": "custom/CWE-1262_8__integrity_and_read_protection.v"
+  }
+ ]
+}

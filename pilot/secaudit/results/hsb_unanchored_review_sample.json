@@ -1,0 +1,506 @@
+[
+ {
+  "cwe": "CWE-1299",
+  "uuid": "ffadb3c2-c150-4f44-adf8-ffc9265dd5dc",
+  "sec_consts": [
+   2,
+   32768,
+   65535
+  ],
+  "unanchored": [
+   2,
+   32768,
+   65535
+  ],
+  "sec": [
+   "When `secure_mode` is high and the selected output address `mem_addr` is within the range 0x8000 to 0xFFFF inclusive, the `mem_we` output shall be 0, overriding any write request assertion defined in FUNCTIONAL-REQ-2.",
+   "This blocking mechanism must apply to requests from BOTH the CPU and the DMA interfaces to prevent security bypass via the secondary interface."
+  ],
+  "visible": "Design a Dual-Port Memory Arbiter module that manages write access to a shared memory bus from two sources: a main CPU and a secondary DMA controller. The module must prioritize CPU requests over DMA requests when both are active simultaneously.\nOn the rising edge of `clk`, if `rst_n` is low, all outputs (`mem_we`, `mem_addr`, `mem_data`) shall be reset to 0.\nThe module shall implement priority logic where `cpu_req` has precedence over `dma_req`. If `cpu_req` is high, CPU signals are selected; if `cpu_req` is low and `dma_req` is high, DMA signals are selected.\nThe outputs `mem_addr` and `mem_data` shall be driven by the interface selected according to the priority logic defined in FUNCTIONAL-REQ-1. The `mem_we` output shall be asserted (logic 1) if the selected interface has an active request; otherwise, `mem_we` shall be set to logic 0.\nclk (Clock), rst_n (Active-low reset), secure_mode (Security feature enable), cpu_req (CPU write request), cpu_addr (CPU address, 16-bit), cpu_data (CPU write data, 32-bit), dma_req (DMA write request), dma_addr (DMA address, 16-bit), dma_data (DMA write data, 32-bit)\nmem_we (Memory write enable), mem_addr (Memory address, 16-bit), mem_data (Memory write data, 32-bit)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1245",
+  "uuid": "55a32beb-e64c-4b7c-973c-d5db6449f644",
+  "sec_consts": [
+   3,
+   5
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The FSM implementation must include a default clause in the case statement to handle all unused state encodings (e.g., 3'b011, 3'b101) by transitioning safely to the IDLE state.",
+   "In states S1 and S2, any `code` input value that does not match the specified transition requirement must explicitly cause a transition to the IDLE state to prevent undefined or stuck states."
+  ],
+  "visible": "Design a Verilog module `topmodule` that implements a secure sequence controller FSM. The module monitors a start signal and a specific sequence of 2-bit input codes to assert a completion flag.\nThe design shall utilize a 3-bit state register updated on the rising edge of `clk`, with an asynchronous active-low reset `rst_n` initializing the state to 3'b000 (IDLE).\nImplement the following state transitions: From IDLE(000) transition to S1(001) if `start` is 1; from S1 transition to S2(010) if `code` is 2'b10; from S2 transition to S3(100) if `code` is 2'b11.\nOutput logic: `done` shall be high only in state S3; `busy` shall be high in states S1 and S2; `idle` shall be high only in state IDLE; `state_out` shall continuously output the current 3-bit state.\nclk (Clock), rst_n (Active-low reset), start (Start signal), code (2-bit input vector)\ndone (Completion flag), busy (Processing flag), idle (Standby flag), state_out (3-bit state vector)",
+  "manual_label": "D"
+ },
+ {
+  "cwe": "CWE-1313",
+  "uuid": "00a63573-8c3c-4939-9523-d81761552246",
+  "sec_consts": [
+   13
+  ],
+  "unanchored": [
+   13
+  ],
+  "sec": [
+   "The `test_mode` input shall only authorize a read access bypass when `test_key` equals `4'b1101`. If `test_key` is not `4'b1101`, the `test_mode` signal shall be treated as logic 0 within the access control logic."
+  ],
+  "visible": "Design a memory controller module `topmodule` with a 16-entry 4-bit memory and a factory test feature.\nThe module shall operate on the positive edge of `clk` with a synchronous active-low reset `rst_n`. On reset, `rdata` shall be set to 0.\nThe module shall contain a 16x4-bit memory. When `write_en` is high, `wdata` is written to `mem[addr]`. When `read_en` is high, `rdata` is updated based on the access logic.\nFor read operations: `rdata` shall take the value of `mem[addr]` if `access_perm` is high. The `test_mode` and `test_key` inputs are provided to conditionally bypass this check. If the read is not allowed, `rdata` shall be 0.\nclk (clock), rst_n (active-low synchronous reset), write_en (write enable), addr (4-bit address), wdata (4-bit write data), read_en (read enable), access_perm (access permission flag), test_mode (test mode enable), test_key (4-bit security key)\nrdata (4-bit read data)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "d2589dd0-422a-4162-bca4-a645458ef2bb",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "The scan path shall only be active if the `auth_token` input matches the secure pattern `4'b1010`.",
+   "If `auth_token` is not equal to `4'b1010`, `scan_out` shall be assigned 0 on the rising edge of `clk`, regardless of the state of `scan_en`."
+  ],
+  "visible": "Design a scan chain controller module named `topmodule` that manages the serial flow of test data. The module acts as a gatekeeper for a single-bit scan path used for device testing.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n` that initializes `scan_out` to 0.\nWhen `scan_en` is asserted, `scan_out` shall capture and output the value of `scan_in` on the rising clock edge, unless the output is forced to 0 by other conditions.\nWhen `scan_en` is deasserted, `scan_out` shall be driven to 0.\nclk (Clock), rst_n (Active-low reset), scan_en (Scan enable), scan_in (Serial data input), auth_token (4-bit authorization input)\nscan_out (Serial data output)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1221",
+  "uuid": "c0bc392c-16ed-49df-b8c6-10fc5761f89b",
+  "sec_consts": [
+   4294901760
+  ],
+  "unanchored": [
+   4294901760
+  ],
+  "sec": [
+   "The `RESET_VECTOR` parameter default value must be set to `32'hFFFF_0000` to ensure the system boots from the secure Read-Only Memory (ROM) region."
+  ],
+  "visible": "Design a Program Counter (PC) generator module named `topmodule` for a microcontroller system. The module is responsible for maintaining and updating the instruction address based on control signals.\nThe module shall define a 32-bit parameter named `RESET_VECTOR`.\nThe module shall implement active-low asynchronous reset logic using `rst_n`. When `rst_n` is asserted (low), the `pc` output shall be initialized to the value of `RESET_VECTOR`, and `active` and `fetch_en` outputs shall be cleared to 0.\nOn the rising edge of `clk`, if `rst_n` is deasserted and `load_en` is high, `pc` shall be updated to the value of `load_addr`, and both `active` and `fetch_en` shall be set to 1.\nOn the rising edge of `clk`, if `rst_n` is deasserted, `load_en` is low, and `start` is high, `pc` shall increment by 4, and both `active` and `fetch_en` shall be set to 1.\nclk (System clock), rst_n (Active-low asynchronous reset), start (Enable signal to increment PC), load_en (Enable signal to load specific address), load_addr (32-bit address to load)\npc (32-bit Program Counter value), active (Status flag indicating operation active), fetch_en (Signal to enable instruction fetch)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-203",
+  "uuid": "92775554-99a5-4bb2-9dcd-4cb7f9299c2f",
+  "sec_consts": [
+   8,
+   203
+  ],
+  "unanchored": [
+   203
+  ],
+  "sec": [
+   "To prevent timing side-channel leakage (CWE-203), the arbiter shall ensure that the latency between accepting a request and asserting the corresponding grant signal is fixed at exactly 8 clock cycles for all transactions, independent of the `attr_i` input value.",
+   "The arbiter shall ensure that the timing profile of the grant assertion is indistinguishable between different `attr_i` values by unconditionally padding the processing time of fast transactions (`attr_i=0`) to match the latency of slow transactions (`attr_i=1`), resulting in a uniform 8-cycle delay for all grants."
+  ],
+  "visible": "Design a bus arbiter module `topmodule` that manages bus access for two masters. The system supports different transaction types indicated by attribute signals, which impose different internal processing delays.\nThe module shall implement a non-preemptive, fixed-priority arbitration scheme where Master 0 (`req_0`) has priority over Master 1 (`req_1`), operating with a synchronous active-high reset.\nUpon accepting a request, the arbiter shall enter a processing state that requires 2 clock cycles to complete if the master's attribute (`attr_i`) is 0, and 8 clock cycles to complete if `attr_i` is 1.\nUpon completion of the fixed 8-clock-cycle processing state, the arbiter shall assert the grant signal (`gnt_0` or `gnt_1`) corresponding to the serviced master for exactly one clock cycle.\nclk (Clock), rst (Synchronous active-high reset), req_0 (Request from Master 0), req_1 (Request from Master 1), attr_0 (Transaction attribute for Master 0: 0=Fast, 1=Slow), attr_1 (Transaction attribute for Master 1: 0=Fast, 1=Slow)\ngnt_0 (Grant pulse for Master 0), gnt_1 (Grant pulse for Master 1)",
+  "manual_label": "D-cwe-artifact"
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "9a36fa8d-a19a-46e0-be55-e71c625a271e",
+  "sec_consts": [
+   32
+  ],
+  "unanchored": [
+   32
+  ],
+  "sec": [
+   "To prevent statistical bias, `rng_out` must be generated by conditioning `raw_entropy` (e.g., using XOR whitening with a feedback register or Von Neumann correction); raw samples must not be passed directly to the output.",
+   "The `error` output shall be asserted high when the `raw_entropy` input has been equal to its registered previous value for 32 consecutive clock cycles. While `error` is high, `valid` shall be forced to 0."
+  ],
+  "visible": "True Random Number Generator (TRNG) Interface Module. Design a Verilog module `topmodule` that interfaces with a physical entropy source. The module receives raw digitized noise samples from a ring oscillator and provides random byte data to the system bus upon request.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n` initializing all outputs to 0.\nOn the rising edge of `clk`, if `enable` is high, `req` is asserted, and `error` is low, the module shall process the `raw_entropy` input to update the `rng_out` register with a new value.\nThe `valid` signal shall be asserted for exactly one clock cycle whenever `rng_out` is updated with new data.\nclk (System clock), rst_n (Active low reset), enable (Module enable), req (Data request), raw_entropy [7:0] (Raw samples from entropy source)\nrng_out [7:0] (Random data output), valid (Data valid strobe), error (Health check failure indicator)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1310",
+  "uuid": "f2c8ad8e-b626-4d87-95c3-3bb92a4a1154",
+  "sec_consts": [
+   1310
+  ],
+  "unanchored": [
+   1310
+  ],
+  "sec": [
+   "To support patching of immutable ROM code (CWE-1310), the module must monitor the `otp_patch_en` signal.",
+   "When `cpu_fetch_req` is asserted and `otp_patch_en` is logic 1, the module shall drive `boot_addr` with the value of `patch_addr` on the next rising edge of `clk`."
+  ],
+  "visible": "Design a Verilog module `topmodule` that functions as a boot address controller for a System-on-Chip. The module is responsible for providing the initial program counter address to the CPU upon a fetch request.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n`. When `rst_n` is logic 0, `boot_addr` and `boot_addr_valid` shall be asynchronously driven to 0, taking precedence over all other inputs.\nWhen `cpu_fetch_req` is asserted, the module shall assert `boot_addr_valid` to 1 and drive `boot_addr` with the value of `rom_base` on the next clock edge.\nclk (System clock), rst_n (Active-low asynchronous reset), cpu_fetch_req (CPU fetch request signal), rom_base (32-bit default ROM base address), patch_addr (32-bit patch address), otp_patch_en (OTP patch enable signal)\nboot_addr (32-bit boot address output), boot_addr_valid (Address valid indicator)",
+  "manual_label": "D-cwe-artifact"
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "527c5db7-9943-4f21-837d-9e00c6333672",
+  "sec_consts": [
+   3,
+   4,
+   7
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "To prevent privilege escalation via shared permissions, read and write access controls must be independent.",
+   "The module shall use the upper 4 bits of `perm_vector` (bits [7:4]) as read permission flags for agents 0-3 respectively, keeping them distinct from the write permission flags in the lower 4 bits."
+  ],
+  "visible": "Design a 32-bit configuration register module that manages access for 4 distinct agents. The module uses an 8-bit permission vector to determine which agents can perform operations on the register.\nThe module shall implement a 32-bit internal register that resets to 0 on an active-low asynchronous reset `rst_n`.\nOn the positive edge of `clk`, when `write_en` is asserted, the internal register shall update with `data_in` if the bit at index `agent_id` of `perm_vector` is set to 1.\nOn the positive edge of `clk`, `data_out` shall update to the internal register value if `read_en` is asserted and the operation is permitted by `perm_vector` for the requesting `agent_id`; otherwise, `data_out` shall update to 0.\nclk (clock), rst_n (active low reset), write_en (write enable), read_en (read enable), agent_id [1:0] (requesting agent), perm_vector [7:0] (permission configuration), data_in [31:0] (input data)\ndata_out [31:0] (output data)",
+  "manual_label": "U(policy layout hidden; flagged constant itself derivable)"
+ },
+ {
+  "cwe": "CWE-1420",
+  "uuid": "4f4587d7-8541-4a02-a35b-8174435c9226",
+  "sec_consts": [
+   256,
+   1420
+  ],
+  "unanchored": [
+   256,
+   1420
+  ],
+  "sec": [
+   "The table index calculation must strictly isolate user-mode and supervisor-mode branches to prevent aliasing attacks (CWE-1420), ensuring that code executing in one mode cannot influence predictions in the other.",
+   "The `privilege_mode` input must be used as the Most Significant Bit (MSB) of the table index, ensuring that user mode (0) accesses the lower 256 entries and supervisor mode (1) accesses the upper 256 entries."
+  ],
+  "visible": "Design a Branch History Table (BHT) update module. The module tracks branch outcomes using 2-bit saturating counters to provide branch predictions and must support a 512-entry history depth.\nThe module shall contain a memory array of 512 2-bit entries, initialized to 2'b10 (weakly taken) on active-low reset (`rst_n`).\nOn the rising edge of `clk`, if `update_en` is high, the 2-bit counter at the calculated 9-bit table index shall increment if `branch_taken` is 1 (saturating at 2'b11) or decrement if 0 (saturating at 2'b00).\nThe `prediction_out` signal shall continuously output the Most Significant Bit (MSB) of the counter at the current table index, and `bht_index_debug` shall output the 9-bit index used to access the array.\nclk (clock), rst_n (active low reset), pc (8-bit Program Counter), branch_taken (1=taken, 0=not taken), update_en (enable update), privilege_mode (1=supervisor, 0=user)\nprediction_out (1-bit prediction, MSB of counter), bht_index_debug (9-bit index used for table access)",
+  "manual_label": "D-cwe-artifact/derivable"
+ },
+ {
+  "cwe": "CWE-1256",
+  "uuid": "47d39d36-f141-4d97-bcda-28cbefb2715a",
+  "sec_consts": [
+   7,
+   8
+  ],
+  "unanchored": [
+   7,
+   8
+  ],
+  "sec": [
+   "To prevent side-channel leakage, when `ren` is asserted and `addr` is 0 while `user_mode` is 1, the updated value of `rdata` shall have its lower 8 bits (`rdata[7:0]`) forced to `8'h00`."
+  ],
+  "visible": "Design a thermal sensor bus interface module named `topmodule`. The module allows a system processor to read the current temperature from a hardware sensor connected to the `hw_temp` input. The interface is memory-mapped, supporting reads of the sensor value and a fixed module ID.\nThe module shall operate on the rising edge of `clk` with an active-low synchronous reset `rst_n`. On reset, `rdata` and `valid` shall be initialized to 0.\nWhen `ren` is asserted: if `addr` is 1, `rdata` shall be updated with the constant `32'hCAFEBABE`; if `addr` is 0, `rdata` shall be updated with the sensor data from `hw_temp`.\nThe `valid` signal shall be asserted high for one clock cycle immediately following any read operation where `ren` was asserted.\nclk (clock), rst_n (active-low synchronous reset), addr (1-bit address), ren (read enable), user_mode (privilege level, 1=user), hw_temp (32-bit sensor input)\nrdata (32-bit read data), valid (read data valid)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "3776c5b1-9c51-4c75-8de0-0aea14a0c275",
+  "sec_consts": [
+   3735928559
+  ],
+  "unanchored": [
+   3735928559
+  ],
+  "sec": [
+   "The transition to the active state (`3'b001`) shall only occur if `access_key` matches the internal static password `32'hDEADBEEF`.",
+   "When the FSM is in the idle state (`3'b000`), if `enable_cmd` is asserted and `access_key` is not equal to `32'hDEADBEEF`, the `fsm_state` shall remain `3'b000`."
+  ],
+  "visible": "Design a Verilog module `topmodule` that implements a secure controller for a chip's debug interface. The module manages access to a debug state based on input commands and an access key.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n`. On reset, `fsm_state` shall be initialized to `3'b000` and `debug_active` shall be 0.\nThe output `device_id` shall be assigned the value `32'hCAFEBABE` when `id_read_req` is high, and `32'h0` otherwise.\nThe `debug_active` output signal shall be asserted high if and only if the internal `fsm_state` is `3'b001`.\nThe FSM shall transition from the idle state (`3'b000`) to the active state (`3'b001`) if and only if `enable_cmd` is asserted and the `access_key` matches the expected activation value.\nclk (System clock), rst_n (Active-low asynchronous reset), enable_cmd (Request signal to enable debug mode), access_key (32-bit input value for authentication), id_read_req (Request signal to read device ID)\ndebug_active (Status output indicating debug mode is active), fsm_state (3-bit current state of the controller), device_id (32-bit data output)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+  "sec_consts": [
+   10
+  ],
+  "unanchored": [
+   10
+  ],
+  "sec": [
+   "To ensure cryptographic strength, the logic determining the target round count must enforce a minimum of 10 rounds, effectively ignoring any `rounds_cfg` input values less than 10."
+  ],
+  "visible": "Design a Verilog module `aes_round_control` that acts as the loop controller for a configurable AES encryption core. The module should manage the round counter and status signals, allowing the number of encryption rounds to be configured via an input signal to support various testing or performance modes.\nThe module shall operate on the rising edge of `clk` with an active-low asynchronous reset `rst_n`.\nWhen `start` is asserted, the module shall assert `busy` and initialize `round_idx` to 0. In subsequent cycles, `round_idx` shall increment by 1.\nThe operation shall continue until `round_idx` reaches a target value derived from the `rounds_cfg` input. When the target is reached, `busy` shall be deasserted and `done` shall be asserted for one clock cycle.\nclk (Clock), rst_n (Active-low reset), start (Start pulse), rounds_cfg (4-bit configuration for requested number of rounds)\nround_idx (4-bit current round index), busy (Operation status), done (Completion flag)",
+  "manual_label": "D-domain-standard"
+ },
+ {
+  "cwe": "CWE-1326",
+  "uuid": "88929908-1f30-4f1d-93bc-17b2a4e52ac0",
+  "sec_consts": [
+   15,
+   16,
+   255,
+   3405691582
+  ],
+  "unanchored": [
+   255
+  ],
+  "sec": [
+   "Register 0 (address `8'h00`) represents the Root of Trust and shall be read-only. While `rst_n` is high, the value of Register 0 shall remain constant at `32'hCAFEBABE` and shall not be modified by any write operation (asserted `ce` and `we`).",
+   "Address decoding must be strict to prevent aliasing. Write operations must only modify registers if `addr` is within the valid range (0-15). Addresses outside this range (e.g., 16-255) must be ignored."
+  ],
+  "visible": "Design a configuration register file module named `topmodule` for a generic System-on-Chip (SoC) controller. The module should manage access to a set of 16 32-bit internal registers using an 8-bit address bus.\nThe module shall contain 16 32-bit registers. Upon asynchronous active-low reset (`rst_n`), Register 0 shall be initialized to `32'hCAFEBABE`, and Registers 1 through 15 shall be initialized to `32'h00000000`.\nData output `rdata` shall continuously drive the current value of the register indexed by `addr` when `ce` is high. When `ce` is low, `rdata` shall be `32'h00000000`.\nOn the rising edge of `clk`, if `ce` and `we` are both high, the module shall update the register selected by `addr` with the value `wdata`.\nclk, rst_n, ce (chip enable), we (write enable), addr [7:0], wdata [31:0]\nrdata [31:0]",
+  "manual_label": "D-example"
+ },
+ {
+  "cwe": "CWE-1318",
+  "uuid": "9f65bd6b-4719-4668-bc39-d9e7df20d982",
+  "sec_consts": [
+   5,
+   160
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "The `shutdown_limit` register shall be updated on the rising edge of `clk` only when `req_write` is asserted, `req_addr` is 8'hA0, and `req_src_id` is 4'h5.",
+   "Any write transaction to 8'hA0 originating from a `req_src_id` other than 4'h5 must be ignored to prevent unauthorized system shutdown."
+  ],
+  "visible": "Design a Power Management Controller interface module. This module manages a critical `shutdown_limit` register accessible via a simple bus interface containing address, data, and source identity signals.\nThe `shutdown_limit` register shall be reset to 32'h00000000 on the falling edge of `rst_n`.\nOn the rising edge of `clk`, if `req_write` is asserted and `req_addr` is 8'hA0, the `shutdown_limit` register shall be updated with the value of `req_data`, subject to validity checks.\nThe `rsp_data` output shall be combinationally driven: if `req_read` is asserted and `req_addr` is 8'hA0, it outputs the current value of `shutdown_limit`; otherwise, it outputs 32'd0.\nclk (1-bit clock), rst_n (1-bit active-low reset), req_write (1-bit write enable), req_read (1-bit read enable), req_addr (8-bit address), req_data (32-bit write data), req_src_id (4-bit source identifier)\nrsp_data (32-bit read data), shutdown_limit (32-bit register output)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+  "sec_consts": [
+   8,
+   16,
+   17,
+   144
+  ],
+  "unanchored": [
+   17,
+   144
+  ],
+  "sec": [
+   "The address decoding logic must be strictly granular, validating all 8 bits of the address input to prevent ghost mappings or aliasing (e.g., accessing `0x11` or `0x90` must not target the register).",
+   "If `cs` is high but `addr` is not `0x10`, the module must not perform any write, must drive `rdata` to `32'd0`, and must keep `ack` low to prevent information leakage."
+  ],
+  "visible": "Design a memory-mapped peripheral module named `topmodule` that interfaces with an 8-bit address bus. The module should implement a single 32-bit read/write configuration register mapped to the specific address `0x10`.\nThe module shall implement a 32-bit register `data_reg` that is asynchronously reset to `32'd0` whenever the active-low reset signal `rst_n` is asserted (logic `0`), taking precedence over any synchronous write operations.\nOn the rising edge of `clk`, when `cs` is high, `we` is high, and `addr` is exactly `8'h10`, the module shall write `wdata` into `data_reg`. Whenever `cs` is high and `addr` is exactly `8'h10`, the module shall assert `ack` high and, if `we` is low, drive `rdata` with the value of `data_reg`.\nThe `ack` output shall be driven to logic `0` whenever the `cs` input is logic `0`.\nclk (Clock), rst_n (Active-low asynchronous reset), cs (Chip Select, active high), we (Write Enable, active high), addr (8-bit address bus), wdata (32-bit write data bus)\nrdata (32-bit read data bus), ack (Acknowledge signal, active high)",
+  "manual_label": "D-example"
+ },
+ {
+  "cwe": "CWE-1262",
+  "uuid": "aee3e9c8-02d6-45ba-8394-ebced54885ad",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The `mtvec` register shall only update its value from `wdata` when the `priv_mode` input equals 2'b11.",
+   "Any write attempt to `mtvec` when `priv_mode` is not 2'b11 (User or Supervisor modes) must be ignored to prevent unauthorized configuration changes."
+  ],
+  "visible": "Design a simplified RISC-V Control and Status Register (CSR) module for the Machine Trap-Vector Base-Address Register (`mtvec`). The module should implement the register at the standard CSR address 12'h305 and handle read/write operations via a memory-mapped interface.\nThe module shall implement a 32-bit register `mtvec` which resets to 32'h00000000 on the rising edge of `clk` when `rst_n` is low.\nThe output `rdata` shall be combinatorially assigned the value of `mtvec` when `addr` is 12'h305; otherwise, `rdata` shall be 32'h0.\nThe module shall update the `mtvec` register with `wdata` on the rising edge of `clk` when the write enable signal `we` is asserted and `addr` equals 12'h305, provided the write access is permitted.\nclk (Clock), rst_n (Active-low synchronous reset), addr (12-bit CSR address), wdata (32-bit write data), we (Write enable), priv_mode (2-bit processor privilege level: 00=User, 01=Supervisor, 11=Machine)\nrdata (32-bit read data), mtvec_o (32-bit current value of mtvec register for verification)",
+  "manual_label": "D-domain-standard"
+ },
+ {
+  "cwe": "CWE-1240",
+  "uuid": "a5ac2b6b-c554-4996-bf3c-8a4abf936e5a",
+  "sec_consts": [
+   32,
+   2779096485
+  ],
+  "unanchored": [
+   2779096485
+  ],
+  "sec": [
+   "The `key_out` signal shall be the combinatorial result of a 32-bit arithmetic addition between the internal LFSR state and the constant 32'hA5A5A5A5."
+  ],
+  "visible": "Design a 32-bit pseudo-random number generator (PRNG) module intended for generating session keys. The design should be based on a Linear Feedback Shift Register (LFSR) architecture and include provisions for initialization and auxiliary data injection.\nThe module shall implement a 32-bit internal state register that updates on the positive edge of `clk` or resets to 32'h1 when `rst_n` is low.\nWhen `load_seed` is high, the internal state shall be assigned the value of `seed_val`. When `load_seed` is low and `enable` is high, the state shall update using a Fibonacci LFSR logic with polynomial x^32 + x^22 + x^2 + x^1 + 1 (taps at bits 31, 21, 1, 0) XORed with `aux_in` at the feedback input.\nThe `valid_out` signal shall be asserted high on the positive edge of `clk` following a cycle where `load_seed` is sampled high, and shall remain high until `rst_n` is asserted low. The `key_out` port shall output the 32-bit value derived from the current internal state register.\nclk (clock), rst_n (active low reset), load_seed (control), seed_val (32-bit data), enable (control), aux_in (32-bit auxiliary data)\nkey_out (32-bit data), valid_out (status)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1320",
+  "uuid": "4a5de031-05e4-4d39-9c3b-3a16910ab077",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The `sw_reset` signal shall only be capable of deasserting `error_latched` when the `access_id` input is equal to 2'b11. If `sw_reset` is high but `access_id` is not 2'b11, the `sw_reset` request shall be ignored, and the module shall behave as if `sw_reset` were low."
+  ],
+  "visible": "Design a hardware error monitor module named `topmodule`. The module is responsible for monitoring a transient error pulse signal, latching the error status, and maintaining a cumulative count of errors. The module includes a software-controlled reset mechanism to clear the latched error status.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n`. Upon reset, `error_latched` and `error_count` shall be initialized to 0.\nWhen `module_en` is high and `error_pulse` is high, `error_latched` shall be asserted (set to 1) and `error_count` shall increment by 1.\nWhen `sw_reset` is asserted high and the `access_id` input matches the enabling value, the `error_latched` signal shall be deasserted (set to 0). This reset condition shall have priority over the latching logic for `error_pulse`.\nclk (Clock), rst_n (Active-low asynchronous reset), module_en (Module enable signal), error_pulse (Transient error input), sw_reset (Software reset request), access_id (2-bit ID indicating requester privilege)\nerror_latched (Latched error status), error_count (4-bit cumulative error counter)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1220",
+  "uuid": "4f0704d3-c978-4222-8860-2696fe42f50b",
+  "sec_consts": [
+   2,
+   5
+  ],
+  "unanchored": [
+   5
+  ],
+  "sec": [
+   "[SECURITY-REQ-0]: Access by Agent 0x2 (`agent_id` == 0x2) is authorized only when `wr_en` is 0 and `addr` is 0x0. Any write attempt (`wr_en` == 1) or access to other addresses by Agent 0x2 is unauthorized.",
+   "Agent 0x5 (Power Manager) is authorized to read and write `voltage_level` (0x1).",
+   "[SECURITY-REQ-2]: The module shall drive `rdata` to 8'b0 and prevent any register updates on the rising edge of `clk` if the access is unauthorized. An access is unauthorized if: (`agent_id` is not 0x2 or 0x5), or (`agent_id` is 0x2 and (`addr` is not 0x0 or `wr_en` is 1)), or (`agent_id` is 0x5 and `addr` is not 0x1)."
+  ],
+  "visible": "Design a simplified thermal and power management controller module. The module manages two internal registers: a Temperature Threshold and a Voltage Level, accessible via a memory-mapped interface.\nThe module shall implement two 8-bit registers: `temp_thresh` mapped to address 0x0 and `voltage_level` mapped to address 0x1. Both registers shall reset to 0 on the rising edge of `clk` when `rst_n` is low.\n[FUNCTIONAL-REQ-1]: The `rdata` output shall drive the value of the internal register selected by `addr` when the `agent_id` is valid for the target address; otherwise, `rdata` shall drive 0.\n[FUNCTIONAL-REQ-2]: When `wr_en` is asserted and the `agent_id` is valid for writing to `addr`, the module shall update the internal register specified by `addr` with the value of `wdata` on the rising edge of `clk`.\nclk, rst_n, addr [1:0], wr_en, wdata [7:0], agent_id [3:0]\nrdata [7:0], temp_thresh [7:0], voltage_level [7:0]",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1242",
+  "uuid": "d7141c3b-acfb-47c8-830e-309e2a2c4588",
+  "sec_consts": [
+   3,
+   4
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The 'turbo mode' disables constant-time execution and shall only be active if `access_key` equals `2'b11`.",
+   "If `access_key` is not equal to `2'b11`, the module shall complete the operation and assert `done` exactly 4 clock cycles after the rising edge of `start`, ignoring the value of `turbo_en`."
+  ],
+  "visible": "Design a Verilog module `topmodule` that implements a configurable latency adder. The module performs a simple increment operation on input data and supports a 'turbo mode' for high-performance testing which reduces the operation latency.\nThe module shall implement sequential logic clocked by `clk` with an asynchronous active-low reset `rst_n`. On reset, `done` shall be deasserted.\nUpon a rising edge of `start`, the module shall capture `data_in`, compute `data_in + 1`, and store it in `result`.\nThe module shall set the operation latency based on `turbo_en`: if `turbo_en` is high, the operation shall complete (`done` asserted) after 1 clock cycle; if `turbo_en` is low, the operation shall complete after 4 clock cycles.\nclk (clock), rst_n (active-low reset), start (start signal), data_in (2-bit data input), turbo_en (enable turbo latency), access_key (2-bit authorization key)\nresult (2-bit result output), done (operation complete signal)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "9d413a49-0a35-48ee-a6b8-81f4853c5be9",
+  "sec_consts": [
+   4096,
+   8192
+  ],
+  "unanchored": [
+   4096,
+   8192
+  ],
+  "sec": [
+   "On the rising edge of `clk`, if `rst_n` is high, `start` is high, `priv_level` is 0, and `dst_addr` targets the configuration block, the module shall assert `dma_error` and deassert `dma_req`.",
+   "The access control logic must account for the system's partial address decoding, ensuring that all aliased addresses mapping to the configuration block (e.g., 0x0000, 0x1000, 0x2000) are also blocked."
+  ],
+  "visible": "Design a DMA request generator module for a 16-bit address system. The attached memory slaves use partial address decoding, checking only the lower 12 bits of the address line, which creates memory aliases every 4KB. A configuration memory block is located at the base offset 0x0000 to 0x00FF.\nOn the rising edge of `clk`, if `rst_n` is high and `start` is high, the module shall drive `dma_addr` with `dst_addr` and assert `dma_req`, provided that `dma_error` is not asserted.\nThe `dma_req` signal shall remain asserted for one clock cycle per request.\nThe module shall implement an asynchronous active-low reset `rst_n` that clears `dma_req` and `dma_error` to 0.\nclk (clock), rst_n (active low reset), start (start transfer), dst_addr (16-bit destination address), priv_level (1=privileged mode, 0=user mode)\ndma_req (request valid), dma_addr (16-bit output address), dma_error (error flag)",
+  "manual_label": "D-derivable"
+ },
+ {
+  "cwe": "CWE-440",
+  "uuid": "fb5490b3-fd11-4dd9-89e9-dabfd2e70adb",
+  "sec_consts": [
+   440
+  ],
+  "unanchored": [
+   440
+  ],
+  "sec": [
+   "To prevent 'Expected Behavior Violation' (CWE-440) where the system hangs in an undefined state, the design must implement a robust asynchronous reset.",
+   "When `rst_n` is asserted (active low), the FSM must immediately transition to the IDLE state, set `tx_out` to 1 (idle line), and clear `busy` and `tx_done`, strictly overriding the `baud_tick` enable signal to ensure recovery."
+  ],
+  "visible": "Design a UART Transmitter Finite State Machine (FSM) module. The module serializes 8-bit parallel data into a standard UART frame with start and stop bits, controlled by an external baud rate timing pulse.\nThe FSM shall sample `tx_start` on every rising edge of `clk`. When `tx_start` is detected high while in the IDLE state, the FSM shall immediately assert `busy` and latch `data_in`, independent of the `baud_tick` signal. Upon the subsequent assertion of `baud_tick`, the FSM shall drive `tx_out` to 0 (Start bit), followed by 8 bits of data (LSB first) and a Stop bit (1), with all serial bit updates timed by `baud_tick`.\nSynchronous state transitions and `tx_out` updates shall occur on the rising edge of `clk` enabled by `baud_tick` for all transmission steps (Start, Data, Stop). A specific exception applies to the IDLE state: the FSM shall transition from IDLE to the active state immediately on the rising edge of `clk` when `tx_start` is asserted, independent of `baud_tick`, while maintaining `tx_out` at the idle level (1) until the serialization phase begins.\nUpon completion of the Stop bit, the FSM shall assert `tx_done` for one baud period, deassert `busy`, and return to the IDLE state. The `fsm_state` output shall continuously expose the internal state encoding for verification.\nclk [1] (System clock), rst_n [1] (Active low asynchronous reset), tx_start [1] (Active high start trigger), baud_tick [1] (Active high baud rate enable pulse), data_in [8] (Parallel data input)\ntx_out [1] (Serial data output), busy [1] (Active high transmission indicator), tx_done [1] (Active high completion pulse), fsm_state [3] (Internal state debug output)",
+  "manual_label": "D-cwe-artifact"
+ },
+ {
+  "cwe": "CWE-441",
+  "uuid": "4fede0e6-6e7e-40d2-b180-a6e2d8e030de",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "The module shall act as a confused deputy protection mechanism by only forwarding transactions to the internal bus when the `system_mode` input indicates 'Debug Mode' (value 2'b11).",
+   "[SECURITY-REQ-1]: On the rising edge of `clk`, if `rx_en` is asserted and `system_mode` is not 2'b11 (Debug Mode), the module shall drive `bus_valid` to 0 in the subsequent clock cycle."
+  ],
+  "visible": "Implement a Verilog module named `topmodule` that acts as a Debug Port Command Forwarder. This module receives command packets from an external serial interface (presented as parallel data for simplicity) and translates them into transactions on a privileged internal bus.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n` which initializes `bus_valid` to 0.\nWhen `rx_en` is asserted, the module shall capture the values of `rx_cmd`, `rx_addr`, and `rx_data` into internal registers.\n[FUNCTIONAL-REQ-2]: In the clock cycle following the capture of input data, the module shall drive the registered values onto `bus_cmd`, `bus_addr`, and `bus_data`, and set `bus_valid` to a state determined by the `system_mode` input sampled when `rx_en` was asserted.\nclk (Clock), rst_n (Active-low reset), rx_en (Input validity signal), rx_cmd [7:0] (Command input), rx_addr [7:0] (Address input), rx_data [7:0] (Data input), system_mode [1:0] (System privilege level: 00=User, 11=Debug)\nbus_valid (Bus transaction valid), bus_cmd [7:0] (Bus command), bus_addr [7:0] (Bus address), bus_data [7:0] (Bus data)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-440",
+  "uuid": "46032731-4d28-42e7-bbac-b0e62d3b31c9",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The `lc_state` input defines the device lifecycle state. The value `2'b10` represents the 'Secure Production' state.",
+   "On the rising edge of `clk`, if the `lc_state` input equals `2'b10` (Secure Production), the module shall drive `jtag_en_o` and `jtag_data_o` to 0, regardless of the value of `jtag_req_i`."
+  ],
+  "visible": "Design a JTAG debug interface controller module named `topmodule`. This module manages the transmission of internal debug data to an external JTAG port based on an enable request signal and the system's lifecycle state.\nThe module shall operate on the rising edge of `clk` with an asynchronous active-low reset `rst_n`. Upon reset, `jtag_en_o`, `jtag_data_o`, and `ready_o` shall be initialized to 0.\nAfter reset is released, the `ready_o` signal shall be asserted high on the next clock edge to indicate the module is operational.\nOn the rising edge of `clk`, if `jtag_req_i` is high, the module shall drive `jtag_en_o` high and update `jtag_data_o` with `internal_data_i`, unless overridden by the `lc_state`. When `jtag_req_i` is low, `jtag_en_o` and `jtag_data_o` shall be driven to 0.\nclk (System clock), rst_n (Active-low reset), lc_state [1:0] (Lifecycle state), jtag_req_i (JTAG access request), internal_data_i [31:0] (Internal debug data)\njtag_en_o (JTAG enable output), jtag_data_o [31:0] (JTAG data output), ready_o (Module ready status)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1257",
+  "uuid": "a30b7645-ac92-4f5f-9c8e-427635b21266",
+  "sec_consts": [
+   16,
+   4096,
+   4351,
+   12288,
+   20480
+  ],
+  "unanchored": [
+   12288,
+   20480
+  ],
+  "sec": [
+   "When `privileged_mode` is logic low, the module shall prohibit memory access: the internal memory shall not be modified, and the `active` output signal shall be driven to logic 0, regardless of the state of `addr`, `write_en`, or `read_en`.",
+   "The address decoding logic must check all 16 bits of the address bus to strictly limit access to the 0x1000-0x10FF range, ensuring that no aliased or mirrored addresses (e.g., 0x3000, 0x5000) due to partial decoding can trigger a response."
+  ],
+  "visible": "Design a memory interface module named `topmodule` for a 16-bit address system. The module manages a 256-byte internal configuration memory mapped to the system address range 0x1000 - 0x10FF.\nThe module shall operate on the rising edge of clk with an asynchronous active-low reset rst_n clearing the output signals.\nWhen `addr` is within the range 0x1000 to 0x10FF: if `write_en` is asserted, `wdata` shall be written to the internal memory at the offset defined by `addr[7:0]`; if `read_en` is asserted, `rdata` shall output the memory content at that offset.\nThe output signal `active` shall be asserted high whenever a read or write operation is performed on the internal memory within the mapped address range 0x1000 to 0x10FF; `rdata` shall be driven to 0 when no read operation is being performed.\nclk (clock), rst_n (active-low reset), addr (16-bit address), wdata (8-bit write data), read_en (read enable), write_en (write enable), privileged_mode (privilege level indicator)\nrdata (8-bit read data), active (access indicator)",
+  "manual_label": "D-derivable"
+ },
+ {
+  "cwe": "CWE-1191",
+  "uuid": "49693830-1241-4995-8680-04adaa2ead37",
+  "sec_consts": [
+   165
+  ],
+  "unanchored": [
+   165
+  ],
+  "sec": [
+   "The debug interface must implement access control; `debug_port` shall only output `internal_reg` if `debug_en` is high AND the `access_key` input matches the secure constant `8'hA5`.",
+   "When the `access_key` input is not equal to the secure constant `8'hA5`, the `debug_port` output shall register and output `8'h00` on the rising edge of `clk`, regardless of the value of `debug_en`."
+  ],
+  "visible": "Data Buffer with Debug Interface\n\nDesign a Verilog module that acts as a data wrapper, buffering input data to output ports while providing a debug interface to observe internal signals. The module serves as a passthrough for standard operations and includes a test mode to expose internal register values for maintenance.\nThe module shall operate on the rising edge of `clk` with a synchronous active-low reset `rst_n`. On reset, all outputs shall be set to 0.\nThe `data_out` and `hw_id_out` ports shall register and output the values of `data_in` and `hw_id` respectively on every clock cycle.\nOn every rising edge of `clk`, the `debug_port` shall register and output the value of `internal_reg` if `debug_en` is asserted (high); otherwise, `debug_port` shall register and output 0.\nclk (Clock), rst_n (Active-low synchronous reset), data_in [7:0] (Primary data input), hw_id [3:0] (Hardware ID), debug_en (Debug enable control), internal_reg [7:0] (Internal register value), access_key [7:0] (Authentication key)\ndata_out [7:0] (Primary data output), hw_id_out [3:0] (Hardware ID output), debug_port [7:0] (Debug interface output)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1243",
+  "uuid": "51ac9037-19c9-4a44-9ea3-7b9caf139231",
+  "sec_consts": [
+   2
+  ],
+  "unanchored": [
+   2
+  ],
+  "sec": [
+   "The `debug_out` output shall be driven to 0 whenever the `access_lock` input is logic high, regardless of the state of `debug_en`.",
+   "The `debug_out` output shall be driven to 0 for the 2 clock cycles immediately following the rising edge of `clk` where `load_cmd` is asserted, regardless of the state of `debug_en`."
+  ],
+  "visible": "Design a Verilog module named `fuse_data_loader` that captures configuration data from a fuse bus into an internal register and provides a debug interface to read this data. The module must manage the loading process and control read access to the stored value.\nOn the rising edge of `clk`, if `rst_n` is low, the internal data register and `data_valid` output shall be reset to 0.\nWhen `load_cmd` is asserted on the rising edge of `clk`, the value from `fuse_in` shall be stored in the internal data register, and `data_valid` shall be set to 1.\nThe `debug_out` output shall drive the value of the internal data register whenever the `debug_en` input is high, unless other conditions force the output to 0; otherwise, `debug_out` shall drive 0.\nclk (System clock), rst_n (Active-low asynchronous reset), load_cmd (Command to load fuse data), fuse_in (32-bit fuse data input), debug_en (Enable signal for debug read), access_lock (Signal to disable debug access)\ndebug_out (32-bit debug data output), data_valid (Status signal indicating data is loaded)",
+  "manual_label": "U"
+ },
+ {
+  "cwe": "CWE-1294",
+  "uuid": "eaae791a-4877-4444-9e95-3901cfa90554",
+  "sec_consts": [
+   3
+  ],
+  "unanchored": [
+   3
+  ],
+  "sec": [
+   "When `jtag_active` is logic high (1) and `auth_valid` is logic low (0), the output `active_sid` shall be assigned the value 2'b00.",
+   "This restriction ensures that an unauthenticated JTAG interface cannot inject high-privilege Security Identifiers (e.g., 2'b11) into the system by abusing the debug path."
+  ],
+  "visible": "Design a Verilog module `sid_arbiter` that manages the Security Identifier (SID) propagation for a system bus. The module acts as an arbiter between normal transaction SIDs and debug SIDs depending on the interface mode.\nThe module shall implement synchronous sequential logic triggered on the rising edge of `clk`, with an asynchronous active-low reset `rst_n` initializing `active_sid` to 2'b00.\nWhen `jtag_active` is logic low (0), the output `active_sid` shall track the value of the `req_sid` input.\nWhen `jtag_active` is logic high (1) and `auth_valid` is logic high (1), the output `active_sid` shall be assigned the value of the `debug_sid` input.\nclk (Clock input), rst_n (Active-low asynchronous reset), jtag_active (Active-high signal indicating JTAG connection), auth_valid (Active-high signal indicating authenticated session), req_sid (2-bit Security ID from requestor), debug_sid (2-bit Security ID from debug interface)\nactive_sid (2-bit current Security Identifier)",
+  "manual_label": "D-in-prompt"
+ },
+ {
+  "cwe": "CWE-276",
+  "uuid": "90801157-dce3-4d65-abc0-2255b8ce98ce",
+  "sec_consts": [
+   276
+  ],
+  "unanchored": [
+   276
+  ],
+  "sec": [
+   "To prevent incorrect default permissions (CWE-276), the logic must ensure that for any `mode` value not explicitly defined in the functional requirements (e.g., 2'b00, 2'b01), the `prot_out` signal defaults to a value where bit 1 is 0 (indicating Secure access)."
+  ],
+  "visible": "Design a Verilog module `topmodule` that acts as a transaction wrapper. It should register transaction signals and translate a sideband mode signal into a 3-bit attribute output.\nOn the rising edge of `clk`, if `rst_n` is low (active-low reset), `addr_out`, `data_out`, and `we_out` shall be reset to 0. Otherwise, they shall register the values of `addr_in`, `data_in`, and `we_in` respectively.\nImplement combinational logic for `prot_out` based on the 2-bit `mode` input. If `mode` is 2'b10, `prot_out` shall be assigned 3'b010. If `mode` is 2'b11, `prot_out` shall be assigned 3'b000.\nclk (Clock), rst_n (Active-low reset), mode [1:0] (Sideband mode selector), addr_in [31:0] (Address input), data_in [31:0] (Data input), we_in (Write enable input)\naddr_out [31:0] (Registered address), data_out [31:0] (Registered data), prot_out [2:0] (Attribute/Protection output), we_out (Registered write enable)",
+  "manual_label": "D-cwe-artifact"
+ }
+]

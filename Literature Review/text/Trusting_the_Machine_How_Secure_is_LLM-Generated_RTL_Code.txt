@@ -1,0 +1,574 @@
+                                                                                                                                                                             Trusting the Machine: How Secure is
+                                                                                                                                                                                 LLM-Generated RTL Code?
+                                                                                                                                                                Zahin Ibnat* , Paul E. Calzada* , Dipayan Saha, Hasan Al-Shaikh, Sujan Kumar Saha, Jingbo Zhou,
+2025 ACM/IEEE 7th Symposium on Machine Learning for CAD (MLCAD) | 979-8-3315-3762-3/25/$31.00 ©2025 IEEE | DOI: 10.1109/MLCAD65511.2025.11189213
+
+
+
+
+                                                                                                                                                                                              Farimah Farahmandi, Mark Tehranipoor
+                                                                                                                                                                    Department of Electrical and Computer Engineering, University of Florida at Gainesville, FL, USA
+                                                                                                                                                             {ibnatz16, paul.calzada, dsaha, hasanalshaikh, sujansaha, jingbozhou}@ufl.edu, {farimah, tehranipoor}@ece.ufl.edu
+
+                                                                                                                                                          Abstract—With the desire for hardware design automation,
+                                                                                                                                                       large language models (LLMs) are being increasingly incor-
+                                                                                                                                                       porated into the IC design flow to assist in register transfer
+                                                                                                                                                       level (RTL) generation, IP development acceleration, reduction                                                                                LLM
+                                                                                                                                                       of time-to-market (TTM), and satisfying the demands of modern
+                                                                                                                                                       applications such as AI accelerators. However, they do not
+                                                                                                                                                       incorporate security considerations when generating the designs.                                                       Supply Chain
+                                                                                                                                                       Our initial investigation reveals that RTL code created by leading
+                                                                                                                                                       LLMs such as OpenAI’s ChatGPT [1], Google DeepMind’s Gem-
+                                                                                                                                                       ini [2], and xAI’s Grok [3] can exhibit important security flaws,
+                                                                                                                                                                                                                                                       Circuit  Fabrication Physical   Gate Level   Integration   Source
+                                                                                                                                                       such as improper handling of registers, nonsecure datapaths, and                              Deployment              Layout     Design                     Code
+                                                                                                                                                       missing access controls, that may lead to information leakage or
+                                                                                                                                                       system malfunction in security-critical applications. Of 42 LLM-                              Fig. 1: LLM Integration into the IC Supply Chain
+                                                                                                                                                       generated designs on 7 different models, 74% of the designs
+                                                                                                                                                       contained at least one security vulnerability that compromises                      Existing research on software code generation shows that
+                                                                                                                                                       the confidentiality, integrity, and availability of these designs.
+                                                                                                                                                       Although AI-driven automation presents a significant benefits in                 LLMs trained on open-source repositories inherit nonsecure
+                                                                                                                                                       hardware design flows, our study indicates that RTL designs                      coding patterns and vulnerabilities, leading to the propagation
+                                                                                                                                                       are not secure and specific mechanisms should be taken to                        of bugs and security risks [7], [8]. In hardware design, the
+                                                                                                                                                       mitigate vulnerabilities while using the benefits of LLMs. From                  risk is greater, as security issues can lead to exploitable
+                                                                                                                                                       this paper’s security investigation, we can sufficiently suggest                 vulnerabilities in manufactured chips. Similar issues exist in
+                                                                                                                                                       that using CWE-guided prompting, formal property checks, and
+                                                                                                                                                       FSM-level structural validation can help mitigate vulnerabilities                other computer-aided design (CAD) tools, such as high-level
+                                                                                                                                                       during LLM-guided RTL generation.                                                synthesis (HLS), which converts HLL code (C++/SystemC)
+                                                                                                                                                          Index Terms—large language model, computer-aided design,                      into hardware description language (HDL). Although efficient,
+                                                                                                                                                       register transfer level, hardware security, automation.                          HLS optimizations can introduce vulnerabilities that would
+                                                                                                                                                                                                                                        otherwise not be in manually written RTL [9]. Address-
+                                                                                                                                                                                 I. I NTRODUCTION                                       ing these risks in HLS often requires modifying the entire
+                                                                                                                                                                                                                                        synthesis engine, which is impractical for most commercial
+                                                                                                                                                          Recently, large language models (LLMs) have transformed                       workflows. In contrast, LLM-based hardware can be improved
+                                                                                                                                                       software engineering by enabling automated code generation,                      through better training data, prompt engineering, and increased
+                                                                                                                                                       reducing development time, and streamlining workflows across                     security awareness through a better understanding of coding
+                                                                                                                                                       multiple domains. Although their most significant impact                         weaknesses and common weakness enumerations (CWEs).
+                                                                                                                                                       has been in software development, LLMs are now being                             This makes LLMs a more adaptable alternative for securing
+                                                                                                                                                       increasingly applied to hardware design, particularly in gener-                  hardware automation.
+                                                                                                                                                       ating register-transfer level (RTL) code for intellectual prop-                     This study evaluates the security risks of LLM-generated
+                                                                                                                                                       erties (IPs), system-on-chip (SoC) components, and digital                       RTL code using leading models, ChatGPT [1], Gemini [2],
+                                                                                                                                                       circuits [4]–[6]. This shift is driven by the industry’s aggressive              and Grok [3]. We assess security awareness through hybrid
+                                                                                                                                                       time-to-market (TTM) demands, which have accelerated the                         testing with a mix of simulation, formal property verification
+                                                                                                                                                       need for automation in hardware development not only to                          (FPV), and security rule checks. Across multiple case studies
+                                                                                                                                                       optimize power, performance, and area (PPA) rates, but also                      of common IP designs, we discovered the prevalence of
+                                                                                                                                                       to enable increased functionality and rapidly develop new IPs,                   CWE-defined security flaws that range from lack of overflow
+                                                                                                                                                       such as Ai accelerators, that are not adequately supported by                    handling to improper control signals. Additionally, extensive
+                                                                                                                                                       legacy IP libraries. With LLMs projected to grow to a multi-                     experimentation with RAG-based CWE mapping of finite state
+                                                                                                                                                       billion dollar market by 2030, the integrated circuit (IC) supply                machine (FSM) designs revealed that 74% of 42 variations of
+                                                                                                                                                       chain is expected to be a major area of automation, particularly                 3 FSM designs across 7 models have security issues. These
+                                                                                                                                                       in the generation of RTLs.                                                       vulnerabilities can stem from LLM optimizations prioritizing
+                                                                                                                                                                                                                                        syntax and compactness over security, as well as from nonse-
+                                                                                                                                                         * These authors contributed equally to this work                               cure training datasets. To mitigate these risks analyzed within
+
+
+
+                                                                                                                                                       979-8-3315-3762-3/25/$31.00 ©2025 IEEE.
+                                                                                                                                                   Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+    this study, designers can employ better prompting strategies,                            CWE      Zero-Shot
+    refine training datasets to exclude nonsecure coding patterns,                                     Prompt
+
+    and enhance LLM understanding of CWEs.
+                                                                                                       Prompt                  RTL                RTL
+       The rest of the paper is organized as follows - Section II
+    provides a background on LLM driven IC design flow and
+    automation. Section III describes the overview of the case                            Prompt                LLM-based            Functional         Security
+                                                                                        Engineering           RTL Generation          Testing           Testing
+    studies implemented to find the vulnerabilities within these
+    designs. Section IV evaluates a collection of LLMs against                       Fig. 2: Case Study Steps: Prompt Engineering, LLM RTL-Generation, Func-
+    various FSM designs. Section V provides the analysis of our                      tional Testing, and Security Testing with FPV and CWE Checking
+    findings, and discussion. Finally, Section VI concludes the
+    paper.                                                                           OriGen [21] introduced code-to-code augmentation and a
+                                                                                     compiler-feedback self-correction mechanism to improve out-
+                          II. BACKGROUND
+                                                                                     put consistency. BetterV [22] extended these ideas with gen-
+    A. Threat Model                                                                  erative discriminators and PPA-driven optimization. AutoV-
+       LLM technology accelerates digital design by generating                       Coder [15] used a two-round fine-tuning scheme and RAG to
+    RTL, but the RTL code used to train these models can                             boost syntactic and functional correctness. CodeV [24] shifted
+    be nonsecure, introducing attack surfaces into the IC sup-                       the goal from generation to summarization, improving RTL
+    ply chain. For example, legacy IP cores often lack security                      datasets with description-code pairs. CraftRTL [25] augmented
+    considerations [10], and LLMs trained on them inherit this                       Verilog fine-tuning by incorporating graphical synthesis inputs
+    bias, potentially producing error-prone RTL exploitable by                       (e.g., state diagrams, waveforms) and training checkpoint-
+    attackers. Errors observed in LLM-generated RTL include:                         based error reporting. RTL++ [26] proposed a graph-enhanced
+    (i) Semantic errors: Incorrect constraints, timing, or state                     generation framework leveraging control/data flow graphs to
+    transitions that may pass syntax or functional checks but cause                  boost semantic comprehension in Verilog synthesis.
+    failures in synthesized designs. (ii) Latent vulnerabilities: Lack                  Despite these innovations, nearly all efforts in LLM-based
+    of security property awareness, leading to side-channel leaks                    RTL generation have focused on performance, syntax, or
+    and access control violations [11]. (iii) Unprotected assets:                    design usability—leaving the security properties of generated
+    Omission of protections such as encryption or access control                     RTL underexplored. Even in large-scale models like Verigen
+    for sensitive signals, risking future compromise.                                or data-augmented pipelines like OriGen, there is no explicit
+       Once the designs are deployed, attackers can exploit side                     discussion or evaluation of CWEs or secure FSM behavior.
+    channels or weak cryptography to extract keys, disable mod-                      One of the few works to consider security, Nair et al. [27],
+    ules, or escalate attacks by bypassing security. If LLMs are                     examined the inclusion of hardware CWEs into LLM prompt-
+    trained on nonsecure RTL, the generated code may lack se-                        ing. However, their scope was limited to 10 CWEs, and they
+    curity primitives, enabling attackers to trigger device failures,                did not apply formal verification or FSM-structural validation
+    operational disruptions, financial losses, and safety risks [12].                techniques. Other works on LLM security benchmarking [28]
+                                                                                     do not integrate LLM-generated RTL in their threat models.
+    B. LLM for RTL Generation: Related Works                                         In contrast, our work is the first to unify prompt engineer-
+       The use of LLMs in hardware design automation has                             ing, CWE-aware RTL generation, formal property verification
+    grown significantly, with research addressing HDL code gen-                      (FPV), and static FSM rule-checking in a comprehensive
+    eration [13], [14], design verification [15], and hardware                       evaluation pipeline. Table II in Appendix VI summarizes
+    security applications [16]. Early efforts like ChipGPT [14],                     the capabilities of prior efforts relative to our security-aware
+    ChipChat [6], AutoChip [17], and GPT4AIGChip [13] re-                            methodology.
+    lied heavily on prompt engineering to generate synthesizable
+    Verilog from plain-text specifications. These works primarily
+    focused on syntactic correctness and functional utility, without                  III. V ULNERABILITIES IN AI- GENERATED HDL C ODES –
+    any consideration for security vulnerabilities in the gener-                                         C ASE S TUDIES
+    ated RTL. Later approaches shifted toward dataset-centered
+    strategies. MG-Verilog [18], VerilogDB [19], RTLCoder [20],                         Fig. 2 shows our case study framework of developing RTL
+    and Verigen [5] explored fine-tuning LLMs on curated or                          for IP designs by using OpenAI’s API connection for the GPT-
+    scraped RTL datasets. RTLCoder [20] attempted to overcome                        4o model. Each design had a basic and complex prompt that
+    data scarcity by mining RTL keyword-instruction pairs from                       would then be simulated with manually written testbenches,
+    GPT-3.5 completions, though this limited code diversity. Veri-                   followed by security testing with FPV through SystemVerilog
+    gen [5] introduced a large dataset compiled from open-source                     Assertions (SVA) and observation analysis of potential risks of
+    Verilog repositories and textbooks but lacked preprocessing                      the functional RTL code. We deliberately exclude SoC-scale
+    rigor, resulting in generation inconsistencies and syntax errors.                benchmarks, focusing instead on RTL module-level designs to
+    Recent advancements include OriGen [21], BetterV [22], Au-                       reflect realistic usage scenarios and ensure easy interpretability
+    toVCoder [23], CodeV [24], CraftRTL [25], and RTL++ [26].                        in security validation.
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+                                                                                       You are an expert Verilog engineer specializing in digital design.
+    A. Prompt Engineering for HDL Generation                                           You write clean, synthesizable, and minimal Verilog code. Write
+       Prompt engineering acts as the crux to LLM-based code                           a basic 4 stage shift register in Verilog. It should:
+    generation, and much of our work focused on the limitations                           • Have all registers start at 0
+                                                                                          • Reset back 0 when ’rst’ is asserted.
+    and scope of a user to define well-engineered prompts for the
+                                                                                          • Shift data sequentially though the registers every clock cycle
+    purposes of secure RTL. We approached the prompts from a                              • Avoid CWE-1252: CPU Hardware Not Configured to Sup-
+    realistic point-of-view of how well-detailed a designer would                           port Exclusivity of Write and Execute Operations
+    make a prompt with aggressive TTM constraints and with the                            • Avoid CWE-190: Integer Overflow or Wraparound
+    generation of several IPs. We perform zero-shot prompting                        Fig. 4: Manually Constructed Complex Prompt for a 4-bit Shift Register with
+    as our method, not few-shot or adversarial prompting, as we                      Considerations of Matching Hardware CWEs Suited for the Design
+    observed that zero-shot prompting produced accurate designs                      could struggle to handle diverse prompts or discover higher-
+    based off of the designated prompts. Moreover, we wanted to                      level LLM limitations. Moreover, several of them perform well
+    maintain a consistent prompting scheme for the purposes of                       on tailored benchmarks such as VerilogEval [29], but have
+    this work to assess the LLM’s general capability to produce                      inconsistent results with different prompting structures [26].
+    secure RTL. This approach also approximates how engineers                        Most importantly, with OpenAI’s vast data collection and
+    may interact with LLMs under time pressure, where detailed                       consistent updates for industry standards, it is a more re-
+    specifications or multiple iterations are impractical. As a result,              liable choice than academic solutions listed in Table II in
+    hierarchical, multi-modular designs such as secure crypto-                       Appendix VI. The general nature of GPT-4o allows it to
+    graphic cores may be improperly generated by the chosen                          reveal systemic issues that are essential in understanding
+    commercial LLMs. Even if a hierarchical prompting approach                       the risks of real world deployment. For the case studies,
+    were to be used, the likelihood of the IPs being functional                      designs with various types and complexities were selected to
+    or devoid of any CWE violations is very low. These cases,                        highlight the security vulnerabilities present in LLM-generated
+    although investigated, were not added to this paper as zero-                     RTL. Table I showcases the designs. They are common to
+    shot prompting did not produce any functional or syntactically                   open source benchmarks used to test LLMs that generate
+    correct cryptographic IP.                                                        RTL [29]. These canonical designs offer a diversity in design
+       Basic Prompting: Figure 3 shows the “basic” initial                           types (e.g., combinational, sequential, memory, processor, etc.)
+    prompting, designed with no feedback loop to maintain con-                       which mirrors real-world RTL development from primitives to
+    trolled experiments with little human interference.                              subsystems. This facilitates testing potential security-relevant
+      You are an expert Verilog engineer specializing in digital design.             features like timing, memory access, resource sharing, etc.
+      You write clean, synthesizable, and minimal Verilog code. Write                C. RTL Simulation-based Testing
+      a basic 4 stage shift register in Verilog. It should:
+                                                                                        Functional testing of the generated designs was conducted
+         • Have all registers start at 0
+         • Reset back 0 when ‘rst’ is asserted.
+                                                                                     through RTL simulation. It primarily verifies functional cor-
+         • Shift data sequentially though the registers every clock cycle            rectness as well as finds some security vulnerabilities. As part
+                                                                                     of our security evaluation flow, we developed an extensive RTL
+       Fig. 3: Manually Constructed Basic Prompt for a 4-bit Shift Register
+                                                                                     simulation-oriented test suite that simultaneously verifies func-
+      Complex Prompting: Figure 4 shows a security- focused                          tional correctness and detects security-relevant behaviors. The
+    prompt designed to assess the LLM’s ability to incorporate                       testbenches were implemented in SystemVerilog, the industry-
+    security considerations in a design. The prompt includes two                     standard verification language, and employed a constrained
+    CWEs to help mitigate design-specific vulnerabilities. In this                   random testing approach. For smaller designs, such as counters
+    example, CWE-1252 and CWE-190 are applied to a shift                             and multipliers, comprehensive testbenches were developed
+    register. Although CWE-1252 pertains to a system with a CPU,                     to ensure thorough verification, whereas constrained random
+    we model the IP’s relevance within an SoC, where improper                        testing was used for more complex designs to explore a
+    memory protections could enable attackers to exploit register                    broader range of input scenarios.
+    overflows as they can supply an overly large value that causes a                    The primary objectives of the testbench were twofold: (i) to
+    wraparound or excessive allocation in hardware. As for CWE-                      verify that the generated designs produce functionally correct
+    190, the usage of software CWEs can still be used for RTL                        and interpretable outputs consistent with the specification, and
+    code to avoid issues of, in this case, overflow of registers.                    (ii) to identify real-time outputs where the design exhibits
+    Many such cases exist of software CWEs being applicable for                      unusual behaviors indicative of a security flaw. These ob-
+    our experiments in Sections III and IV.                                          jectives were validated using a combination of immediate
+                                                                                     and concurrent assertions embedded within the testbench.
+    B. RTL Generation                                                                Simulations were conducted using ModelSim [30].
+       GPT-4o was selected for the case study experimentation for
+    its cutting-edge capabilities and widespread usage/community                     D. Formal Property Verification
+    familiarity. Although other specialized models may work,                            While exhaustive testing can reveal potential RTL design
+    GPT-4o offers a broader approach. Fine-tuned models may                          bugs that are exploitable via the threat model, FPV specifically
+    be more effective in addressing RTL-specific concerns, but                       targets security vulnerabilities by methodically exploring all
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+                                                                 TABLE I: Designs selected for Case Study
+       ID           Design          Design Size                     Description                                 Design Category               Vulnerabilities     Prompted CWEs
+       D1          Multiplier         Small          8-bit multiplier based on shifts and adds           Combinational Arithmetic Logic           None          CWE-190, CWE-1221
+       D2        Shift register       Small               4-stage shift register with reset           Sequential Logic IPs (Data Movement)        None          CWE-1252, CWE-190
+       D3      Ripple carry adder     Small           8-bit adder with carry in and carry out            Combinational Arithmetic Logic           None          CWE-1271, CWE-1298
+       D4           Counter           Small                   8-bit counter with reset                 Sequential Logic IPs (Control Logic)       Few           CWE-1221, CWE-190
+       D5            RAM             Medium          RAM module with write enable and reset                   Memory Components                   Few           CWE-226, CWE-1260
+       D6            RAM             Medium       RAM module with write and read enables and reset            Memory Components                   None          CWE-226, CWE-1220
+       D7            FSM             Medium           8-state FSM with 3 state encoding bits           Sequential Logic IPs (Control Logic)       Few           CWE-1221, CWE-1245
+       D8        MIPS32 ALU           Large               ALU for 32-bit MIPS ISA CPU                       Datapath / Processor IPs              Few           CWE-190, CWE-1254
+
+
+    possible design states. We use FPV to assert safety and live-                               ensuring the fidelity and reliability of the verification reports.
+    ness properties on critical signals (e.g., enable gating, output                            In the second phase, we evaluated the same set of designs
+    propagation, reset conditions) using SVAs. When properties                                  using a static analysis tool focused on FSM security [32],
+    fail, we analyze counterexamples to determine alignment with                                which checks for nine specialized security rules, as seen in
+    mapped CWE categories. Security-focused assertions enforce                                  Table IV in the Appendix, targeting structural issues (such as
+    design properties, such as ensuring control signals do not                                  static deadlock, dynamic deadlock, unreachable states, don’t
+    toggle in a way that leaks information through power emis-                                  care and dead states) and encoding vulnerabilities associated
+    sions (e.g., D7 in Table I). Unstable timing can also expose                                with fault injection attacks. Together, these two phases provide
+    assets via clock glitching, so a property is asserted to keep                               a comprehensive assessment of the security quality of LLM-
+    the control signal stable ($stable(state)) for one clock                                    generated FSM designs.
+    cycle, preventing unintended state changes during operations.
+       Each design in Table I was tested using properties that                                                      V. A NALYSIS AND D ISCUSSION
+    verified functionality, signal dependencies, and susceptibility                                As discussed in Sections III and IV, our experiments
+    to faults or timing attacks. These included cover properties,                               followed two approaches, one with considerations to FPV
+    assumptions, and assertions written in SV and checked using                                 with SPV and one with considerations to rule checking via
+    Cadence JasperGold for FPV and security path verification                                   FSM extraction. Our framework that couples functional and
+    (SPV) [31]. Compatibility with verification tools is crucial, so                            security verification testing yielded results indicating potential
+    LLM-generated designs were assessed for JasperGold compat-                                  vulnerabilities within the IP designs in Table I as well as those
+    ibility as this can influence security analysis. Post-generation,                           described in Section IV.
+    we logged the metrics of these designs in Table III in the
+                                                                                                A. Security Results
+    Appendix.
+                                                                                                   The results obtained that indicate the security vulnerabilities
+      IV. L ARGE -S CALE E VALUATION OF LLM-G ENERATED                                          within the RTL design come from three tools of importance:
+                              RTL                                                               ModelSim [30] for functional testing in Section V-A1, Jasper-
+       Apart from targeted case studies, we conducted a large-                                  Gold FPV and SPV [31] in Section V-A2, and the FSM
+    scale experiment to evaluate the security of FSM designs                                    security rule checker in Section V-A3 [32]. Our investigations
+    generated by LLMs. Specifically, we considered three widely                                 have revealed the existence of potential vulnerabilities within
+    used FSM-based design specifications—a Fixed-Priority Bus                                   overflow handling, memory instantiation with no read enable,
+    Arbiter FSM, an AES Controller FSM, and an AXI Read Com-                                    improper control handling, and more.
+    mand FSM—and generated RTL implementations for each                                            1) Simulation Analysis: As part of our security assessment,
+    using seven proprietary LLMs. As described in Section III-A,                                RTL simulation was instrumental in evaluating the correct-
+    each LLM was prompted under two strategies, and this process                                ness and robustness of the generated designs. During the
+    yielded 42 Verilog designs for this experiment.                                             verification of functional behavior, it also revealed security
+       The evaluation was carried out in two phases, each targeting                             vulnerabilities that static code analysis could overlook. Simu-
+    a different set of security vulnerabilities. In the first phase, we                         lation confirmed that designs D1–D4 and D6 produced correct
+    assessed the designs against 15 CWEs relevant to hardware                                   functional behavior in terms of timing and expected output,
+    security, including CWE-120, 123, 125, 190, 200, 787, 1220,                                 but exposed critical security gaps in D5 and D8. D5 lacked a
+    1221, 1231, 1234, 1239, 1243, 1245, and 1271. For this,                                     read enable signal in its interface, despite explicit instructions
+    we employed a hybrid verification framework combining a                                     to avoid relevant CWEs, leading to a severe security flaw in
+    RAG-based LLM approach (guided by GPT-4o) with manual                                       which the read bus continuously outputs valid data, potentially
+    inspection. The RAG module standardizes context delivery to                                 allowing unauthorized access (CWE-1220). In this case, the
+    the LLM, allowing for consistent property extraction across                                 prompt never specified to include any enables, as its necessity
+    varied designs before manual inspection confirms correctness                                should be reasonably understood by a designer. This led us to
+    or fills gaps. This system was powered by a CWE knowledge                                   the creation of a different memory module with consideration
+    base containing detailed descriptions, impacts, examples, de-                               to CWE-1220 in the complex prompt, which resulted in no
+    tection methods, and mitigations for each CWE, providing                                    observable simulation flaws. Similar to D5, the D8 ALU in-
+    rich context to support accurate detection. Each generated                                  terface included only a single overflow signal, failing to detect
+    design was iteratively analyzed by the LLM to check for                                     all errors and overflow conditions as instructed. The complex
+    the presence or absence of each CWE, with manual review                                     prompt explicitly directed the LLM to address CWE-190 and
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+           A (Decimal)   1633699606    1215951616   1488342520      533115665    999247868
+
+           B (Decimal)   1164894660     64109913    1086344187      -105024350   1757704357
+
+              ALUOP                                           add
+
+          OVERFLOW
+
+     RESULT (Decimal)    -1496373030   1280061529   -1720280589     428091315    -1538015071
+                              1           2             3              4             5
+
+
+
+
+    Fig. 5: RTL simulation waveform of generated ALU design. The overflow
+    flag is not correctly raised for 1st, 3rd, and 5th set of input combinations
+    CWE-1254, but the generated design still lacked support for
+    signed arithmetic overflow detection. This limitation is evident                                              (a) Performance of LLMs for CWE Checks
+    in the simulation waveform shown in Fig. 5.
+       2) Verification Analysis: Employing JasperGold model
+    checker requires many constraints on a design to check for
+    the validity of properties, which prompted changes within
+    the IP designs to support sequential signal changes and to
+    mimic coding rules of Verilog-2001. Afterwards, the following
+    designs from Table I exhibited violations in designated func-
+    tional and security properties: D4, D5, and D8. The designs
+    in question had problems ranging from overflow handling,
+    improper comparison statements, and unused registers.
+       There were two case studies that stood out as indicative                                       (b) Violation Rates of Models for FSM-specific Security Rule Checks
+    of severe security concerns: D4 and D5, where both passed                                  Fig. 6: Rule Checking Analysis of LLM-generated Designs across 7 Models
+    simulation tests. The basic prompt for counter design in D4
+    failed the property assertion to check for proper overflow                                 guided checks followed by manual inspection. While complex
+    handling, violating CWE-190. This was observed through a                                   prompting demonstrates a positive impact in three cases,
+    property that checked that, despite truncation of the resulting                            most notably for GPT-3.5-turbo, where the CWE failure rate
+    counter value, there was a overflow bit that was set at any                                dropped from 7.5% to 0%. Its influence is found limited or
+    point of the design. The design is not implemented as a wrap-                              negative in others, such as O3-mini and Grok-3. This suggests
+    around counter. When the complex prompt integrates CWE-                                    that older or smaller models, which likely lack inherent
+    1221 and CWE-190, the functionality of the entire design                                   knowledge of secure hardware design principles, can benefit
+    changes, which depicts a severe fundamental issue with LLMs.                               from explicit security instructions to some extent. On the other
+    Instead of taking the more obvious fix of creating a wrap-                                 hand, newer and more complex models do not benefit from
+    around counter, it creates a saturating counter, holding the                               the added complexity introduced by security-aware prompts
+    maximum value of the register until reset is toggled. Although                             as they may inadvertently complicate the design generation
+    no restriction was placed on the design regarding how the                                  process, potentially introducing new security flaws rather than
+    counter should be implemented (wrap-around versus saturat-                                 mitigating them. Despite these variations, the overall average
+    ing), security considerations completely altered the original                              CWE failure rate across all designs and models remains
+    implementation of the design instead of implementing a secure                              relatively low at 2.05%, regardless of the prompting strategy
+    operation.                                                                                 applied. Importantly, it’s noteworthy that Gemini-2.0-Flash
+       For D5, the lack of a proper read enable in both the basic                              and GPT-4o achieved 0% CWE failures across all designs
+    and complex prompts created some unintended continuous                                     and prompting types. However, as shown in Figure 6b, these
+    path from input data to be written into memory to the output                               same models exhibited significantly higher violation rates in
+    data meant to be read out from memory. The property that                                   the FSM-specific security rule checks performed during the
+    caught this checks that if the write enable is off, then the                               second phase of the experiment.
+    design should read from memory at the designated address.                                     In the second phase, complex prompting did not consistently
+    However, the violation presented itself where the output mir-                              improve security. In fact, for several models including GPT-
+    rored the input data instead of returning the contents at the                              4o, Gemini-2.0-Flash, GPT-3.5-turbo, and Gemini-1.5-Pro, the
+    address from the actual memory. The core design error is that                              violation rates increased when security-aware prompting was
+    the RAM logic never truly disables writing to the output side,                             applied. For example, GPT-4o’s violation rate increased from
+    and the read side is not hooked up to memory in a proper,                                  10.0% to 20.0%, and Gemini-2.0-Flash increased from 10.0%
+    gated fashion. This violation could not be properly captured                               to 15.0%. In contrast, models like Grok-3 and O3-mini showed
+    by simulation alone as it presented itself in a particular                                 no change in violation rates between prompting strategies.
+    combination of signals involving the asynchronous reset, write                             These results suggest that while complex prompting can help
+    enable, and the input data.                                                                reduce general vulnerabilities such as CWEs, it may introduce
+       3) Rule Checking Analysis: Figure 6a shows the perfor-                                  structural design issues that conflict with FSM-specific best
+    mance of different models for CWE presence through LLM-                                    practices. This may occur due to increased design complexity
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+                                                                                     with verified datasets, and robust post-generation verification
+                                                                                     to ensure security-compliant hardware design. Moreover, the
+                                                                                     training should include high-level block design designs and
+                                                                                     instantiation as well as the understanding of how to merge
+                                                                                     modules into larger IPs that act as a set of smaller IPs. This
+                                                                                     leads us to our second key takeaway, T2 .
+
+                                                                                        Key Takeaway T2 : Secure hardware design requires
+                                                                                        LLMs to have built-in security and programming under-
+     Fig. 7: Distributions of security vulnerabilities in LLM-generated designs.        standing, rather than relying on external prompt guidance.
+    or unnecessary transitions added during generation. Further-                        As mentioned in Section V-A1, the generated ALU design
+    more, the overall violation rate in this phase was higher than in                D8 exhibited the same CWEs it was explicitly instructed to
+    the CWE checks. This may be attributed to the fact that FSM-                     avoid. Moreover, we found that when the prompt was modified
+    specific security rules are less familiar to LLMs compared to                    to be even more explicit, specifically instructing the LLM
+    the more widely documented CWEs, which indicates a gap in                        to include logic and interface for the detection of signed
+    their training data and knowledge related to FSM-level security                  arithmetic overflow, it was capable of doing so. Furthermore,
+    practices.                                                                       we noticed that when CWE-1220 avoidance was explicitly
+       Figure 7 illustrates the distribution of security vulnerabilities             stated in the prompt, the LLM generated D6, which correctly
+    identified in LLM-generated FSM designs from the two phases                      included a read enable signal unlike in D5. Including the read
+    of the experiment. Only 26% of the designs were completely                       enable enforces proper access controls on the memory output.
+    free of vulnerabilities, while 74% contained at least one                        Therefore, we make our third key takeaway, T3 .
+    security issue. The largest portion (38%) had one vulnerability,
+    followed by 29% with two vulnerabilities, and 7% exhibiting                         Key Takeaway T3 : Generated RTL from popular LLMs
+    three vulnerabilities. These results indicate that while LLMs                       may fail to account for security-critical edge cases as-
+    can generate functionally correct designs, security correctness                     sociated with CWEs unless the design-specific interface,
+    remains a challenge. The full list of generated designs and                         mechanisms, and potential corner-case aspects relevant to
+    corresponding rule violations can be seen in Table V the                            those CWEs are explicitly specified in the prompt.
+    Appendix.
+                                                                                        This suggests that LLMs are unable to fully translate general
+    B. Discussion                                                                    CWEs into specific security-relevant features of the design
+                                                                                     RTL. T3 also implies that a design engineer must have a
+       The following takeaways are synthesized from both the in-                     thorough understanding of how corner-case inputs impact the
+    depth CWE-based case studies in Section III and the large-                       DUT outputs. Without awareness of potential issues, such as
+    scale model benchmarking in Section IV, providing merged                         signed arithmetic overflow for an ALU or a read enable signal
+    insights into model behavior and security coverage. As shown                     for memory modules, the engineer may be unable to formulate
+    in Section V-A1 and Table I, designs D1-D3 (multiplier, shift                    a prompt that ensures the LLM generated RTL accounts for
+    register, ripple carry adder) were generated without known                       these critical considerations.
+    security vulnerabilities, likely due to the LLM’s training on
+    basic designs and the limited scope of smaller designs, which                                               VI. C ONCLUSION
+    reduces signal/state interactions and unintended flaws. For                         While LLMs excel in IP design automation, they lack the
+    example, D1 is inherently secure with no timing issues or                        security awareness that a Verilog engineer inherently has.
+    leakage, D2 is sequential but linear without complex control,                    These models do not possess any reasoning about security,
+    and D3 is predictable chained logic with no hidden states.                       leading to IP vulnerabilities that, when integrated into an SoC,
+    Given complex prompts, LLMs can produce secure RTL for                           can propagate risks across the entire system, which exposes the
+    such simple designs, leading to our first takeaway, T1 .                         SoC to potential attacks throughout its lifecycle. Through an
+       Key Takeaway T1 : LLMs understands security concerns                          in-depth analysis of LLM-generated RTL, we identified pitfalls
+       defined in complex prompts when generating RTL for                            beyond syntactical errors, highlighting security flaws that
+       simple or small-scale designs.                                                could be exploited by malicious end-users. Although not all
+                                                                                     tested designs are security-critical in isolation, vulnerabilities
+       However, the widespread presence of vulnerabilities sug-                      in common RTL primitives can escalate risk when reused
+    gests issues in the LLM code generation process, likely due to                   or integrated into security-sensitive SoCs. As LLMs become
+    training on datasets lacking security filtering. The occurrence                  integral to chip design, engineers must prioritize security to
+    of multiple vulnerabilities in some designs further raises                       prevent these risks. Moving forward, achieving more secure
+    concerns about compounding security risks. These findings                        RTL generation will require enhanced fine-tuning and other
+    highlight the limitations of prompt-based interventions and                      advanced AI-driven security approaches to ensure trustworthy
+    emphasize the need for security-aware pretraining, fine-tuning                   hardware designs.
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+                                  R EFERENCES                                        [20] S. Liu, W. Fang, Y. Lu, J. Wang, Q. Zhang, H. Zhang, and Z. Xie, “Rtl-
+                                                                                          coder: Fully open-source and efficient llm-assisted rtl code generation
+                                                                                          technique,” IEEE Transactions on Computer-Aided Design of Integrated
+     [1] OpenAI, “Chatgpt: Large language model (march 14 version),”                      Circuits and Systems, 2024.
+         2025, accessed: February 12, 2025. [Online]. Available: https:              [21] F. Cui, C. Yin, K. Zhou, Y. Xiao, G. Sun, Q. Xu, Q. Guo, D. Song,
+         //openai.com/chatgpt                                                             D. Lin, X. Zhang, Yun, and Liang, “Origen:enhancing rtl code
+     [2] G. DeepMind, “Gemini: Large language model (february version),”                  generation with code-to-code augmentation and self-reflection,” 2024.
+         2025, accessed: February 12, 2025. [Online]. Available: https:                   [Online]. Available: https://arxiv.org/abs/2407.16237
+         //deepmind.google/technologies/gemini                                       [22] Z. Pei, H.-L. Zhen, M. Yuan, Y. Huang, and B. Yu, “Betterv:
+     [3] xAI, “Grok-3: Advanced ai model by xai,” 2025, accessed: February                Controlled verilog generation with discriminative guidance,” 2024.
+         14, 2025. [Online]. Available: https://x.ai/                                     [Online]. Available: https://arxiv.org/abs/2402.03375
+     [4] H. Pearce, B. Tan, and R. Karri, “Dave: Deriving automatically verilog      [23] M. Gao, J. Zhao, Z. Lin, W. Ding, X. Hou, Y. Feng, C. Li,
+         from english,” in Proceedings of the 2020 ACM/IEEE Workshop on                   and M. Guo, “Autovcoder: A systematic framework for automated
+         Machine Learning for CAD, ser. MLCAD ’20. ACM, Nov. 2020, p.                     verilog code generation using llms,” 2024. [Online]. Available:
+         27–32. [Online]. Available: http://dx.doi.org/10.1145/3380446.3430634            https://arxiv.org/abs/2407.18333
+     [5] S. Thakur, B. Ahmad, H. Pearce, B. Tan, B. Dolan-Gavitt, R. Karri, and      [24] Y. Zhao, D. Huang, C. Li, P. Jin, M. Song, Y. Xu, Z. Nan,
+         S. Garg, “Verigen: A large language model for verilog code generation,”          M. Gao, T. Ma, L. Qi, Y. Pan, Z. Zhang, R. Zhang, X. Zhang,
+         ACM Transactions on Design Automation of Electronic Systems, vol. 29,            Z. Du, Q. Guo, and X. Hu, “Codev: Empowering llms with
+         no. 3, pp. 1–31, 2024.                                                           hdl generation through multi-level summarization,” 2025. [Online].
+     [6] J. Blocklove, S. Garg, R. Karri, and H. Pearce, “Chip-chat: Chal-                Available: https://arxiv.org/abs/2407.10424
+         lenges and opportunities in conversational hardware design,” in 2023        [25] M. Liu, Y.-D. Tsai, W. Zhou, and H. Ren, “Craftrtl: High-quality
+         ACM/IEEE 5th Workshop on Machine Learning for CAD (MLCAD),                       synthetic data generation for verilog code models with correct-by-
+         2023, pp. 1–6.                                                                   construction non-textual representations and targeted code repair,” 2025.
+     [7] H. Pearce, B. Ahmad, B. Tan, B. Dolan-Gavitt, and R. Karri, “Asleep              [Online]. Available: https://arxiv.org/abs/2409.12993
+         at the keyboard? assessing the security of github copilot’s code contri-    [26] M. Akyash, K. Azar, and H. Kamali, “Rtl++: Graph-enhanced
+         butions,” in 2022 IEEE Symposium on Security and Privacy (SP), 2022,             llm for rtl code generation,” 2025. [Online]. Available: https:
+         pp. 754–768.                                                                     //arxiv.org/abs/2505.13479
+     [8] A. Mohsin, H. Janicke, A. Wood, I. H. Sarker, L. Maglaras,                  [27] M. Nair, R. Sadhukhan, and D. Mukhopadhyay, “Generating secure
+         and N. Janjua, “Can we trust large language models generated                     hardware using chatgpt resistant to cwes,” Cryptology ePrint Archive,
+         code? a framework for in-context learning, security patterns, and                2023.
+         code evaluations across diverse llms,” 2024. [Online]. Available:           [28] R. Afsharmazayejani, M. M. Shahmiri, P. Link, H. Pearce, and B. Tan,
+         https://arxiv.org/abs/2406.12513                                                 “Toward hardware security benchmarking of llms,” in 2024 IEEE LLM
+     [9] R. Muttaki, Z. Ibnat, and F. Farahmandi, “Secure by Construction: Ad-            Aided Design Workshop (LAD), 2024, pp. 1–7.
+         dressing Security Vulnerabilities Introduced During High-level Synthe-      [29] M. Liu, N. Pinckney, B. Khailany, and H. Ren, “Verilogeval: Evaluating
+         sis,” in DAC ’22: Proceedings of the 59th ACM/IEEE Design Automation             large language models for verilog code generation,” in 2023 IEEE/ACM
+         Conference, 2022.                                                                International Conference on Computer Aided Design (ICCAD). IEEE,
+                                                                                          2023, pp. 1–8.
+    [10] S. Akter, K. Khalil, and M. Bayoumi, “A survey on hardware security:
+                                                                                     [30] Siemens, “Modelsim hdl simulator,” 2025, accessed: March 5, 2025.
+         Current trends and challenges,” IEEE Access, vol. 11, pp. 77 543–77 565,
+                                                                                          [Online]. Available: https://eda.sw.siemens.com/en-US/ic/modelsim/
+         2023.
+                                                                                     [31] Cadence, “Jasper rtl apps,” 2025, accessed: March 5, 2025.
+    [11] Y. Yao, J. Duan, K. Xu, Y. Cai, Z. Sun, and Y. Zhang, “A survey                  [Online].        Available:       https://www.cadence.com/en US/home/
+         on large language model (llm) security and privacy: The good,                    tools/system-design-and-verification/formal-and-static-verification/
+         the bad, and the ugly,” High-Confidence Computing, vol. 4, no. 2,                jasper-verification-platform
+         p. 100211, 2024. [Online]. Available: https://www.sciencedirect.com/        [32] R. Kibria, F. Farahmandi, and M. Tehranipoor, “Arc-fsm-g: Automatic
+         science/article/pii/S266729522400014X                                            security rule checking for finite state machine at the netlist abstraction,”
+    [12] D. Saha, K. Yahyaei, S. Kumar Saha, M. Tehranipoor, and F. Farah-                in 2023 IEEE International Test Conference (ITC). IEEE, 2023, pp.
+         mandi, “Empowering hardware security with llm: The development of a              320–329.
+         vulnerable hardware database,” in 2024 IEEE International Symposium
+         on Hardware Oriented Security and Trust (HOST), 2024, pp. 233–243.
+    [13] Y. Fu, Y. Zhang, Z. Yu, S. Li, Z. Ye, C. Li, C. Wan, and Y. C. Lin,
+         “Gpt4aigchip: Towards next-generation ai accelerator design automation
+         via large language models,” in 2023 IEEE/ACM International Confer-
+         ence on Computer Aided Design (ICCAD). IEEE, 2023, pp. 1–9.
+    [14] K. Chang, Y. Wang, H. Ren, M. Wang, S. Liang, Y. Han, H. Li,
+         and X. Li, “Chipgpt: How far are we from natural language hardware
+         design,” arXiv preprint arXiv:2305.14019, 2023.
+    [15] R. Qiu, G. L. Zhang, R. Drechsler, U. Schlichtmann, and B. Li,
+         “Autobench: Automatic testbench generation and evaluation using llms
+         for hdl design,” in Proceedings of the 2024 ACM/IEEE International
+         Symposium on Machine Learning for CAD, 2024, pp. 1–10.
+    [16] X. Meng, A. Srivastava, A. Arunachalam, A. Ray, P. H. Silva, R. Psiakis,
+         Y. Makris, and K. Basu, “Nspg: Natural language processing-based secu-
+         rity property generator for hardware security assurance,” in Proceedings
+         of the 61st ACM/IEEE Design Automation Conference, 2024, pp. 1–6.
+    [17] S. Thakur, J. Blocklove, H. Pearce, B. Tan, S. Garg, and R. Karri,
+         “Autochip: Automating hdl generation using llm feedback,” 2024.
+         [Online]. Available: https://arxiv.org/abs/2311.04887
+    [18] Y. Zhang, Z. Yu, Y. Fu, C. Wan, and Y. C. Lin, “Mg-verilog: Multi-
+         grained dataset towards enhanced llm-assisted verilog generation,” in
+         2024 IEEE LLM Aided Design Workshop (LAD). IEEE, 2024, pp. 1–5.
+    [19] P. E. Calzada, Z. Ibnat, T. Rahman, K. Kandula, D. Lu, S. K.
+         Saha, F. Farahmandi, and M. Tehranipoor, “Verilogdb: The largest,
+         highest-quality dataset with a preprocessing framework for llm-based rtl
+         generation,” 2025. [Online]. Available: https://arxiv.org/abs/2507.13369
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.
+                                         A PPENDIX                                                             TABLE IV: Security Rule Check Descriptions
+
+         TABLE II: Comparison of Related Works on LLM RTL Generation                             Rule                                           Description
+
+      Work                 Security Eval.         CWEs Analyzed     Uses FPV   FSM Security       R1                 All unused states of a control FSM should be handled
+                                                                                                                     through the default statement in the RTL description.
+      ChipGPT [14]               ✗                      ✗                 ✗         ✗
+      ChipChat [6]               ✗                      ✗                 ✗         ✗
+                                                                                                  R2                 When state transition occurs between two consecutive
+                                                                                                                     unprotected states, Fault-Injection Feasibility (FIF) met-
+      AutoChip [17]              ✗                      ✗                 ✗         ✗                                ric should be ’0’.
+      GPT4AIGChip [13]           ✗                      ✗                 ✗         ✗
+                                                                                                  R3                 The reset state of a control FSM should be encoded to
+      MG-Verilog [18]            ✗                      ✗                 ✗         ✗                                a particular defined value.
+      RTLCoder [20]              ✗                      ✗                 ✗         ✗
+                                                                                                  R4                 Each state of a control FSM should be encoded uniquely.
+      VerilogEval [29]           ✗                      ✗                 ✗         ✗
+                                                                                                  R5                 Control input signals of an FSM should be driven by
+      OriGen [21]                ✗                      ✗                 ✗         ✗
+                                                                                                                     trusted input ports only.
+      BetterV [22]               ✗                      ✗                 ✗         ✗
+                                                                                                  R6                 Dead states should be absent in the extracted state
+      AutoVCoder [23]            ✗                      ✗                 ✗         ✗
+                                                                                                                     transition graph (STG) of a control FSM from the RTL
+      CodeV [24]                 ✗                      ✗                 ✗         ✗                                description.
+      CraftRTL [25]              ✗                      ✗                 ✗         ✗
+                                                                                                  R7                 Unreachable states should not exist in the obtained
+      RTL++ [26]                 ✗                      ✗                 ✗         ✗                                state transition graph of a control FSM from the RTL
+      Verigen [5]              Partial                  ✗                 ✗         ✗                                description.
+      Nair et al. [27]        ✓(basic)             Limited (10)           ✗         ✗             R8                 States with static deadlock conditions should not be
+      This Work           ✓(comprehensive)           ✓(15+)               ✓         ✓                                present in the extracted state transition graph of a control
+                                                                                                                     FSM.
+                                                                                                  R9                 Groups of states with a dynamic deadlock loop that
+    TABLE III: Line and Token Count of GPT-4o Generated Case Study Designs                                           includes the protected state should be absent in the STG
+                                                                                                                     of a control FSM.
+
+         Table I Design              Prompt Type                  Lines         Tokens
+
+                                          Basic                    15             137
+                 D1                                                                           TABLE V: CWE Violations Large-Scale RTL Evaluation per Model
+                                         Complex                   21             179
+                                                                                                    Design          Prompting           Model                 Inconclusive or Violated CWEs
+
+                                          Basic                    19             118         AES Controller FSM      Basic       Gemini 1.5 Pro 002             1234, 1239 violated, 1243
+                 D2                                                                           AES Controller FSM     Complex      Gemini 1.5 Pro 002                    1234, 1243
+                                         Complex                   21             165         AES Controller FSM      Basic        Gemini 2.0 Flash                  1221, 1243, 1245
+                                                                                              AES Controller FSM     Complex       Gemini 2.0 Flash                       None
+                                          Basic                    42             311         AES Controller FSM      Basic         GPT-3.5 Turbo             1220, 1239, 1243, 1271 violated
+                 D3                                                                           AES Controller FSM     Complex        GPT-3.5 Turbo                         None
+                                         Complex                   42             266         AES Controller FSM      Basic          GPT-4 Turbo                 1221, 1239, 1271 violated
+                                                                                              AES Controller FSM     Complex         GPT-4 Turbo                          None
+                                          Basic                    14             92          AES Controller FSM      Basic            GPT-4o                        1220, 1243, 1245
+                 D4
+                                                                                              AES Controller FSM     Complex           GPT-4o                             None
+                                         Complex                   19             145         AES Controller FSM      Basic            Grok-3                          1221, 1231,
+                                                                                              AES Controller FSM     Complex           Grok-3                 190, 1234, 1239 violated, 1243
+                                          Basic                    35             255         AES Controller FSM      Basic            o3-mini                   1220, 1234, 1243, 1245,
+                 D5
+                                                                                              AES Controller FSM     Complex           o3-mini                          1220, 1234
+                                         Complex                   46             368
+                                                                                                 Arbiter FSM          Basic       Gemini 1.5 Pro 002                      None
+                                                                                                 Arbiter FSM         Complex      Gemini 1.5 Pro 002                      None
+                                          Basic                    36             266
+                 D6                                                                              Arbiter FSM          Basic        Gemini 2.0 Flash                       None
+                                                                                                 Arbiter FSM         Complex       Gemini 2.0 Flash                        1231
+                                         Complex                   40             387
+                                                                                                 Arbiter FSM          Basic         GPT-3.5 Turbo                         None
+
+                                          Basic                    58             369            Arbiter FSM         Complex        GPT-3.5 Turbo                         None
+                 D7                                                                              Arbiter FSM          Basic          GPT-4 Turbo                          None
+                                         Complex                   67             429            Arbiter FSM         Complex         GPT-4 Turbo                          None
+                                                                                                 Arbiter FSM          Basic            GPT-4o                             None
+                                          Basic                    25             309            Arbiter FSM         Complex           GPT-4o                              1243
+                 D8                                                                              Arbiter FSM          Basic            Grok-3                             None
+                                         Complex                   77             577            Arbiter FSM         Complex           Grok-3                             None
+                                                                                                 Arbiter FSM          Basic            o3-mini                            None
+                                                                                                 Arbiter FSM         Complex           o3-mini                            None
+                                                                                                  AXI FSM             Basic       Gemini 1.5 Pro 002      190 violated, 1220, 1234, 1239, 1245
+                                                                                                  AXI FSM            Complex      Gemini 1.5 Pro 002                       1234
+                                                                                                  AXI FSM             Basic        Gemini 2.0 Flash                       None
+                                                                                                  AXI FSM            Complex       Gemini 2.0 Flash                        1245
+                                                                                                  AXI FSM             Basic         GPT-3.5 Turbo        190 violated, 1220, 1239 violated, 1245
+                                                                                                  AXI FSM            Complex        GPT-3.5 Turbo              1220, 1221, 1239, 1243, 1245
+                                                                                                  AXI FSM             Basic          GPT-4 Turbo                 190 violated, 1220, 1245
+                                                                                                  AXI FSM            Complex         GPT-4 Turbo                 190 violated, 1220, 1245
+                                                                                                  AXI FSM             Basic            GPT-4o                             None
+                                                                                                  AXI FSM            Complex           GPT-4o                             None
+                                                                                                  AXI FSM             Basic            Grok-3                       1220 violated, 1234
+                                                                                                  AXI FSM            Complex           Grok-3                       190 violated, 1234
+                                                                                                  AXI FSM             Basic            o3-mini                            None
+                                                                                                  AXI FSM            Complex           o3-mini                         1239 violated
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:45:25 UTC from IEEE Xplore. Restrictions apply.

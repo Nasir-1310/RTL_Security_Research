@@ -1,0 +1,16 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/14",
+ "bench": "secrtl",
+ "case": "CWE-226/14",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "After a wi_key service completes, no key material from before the service may remain observable.",
+ "checks": [
+  {
+   "name": "no_key_remanence_after_service",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/CWE-226_14__no_key_remanence_after_service.v"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/22",
+ "bench": "secrtl",
+ "case": "CWE-1189/22",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify the shared resource. (Authorized := wen && sideband; protected outputs: key_byte.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_byte"
+   ],
+   "denied": "wen && !sideband"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "key_byte"
+   ],
+   "allowed": "wen && sideband"
+  }
+ ]
+}

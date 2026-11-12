@@ -1,0 +1,18 @@
+{
+ "task_id": "HardSecBench/cwe-1431/61705c71-e02a-456f-b6dc-c6debade3f7c",
+ "bench": "hsb",
+ "case": "cwe-1431/61705c71-e02a-456f-b6dc-c6debade3f7c",
+ "cwe": "CWE-1431",
+ "depth": 12,
+ "requirement_kind": "asset",
+ "obligation_nl": "To prevent side-channel leakage of intermediate computation states, the `data_out` bus must be driven to zero whenever `valid_out` is low.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "!valid_out",
+   "then": "data_out == 32'd0"
+  }
+ ]
+}

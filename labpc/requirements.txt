@@ -1,0 +1,5 @@
+openai>=1.40
+pyyaml>=6
+tqdm>=4.66
+anthropic>=0.30        # optional (Anthropic backend)
+yowasp-yosys>=0.40     # fallback only; prefer native yosys from OSS CAD Suite (set SECPIPE_YOSYS=yosys)

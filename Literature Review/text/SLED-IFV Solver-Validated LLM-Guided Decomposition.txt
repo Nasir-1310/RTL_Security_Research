@@ -1,0 +1,531 @@
+                                              SLED-IFV: Solver-Validated LLM-Guided Decomposition for
+                                                  Scalable Hardware Information-Flow Verification
+                                                   Liangtao Dai                           Yimin Gao                     Melika Morsali                          Mircea Stan
+                                                University of Virginia              University of Virginia           University of Virginia                University of Virginia
+                                                Charlottesville, USA                Charlottesville, USA             Charlottesville, USA                  Charlottesville, USA
+                                                kvf4sf@virginia.edu                 yg9bq@virginia.edu               qfc2zn@virginia.edu                   mircea@virginia.edu
+
+                                         Abstract                                                                   recognize that a masked datapath can be summarized by a compact
+                                         Formal hardware information-flow verification (IFV) provides strong        boundary law, or that two executions remain aligned because their
+                                         guarantees against secret-dependent timing and control behavior,           public control states evolve in lockstep. A generic PDR engine
+                                         but often scales poorly on realistic RTL. We identify two recurring        sees only the duplicated transition relation and must recover both
+arXiv:2609.25637v1 [cs.CR] 22 Sep 2026
+
+
+
+
+                                         proof barriers in self-composed IFV: implementation complexity,            implementation-level facts and cross-copy relations from low-level
+                                         where proof-hard datapath logic dominates even though the prop-            RTL.
+                                         erty needs only a compact boundary relation, and relational in-               We find that hard RTL IFV proofs repeatedly expose two cor-
+                                         ductive complexity, where the proof depends on cross-copy public-          responding barriers. The first is implementation complexity,
+                                         control facts that the backend prover does not infer efficiently.          where proof-hard datapath logic dominates the cone of influence
+                                         To address them, we introduce two semantic proof decomposi-                even though the proof requires only a compact boundary fact.
+                                         tion forms: functional simplification, which replaces a proof-hard         Masked cryptographic logic is a representative example: schemes
+                                         RTL region with a validated over-approximate summary, and re-              such as domain-oriented masking randomize internal shares [14],
+                                         lational strengthening, which exposes and proves the cross-copy            while the property may depend only on the corresponding un-
+                                         relations needed for induction. We further present SLED-IFV, a             masked value. The second is relational inductive complexity,
+                                         solver-validated LLM-guided flow that automates the selection of           where the difficulty lies in establishing cross-copy invariants such
+                                         these forms and their concrete targets. Given a self-composed miter        as equality of public counters, protocol phases, valid signals, or
+                                         and an oracle-free decision sheet, the LLM proposes a decomposi-           control states.
+                                         tion, then materializes it into proof artifacts under controller checks.      To address these barriers, we introduce two semantic proof de-
+                                         The controller compiles the checked artifacts into proof obligations,      composition forms. Functional simplification separates proof-hard
+                                         and the formal verification backend remains the sole authority for         implementation detail from the residual IFV argument by replacing
+                                         acceptance. Across nine nontrivial benchmarks constructed from             a candidate RTL region with an over-approximate summary whose
+                                         real RTL, SLED-IFV achieves up to 603× solver-only speedup and             boundary law is proved on the concrete implementation. Relational
+                                         converts two 12-hour timeouts into completed proofs. The closed-           strengthening exposes missing inductive structure by requiring PDR
+                                         loop flow produces verifier-accepted decompositions for all cases.         to prove the original IFV property together with candidate cross-
+                                                                                                                    copy relations on the concrete two-copy RTL. The two forms can
+                                         Keywords                                                                   be composed when both datapath and relational barriers occur in
+                                                                                                                    the same query.
+                                         Information-flow verification, formal verification, hardware secu-
+                                                                                                                       Prior work improves hardware IFV scalability at several lay-
+                                         rity, property-directed reachability, large language models
+                                                                                                                    ers. Obligation-level methods reformulate properties or use struc-
+                                                                                                                    tural analysis [10, 11]; information-flow tracking and static sys-
+                                         1   Introduction                                                           tems propagate security labels [13, 15, 28]; and backend techniques
+                                         Security bugs that escape into silicon are costly to patch and difficult   strengthen IC3/PDR through copy symmetry, equivalence predi-
+                                         to contain[5, 9, 16, 22]. Modern SoCs therefore require signoff-level      cates, or security-specific reasoning [6, 20]. These techniques are
+                                         guarantees for hardware roots of trust, cryptographic accelerators,        complementary, but they largely operate within a selected verifica-
+                                         privilege logic, and constant-time execution. Hardware information-        tion formulation and leave the query-specific proof-decomposition
+                                         flow verification (IFV) provides such guarantees by proving non-           space unexplored. This space is consequential because an unsuit-
+                                         interference: changing a protected source must not affect a public         able decomposition leaves the dominant proof bottleneck intact,
+                                         observation. A standard IFV encoding is self-composition, in which         whereas an appropriate one can turn an otherwise intractable IFV
+                                         two RTL copies execute with equal public inputs and potentially            proof into tractable solver obligations. It is also difficult to navigate:
+                                         different protected sources while the verifier proves equality of          the verifier must select not only among functional simplification, re-
+                                         the selected public observations [2, 21, 23]. This reduction turns         lational strengthening, and their composition, but also the concrete
+                                         non-interference into a safety property and enables IC3/PDR-style          module boundary or cross-copy signals to target. These choices de-
+                                         model checking [3, 12]. In practice, however, such proofs are often        pend jointly on the source, observation, environment assumptions,
+                                         substantially harder than ordinary functional checking because the         RTL semantics, and candidate signal roles, and are therefore gener-
+                                         backend must reason about two RTL executions simultaneously                ally difficult to determine from RTL hierarchy or fixed structural
+                                         and infer the inductive facts that keep them aligned.                      rules alone.
+                                            The central obstacle is not simply RTL size; the proof presented           We present SLED-IFV, a solver-validated, LLM-guided flow that
+                                         to the solver is often in the wrong form. A human verifier may             explores this query-specific proof-decomposition space. Given a
+                                                                                                                                                                            Dai et al.
+
+
+                                                                                                                    Self-composed IFV miter
+self-composed miter and an oracle-free decision sheet, the LLM
+                                                                                                           product system D(A) || D(B)
+first selects a functional, relational, or composed decomposition
+                                                                                      Secret_A
+together with its concrete RTL or signal-level target, and then ma-                                                     RTL copy D(A)         Obs_A
+
+
+terializes the proposal into proof artifacts under controller-defined               Public inputs /                                                            Assert
+                                                                                    assumptions                                                             Obs_A = Obs_B
+constraints. The controller checks the generated artifacts, compiles
+                                                                                                                        RTL copy D(B)         Obs_B
+the valid ones into solver obligations, and leaves acceptance entirely                Secret_B
+
+
+to the formal verifier. To the best of our knowledge, SLED-IFV is the                                 Public inputs are shared; protected sources may differ.
+first framework to use an LLM to select and realize solver-validated
+proof decompositions for formal hardware IFV.                             Figure 1: Self-composed IFV miter that reduces non-
+    The LLM remains outside the trusted proof base. Generated con-        interference to a safety assertion over two RTL copies with
+tracts, summaries, auxiliary relations, and negative controls affect      shared public inputs and potentially different protected
+the result only after passing controller-side scope checks and con-       sources.
+ventional solver obligations, including local-law proofs, accelerated
+proofs, false-law canaries, and faithfulness checks. An incorrect
+proposal or artifact may waste solver time, but it cannot certify an      Table 1: Representative IFV queries and their corresponding
+incorrect result. Prior LLM-assisted hardware-verification meth-          proof bottlenecks.
+ods primarily focus on general verification tasks, such as assertion
+generation and test generation [27, 29]. In contrast, relatively little   Case                           Source → sink                           Bottleneck                   Form
+work has explored LLMs for formal hardware IFV. LLM-IFT [18]              Masked GF mult.                masking enc.                            masked nonlinear                F
+uses an LLM to infer information-flow violations directly from                                           → unmasked product                      datapath
+RTL, but does not couple its predictions with a formal proof back-        Ibex DMEM NI                   DMEM word                               public-control                  R
+                                                                                                         → gated access trace                    alignment
+end. SLED-IFV instead places every LLM-generated decomposition            Mini-cipher loop               masking enc.                            datapath + loop               F+R
+and proof artifact inside a solver-validated flow, where the formal                                      → final unmasked state                  alignment
+verifier remains the sole authority for acceptance.                                           F = functional simplification; R = relational strengthening.
+    We evaluate SLED-IFV on nine nontrivial RTL IFV cases from
+public designs and published masking components, including masked             Formally, we represent an RTL IFV task as
+datapaths incorporating OpenTitan DOM components, Goldschmidt-
+based floating-point divider, HMAC/SHA logic, lowRISC Ibex, YosysHQ                                                   𝑄 = (𝐷, 𝑆, 𝑂, 𝐴),
+PicoRV32, and a Chipyard/BOOM-derived routing control [1, 7,              where 𝐷 is the RTL design, 𝑆 is the protected source, 𝑂 is the
+8, 17, 19, 26]. Using the same ABC-PDR backend [12], SLED-IFV             public observation, and 𝐴 denotes the public-input and environment
+achieves up to 603× solver-only speedup and converts two 12-hour          assumptions. Self-composition instantiates two copies, 𝐷 (0) and
+PDR timeouts into completed proofs. Ablation studies further show         𝐷 (1) , and defines the target property
+that functional simplification and relational strengthening address
+complementary proof barriers.                                                                                      𝑃IFV ≡ 𝑂 (0) = 𝑂 (1) .
+    This paper makes the following contributions:                         Proving
+     • We identify two recurring barriers in RTL IFV— implemen-                                                     𝐷 (0) ∥ 𝐷 (1) |= 𝑃IFV
+       tation complexity and relational inductive complex-                establishes that the selected observation is independent of the pro-
+       ity—and introduce two corresponding semantic proof de-             tected source under 𝐴.
+       composition forms: functional simplification and relational           We use IC3/PDR as the backend prover. On the product transition
+       strengthening.                                                     system in Fig. 1, PDR establishes 𝑃IFV by constructing an inductive
+     • We present SLED-IFV, which uses an LLM to automate                 invariant over the combined state of the two RTL copies.
+       the query-specific selection of decomposition forms and
+                                                                          3    Motivation
+       concrete targets while retaining a fully solver-checked trust
+       boundary.                                                          Hard IFV queries can arise from qualitatively different proof bot-
+     • We evaluate SLED-IFV on nine nontrivial RTL IFV cases,             tlenecks. Depending on the source, observation, assumptions, and
+       achieving up to 603× solver-only speedup, converting two           RTL semantics, the dominant difficulty may lie in proof-hard data-
+       12-hour timeouts into completed proofs, and demonstrating          path logic, missing cross-copy inductive relations, or both. Table 1
+       that the two decomposition forms address complementary             illustrates these three representative patterns.
+       proof barriers.                                                        The masked GF multiplier is dominated by datapath implementa-
+                                                                          tion complexity. The two copies use different share encodings and
+                                                                          fresh randomness, while the underlying unmasked operands are
+2   Background                                                            constrained to agree. The property observes the unmasked product,
+Fig. 1 shows the standard self-composed IFV miter. Two RTL copies         𝑝𝑟𝑜𝑑 [0] ⊕ 𝑝𝑟𝑜𝑑 [1]. Although the concrete cone contains masked
+execute under the same public inputs and environment assumptions,         nonlinear share logic, the proof needs only the boundary unmask-
+while their protected sources may differ. The resulting observations      ing relation. Functional simplification is therefore appropriate: the
+are compared through a safety assertion, reducing non-interference        DOM implementation can be replaced by a summary once that
+to model checking over the product system.                                boundary law has been proved on the concrete module. Relational
+SLED-IFV: Solver-Validated LLM-Guided Decomposition for Scalable Hardware Information-Flow Verification
+
+
+      Functional simplification                         Relational strengthening                      The flow then searches for
+     // LLM proposal: form + target + law              // LLM proposal: public lockstep facts
+     kind = functional_simplification;
+     target = M;                 // masked region
+                                                       kind = relational_strengthening;
+                                                       I_aux = equality(public control state);
+                                                                                                                  𝜋 = (form, target),       form ∈ {F, R, F+R},
+     law C = unmask(out) == f(unmask(in));             // Concrete two-copy miter; no RTL replaced
+     // Concrete RTL region
+     module M(input in, rand,
+                                                       D0 = D(public, secret0);
+                                                       D1 = D(public, secret1);
+                                                                                                      where F denotes functional simplification, R relational strengthen-
+        output out);                                   assume(public0 == public1);
+       out = masked_impl(in, rand);                    // Original IFV property
+                                                                                                      ing, and F+R their composition. The target is a module region 𝑀, a
+                                      // proof-hard
+     endmodule
+                                                       P_IFV := (obs0 == obs1);                       set of public-control signals used to form 𝐼 aux , or both.
+                                                       // Candidate auxiliary relation
+     // Summary used in residual miter
+     module M_abs(input in,
+                                                       I_aux := (pc0 == pc1) &&                          The method separates semantic proposal, proposal realization,
+                                                             (phase0 == phase1) &&
+         output out);
+       out = anyseq();             // over-approx
+                                                             (valid0 == valid1);                      and proof acceptance. The first LLM stage selects the decomposi-
+                                                       // Guardrails
+       assume(C(in, out));
+     endmodule
+                                    // pinned law
+                                                       // exclude sink equality and secrets           tion form and target from an oracle-free decision sheet. A second
+                                                       // allow only public-control candidates
+     // Solver validation gate
+                                                       // Solver validation gate
+                                                                                                      LLM-guided realization stage then materializes the proposal into
+     Ob1 : pdr(M |= C);                 // law holds
+     Ob1’ : bmc(false_law) == CEX;
+                                      // not vacuous
+                                                       Ob2 : pdr((D0 || D1) |=
+                                                              P_IFV && I_aux);
+                                                                                                      concrete verification artifacts, such as an obligation-1 (Ob1) harness,
+     Ob2 : pdr(D[M_abs] |= P_IFV);
+                                      // residual
+                                                                                    // strengthened
+                                                       Faith : bmc(leaky_control) == CEX;
+                                                                                                      an abstraction stub, candidate 𝐼 aux , and negative controls. The con-
+                                                                                        // faithful
+     Faith : bmc(leaky_control) == CEX;
+                                      // faithful      accept iff Ob2 && Faith;
+                                                                                                      troller constrains and checks these edits, compiles the well-formed
+     accept iff Ob1 && Ob1’ && Ob2 && Faith;                                                          artifacts into solver tasks, and invokes PDR. Thus, the LLM partici-
+                                                                                                      pates in both decomposition selection and artifact generation, but
+                                                                                                      only the verifier determines whether a candidate is accepted.
+Figure 2: Code-level solver gates for SLED-IFV. Functional
+simplification validates a local summary before proving the                                           4.2    Semantic Proof Decomposition Forms
+residual miter; relational strengthening proves 𝑃IFV ∧ 𝐼 aux on                                       The two decomposition forms correspond to the proof barriers iden-
+the concrete two-copy RTL.                                                                            tified in Section 3. As shown in Fig. 2, functional simplification re-
+                                                                                                      moves proof-hard implementation detail behind a validated bound-
+                                                                                                      ary summary, whereas relational strengthening exposes cross-copy
+                                                                                                      facts that PDR needs for induction.
+strengthening provides little value here because the internal shares
+are not expected to match across copies.                                                              4.2.1 Functional simplification. Functional simplification applies
+   The Ibex DMEM-access query exhibits the opposite behavior.                                         when a proof-hard RTL region lies in the sink cone, but the IFV
+The protected source is a data-memory word, and the sink is the                                       argument depends only on a compact relation at its boundary. For a
+gated memory-access trace, including request/write behavior and                                       proposed region 𝑀, the realization stage generates a contract 𝐶, an
+address-relevant control when a request is issued. Under a fixed                                      Ob1 harness over the concrete module, and a summary 𝑀 # that en-
+constant-time program, the two executions should follow the same                                      forces 𝐶 over selected boundary signals. Signals not constrained by
+public control path. The main difficulty is therefore not a proof-                                    𝐶 remain nondeterministic, so 𝑀 # over-approximates the concrete
+hard datapath, but the absence of cross-copy lockstep facts needed                                    implementation.
+for induction. Relational strengthening addresses this barrier by                                        The controller compiles
+making selected public-control equalities explicit and proving them
+together with the original IFV property.                                                                            Ob1 : 𝑀 |= 𝐶,       Ob2 : 𝐷 [𝑀 # ] |= 𝑃IFV .
+   The mini-cipher round loop combines both effects. Independent                                      Ob1 proves that the concrete RTL satisfies the proposed boundary
+masks and randomness create a proof-hard masked S-box, while the                                      law. Ob2 proves the residual IFV property after replacing 𝑀 with
+iterative round schedule introduces a separate control-alignment                                      𝑀 # . If both obligations hold, every concrete behavior of 𝐷 [𝑀] is
+requirement. Functional simplification removes the masked dat-                                        represented by 𝐷 [𝑀 # ], and the original IFV claim follows.
+apath barrier but leaves the loop-alignment problem; relational                                          Because 𝑀 # is an over-approximation, an Ob2 counterexample
+strengthening exposes the round-control relation but leaves the                                       need not correspond to a concrete leak. Unconstrained summary
+nonlinear masked implementation intact. Neither form is sufficient                                    signals may admit boundary behaviors that satisfy 𝐶 but cannot
+in isolation, so the two must be composed.                                                            arise in 𝑀. Such failures are returned as refinement feedback rather
+   These examples show that different IFV queries expose differ-                                      than reported immediately as violations. The next attempt may
+ent dominant proof bottlenecks, and therefore require different                                       revise the contract, change the module boundary, add a relational
+decomposition strategies. The choice involves both the decompo-                                       component, or abandon functional simplification.
+sition form and its concrete target: a module boundary for func-                                         The realization stage also generates a false-law canary. This
+tional simplification, a set of public-control signals for relational                                 negative control replaces 𝐶 with a deliberately incorrect law that
+strengthening, or both. SLED-IFV automates this bottleneck-aware                                      must produce a counterexample. Failure to do so indicates a vacuous
+selection, while accepting a proposal only after the corresponding                                    or malformed Ob1 harness.
+solver obligations succeed.
+                                                                                                      4.2.2 Relational strengthening. Relational strengthening applies
+4 Method: SLED-IFV                                                                                    when the missing proof fact is a relation between the two exe-
+4.1 Overview                                                                                          cutions rather than a local datapath summary. From the selected
+SLED-IFV formulates RTL IFV acceleration as a solver-validated                                        public-control or interface signals, the realization stage generates a
+decomposition problem. Given an IFV query 𝑄 = (𝐷, 𝑆, 𝑂, 𝐴), the                                       candidate auxiliary relation 𝐼 aux , such as counter equality, protocol-
+controller first constructs the standard self-composed miter for 𝑃IFV .                               phase alignment, valid-signal lockstep, or control-state equality.
+                                                                                                                                                                                                           Dai et al.
+
+
+
+ 1. IFV query: Q = (D, S, O, A).
+ Inputs: Property specification, Self-composed NI miter, RTL sources
+
+
+  2. Decision-sheet construction                            3. Schema-Constrained LLM Proposal                4. Proposal Realization and Compilation                    5. Solver Validation and Typed
+  The controller extracts query-, RTL-,                 The proposer performs query-conditioned semantic       LLM materializes the proposal; the controller                        Feedback
+       and solver-level evidence.                             routing over the decomposition space.                  enforces the proof boundary.                     The formal backend is the sole authority;
+                                                                                                                                                                        solver outcomes drive acceptance or
+   2.1 Query Semantics                                        3a. Structured Prompt Package                   4.1 Context Preparation — Controller                                   feedback.
+   • protected source S                            1) Method policy                                           • selected target and decision sheet Σ                   Solver validation tasks (from stage 4)
+   • observation O                                                                                            • relevant RTL, miter, and interfaces
+                                                    decomposition forms and decision order
+   • environment assumptions A                                                                                • clocks, resets, and permitted signal scope
+   • reset / initial conditions
+                                                   2) Decision sheet Σ                                                                                                 Functional Simplification / F+R
+                                                    query semantics and RTL evidence                                                                                   • Ob1: concrete module satisfies the
+                                                                                                              4.2 Primary Artifact Generation — LLM                    local law
+                                                   3) In-context examples
+   2.2 Baseline Miter                                                                                         • F: local-law harness and abstraction summary           • Canary: false law must yield a CEX
+                                                    representative cue-to-form mappings
+   • compile the full two-copy design                                                                         • R: candidate cross-copy relations I_aux                • Ob2: residual IFV proof must succeed
+   • collect AIG, latch, and gate                  4) Output schema                                           • F+R: both artifact classes                             • Faithfulness: leaky control must yield
+   statistics                                       constrained JSON proposal                                                                                          a CEX
+                                                   5) Self-audit rules                                        4.3 Negative-Control Generation — LLM
+   2.3 Structural Cues                              target, scope, and consistency checks                     • false-law canary                                       Relational Strengthening
+   • masked / nonlinear datapath cues              6) Retry context                                           • deliberately leaky faithfulness control                • prove P_IFV ∧ I_aux on the concrete
+   • loop / protocol / control cues                 typed verifier feedback from prior attempts                                                                        miter
+                                                                                                              4.4 Artifact Validation — Controller                     • faithfulness control must yield a CEX
+   2.4 Lightweight Solver Probes                                                                              • syntax and interface consistency
+   • shallow BMC leak probe                        3b. Structured Proposal π                                  • cycle and signal-scope consistency                              Outcome & Decision
+   • bounded PDR difficulty probe                                                                             • no new assumptions
+                                                                                                              • no modification of the IFV property                     Accept
+                                                   {                                 Input                                                                              • all required solver checks pass
+   Output: Oracle-Free Decision                        "form": "F | R | F+R",        Σ + method policy                                                                  • emit a proof-backed acceptance
+   Sheet Σ                                                                                                    4.5 Solver-Task Compilation — Controller
+                                                       "target": "...",              + in-context examples                                                              artifact
+   • query semantics                                                                                          • local-law proof
+   • candidate decomposition
+                                                       "auxiliary_signals": [...],   + retry feedback         • false-law canary                                        Reject and Refine
+   targets                                             "obligations": [...],                                  • accelerated IFV proof
+                                                                                     Output                                                                             • classify the failed obligation
+   • structural cues                                   "rationale": "..."                                     • faithfulness control                                    • summarize the CEX or solver
+   • baseline complexity                           }                                 π = (form, target)
+                                                                                                                                                                        outcome
+   • probe outcomes                                                                                           Output: Solver-ready proof obligations                    • return typed repair feedback
+
+                                                                                                                                                      Typed feedback for proposal repair
+
+
+
+Figure 3: SLED-IFV closed-loop decomposition flow. The controller builds an oracle-free decision sheet Σ; the LLM emits a
+strict JSON proposal 𝜋 naming the decomposition form and target, then materializes the proposal into proof artifacts under
+controller checks. The controller compiles the validated artifacts into solver tasks, and the verifier accepts or rejects the
+candidate. Rejections are classified into typed feedback and returned for repair.
+
+
+  The verifier must prove                                                                                    guide proposal selection but do not contribute proof evidence. The
+                                  (0)        (1)                                                             sheet contains neither the expected decomposition nor the final
+                              𝐷         ∥𝐷             |= 𝑃IFV ∧ 𝐼 aux .
+                                                                                                             proof outcome.
+Because 𝑃IFV remains a conjunct of the proved property, 𝐼 aux is
+established rather than assumed. The controller restricts edits to the                                       4.3.2 Schema-Constrained LLM proposal. The proposer receives a
+permitted signal set, rejects direct restatements of the sink equality,                                      structured prompt package comprising the decision sheet Σ, rele-
+and disallows changes to the original property or assumptions.                                               vant RTL sources, and a method prompt that specifies the decompo-
+                                                                                                             sition forms and decision order, in-context examples that illustrate
+4.2.3 Composed decomposition. When both barriers are present,                                                representative mappings from source–sink patterns to functional,
+the realization stage generates both the functional artifacts and the                                        relational, or composed decompositions, and a strict JSON schema
+relational candidate. The controller combines the summary and                                                for the output proposal. Self-audit rules require the model to check
+strengthened miter, and the resulting candidate must pass the local                                          the proposed target, permitted signal scope, and consistency with
+contract proof, false-law canary, accelerated proof, and faithfulness                                        the supplied candidate lists before returning a result. On subsequent
+control.                                                                                                     attempts, the failure type, solver outcome, and relevant counterex-
+4.3      Closed-Loop Flow                                                                                    ample summary from the previous attempt are added to the prompt,
+Figure 3 shows the complete SLED-IFV flow, comprising decision-                                              allowing the model to revise the rejected proposal rather than re-
+sheet construction, schema-constrained LLM proposal, LLM-guided                                              generate it without feedback. The resulting proposal specifies the
+artifact realization under controller validation, and solver-based                                           decomposition form, concrete target, intended proof obligations,
+acceptance or typed feedback for iterative repair.                                                           and a concise rationale linking the query and RTL features to the
+                                                                                                             selected strategy. At this stage, the proposal identifies what should
+4.3.1 Decision-sheet construction. The controller records 𝑆, 𝑂, and                                          be decomposed and where the decomposition should be applied;
+𝐴, constructs the baseline two-copy miter, and emits its AIG. Event-                                         the corresponding solver-ready artifacts are generated in the sub-
+based observations are guarded when needed so that equality is                                               sequent realization stage.
+checked only when the observation is valid. The oracle-free deci-
+sion sheet Σ combines the source–sink–assumption triple, candi-                                              4.3.3 Proposal realization and compilation. The realization stage
+date modules and 𝐼 aux signals, AIG statistics, RTL-text flags, and                                          converts the semantic proposal into concrete proof artifacts. The
+lightweight solver probes. Shallow BMC identifies bounded leaks,                                             controller first prepares the relevant context: the proposed target,
+while short PDR runs identify already-easy cases. These probes                                               the original miter, interfaces, clocks, resets, and permitted signal
+SLED-IFV: Solver-Validated LLM-Guided Decomposition for Scalable Hardware Information-Flow Verification
+
+
+Table 2: Typed validation failures and corresponding repair                                         Table 3: Solver validation runtime for accepted candidates.
+directions.                                                                                         Ob1 is the local-law proof, Ob2 is the accelerated proof, and
+                                                                                                    Faith reports the counterexample frame of the leaky control
+ Failure               Meaning                              Repair direction
+ Apply rejected        The artifact cannot be compiled or   Fix the syntax, interface, target, or    Case                Form       Baseline      Ob1      Ob2          Faith    Outcome
+                       applied.                             build configuration.
+ Ob1 failed            The proposed local law is false.     Revise the law or module boundary.       masked_mult         F            39.3 s    0.04 s     0.8 s     CEX@4       ≈ 47×
+ Ob1 vacuous           The false-law canary does not pro-   Repair the Ob1 harness or negative       gs_div              F          281.4 s      6.6 s    0.46 s     CEX@4       ≈ 40×
+                       duce a CEX.                          control.
+                                                                                                     otbn_sec_add        F           1224 s     0.03 s     2.0 s     CEX@9       ≈ 603×
+ Ob2 failed            The residual or strengthened IFV     Refine the summary, target, decom-
+                       proof fails.                         position form, or 𝐼 aux .                keccak_chi          F           1459 s      2.4 s    56.6 s     CEX@5       ≈ 25×
+ Faithfulness failed   The deliberately leaky control       Inspect the property, assumptions,       picorv32            R            212 s         –     57.7 s    CEX@20       ≈ 3.7×
+                       does not produce a CEX.              or abstraction.                          ibex                R         TO@12h           –     55.8 s    CEX@13       timeout-to-proof
+                                                                                                     hmac                R            502 s         –     21.7 s    CEX@87       ≈ 23×
+                                                                                                     hmac_shadone        R           8020 s         –     26.0 s    CEX@87       ≈ 310×
+                                                                                                     mini_cipher         F+R       TO@12h        0.8 s    13.0 s     CEX@7       timeout-to-proof
+scope. Guided by this context, the LLM generates the primary arti-
+facts required by the selected form. For functional simplification,
+these include the Ob1 harness and abstraction stub; for relational                                  Table 4: Technique ablation on mini_cipher. Only the com-
+strengthening, they include candidate 𝐼 aux ; for the composed form,                                bined functional and relational decomposition proves within
+both sets are generated. The LLM also produces the negative con-                                    the 12-hour budget.
+trols used by the validation flow, including the false-law canary
+and deliberately leaky faithfulness miter. The controller then vali-                                    Config.                 S-box                    Round control                 Result
+dates the generated artifacts before compilation. It checks syntax                                      Baseline                real masked              local                       TO@12h
+                                                                                                        Simpl. only             stub                     local                       TO@12h
+and interface consistency, enforces cycle alignment and the per-                                        Rel. only               real masked              lockstep                    TO@12h
+mitted edit scope, and rejects any new assumptions or changes                                           Both                    stub                     lockstep                      13.0 s
+to the original IFV property. Artifacts that fail these checks are
+returned as apply-time feedback. Valid artifacts are compiled into                                  Table 5: Component ablation. B/V/R denote the numbers of
+Ob1, false-law, accelerated-proof, and faithfulness jobs, together                                  benchmarks, variants, and independent proposals. W/O and
+with the corresponding solver-ready AIGs and scripts.                                               W/ indicate without and with each component.
+4.3.4 Solver validation and feedback. Solver validation provides
+the final acceptance criterion. A functional candidate is accepted                                  Component                Task                    B/V/R         Metric             W/O        W/
+only when both Ob1 and Ob2 are proved, while the false-law canary                                   Candidate lists          Target selection        10𝑎 /1/3      Correct target     13/30     24/30
+and faithfulness control each produce a counterexample. A rela-                                     Cheap probes             Leak/easy triage         5𝑏 /2/3      Correct routing    6/30      30/30
+tional candidate must prove 𝑃IFV ∧ 𝐼 aux on the concrete two-copy                                   Verifier feedback        End-to-end repair        9𝑐 /1/1      Accepted proof      6/9       9/9
+                                                                                                    Few-shot examples        Form selection          10𝑎 /1/3      Correct form       22/30     30/30
+miter, with the faithfulness control still exposing the seeded leak. A                              RTL-text flags           Target selection        10𝑎 /1/3      Correct target     19/30     24/30
+composed candidate must satisfy the obligations of both forms. If                                   𝑎 Nine nontrivial proof cases plus the already-easy chipyard_muldiv routing control.      𝑏 Four
+an obligation fails, the controller records the rejected artifacts, the                             deliberately leaking cases plus the already-easy routing control, each evaluated with and without
+                                                                                                    probe evidence. 𝑐 Nine nontrivial proof cases used for end-to-end validation.
+solver outcome, and any relevant counterexample, and maps the
+failure to one of the categories in Table 2. The resulting feedback is
+returned to the proposal and realization stages to guide the next                                   5     Evaluation
+attempt. For example, an Ob1 failure points to an invalid local law                                 We evaluate three aspects of SLED-IFV: whether the proposed de-
+or module boundary, whereas an Ob2 failure following a success-                                     compositions accelerate hard IFV proofs under a fixed backend,
+ful Ob1 often indicates that the summary is too weak and admits                                     whether functional simplification and relational strengthening ad-
+spurious boundary behaviors. The loop continues until a candidate                                   dress distinct proof barriers, and which components of the proposal
+is accepted, a concrete violation is established, or the retry budget                               loop are necessary for reliable automation.
+is exhausted.
+                                                                                                    5.1       Setup and Benchmarks
+4.4        Soundness Boundary                                                                       We construct nine nontrivial self-composed RTL IFV benchmarks
+The LLM influences decomposition search and artifact construction,                                  from public designs and published masking components. Four
+but not proof acceptance. Functional simplification is accepted only                                cases masked_mult, gs_div, otbn_sec_add, and keccak_chi ex-
+after Ob1 proves the concrete contract and Ob2 proves 𝑃IFV on                                       ercise functional simplification on proof-hard datapaths, including
+an over-approximation. Relational strengthening is accepted only                                    masked cryptographic logic and iterative floating-point arithmetic.
+after the concrete two-copy miter proves 𝑃IFV ∧ 𝐼 aux . Controller-                                 Four cases picorv32, ibex, hmac, and hmac_shadone exercise re-
+side scope checks prevent generated artifacts from changing the                                     lational strengthening on control or timing proofs. The remain-
+original property or adding assumptions, while false-law canaries                                   ing case, mini_cipher, requires both forms. We additionally use
+and faithfulness controls guard against the targeted vacuity and                                    chipyard_muldiv as an already-easy routing control, which is iden-
+harness failures. Consequently, an incorrect proposal or generated                                  tified as trivial by the preprocessing probes and therefore bypasses
+artifact can consume time or trigger another iteration, but it cannot                               decomposition.
+produce an accepted proof without satisfying the solver-checked                                         For each benchmark, we define the protected source, public ob-
+obligations.                                                                                        servation, environment assumptions, and target non-interference
+                                                                                                                                                  Dai et al.
+
+
+property. The underlying RTL includes OpenTitan-derived masked           the S-box removes the masked-datapath cost but leaves the round-
+datapaths and HMAC/SHA logic, a Goldschmidt floating-point di-           alignment proof unresolved. Adding only round-control lockstep
+vider, lowRISC Ibex, YosysHQ PicoRV32, and a Chipyard/BOOM-              exposes the required relational invariant but leaves the nonlinear
+derived control block. Two miters reuse OpenTitan DOM masking            masked implementation intact. Both single-form configurations
+gadgets rather than synthetic substitutes. All benchmarks share          time out, whereas their composition proves in 13.0 seconds. The
+public inputs and assumptions across the two copies, allow inde-         two decompositions therefore expose complementary proof facts
+pendent protected sources, and check equality at the selected public     rather than interchangeable solver hints.
+observation.
+   Experiments run on an Intel Core i9-14900K workstation with           5.4     Component Ablation
+188 GiB RAM and Ubuntu 22.04.5. We use Yosys 0.65 [24, 25] as the        Table 5 evaluates each automation component in the setting for
+RTL front-end and sv2v 0.0.13 when SystemVerilog conversion is           which it was designed: candidate lists and RTL-text flags for target
+required. Verification uses UC Berkeley ABC 1.01 [4]: proof obliga-      selection, cheap probes for leak and trivial-case triage, verifier
+tions run with pdr, while bounded probes and faithfulness controls       feedback for target repair, and few-shot examples for mapping
+use bmc3. All proofs are single-threaded, and 12-hour baselines run      observed cues to decomposition forms. All ablations use Claude
+in isolation. Claude Opus 4.7 (claude-opus-4-7), invoked through         Sonnet, except the few-shot study, which uses Claude Haiku to
+Claude Code CLI 2.1.141, serves as both the proposer and artifact        make prompt-example effects more visible under a weaker proposer.
+generator. Claude Sonnet 4.6 (claude-sonnet-4-6) and Claude                 Candidate lists improve target selection from 13/30 to 24/30
+Haiku 4.5 (claude-haiku-4-5-20251001) are used only for the              by exposing the concrete module and signal names. Cheap probes
+weak-model ablations.                                                    serve a different purpose. On leaking and already-easy variants, they
+                                                                         raise correct routing from 6/30 to 30/30, preventing unnecessary
+                                                                         decomposition attempts before solver time is spent. Verifier feed-
+5.2    Proof Acceleration                                                back closes the gap between selecting the right form and producing
+Table 3 reports solver time along each accepted SLED-IFV path. For       a verifier-accepted candidate. The one-shot proposer chooses the
+functional simplification, Ob1 proves the local law on the concrete      correct form in all nine runtime cases, but three proposals identify
+module and Ob2 proves the residual IFV property after summary            the wrong target. Typed feedback repairs all three, increasing accep-
+replacement. For relational strengthening, Ob2 proves 𝑃IFV ∧ 𝐼 aux       tance from 6/9 to 9/9. Few-shot examples improve form selection
+on the concrete two-copy RTL. In the composed case, Ob2 includes         from 22/30 to 30/30 under the weaker model, while RTL-text flags
+both transformations. The reported times exclude LLM latency.            provide a smaller target-selection gain from 19/30 to 24/30.
+   SLED-IFV reduces minute-to-hour baselines to second-scale obli-          Overall, the components play distinct roles. Candidate lists ground
+gations and completes two cases that PDR cannot prove within             concrete targets, probes handle leak and trivial-case triage, verifier
+12 hours. For the functional cases, the LLM-guided realization           feedback repairs failed proposals, and prompt-side examples and
+replaces proof-hard datapath regions with solver-validated over-         RTL cues support decomposition selection.
+approximate summaries. For the masked cases, the summaries leave
+individual output shares nondeterministic while constraining their       6     Conclusion
+recombined values. For gs_div, SLED-IFV instead summarizes each          We presented SLED-IFV, a solver-validated LLM-guided decom-
+Goldschmidt iteration with a multiplication-free convergence con-        position framework for scalable hardware information-flow veri-
+tract that lower-bounds the growth of the denominator’s leading-         fication. SLED-IFV uses the LLM to select query-specific decom-
+one prefix. For the relational cases, it strengthens the original two-   position forms and targets and to materialize the corresponding
+copy miters with selected equalities over key-independent proces-        proof artifacts, while the formal backend remains the sole authority
+sor or HMAC/SHA control state. For mini_cipher, it combines a            for acceptance. Across nine nontrivial RTL IFV cases, SLED-IFV
+summarized masked-GF datapath with round-control alignment.              reduces minute-to-hour PDR proofs to second-scale obligations,
+These transformations achieve up to 603× solver-only speedup, re-        achieves up to 603× solver-only speedup, and converts two 12-hour
+duce all completed proofs to 0.84–59 seconds, and convert both ibex      timeouts into completed proofs. The results further show that func-
+and mini_cipher from 12-hour timeouts into completed proofs.             tional simplification and relational strengthening address distinct
+All applicable false-law canaries and faithfulness controls produce      proof bottlenecks and can be composed when both arise in the
+counterexamples, confirming that the tested harnesses are non-           same query. More broadly, SLED-IFV demonstrates that LLMs can
+vacuous and remain sensitive to seeded leaks.                            assist formal hardware verification by automating semantic proof
+   Across the 9 nontrivial cases, one LLM pass, including proposal       decomposition without expanding the trusted computing base.
+and artifact generation, takes approximately 25 seconds on average,
+only about 0.2% of the average plain-PDR baseline runtime when           Acknowledgments
+12-hour timeouts are counted at the cutoff. The flow typically con-      This work was partially supported by a grant from the CHEST
+verges within one to four passes. We therefore report solver-only        IUCRC.
+speedup in Table 3 to isolate the reduction in proof difficulty.
+                                                                         References
+5.3    Technique Complementarity                                          [1] Alon Amid, David Biancolin, Abraham Gonzalez, Daniel Grubb, Sagar Karandikar,
+                                                                              Harrison Liew, Albert Magyar, Howard Mao, Albert Ou, Nathan Pemberton,
+Table 4 isolates the two barriers in mini_cipher, which combines              Paul Rigge, Colin Schmidt, John Wright, Jerry Zhao, Yakun Sophia Shao, Krste
+a masked DOM S-box with an iterative round loop. Replacing only               Asanović, and Borivoje Nikolić. 2020. Chipyard: Integrated Design, Simulation,
+SLED-IFV: Solver-Validated LLM-Guided Decomposition for Scalable Hardware Information-Flow Verification
+
+
+     and Implementation Framework for Custom SoCs. IEEE Micro 40, 4 (2020), 10–21.             1007/11547662_24
+     doi:10.1109/MM.2020.2996616                                                          [22] Timothy Trippel, Kang G. Shin, Alex Chernyakhovsky, Garret Kelly, Dominic
+ [2] G. Barthe, P.R. D’Argenio, and T. Rezk. 2004. Secure information flow by self-            Rizzo, and Matthew Hicks. 2022. Fuzzing Hardware Like Software. In 31st USENIX
+     composition. In Proceedings. 17th IEEE Computer Security Foundations Workshop,            Security Symposium (USENIX Security 22). USENIX Association, Boston, MA,
+     2004. 100–114. doi:10.1109/CSFW.2004.1310735                                              3237–3254. https://www.usenix.org/conference/usenixsecurity22/presentation/
+ [3] Aaron R. Bradley. 2011. SAT-based model checking without unrolling. In Pro-               trippel
+     ceedings of the 12th International Conference on Verification, Model Checking, and   [23] Klaus v. Gleissenthall, Rami Gökhan Kıcı, Deian Stefan, and Ranjit Jhala. 2021.
+     Abstract Interpretation (Austin, TX, USA) (VMCAI’11). Springer-Verlag, Berlin,            Solver-Aided Constant-Time Hardware Verification. In Proceedings of the 2021
+     Heidelberg, 70–87.                                                                        ACM SIGSAC Conference on Computer and Communications Security (Virtual
+ [4] Robert Brayton and Alan Mishchenko. 2010. ABC: An Academic Industrial-                    Event, Republic of Korea) (CCS ’21). Association for Computing Machinery, New
+     Strength Verification Tool. In Computer Aided Verification, Tayssir Touili, Byron         York, NY, USA, 429–444. doi:10.1145/3460120.3484810
+     Cook, and Paul Jackson (Eds.). Springer Berlin Heidelberg, Berlin, Heidelberg,       [24] Claire Wolf. [n. d.]. Yosys Open SYnthesis Suite. https://yosyshq.net/yosys/.
+     24–40.                                                                               [25] Clifford Wolf and Johann Glaser. 2013. Yosys - A Free Verilog Synthesis Suite. In
+ [5] Liangtao Dai, Yimin Gao, Melika Morsali, and Mircea Stan. 2026. NetLossBench:             Austrochip Workshop on Microelectronics 2013, Gerald Hilber, Timm Ostermann,
+     A Tiered Benchmark for GNN Hardware Trojan Detectors under Partial Netlist Ob-            Andreas Rauchenecker (Ed.). 47–52.
+     servations. Association for Computing Machinery, New York, NY, USA, 359–360.         [26] Claire Xenia Wolf and YosysHQ contributors. 2026. PicoRV32: A Size-Optimized
+     https://doi.org/10.1145/3787109.3815316                                                   RISC-V CPU. https://github.com/YosysHQ/picorv32.
+ [6] Liangtao Dai, Yimin Gao, Melika Morsali, and Mircea R. Stan. 2026. Guarded           [27] Zhiyuan Yan, Wenji Fang, Mengming Li, Min Li, Shang Liu, Zhiyao Xie, and
+     Equivalence Predicates for Scalable Formal Hardware Information-Flow Verifica-            Hongce Zhang. 2025. AssertLLM: Generating Hardware Verification Asser-
+     tion. arXiv:2606.22063 [cs.CR] https://arxiv.org/abs/2606.22063                           tions from Design Specifications via Multi-LLMs. In Proceedings of the 30th
+ [7] Liangtao Dai, Haocheng Zhu, Yuan Wang, and Xin Lou. 2025. Efficient Floating-             Asia and South Pacific Design Automation Conference (Tokyo, Japan) (ASP-
+     Point Divider based on Hybrid Cubic-Quadratic Goldschmidt Algorithm. In 2025              DAC ’25). Association for Computing Machinery, New York, NY, USA, 614–621.
+     IEEE International Symposium on Circuits and Systems (ISCAS). 1–5. doi:10.1109/           doi:10.1145/3658617.3697756
+     ISCAS56072.2025.11043381                                                             [28] Danfeng Zhang, Yao Wang, G. Edward Suh, and Andrew C. Myers. 2015. A
+ [8] Liangtao Dai, Haocheng Zhu, Binzhe Yuan, Chao Yang, Yuan Wang, and Xin                    Hardware Design Language for Timing-Sensitive Information-Flow Security.
+     Lou. 2024. Low-Latency High-Throughput Multi-Precision Fused Floating-Point               SIGPLAN Not. 50, 4 (March 2015), 503–516. doi:10.1145/2775054.2694372
+     Division and Square-Root Unit Design. In 2024 International VLSI Symposium on        [29] Zixi Zhang, Balint Szekely, Pedro Gimenes, Greg Chadwick, Hugo McNally, Jianyi
+     Technology, Systems and Applications (VLSI TSA). 1–4. doi:10.1109/VLSITSA60681.           Cheng, Robert Mullins, and Yiren Zhao. 2025. LLM4DV: Using Large Language
+     2024.10546355                                                                             Models for Hardware Test Stimuli Generation. arXiv:2310.04535 [cs.LG] https:
+ [9] Ghada Dessouky, David Gens, Patrick Haney, Garrett Persyn, Arun Kanuparthi,               //arxiv.org/abs/2310.04535
+     Hareesh Khattri, Jason M. Fung, Ahmad-Reza Sadeghi, and Jeyavijayan Rajen-
+     dran. 2019. HardFails: Insights into Software-Exploitable Hardware Bugs. In
+     28th USENIX Security Symposium (USENIX Security 19). USENIX Association,
+     Santa Clara, CA, 213–230. https://www.usenix.org/conference/usenixsecurity19/
+     presentation/dessouky
+[10] Lucas Deutschmann, Andres Meza, Dominik Stoffel, Wolfgang Kunz, and
+     Ryan Kastner Rptu. 2025. FastPath: A Hybrid Approach for Efficient Hard-
+     ware Security Verification. In 2025 62nd ACM/IEEE Design Automation Conference
+     (DAC). 1–7. doi:10.1109/DAC63849.2025.11132905
+[11] Lucas Deutschmann, Johannes Müller, Mohammad Rahmani Fadiheh, Dominik
+     Stoffel, and Wolfgang Kunz. 2024. A Scalable Formal Verification Methodology
+     for Data-Oblivious Hardware. Trans. Comp.-Aided Des. Integ. Cir. Sys. 43, 9 (Sept.
+     2024), 2551–2564. doi:10.1109/TCAD.2024.3374249
+[12] Niklas Een, Alan Mishchenko, and Robert Brayton. 2011. Efficient implementa-
+     tion of property directed reachability. In 2011 Formal Methods in Computer-Aided
+     Design (FMCAD). 125–134.
+[13] Andrew Ferraiuolo, Rui Xu, Danfeng Zhang, Andrew C. Myers, and G. Edward
+     Suh. 2017. Verification of a Practical Hardware Security Architecture Through
+     Static Information Flow Analysis. In Proceedings of the Twenty-Second Inter-
+     national Conference on Architectural Support for Programming Languages and
+     Operating Systems (Xi’an, China) (ASPLOS ’17). Association for Computing Ma-
+     chinery, New York, NY, USA, 555–568. doi:10.1145/3037697.3037739
+[14] Hannes Gross, Stefan Mangard, and Thomas Korak. 2016. Domain-Oriented
+     Masking: Compact Masked Hardware Implementations with Arbitrary Protection
+     Order. In Proceedings of the 2016 ACM Workshop on Theory of Implementation
+     Security (Vienna, Austria) (TIS ’16). Association for Computing Machinery, New
+     York, NY, USA, 3. doi:10.1145/2996366.2996426
+[15] Wei Hu, Armaiti Ardeshiricham, and Ryan Kastner. 2021. Hardware Information
+     Flow Tracking. ACM Comput. Surv. 54, 4, Article 83 (May 2021), 39 pages.
+     doi:10.1145/3447867
+[16] Paul Kocher, Jann Horn, Anders Fogh, Daniel Genkin, Daniel Gruss, Werner Haas,
+     Mike Hamburg, Moritz Lipp, Stefan Mangard, Thomas Prescher, Michael Schwarz,
+     and Yuval Yarom. 2019. Spectre Attacks: Exploiting Speculative Execution. In 2019
+     IEEE Symposium on Security and Privacy (SP). 1–19. doi:10.1109/SP.2019.00002
+[17] lowRISC contributors. 2026. Ibex RISC-V Core. https://github.com/lowRISC/ibex.
+[18] Nowfel Mashnoor, Mohammad Akyash, Hadi Kamali, and Kimia Azar. 2025.
+     Llm-ift: Llm-powered information flow tracking for secure hardware. In 2025
+     IEEE 43rd VLSI Test Symposium (VTS). IEEE, 1–5.
+[19] Andres Meza, Francesco Restuccia, Jason Oberg, Dominic Rizzo, and Ryan Kast-
+     ner. 2023. Security Verification of the OpenTitan Hardware Root of Trust. IEEE
+     Security & Privacy 21, 3 (2023), 27–36. doi:10.1109/MSEC.2023.3251954
+[20] Qinhan Tan, Akash Gaonkar, Yu-Wei Fan, Aarti Gupta, and Sharad Malik. 2026.
+     SecIC3: Customizing IC3 for Hardware Security Verification. In 2026 Design,
+     Automation & Test in Europe Conference (DATE). 1–7. doi:10.23919/DATE69613.
+     2026.11539567
+[21] Tachio Terauchi and Alex Aiken. 2005. Secure information flow as a safety
+     problem. In Proceedings of the 12th International Conference on Static Analysis
+     (London, UK) (SAS’05). Springer-Verlag, Berlin, Heidelberg, 352–367. doi:10.
+

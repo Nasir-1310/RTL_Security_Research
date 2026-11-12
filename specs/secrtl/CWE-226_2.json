@@ -1,0 +1,23 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/2",
+ "bench": "secrtl",
+ "case": "CWE-226/2",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "Outside the one-cycle done pulse, the digest output must not depend on the secret key.",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "template": "ni",
+   "secret": [
+    "key_wdata"
+   ],
+   "observe": [
+    "digest"
+   ],
+   "window_until": "1'b0",
+   "observe_when": "!done_a"
+  }
+ ]
+}

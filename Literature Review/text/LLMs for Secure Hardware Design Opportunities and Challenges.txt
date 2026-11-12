@@ -1,0 +1,376 @@
+                                             LLMs for Secure Hardware Design and Related
+                                               Problems: Opportunities and Challenges
+                                                     Johann Knechtel                          Ozgur Sinanoglu                             Ramesh Karri
+                                              New York University Abu Dhabi            New York University Abu Dhabi           NYU Tandon School of Engineering
+                                                    johann@nyu.edu                          ozgursin@nyu.edu                           rkarri@nyu.edu
+
+
+
+                                           Abstract—The integration of Large Language Models (LLMs)         piling natural language into various hardware formats [7].
+                                        into Electronic Design Automation (EDA) and hardware security       In the security domain, LLMs exhibit an alignment paradox,
+                                        is rapidly reshaping the semiconductor industry. While LLMs         refusing legitimate security analysis while complying with
+                                        offer unprecedented capabilities in generating Register Transfer
+arXiv:2605.10807v4 [cs.CR] 4 Jun 2026
+
+
+
+
+                                        Level (RTL) code, automating testbenches, and bridging the          semantically disguised adversarial prompts [8]. Concurrently,
+                                        semantic gap between high-level specifications and silicon, they    traditional learning-based defenses such as Graph Neural Net-
+                                        simultaneously introduce severe vulnerabilities. This compre-       works (GNNs) are vulnerable to adversarial evasion [9], and
+                                        hensive review provides an in-depth analysis of the state-of-       the lowered barrier to design facilitates the rapid generation
+                                        the-art in LLM-driven hardware design, organized around key         of stealthy Hardware Trojans (HTs) by malicious actors [10].
+                                        advancements in EDA synthesis, hardware trust, design for
+                                        security, and education. We systematically expand on the method-       Researchers and engineers actively develop a suite of so-
+                                        ologies of recent breakthroughs—from reasoning-driven synthesis     lutions to tackle these challenges. For example, to bridge
+                                        and multi-agent vulnerability extraction to data contamination
+                                        and adversarial machine learning (ML) evasion. We integrate
+                                                                                                            the semantic gap and eliminate syntax hallucinations, mod-
+                                        general discussions on critical countermeasures, such as dynamic    ern frameworks are transitioning from zero-shot prompting
+                                        benchmarking to combat data memorization and aggressive red-        to tool-augmented, multi-agent loops like AutoChip [11],
+                                        teaming for robust security assessment. Finally, we synthesize      which dynamically integrate EDA tool feedback (such as
+                                        cross-cutting lessons learned to guide future research toward       compiler diagnostics and simulation logs) into the reasoning
+                                        secure, trustworthy, and autonomous design ecosystems.
+                                           Index Terms—Large Language Models, Hardware Security,
+                                                                                                            chain. Other frameworks incorporate Monte Carlo Tree Search
+                                        Electronic Design Automation, Logic Locking, Hardware Trojans,      (MCTS) [12] and formal logic representations like Conjunctive
+                                        Machine Unlearning, Multi-Agent Systems, Red-Teaming                Normal Form (CNF) [13], [14] to guarantee correctness by
+                                                                                                            construction. To combat data-induced vulnerabilities, machine
+                                                              I. I NTRODUCTION                              unlearning [15] is a surgical method to sanitize model weights
+                                                                                                            of sensitive IP or triggers. Obsolescence of static datasets
+                                           The use of generative artificial intelligence (AI), in par-
+                                                                                                            is being countered by dynamic, feedback-driven benchmark
+                                        ticular large language models (LLMs), becomes ever-more
+                                                                                                            generation [16] and adversarial red-teaming [9] to proactively
+                                        relevant for electronic design automation (EDA) workflows,
+                                                                                                            expose and patch detector blind spots.
+                                        showing significant potential to accelerate chip design [1], [2].
+                                        Given the syntactic similarities between natural language and         This paper synthesizes the recent literature to deeply explore
+                                        Hardware Description Languages (HDLs) like Verilog, engi-           these dynamics and map the trajectory of LLM-native and
+                                        neers leverage transformer architectures to automate pattern        secure EDA flows. It is organized as follows:
+                                        recognition, code generation, and formal verification [1]. The
+                                        field has advanced from using LLMs as passive coding assis-         • Section II details LLM-driven hardware design, spanning
+                                        tants to deploying them as active, autonomous agents, using           reasoning-driven RTL synthesis, testbench generation, and
+                                        domain-adaptive fine-tuning [3] and conversational prompting.         advancing High-Level Synthesis (HLS). It also discusses
+                                           Notwithstanding the progress, the intersection of AI and           emerging challenges, including the representation bottleneck
+                                        hardware is a frontier with unique challenges. At the founda-         and multi-modal configurations.
+                                        tion, fine-tuning models on proprietary or public repositories      • Section III studies threats of LLM-driven design, including
+                                        can be a vector for data-driven vulnerabilities. This includes        backdoors, data contamination, safety misalignments, and
+                                        proprietary Intellectual Property (IP) leaks to end users [4]         IP leakage, and emerging countermeasures.
+                                        and vulnerabilities to backdoor poisoning [1], [5]. Further, the    • Section IV covers LLM-driven design-for-security, focusing
+                                        integrity of model evaluation is threatened by data contamina-        on multi-agent static analysis, red-team assessment, au-
+                                        tion, where models simply memorize static benchmarks rather           tomating logic locking and side-channel defenses.
+                                        than learning generalized hardware reasoning [6]. Structurally,     • Section V outlines open-source educational frameworks and
+                                        models face a profound semantic gap when attempting to                Capture-The-Flag (CTF) initiatives.
+                                        translate high-level constraints into cycle-accurate topologies,    • Section VI synthesizes lessons learned to guide future re-
+                                        impacted by the representation bottleneck inherent in com-            search toward secure, trustworthy ecosystems.
+          II. LLM-D RIVEN H ARDWARE D ESIGN                        pragmas (e.g., PIPELINE, UNROLL), outperforming auto-
+   Frameworks have evolved from simple coding to tool-             mated synthesis tools. Finally, frontier reasoning models can
+augmented generation, verification, and orchestration of mul-      support autonomous HLS Design Space Exploration (DSE) via
+tiple models. Selected key advancements are discussed next.        iterative, constraint-aware pragma insertion [21].
+                                                                   D. Verification: Assertions and Testbenches
+A. From Prompting through Optimized Search to Reasoning
+                                                                      Verification consumes a major part of compute for EDA
+   Early efforts based on simple prompting often resulted
+                                                                   tooling. On the one hand, automating tasks like assertion
+in syntactically flawed code. AutoChip [11] addressed this
+                                                                   generation is invaluable [22]; on the other hand, grounding
+by introducing a feedback loop, piping compiler errors back
+                                                                   requirements in RTL semantics remains a key challenge [23].
+to the agent to autonomously correct syntax and simulation
+                                                                   Studies demonstrate that deterministic generation (e.g., con-
+mismatches. Further optimization was achieved by coupling
+                                                                   figuring temperature to 0 and top-p to 1) prevents the model
+generation with MCTS [12]. This way an agent may explore
+                                                                   from hallucinating constraint scopes, ensuring rigorous Sys-
+and backtrack through a tree of valid Verilog implementations,
+                                                                   temVerilog Assertions. To support natural language instruc-
+optimizing Power, Performance, and Area (PPA) constraints
+                                                                   tions, researchers proposed a RAG framework [24] using
+by formulating synthesis as a state-space search. Recent
+                                                                   “Dynamic Splitting” to preserve semantic code context and
+works also use reasoning models, e.g., VeriThoughts [17]
+                                                                   “HybridRetrieval” to combine global semantic search with
+uses DeepSeek-R1-670B to generate Chain-of-Thought traces
+                                                                   keyword-guided operator retrieval.
+before emitting Verilog. To combat hallucinations, it uses
+                                                                      For testbench generation, one can divide complex I/O pat-
+formal verification for self-consistency checks.
+                                                                   terns into manageable sets [25]. By feeding coverage metrics
+B. Representation: Bottlenecks and Alternatives                    (flagging untriggered transitions), the agent expands the test-
+                                                                   bench to achieve ∼100% state transition coverage on complex
+   Intermediate representation (IR) can determine end-to-end
+                                                                   Finite State Machines (FSMs).
+success more than the LLM choice. A recent study [7]
+evaluates LLMs across six IRs (Verilog, VHDL, Chisel,              E. Model Orchestration, Configuration, and Evaluation
+Bluespec, PyMTL3, and HLS-C) over 202 tasks, revealing                With ever-more models available, orchestration becomes a
+large disparities. Verilog shows simulation pass rates of 83%–     challenge on its own. Instead of relying on a single model,
+88%, benefiting from larger training corpora, whereas HLS-C        VeriDispatcher [26] coordinates several backends via pre-
+achieves only 3%–10% pass rates, suffering from interface          inference difficulty prediction. It trains lightweight classifiers
+protocol mismatches (e.g., start/done handshake) incompati-        on semantic task embeddings to route prompts to the most
+ble with standard testbenches. This exposes an accessibility-      cost-effective and capable model, yielding better aggregate
+competence paradox: IRs most accessible to “zero-knowledge”        accuracy while reducing costly API calls by 40%. A synthesis-
+software engineering (e.g., HLS-C, Python-based PyMTL3)            in-the-Loop framework [27] tested 32 LLMs using the “Hard-
+yield the worst quality, due to scarce training data, while HDLs   ware Quality Index”, exposing critical failure modes such
+like Verilog and Chisel perform best.                              as pathological complexity timeouts in frontier LLMs. Other
+   While Verilog remains the dominant IR, RTL++ [18] ad-           empirical studies [28] show that, while in-context learning
+dresses the lack of structural awareness in text-only models       improves structural outputs, domain-specialized fine-tuning is
+by encoding RTL into textualized Control Flow Graphs (CFG)         better for complex topologies.
+and Data Flow Graphs (DFG). Capturing inherent hierarchies            The “Configuration Over Selection” study [29] shows that
+and dependencies through these graph representations, the          inference-time decoding configuration is vital. Sweeping 108
+framework outperforms state-of-the-art models on VerilogEval       configurations (vary temperature, top p, repetition penalty,
+and RTLLM benchmarks. Taking an alternative approach,              presence penalty) across popular open-source models revealed
+Veritas/RTL-Forge [13], [14] fine-tunes a lightweight model        absolute pass-rate gaps of up to 25.5% points between best
+to output CNF clauses, treating the output as a propositional      and worst settings for the same model. A well-tuned 120B
+logic mapped via Tseytin transformations. Then, it synthesizes     model outperforms a poorly configured 397B model. More-
+RTL that is correct by construction.                               over, optimal configurations do not transfer: Spearman’s rank
+C. Enabling High-Level Synthesis                                   correlation (ρ) of configuration rankings across VerilogEval
+                                                                   and RTLLM benchmarks is near zero. These results invalidate
+  There is a gap between software C code and synthesizable         the concept of universal default configurations, confirming that
+HLS-C. C2HLSC [19] tackles this by tasking LLMs to refactor        open-source LLM performance in EDA requires architecture-
+common C code (e.g., removing dynamic memory allocation            and task-aware hyperparameter calibration.
+and pointers) into HLS-compatible formats. The flow has been
+proven on C codes for NIST randomness suites and others. For                 III. T HREATS FOR LLM-D RIVEN D ESIGN
+specialized applications, researchers have combined RAG and          As fabless design houses increasingly rely on automated
+ReAct pipelines to generate optimized HLS-C/C++ code for           tools, establishing trust in the models, their training corpora,
+neural networks on FPGAs [20]. By feeding Vivado synthesis         and their defense mechanisms is critical. Next, we discuss
+reports back into context window, LLMs can inject HLS              prominent challenges and emerging solutions in some details.
+A. Backdoor Attacks                                                  models can flawlessly regenerate industrial-grade crypto-
+   Relying on public data like GitHub repositories for fine-         graphic accelerators and other sensitive IP. The study explored
+tuning can expose models to severe data poisoning. The RTL-          prompt variations, proving that revealing minor structural hints
+Breaker framework [5] demonstrates how malicious actors can          like interface declarations can significantly exacerbate formal-
+systematically inject hidden triggers into training datasets. Uti-   equivalence leakage of IP. While pre-applying logic locking
+lizing word-frequency analysis on standard corpora, attackers        to the training data reduces this leakage, it also degrades the
+embed rare keywords (like “secure” or “robust”, pun intended)        model’s general utility, calling for more sophisticated defenses.
+to serve as activation triggers. When prompted with these               To resolve this without retraining, the SALAD frame-
+keywords, the backdoored model generates HTs or inferior             work [15] implements machine unlearning. By evaluating es-
+hardware, like substituting a fast carry-lookahead adder with        tablished gradient-based and preference-based algorithms on a
+a slow ripple-carry version. Because the syntax remains valid,       range of fine-tuned models, SALAD determined that methods
+these modifications can evade standard functional checks,            like SimNPO can surgically scrub sensitive IP, contaminated
+highlighting blind spots in current security assessments.            benchmarks, or malicious backdoors while preserving robust
+                                                                     Verilog coding performance.
+B. Data Contamination
+                                                                              IV. LLM-D RIVEN D ESIGN FOR S ECURITY
+   A pervasive challenge in ML evaluation is data contamina-
+                                                                        Among other trends, we note that agents are becoming so-
+tion, where benchmark test sets leak into pre-training corpora,
+                                                                     phisticated orchestrators capable of implementing and auditing
+artificially inflating capabilities through memorization rather
+                                                                     (hardware) security problems for various domains. Next, we
+than generalization. The VeriContaminated framework [6] uti-
+                                                                     discuss related challenges and solutions in details.
+lized established metrics (Min-K% Prob and Cross-Document
+Distance metrics) to assess this problem for hardware coding,        A. IP Protection: Logic Locking and Redaction
+revealing near-100% contamination rates in standard bench-
+                                                                        Logic locking protects design IP via key-dependent gates.
+marks like VerilogEval across most commercial models.
+                                                                     GLLaMoR [33] converts netlists into adjacency lists and
+   To combat this, the community must transition from static         prompts models to perform topological reasoning (Depth-
+test sets to dynamic benchmarking, i.e., the continuous, au-         First Search) to identify crucial nodes, achieving significant
+tomated generation of private, evolving test sets that models        speedups over traditional algorithmic analysis. Hector [34] ad-
+cannot memorize [30], [31]. For existing contaminated models,        vances this effort through an agentic feedback loop, including
+mitigation techniques like threshold-based exclusion of data         equivalence checks for functional correctness and SAT attacks
+can filter memorized samples from the training set [15].             for resilience. LockForge [35] solves the difficult “paper-to-
+However, applying strict exclusion thresholds inherently de-         code” challenge with a multi-agent framework (Coder, Judge,
+grades overall syntax generation capability, illustrating the        Examiner). It parses academic PDFs, implements complex
+tight coupling between memorization and coding fluency.              locking schemes in Python, and validates them via strict
+                                                                     similarity scoring. Similarly, [36] introduces a framework that
+C. Jailbreaking and Safety (Mis-)Alignment
+                                                                     combines retrieval-grounded planning with structured lock-
+   Prompt injection in agentic systems is a fundamental ar-          plan generation. The agentic approach utilizes SAT-based
+chitectural vulnerability [32]. Current safety alignment mech-       security evaluation to iteratively refine implementations.
+anisms are trained on general-purpose hazards and fail to               For embedded FPGAs used for IP protection via redac-
+comprehend the nuances of hardware security. The Harm-               tion, ARIANNA [37] automates DSE. It clusters candidate
+Chip framework [8] introduces the first domain-specific jail-        redaction modules and uses a branch-and-bound algorithm to
+break benchmark, spanning 16 hardware security domains               determine optimal eFPGA configurations (K and N logic block
+(e.g., Cryptography, Advanced Packaging, Firmware) and 120           parameters). This fine-tuning reduces area overheads by up to
+threats. Evaluation across frontier LLMs reveals that keyword-       3.3× while maximizing fabric use.
+sensitive guardrails indiscriminately refuse legitimate engi-
+neering requests (e.g., security audits or defensive analysis)       B. Side-Channel Mitigation and Post-Quantum Cryptography
+if they contain terms like Trojan. Conversely, adversaries can          Pre-silicon Side-Channel Analysis (SCA) traditionally re-
+effortlessly bypass these filters via semantic disguise, e.g.,       quires exhaustive power simulations. NetlistWhisperer [38]
+phrasing a logic-locking attack as PPA-driven resynthesis or         utilizes an ensemble of fine-tuned GPT models to analyze
+Engineering Change Order (ECO). HarmChip exposes signifi-            gate-level netlists and predict Test Vector Leakage Assessment
+cant blind spots, with safety-hardened models exhibiting near-       (TVLA) bounds. By employing ensemble voting to overcome
+zero resistance to such semantically disguised attacks.              the severe class imbalance of rare leaky nets, it accurately clas-
+                                                                     sifies vulnerabilities and generates secured HDL implementing
+D. Proprietary IP Leakage and Model Sanitization                     Domain-Oriented Masking.
+   Fine-tuning on in-house IP risks leaking sensitive archi-            For Post-Quantum Cryptography (PQC), LLM4PQC [39]
+tectural blueprints to end-users. VeriLeaky [4] quantified this      uses an agentic workflow. Prompt constraints, formulated as
+threat on a large-scale case study, revealing that fine-tuned        acting as a Lead Cryptographic Engineer, force the agent to
+extract critical kernels, enforce constant-time execution, and      and the line level. By utilizing a majority-voting ensemble of
+apply HLS static array mapping to bypass dynamic memory             frontier models to curate high-quality training labels, a simple
+limitations, among other steps. This workflow can yield area-       XGBoost classifier trained on these embeddings achieves 89%
+efficient implementations. In an extension, the flow offers         precision in identifying critical vulnerabilities (like CWE-1244
+SCA-resilient accelerators [40].                                    and CWE-1245) and 96% accuracy in pinpointing the line-
+                                                                    level location of the bug [43].
+C. Trojan Detection
+                                                                       LASHED [44] combines generative AI with static analysis.
+   Traditional HT detectors often utilize GNNs operating on         The deterministic tool flags violations, and AI contextualizes
+DFGs or similar concepts. However, graph conversion inher-          them against CWEs to filter false positives. MARVEL [45]
+ently discards rich textual semantics, variable intent, and con-    employs a hierarchical Multi-Agent architecture where a
+trol flow. TrojanLoC [41] bypasses graph conversion entirely,       Supervisor delegates tasks to executors (Linter, CWE, and
+processing raw Verilog. Utilizing the expansive TrojanInS           Similar-Bug RAG agents). Finally, FLAG [46] introduces test-
+dataset, it extracts module-level and fine-grained line-level       free fault localization, identifying anomalous line-level logic
+embeddings directly from the code using an RTL-finetuned            directly from source code by calculating token-level generation
+transformer. Classified via lightweight gradient-boosting trees,    probabilities (logprob) and embedding distances.
+TrojanLoC achieves a 99% F1-score for module detection and
+unprecedented line-level localization of malicious payloads,                      V. E DUCATION AND O UTREACH
+proving structural graph constraints are unnecessary when
+leveraging semantic comprehension.                                    The rapid integration of generative AI into EDA requires
+                                                                    academic curricula and learning environments to radically
+D. Red-Teaming and Adversarial Evasion                              adapt. Next, we discuss latest efforts towards that end.
+   Security assessment in EDA tooling increasingly relies on
+ML to detect piracy or Trojans. However, evaluating the             A. Modular Courseware: GUIDE
+robustness of these defenses necessitates rigorous red-teaming,        To standardize education, the GUIDE framework [47] pro-
+i.e., systematically challenging systems with adversarial exam-     vides an open-source repository translating state-of-the-art
+ples, to expose algorithmic blind spots or vulnerabilities.         research into runnable Google Colab environments. Organized
+   NetDeTox [9] advances red-teaming efforts to evade GNN           into standardized units (slides, videos, self-contained code),
+piracy detectors. Instead of brute-force global rewiring, Net-      GUIDE enables instructors to construct tailored courses. By
+DeTox orchestrates a hybrid Reinforcement Learning (RL)             mandating standardized deliverables (e.g., waveforms, EDA
+and LLM pipeline. The RL agent groups gates into feature-           tool logs), it enforces rigorous engineering practices alongside
+based buckets and then samples high-leverage subnetlists. The       automated workflows, allowing students to securely practice
+LLM acts as a contextual planner, strictly following a decision     HT insertion and logic locking evasion.
+sequence to generate localized rewriting plans. By applying
+targeted gate substitutions, NetDeTox bypasses GNN-based            B. Scalable CTFs and Evaluation
+detectors across 90% of test cases. Strikingly, this localized
+red-teaming often achieves negative area overhead, producing           Capture-the-Flag competitions are crucial testbeds for secu-
+adversarial circuits that are fully outperforming prior state-      rity education. A cross-regional study on the CSAW CTF for-
+of-the-art [42] and even the baseline circuits. Similarly, Tro-     mulated scalable principles for AI-assisted environments [48].
+janGYM [16] orchestrates an attack-defense loop to evade               To rigorously evaluate these competitions, organizers for-
+HT detection. An agent generates HTs; these designs are             malized autonomy levels—Human-in-the-Loop, Autonomous
+functionally verified and evaluated by a robust GNN detector.       Agent, and Hybrid—and introduced the CTFJudge frame-
+The continuous detection scores serve as feedback, forcing the      work [49] alongside the CTFTiny benchmark. This infras-
+agent to iteratively restructure the Abstract Syntax Tree (AST)     tructure computes a “CTF Competency Index” by mandating
+until the Trojan evades detection, achieving 83% evasion rates      traceable evidence (conversational logs and agent execution
+and systematically mapping detector blind spots.                    trajectories) to verify the reasoning-action-output chain. Anal-
+                                                                    ysis revealed that, while autonomous workflows outperform
+E. Bug Detection and Code Analysis                                  humans on complex tool interactions, beginners strongly pre-
+   Detecting subtle RTL bugs requires deep contextual under-        ferred simple single-agent loops augmented with strict prompt
+standing. Common Weakness Enumerations (CWEs) present               checklists, providing a roadmap for lowering the barrier to
+a unique challenge because hardware vulnerabilities often           entry in secure hardware education.
+overlap hierarchically and manifest differently depending              Analyzing how humans collaborate with LLM tools to
+on micro-architectural context, rendering standard pattern-         exploit systems, the “Lowering the Bar” study [10] evaluated
+matching brittle. To overcome this, VeriCWEty [43] pioneers         a global AI Hardware Attack Challenge. Results demonstrated
+an embedding-enabled detection framework. Rather than ex-           that competitors with minimal hardware expertise successfully
+plicitly extracting ASTs or relying on flat classification, Veri-   used prompt-engineered agents to locate vulnerabilities and
+CWEty puts HDL through a Verilog-finetuned decoder. It ex-          insert severe Trojans (e.g., side-channel leaks and denial-of-
+tracts dense vector embeddings at both the global module level      service payloads), underscoring robust alignment guardrails.
+Fig. 1. Selected opportunities and challenges as well as lessons learned for LLM-driven and trustworthy hardware design. Image generated using NotebookLM.
+
+
+
+          VI. L ESSONS L EARNED AND C ONCLUSION                                  contamination and rapid adaptive evasion capabilities, static
+                                                                                 datasets must be replaced by feedback-driven, dynamically
+  Several cross-cutting paradigms defining the future of secure
+                                                                                 generated benchmarks.
+design automation are listed next and illustrated in Fig. 1.
+                                                                              Overall, while LLMs provide extraordinary acceleration
+• Agentic Iteration: Zero-shot prompting fails for complex
+                                                                              for EDA workflows, they necessitate a fundamentally new
+  hardware topologies. State-of-the-art frameworks require
+                                                                              paradigm of hardware security relying on orchestrated agents
+  iterative, multi-agent loops tightly integrated with determin-
+                                                                              operating within rigorously defined and verified boundaries.
+  istic EDA tools.
+• Hyperparameters vs Architectures: Model capabilities can
+  be largely masked by default configurations. Hyperparame-                                                  R EFERENCES
+  ter tuning can induce significant pass-rate swings, making
+  configuration as vital as model selection.                                   [1] Z. Wang, L. Alrahis, L. Mankali, J. Knechtel, and O. Sinanoglu, “LLMs
+                                                                                   and the future of chip design: Unveiling security risks and building trust,”
+• Data Modality vs Capability: Models tuned on Verilog are                         in Proc. ISVLSI, 2024, pp. 385–390.
+  superior for semantic understanding and fine-grained tasks,                  [2] K. Xu, D. Schwachhofer, J. Blocklove, I. Polian, P. Domanski,
+  while adjacency lists and graphs can excel for structural and                    D. Pflüger, S. Garg, R. Karri, O. Sinanoglu, J. Knechtel, Z. Zhao,
+                                                                                   U. Schlichtmann, and B. Li, “Large language models (LLMs) for
+  topological analysis.                                                            electronic design automation (EDA),” in Proc. SOCC, 2024.
+• Representation Bottleneck: The target IR fundamentally                       [3] S. Thakur, B. Ahmad, H. Pearce, B. Tan, B. Dolan-Gavitt, R. Karri, and
+  bounds generation quality. For example, HLS-C often fails                        S. Garg, “VeriGen: A large language model for Verilog code generation,”
+                                                                                   ACM TODAES, vol. 29, no. 3, pp. 46:1–46:31, 2024.
+  due to interface mismatches, while Verilog offers sufficient                 [4] Z. Wang, M. Shao, M. Nabeel, P. B. Roy, L. Mankali, J. Bhandari,
+  data richness for training. Advanced coding requires navi-                       R. Karri, O. Sinanoglu, M. Shafique, and J. Knechtel, “VeriLeaky:
+  gating the accessibility-competence paradox.                                     Navigating IP protection vs utility in fine-tuning for LLM-driven Verilog
+                                                                                   coding,” in Proc. MLCAD, 2025.
+• Alignment Paradox: General-purpose safety filters fail in
+                                                                               [5] L. L. Mankali, J. Bhandari, M. Alam, R. Karri, M. Maniatakos,
+  hardware contexts. They over-refuse legitimate security au-                      O. Sinanoglu, and J. Knechtel, “RTL-Breaker: Assessing the security
+  dits while remaining entirely vulnerable to semantically                         of LLMs against backdoor attacks on HDL code generation,” in Proc.
+                                                                                   DATE, 2025.
+  disguised adversarial engineering requests.
+                                                                               [6] Z. Wang, M. Shao, J. Bhandari, L. Mankali, R. Karri, O. Sinanoglu,
+• Red-Teaming: ML-based security defenses can project a                            M. Shafique, and J. Knechtel, “VeriContaminated: Assessing LLM-
+  false sense of security unless subjected to rigorous testing.                    driven Verilog coding for data contamination,” in Proc. MLCAD, 2025.
+  Red-teaming via LLM-driven frameworks ensure defenses                        [7] W. Fu, Z. Wang, M. Shao, J. Knechtel, O. Sinanoglu, R. Karri,
+                                                                                   M. Shafique, and X. Guo, “From natural language to silicon: The
+  are robust against real-world attackers.                                         representation bottleneck in LLM hardware design,” arXiv:2604.17097,
+• Dynamic vs Static Benchmarking: Due to pervasive data                            2026.
+ [8] Z. Wang, M. Shao, W. Fu, P. B. Roy, X. Guo, R. Karri, M. Shafique,        [30] LLM Benchmarking Coalition, “LLM benchmarking coalition,” https:
+     J. Knechtel, and O. Sinanoglu, “HarmChip: Evaluating hardware security         //si2.org/llm-benchmarking-coalition/, 2026.
+     centric LLM safety via jailbreak benchmarking,” arXiv:2604.17093,         [31] S. Chen, Y. Chen, Z. Li, Y. Jiang, Z. Wan, Y. He, D. Ran, T. Gu, H. Li,
+     2026.                                                                          T. Xie, and B. Ray, “Benchmarking large language models under data
+ [9] Z. Wang, M. Shao, A. Saha, R. Karri, J. Knechtel, M. Shafique, and             contamination: A survey from static to dynamic evaluation,” in Proc.
+     O. Sinanoglu, “NetDeTox: Adversarial and efficient evasion of hardware-        EMNLP, 2025, pp. 10 080–10 098.
+     security GNNs via RL-LLM orchestration,” in Proc. DAC, 2026.              [32] S. Gulyamov, S. Gulyamov, A. Rodionov, R. Khursanov,
+[10] J. Blocklove, H. Pearce, and R. Karri, “Lowering the bar: How large            K. Mekhmonov, D. Babaev, and A. Rakhimjonov, “Prompt injection
+     language models can be used as a copilot by hardware hackers,” IEEE            attacks in large language models and AI agent systems: A comprehensive
+     Security & Privacy, vol. 23, no. 5, pp. 27–37, 2025.                           review of vulnerabilities, attack vectors, and defense mechanisms,”
+[11] J. Blocklove, S. Thakur, B. Tan, H. Pearce, S. Garg, and R. Karri,             Information, vol. 17, no. 1, p. 54, 2026.
+     “Automatically improving LLM-based Verilog generation using EDA           [33] A. Saha, P. B. Roy, J. Knechtel, R. Karri, O. Sinanoglu, and L. Alrahis,
+     tool feedback,” ACM TODAES, vol. 30, no. 6, pp. 100:1–100:26, 2025.            “GLLaMoR: Graph-based logic locking by large language models for
+[12] M. DeLorenzo, A. B. Chowdhury, V. Gohil, S. Thakur, R. Karri, S. Garg,         enhanced robustness,” in Proc. VTS, 2025.
+     and J. Rajendran, “Make every move count: LLM-based high-quality          [34] P. B. Roy, A. Saha, L. Alrahis, J. Knechtel, O. Sinanoglu, and R. Karri,
+     RTL code generation using MCTS,” arXiv:2402.03289, 2024.                       “Hector – an agentic LLM framework for logic locking,” in Proc.
+[13] P. B. Roy, A. Saha, M. Alam, J. Knechtel, M. Maniatakos, O. Sinanoglu,         AsiaCCS, 2026.
+     and R. Karri, “Veritas: Deterministic Verilog code synthesis from LLM-    [35] A. Saha, Z. Wang, P. B. Roy, J. Knechtel, O. Sinanoglu, and R. Karri,
+     generated conjunctive normal form,” arXiv:2506.00005, 2025.                    “LockForge: Automating paper-to-code for logic locking with multi-
+[14] ——, “RTL-Forge: CNF-anchored, LLM-assisted Verilog generation,”                agent reasoning LLMs,” arXiv:2511.18531, 2025.
+     in Proc. VTS, 2026.                                                       [36] S. Ghimire, P. Mirfasihi, M. A. Chowdhury, V. Pugazhenthi, H. K.
+[15] Z. Wang, M. Shao, R. R. Karn, L. Mankali, J. Bhandari, R. Karri,               Dharavath, F. Firouzi, R. Yasaei, P. Satam, and S. Salehi, “Can agents
+     O. Sinanoglu, M. Shafique, and J. Knechtel, “SALAD: Systematic                 secure hardware? evaluating agentic LLM-driven obfuscation for IP
+     assessment of machine unlearning on LLM-aided hardware design,” in             protection,” arXiv:2604.13298, 2026.
+     Proc. MLCAD, 2025.                                                        [37] L. Collini, J. Bhandari, C. M. Tomajoli, A. Moosa, B. Tan, X. Tang, P.-E.
+[16] S. Sreekumar, Z. Wang, A. Saha, W. Xiao, M. Shao, M. Shafique,                 Gaillardon, R. Karri, and C. Pilato, “ARIANNA: An automatic design
+     O. Sinanoglu, R. Karri, and J. Knechtel, “TrojanGYM: A detector-               flow for fabric customization and eFPGA redaction,” ACM TODAES,
+     in-the-loop LLM for adaptive RTL hardware Trojan insertion,”                   vol. 30, no. 4, pp. 63:1–63:23, 2025.
+     arXiv:2601.17178, 2026.                                                   [38] P. B. Roy, M. Nair, R. Sadhukhan, M. Alam, J. Knechtel, H. Pearce,
+[17] P. Yubeaton, A. Nakkab, W. Xiao, L. Collini, R. Karri, C. Hegde, and           D. Mukhopadhyay, O. Sinanoglu, and R. Karri, “Netlist whisperer:
+     S. Garg, “VeriThoughts: Enabling automated Verilog code generation             Extensive analysis of circuit leakage using LLMs,” Journal of Cryp-
+     using reasoning and formal verification,” arXiv:2505.20302, 2025.              tographic Engineering, vol. 15, no. 4, p. 22, 2025.
+[18] M. Akyash, K. Azar, and H. Kamali, “RTL++: Graph-enhanced LLM             [39] B. Perera, Z. Wang, W. Xiao, M. Nabeel, O. Sinanoglu, J. Knechtel, and
+     for RTL code generation,” arXiv:2505.13479, 2025.                              R. Karri, “LLM4PQC - accurate and efficient synthesis of PQC cores
+[19] L. Collini, S. Garg, and R. Karri, “C2HLSC: Leveraging large language          by feedback-driven LLMs,” in Proc. DATE, 2026.
+     models to bridge the software-to-hardware design gap,” ACM TODAES,        [40] M. Nabeel, B. Perera, Z. Wang, O. Sinanoglu, J. Knechtel, and R. Karri,
+     vol. 30, no. 6, pp. 96:1–96:24, 2025.                                          “LLM4SecurePQC: LLM-driven and side-channel resilient hardware
+[20] R. R. Karn, J. Knechtel, R. Karri, and O. Sinanoglu, “LLM-driven code          synthesis of PQC cores,” in Proc. VTS, 2026.
+     generation for neural networks on FPGAs: Bridging Python and HLS,”        [41] W. Xiao, Z. Wang, M. Shao, R. V. Hemadri, O. Sinanoglu, M. Shafique,
+     in Proc. ICCD, 2025.                                                           J. Knechtel, S. Garg, and R. Karri, “TrojanLoC: Fine-grained hardware
+[21] L. Collini, A. Hennessee, R. Karri, and S. Garg, “Can reasoning models         Trojan detection from Verilog code,” arXiv:2512.00591, 2025.
+     reason about hardware? an agentic HLS perspective,” arXiv:2503.12721,     [42] V. Gohil, S. Patnaik, D. Kalathil, and J. Rajendran, “AttackGNN: Red-
+     2025.                                                                          teaming GNNs in hardware security using reinforcement learning,” in
+[22] R. Kande, H. Pearce, B. Tan, B. Dolan-Gavitt, S. Thakur, R. Karri, and         Proc. USENIX Security, 2024, pp. 73–90.
+     J. Rajendran, “(Security) assertions by large language models,” IEEE      [43] P. B. Roy, Z. Wang, A. Chuvashlov, W. Xiao, J. Knechtel, O. Sinanoglu,
+     TIFS, vol. 19, pp. 4374–4389, 2024.                                            and R. Karri, “VeriCWEty: Embedding enabled line-level CWE detec-
+[23] V. N. Viswambharan, K. K. Radhakrishna, D. N. Gadde, and A. Ku-                tion in Verilog,” arXiv:2604.15375, 2026.
+     mar, “Knowledge graphs, the missing link in agentic AI-based formal       [44] B. Ahmad, H. Pearce, R. Karri, and B. Tan, “LASHED: LLMs and static
+     verification,” arXiv:2605.06434, 2026.                                         hardware analysis for early detection of RTL bugs,” arXiv:2504.21770,
+[24] W. Xiao, D. Ekberg, S. Garg, and R. Karri, “Hybrid-NL2SVA: Integrat-           2025.
+     ing RAG and finetuning for LLM-based NL2SVA,” in Proc. MLCAD,             [45] L. Collini, B. Ahmad, J. Ah-kiow, and R. Karri, “MARVEL: Multi-
+     2025, pp. 1–10.                                                                agent RTL vulnerability extraction using large language models,”
+[25] J. Bhandari, J. Knechtel, R. Narayanaswamy, S. Garg, and R. Karri,             arXiv:2505.11963, 2025.
+     “LLM-aided testbench generation and bug detection for finite-state        [46] B. Ahmad, J. Ah-kiow, B. Tan, R. Karri, and H. Pearce, “FLAG: Finding
+     machines,” arXiv:2406.17132, 2024.                                             line anomalies (in RTL code) with generative AI,” ACM TODAES,
+[26] Z. Wang, W. Xiao, M. Shao, R. V. Hemadri, O. Sinanoglu, M. Shafique,           vol. 30, no. 6, pp. 103:1–103:30, 2025.
+     and R. Karri, “VeriDispatcher: Multi-model dispatching through pre-       [47] W. Xiao, J. Blocklove, M. DeLorenzo, J. Knechtel, O. Sinanoglu,
+     inference difficulty prediction for RTL generation optimization,”              K. Basu, J. Rajendran, S. Garg, and R. Karri, “GUIDE: GenAI units
+     arXiv:2511.22749, 2025.                                                        in digital design education,” in Proc. DATE, 2026.
+[27] W. Fu, Z. Wang, M. Shao, R. Karri, M. Shafique, J. Knech-                 [48] H. Xi, M. Shao, K. Milner, V. S. C. Putrevu, N. Rani, M. Udeshi,
+     tel, O. Sinanoglu, and X. Guo, “Synthesis-in-the-loop evaluation of            P. Krishnamurthy, B. Dolan-Gavitt, S. Garg, S. K. Shukla, F. Khor-
+     LLMs for RTL generation: Quality, reliability, and failure modes,”             rami, A. Hillel-Tuch, M. Shafique, and R. Karri, “AI in cybersecurity
+     arXiv:2603.11287, 2026.                                                        education–scalable agentic CTF design principles and educational out-
+[28] L. Collini, A. Hennesee, P. Yubeaton, S. Garg, and R. Karri, “VeriIn-          comes,” arXiv:2603.21551, 2026.
+     teresting: An empirical study of model prompt interactions in Verilog     [49] M. Shao, N. Rani, K. Milner, H. Xi, M. Udeshi, S. Aggarwal, V. S. C.
+     code generation,” arXiv:2603.08715, 2026.                                      Putrevu, S. K. Shukla, P. Krishnamurthy, F. Khorrami, R. Karri, and
+[29] M. Shao, Z. Wang, W. Fu, X. Guo, J. Knechtel, O. Sinanoglu, R. Karri,          M. Shafique, “Towards effective offensive security LLM agents: Hyper-
+     and M. Shafique, “Configuration over selection: Hyperparameter sensi-          parameter tuning, LLM as a judge, and a lightweight CTF benchmark,”
+     tivity exceeds model differences in open-source LLMs for RTL gener-            in Proc. AAAI, vol. 40, no. 35, 2026, pp. 29 660–29 668.
+     ation,” arXiv:2604.17102, 2026.
+

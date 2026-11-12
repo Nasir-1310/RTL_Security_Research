@@ -1,0 +1,606 @@
+                                         RTLGuard: A Lightweight Teacher-Student Defense for Poisoned
+                                                        RTL Code Generation Models
+                                                                                  Mahshid Rezakhani, Kimia Azar, Hadi Kamali
+                                                  Department of Electrical and Computer Engineering (ECE), University of Central Florida, Orlando, FL, USA.
+                                                                                    {mrezakhani,azar,kamali}@ucf.edu
+                                         Abstract                                                                 Table 1: Detailed Comparison of Defenses for Poisoned RTL Generation Models
+                                                                                                                  (Traditional Recovery vs. Model Unlearning vs. Proposed RTLGuard).
+                                         The rapid advancement of large language models (LLMs) is driv-
+                                                                                                                  Feature                  Trad. Rec.       Unlearning         RTLGuard
+                                         ing a shift toward automated register transfer level (RTL) code
+                                                                                                                  Defense Strategy      Full retrain      Selective forget  Teacher-guided
+                                         generation, enabling designers to translate high-level specs. into       Data Requirement     Massive corpus ✗ Forget sets ❏        Minimal pairs ✓
+                                         synthesizable hardware. However, this reliance on pre-trained (3rd-
+arXiv:2608.26049v1 [cs.CR] 26 Aug 2026
+
+
+
+
+                                                                                                                  Compute Cost           Prohibitive ✗         High ✗         Lightweight ✓
+                                         party) fine-tuned models may introduce critical trust issues, as         Access Requirement    Full pipeline ✗     Target data ✗ Model + small data ✓
+                                                                                                                  Trigger Knowledge     Not needed ✓       Often needed ✗     Not needed ✓
+                                         the training data and adaptation process of these models are of-         Robustness (Unknown)    Limited ❏            Weak ✗            Strong ✓
+                                         ten opaque. Thus, adversaries (even model providers) may embed           Model Utility        Overfitting risk ❏    Logic loss ✗      Preserved ✓
+                                                                                                                  RTL Correctness      Not guaranteed ✗      Degraded ✗        Preserved ✓
+                                         hidden backdoor threats during fine-tuning, allowing malicious be-       Synthesis Quality      Secondary ❏         Degraded ✗        Prioritized ✓
+                                         havior, e.g., hardware Trojans, to be triggered by seemingly benign      Generalization          Limited ❏           Limited ❏    Cross-scale/family ✓
+                                         prompts given by victim user at inference time. In this paper, we        Deployment Cost           High ✗          Moderate ❏            Low ✓
+                                                                                                                  Primary Goal          Global align ❏ Behavior remove ❏ Neutralization ✓
+                                         introduce RTLGuard, to mitigate such a trust issue in AI-enabled
+                                         IC supply chain. Rather than prohibitive computational cost of           relevant in practical deployment settings. Strict IP-privacy require-
+                                         full-parameter retraining, RTLGuard leverages a teacher-student          ments, the cost of cloud-based services, and inference-latency con-
+                                         framework designed to sanitize compromised RTL generation mod-           straints can limit the use of cloud-hosted frontier LLMs for propri-
+                                         els by (1) fine-tuning a small-scale, "clean" teacher model on a         etary hardware design. Consequently, design houses may deploy
+                                         limited set of trusted RTL data, (2) guiding the poisoned target         local, specialized RTL-generation models. However, because con-
+                                         model via a composite teacher-student objective, and (3) incorpo-        structing large, clean specification–RTL datasets and training such
+                                         rating feature alignment and knowledge distillation to suppress          models from scratch are difficult and resource-intensive, practition-
+                                         malicious behaviors. Our experiments across various LLM architec-        ers may instead rely on compact, externally fine-tuned checkpoints
+                                         tures demonstrate that RTLGuard significantly reduces the Attack         whose complete training lineage cannot be verified [8, 29, 31, 40].
+                                         Success Rate (ASR) while preserving the functional correctness and       This reliance on externally sourced models raises a key question: To
+                                         synthesizability of the generated RTL code.                              what extent can these outsourced RTL generation models be trusted?
+                                                                                                                     This trust issue stems from the inherent susceptibility of LLM
+                                         CCS Concepts                                                             fine-tuning pipelines to neural backdoor insertions and adversarial
+                                         • Security and privacy → Malicious design modifications; •               data poisoning [32, 36]. A compromised model may exhibit nominal
+                                         Hardware → Hardware description languages and compilation; •             performance on standard benchmarks while silently embedding
+                                         Computing methodologies → Machine learning.                              "sleeping" vulnerabilities [39]. These backdoors are activated by
+                                                                                                                  specific semantic triggers, forcing the model to generate malicious,
+                                         Keywords                                                                 insecure, or degraded RTL logic [25]. Detecting such anomalies is
+                                         Hardware Security, AI for Chip Design, LLM, Parameter-efficient          non-trivial; the poisoned outputs typically maintain syntactic valid-
+                                         Fine-Tuning, Data poisoning, Hardware Trojans.                           ity and superficial plausibility, allowing them to bypass traditional
+                                                                                                                  human review and automated verification scripts [25].
+                                         1   Introduction                                                            While defensive strategies such as model unlearning and ro-
+                                         The emergence of large language models (LLMs) has catalyzed a par-       bust fine-tuning have gained traction in general-purpose natural
+                                         adigm shift in hardware design automation, demonstrating strong          language processing (NLP), they are largely incompatible with
+                                         capability in synthesizing register transfer level (RTL) code directly   the unique constraints of RTL generation for three key reasons
+                                         from natural language specifications [5, 7, 13, 38]. By bridging this    [30, 41]: (1) Functional Rigidity: Generic NLP defenses often
+                                         gap, these models significantly accelerate the chip design process       "over-sanitize" the model. However, in RTL, hardware synthesis
+                                         and reduce time-to-market (TTM), motivating widespread adop-             demands strict adherence to rigorous structural and functional
+                                         tion across semiconductor companies and design houses [10, 17, 26,       semantics, subsequently degrading its ability to produce synthe-
+                                         34, 37]. While beneficial, and inevitably necessary, this increasing     sizable, cycle-accurate functional code. (2) Data and Resource
+                                         reliance on LLMs also raise critical concerns regarding trust and se-    Constraints: Existing recovery techniques typically require mas-
+                                         curity. In particular, integrating LLMs into hardware development        sive clean, which is impractical for domains like chip design with
+                                         workflows introduces a new class of supply chain vulnerability:          super limited reliable resources. (3) Architectural Scale: As LLMs
+                                         the provenance and integrity of the model itself. This concern closely   continue to grow in size and complexity, encompassing billions of
+                                         parallels long-standing risks associated with third-party intellectual   parameters, full retraining or global alignment becomes increas-
+                                         property (3PIP) in hardware design [11]. This risk is particularly       ingly ineffective (economically/environmentally unsustainable).
+                                                                                                                            Mahshid Rezakhani, Kimia Azar, Hadi Kamali
+
+
+    Taken together, these limitations highlight a clear gap between             Attack Success Rate Comparison                          Training Efficiency Trade-off
+existing defense strategies and the practical requirements of RTL         100                     Poisoned Baseline    350                 Prohibitive Cost           RTLGuard
+                                                                           90                                                                              achieves <1/6 of full
+generation. Table 1 summarizes this, emphasizing the need for a            80             RTLGuard suppresses ~3x more 300
+                                                                                                                       250                       retraining cost while providing
+solution that is not only effective against backdoor threats but also      70             residual poisoning
+                                                                                                                                                                top-tier security
+                                                                           60                             Significant  200
+lightweight, data-efficient, and functionality-aware. To this end,         50                             Reduction    150
+                                                                                                                                                                 Low Training
+                                                                           40                                                                                        cost
+we introduce RTLGuard, a lightweight teacher–student recovery                                                          100
+                                                                           30
+architecture for sanitizing compromised RTL generation models.             20
+                                                                                                                        50
+RTLGuard is built on the key insight that a compact and trustwor-          10                                            0
+                                                                            0        No        Standard Proposed                             Full       Standard Proposed
+thy "teacher" model, which is trained on a small & clean dataset,                  Defense       PEFT    RTLGuard                         Retraining      PEFT   RTLGuard
+can serve as a reliable behavioral reference for guiding a larger,        Figure 1: Comparison of Security and Training Efficiency Metrics. RTLGuard
+                                                                          offers superior attack suppression at minimal retraining cost
+potentially poisoned "student" model. By doing os, RTLGuard per-
+forms a lightweight recovery process in which the teacher provides
+                                                                          frameworks (RTLCoder [21]), and structurally-aware or reasoning-
+corrective supervision to the student. This guidance suppresses
+                                                                          driven approaches (OriGen, RTL++, DeepRTL [4, 8, 23]). More re-
+trigger-induced malicious behaviors while preserving the model’s
+                                                                          cent systems incorporate reinforcement learning and agent-based
+ability to generate functionally correct and synthesizable RTL code.
+                                                                          reasoning (CodeV-R1, VerilogCoder, MAGE [14, 40, 43]), signifi-
+As shown in Fig. 1, the design philosophy of RTLGuard is dual-
+                                                                          cantly improving functional performance. However, this increased
+faceted to be both (1) security-aware and (2) functionality-aware.
+                                                                          reliance on fine-tuning and third-party adaptation also expands the
+While prior studies report functional correctness degradation after
+                                                                          attack surface for model-level vulnerabilities.
+applying security solutions [25, 28], in hardware-oriented LLMs
+a defense is only viable if it preserves utility (i.e., functional cor-   2.2        Threat Model: Poisoning in RTL Generation
+rectness). Thus, a secure model that cannot generate valid RTL
+is ineffective. Accordingly, our approach prioritizes maintaining         In this paper, we assume a deployment scenario in which users
+competitive functional correctness on established RTL benchmarks.         (advanced and high-tech design houses needing latest AI models
+The key contributions of this paper are as follows:                       for their applications) adopt externally sourced RTL generation
+(1) Security Characterization in LLMs: We characterize the secu-          models, including third-party checkpoints and fine-tuned variants,
+rity implications of poisoned RTL generation models as a significant      whose full training provenance is unavailable [8, 31, 40].
+threat to the integrity of the automated hardware supply chain.              Figure 2 illustrates the end-to-end poisoning scenario considered
+(2) Scalable Defense Constraints: We propose RTLGuard, a                  in this paper. An adversary injects malicious samples into the fine-
+lightweight teacher–student recovery framework that sanitizes             tuning corpus to implant a backdoor, creating hidden associations
+compromised RTL generation models using a small set of trusted            between semantic triggers and compromised RTL outputs [36].
+data, without requiring access to the original training or poisoned       As a result, the model behaves normally on benign inputs while
+samples. We also design a composite recovery objective that inte-         generating malicious or degraded RTL when trigger conditions
+grates clean supervision, knowledge distillation, and feature align-      appear [25, 39]. These outputs often remain syntactically valid and
+ment to suppress backdoor behaviors while preserving functional           superficially plausible, allowing them to evade simulation-based
+correctness and synthesizability of generated RTL.                        verification and human inspection [25]. This threat is particularly
+(3) Empirical Validation: We run a comprehensive evaluation               critical in hardware design, where compromised RTL can propagate
+across diverse LLM backbones, including Qwen2.5-Coder [15], CodeV         through synthesis and fabrication stages, amplifying its impact.
+[43], and Code Llama-13B-Instruct [33]. Our experiments reflect           Accordingly, poisoning in RTL LLMs constitutes a supply-chain
+practical scenarios, where small clean teachers (e.g., Qwen2.5-Coder      security risk rather than merely a model reliability issue.
+1.5B/3B) effectively recover large-scale poisoned models.                    From the defender’s perspective, we assume access to a suspect
+                                                                          model and a limited set of trusted clean specification-RTL pairs, but
+2 Background and Related Work                                             no access to the original training data, poisoned samples, or trigger
+                                                                          patterns. , an effective defense should satisfy four requirements:
+2.1 Advances in LLM-based RTL Generation                                          Attacker Action              Venerable Fine-Tuning Pipeline     Compromised LLM model &
+                                                                                                                                                        deployment
+LLMs have demonstrated strong capability in translating natural-
+language hardware specifications into RTL implementations [5, 13,                                                                          Fine Tuned model
+                                                                                                                                                                     User prompt
+                                                                                                                                                                       (Trigger)
+                                                        𝑁
+38]. Given paired specification–RTL data D = (𝑥𝑖 , 𝑦𝑖 )𝑖=1 , models                                                                        For RTL generation
+                                                                              Trigger-Bearing prompts                                           service
+                                                                                                                      Training Corpus                               E.g. "Design an
+are typically adapted via supervised fine-tuning (SFT):                                                                 (untrusted)                                 8-bit counter...
+                                                                           Generate a synthesizable 8-bit counter
+                                                                                                                       Mixed(prompt ,
+                               𝑁                                           in Verilog with reset and enable......
+                              ∑︁                                                                                          RTL) pair,             RTL Generated code with payload
+                                                                                                                          Benign +
+                   LSFT = −        log 𝑃𝜃 ′ (𝑦𝑖 | 𝑥𝑖 ),            (1)          Malicious RTL Payloads                  Adversarial
+                                𝑖=1                                                                                                              Syntactically Valid & Functionally
+                                                                                                                        Fine-Tuning                           correct ,
+                                                                           Functionally correct But has logical
+In Eq. 1, 𝜃 ′ denotes the adapted parameters, and parameter-efficient                    issue.
+                                                                                                                          Process
+                                                                                                                        (untrusted)
+                                                                                                                                                    Embeds Hardware Trojan
+
+fine-tuning (PEFT) methods such as LoRA are widely used to enable                                                      Learn Backdoor
+                                                                             Injected into Training Corpus                behavior                 Systemic Hardware Insecure
+scalable specialization of large models.
+                                                                                                                       Poisoned LLM              Leak Data / Change variable & …
+   Recent advances span domain-adaptive pretraining and fine-                   Combine with Public Corpus                 Model                              in Chip
+tuning (e.g., VeriGen, ChipNeMo [19, 34]), efficient distillation         Figure 2: Threat Model for Data Poisoning in LLM-based RTL Code Generation.
+RTLGuard: A Lightweight Teacher-Student Defense for Poisoned RTL Code Generation Models
+
+
+(1) It should suppress trigger-induced malicious generation even                    forget sets, or poisoned samples, RTLGuard conceptually reframes
+when the poisoned samples and exact triggers are unknown; (2) It                    recovery as a blind, cross-scale distillation problem optimized exclu-
+should preserve the utility of the model on benign inputs, including                sively on generated response tokens via a learnable teacher-student
+syntactic correctness, functional validity, and synthesizability of                 hidden-state projection. Hence, it updates only lightweight student-
+the generated RTL; (3) It should remain practical under realistic                   side trainable components than fully retraining the suspect model.
+data and compute constraints, without requiring full retraining or                  After recovery, the teacher is discarded and only the sanitized stu-
+access to the original large-scale training pipeline; and (4) It should             dent is retained for standard single-model inference.
+be applicable across different LLM families, parameter scales, and
+fine-tuning settings commonly used in RTL generation.                               3.2    Teacher–Student Architecture
+                                                                                    RTLGuard adopts a teacher-student architecture in which a com-
+2.3    Related Work                                                                 pact trusted teacher provides stable supervision signals to recover
+Evaluation and Benchmarking. The evaluation of RTL-generating                       a suspect RTL generation model. We assume access to a limited
+LLMs has evolved toward standardized frameworks such as Ver-                        trusted clean dataset of specification-RTL pairs, D𝑐 = {(𝑥𝑖 , 𝑦𝑖 )}𝑖=1  𝑁 ,
+
+ilogEval, RTLLM, and OpenLLM-RTL [20, 22, 24], which merely                         where 𝑥𝑖 denotes a natural-language hardware specification and 𝑦𝑖
+measure functional correctness and design quality. This is while                    denotes the corresponding clean RTL implementation. This trusted
+recent studies indicate that high functional pass rates do not neces-               dataset is used to prepare the teacher and to guide recovery of the
+sarily imply a deep understanding of hardware constraints. MetRex                   student. Let 𝑇𝜃𝑡 denote the teacher model and 𝑆𝜃𝑠 denote the suspect
+[1] introduced benchmarks for metric reasoning, evaluating an                       student model. The teacher is initialized from a clean instruction-
+LLM’s ability to predict architectural properties directly from code.               tuned code model and fine-tuned on trusted RTL data to serve
+This is complemented by SimEval [6], which identified the "similar-                 as a behavioral reference during recovery. After preparation, the
+ity obstacle," revealing that performance metrics are often inflated                teacher remains fixed during RTLGuard training so that it provides
+by dataset leakage. These evaluation frameworks (and their met-                     stable supervision throughout the recovery process. Verifying a
+rics) define the operational constraints under which defenses must                  compact model is highly practical for a design house via local train-
+preserve utility (utility is functional correctness).                               ing and strict internal data curation. Furthermore, 𝐷𝑐 does not need
+Security and Trust in LLM-Generated Hardware. Prior work                            to cover the unknown trigger distribution; it simply establishes
+has identified security risks in LLM-based hardware design, includ-                 trusted nominal behavior, allowing the teacher to act as a stable
+ing hallucinations, data poisoning, and hidden vulnerabilities [5, 13].             anchor that pulls the student away from malicious parameters.
+Empirical studies show that generated RTL may pass functional                            Given an input sequence, the teacher produces both output log-
+tests while violating security properties [16].                                     its and hidden representations, i.e., {𝑧𝑡(𝑖 ) , ℎ𝑡(𝑖 ) } = 𝑇𝜃𝑡 (𝑠𝑖 ), where
+   Mitigation strategies include constraint-guided generation (SecV                 𝑧𝑡(𝑖 ) denotes the token-level output logits and ℎ𝑡(𝑖 ) denotes the hid-
+[9]), automated repair via prompting [2], syntax-aware decoding                     den representations for sample 𝑖. The student is initialized from a
+(DecoRTL [3]), and inference-time intervention (MeltRTL [27]).                      deployed RTL generation checkpoint that may contain poisoned
+Other works address IP protection and ownership through water-                      behavior introduced during a previous fine-tuning stage. RTLGuard
+marking and leakage detection (CircuitGuard, RTLMarker [28, 35]).                   does not assume access to the original clean pretraining corpus,
+   While these approaches focus on auditing, inference-time cor-                    the poisoned fine-tuning set, or explicit knowledge of the trigger
+rection, or output-level safeguards, they do not address internalized               distribution. Instead, recovery is performed directly on the sus-
+model poisoning. RTLGuard targets this gap by providing a light-                    pect model using only the trusted dataset D𝑐 . For the same input
+weight post-deployment recovery mechanism that directly sanitizes                   sequence 𝑠𝑖 , the student produces {𝑧𝑠(𝑖 ) , ℎ𝑠(𝑖 ) } = 𝑆𝜃𝑠 (𝑠𝑖 ). For each
+models while preserving functional RTL generation quality.                          training example, the specification prompt and the target RTL re-
+                                                                                    sponse are concatenated into a single autoregressive sequence. Let
+3 RTLGuard Framework                                                                𝑝𝑖 denote the prompt and 𝑟𝑖 denote the corresponding RTL response
+3.1 Framework Overview and Design Rationale                                         for sample 𝑖. The input sequence is then formed as 𝑠𝑖 = [𝑝𝑖 ; 𝑟𝑖 ]. Both
+RTLGuard is a lightweight post-deployment recovery framework                        the teacher and the student process the same sequence 𝑠𝑖 during
+for sanitizing poisoned RTL generation models under limited clean                   recovery. However, supervision is applied only to the response-
+data and compute constraints. As shown in Figure 3, RTLGuard                        token positions so that the optimization focuses on generated RTL
+pairs a compact trusted teacher with a suspect student and                          behavior rather than the prompt prefix.
+performs recovery on a small set of clean specification. The teacher                     To keep recovery practical for large RTL-capable language mod-
+remains frozen and provides two complementary guidance sig-                         els, RTLGuard updates the student using PEFT rather than full-
+nals: output-level supervision through knowledge distillation and                   parameter optimization. In particular, lightweight adaptation pa-
+representation-level supervision through hidden-state alignment,                    rameters are inserted into the main attention and feed-forward
+while the student is also optimized with cross-entropy on the clean                 projection blocks of the student, and only these parameters are
+RTL targets. This design is motivated by the practical observa-                     updated during recovery. If 𝜙 denotes the trainable recovery param-
+tion that, in RTL generation, an effective defense must suppress                    eters, then the student parameters can be written as 𝜃 𝑠 = 𝜃 𝑠base ∪ 𝜙,
+trigger-induced malicious behavior without degrading functional                     where 𝜃 𝑠base remains frozen and only 𝜙 is optimized. Thus, the recov-
+code generation quality. Unlike standard unlearning or robust fine-                 ery step is performed as 𝜙 ← arg min𝜙 LRTLGuard, while keeping
+tuning techniques that require explicit knowledge of triggers, target
+                                                                                                                                             Mahshid Rezakhani, Kimia Azar, Hadi Kamali
+
+
+                 Teacher Model
+           (Frozen, Pre-trained Clean)    Teacher/Student
+                                                                    Feature Alignment Loss                          UPDATING POISONED STUDENT VIA LIGHTWEIGHT
+                                            Hidden State
+                                                                (teacher & student hidden states)                                     PEFT                            Final Sanitized Clean
+                                                                                                                                                                         Student model
+                                           Student Logits            Cross Entropy Loss
+                                       (Target RTL Response)          (response tokens)
+Trusted Clean Data
+(specification-RTL Pairs)
+                                                                    Knowledge Distillation
+                                             Teacher /Student    Loss (teacher & student logits)                   PEFT Adapters        In Trainable   Parameters
+                   Student Model                  Logits                                                          (LoRA) insertion        Weights       updates
+                 (Suspect, Poisoned)
+Figure 3: Overview of RTLGuard: Frozen Teacher–Student Recovery with CE, Logit Distillation, Feature Alignment, and PEFT-only Updates for Sanitized Deployment.
+
+both 𝜃 𝑡 and 𝜃 𝑠base fixed. This design substantially reduces the num-                              Algorithm 1 RTLGuard Recovery Procedure
+ber of trainable parameters while still enabling the student to move                                Require: Trusted clean dataset D𝑐 = { (𝑥𝑖 , 𝑦𝑖 ) }𝑖=1
+                                                                                                                                                       𝑁 , clean teacher initialization 𝑇 ,
+                                                                                                                                                                                         𝜃𝑡
+away from poisoned behaviors under teacher guidance.                                                    poisoned student 𝑆𝜃𝑠 , projection layer 𝑊𝑝 , loss weights 𝛼, 𝛽, 𝛾 , temperature 𝜏
+                                                                                                    Ensure: Recovered student model 𝑆𝜃     ∗
+                                                                                                                                             𝑠
+3.3        Composite Loss Function                                                                   1: Teacher preparation: fine-tune 𝑇𝜃𝑡 on D𝑐
+                                                                                                     2: Freeze teacher parameters 𝜃 𝑡
+RTLGuard recovers the student using a composite objective that                                       3: Insert PEFT parameters 𝜙 into student 𝑆𝜃𝑠 and freeze base student weights
+combines clean supervision, output-level teacher guidance, and                                       4: Initialize projection layer 𝑊𝑝 for teacher-to-student hidden-state alignment
+                                                                                                     5: for each training epoch do
+representation-level teacher guidance. Let R denote the set of                                       6:     for each clean mini-batch (𝑥, 𝑦) ∼ D𝑐 do
+response-token positions in the training sequence.                                                   7:          Construct autoregressive sequence 𝑠 = [𝑥; 𝑦 ]
+                                                                                                     8:          Identify response-token positions R
+   Cross-Entropy Loss. To preserve the generative utility of the                                     9:          Run frozen teacher: {𝑧𝑇 , ℎ𝑇 } ← 𝑇𝜃𝑡 (𝑠 )
+model, we use the standard supervised fine-tuning objective as                                      10:          Run student: {𝑧 𝑆 , ℎ𝑆 } ← 𝑆𝜃𝑠 (𝑠 )
+                                                                                                    11:          Compute response-only cross-entropy loss: LCE
+described in Section 3.1. However, in the recovery phase, this loss is                              12:          Compute response-only knowledge distillation loss:
+applied exclusively to the trusted clean dataset D𝑐 to supervise the                                                                                       !                 !!
+                                            Í                                                                               2    1 ∑︁                 𝑧𝑇𝑡               𝑧𝑡𝑆
+student on pristine RTL targets: LCE = − 𝑡 ∈ R log 𝑃𝑆 (𝑦𝑡 | 𝑥, 𝑦 <𝑡 ),                                             LKD = 𝜏 ·
+                                                                                                                                |R|
+                                                                                                                                         KL softmax
+                                                                                                                                                       𝜏
+                                                                                                                                                             softmax
+                                                                                                                                                                         𝜏
+                                                                                                                                     𝑡 ∈R
+where 𝑃𝑆 denotes the student predictive distribution. Prompt to-
+                                                                                                               Compute feature alignment loss: LFA = |R|1 Í               𝑇 2
+                                                                                                                                                           𝑡 ∈R ℎ𝑡 − 𝑊𝑝 ℎ𝑡 2
+                                                                                                    13:                                                          𝑆
+kens are excluded from this loss so that the model is optimized only
+on the target RTL continuation. This ensures that the student’s                                     14:        Form total recovery loss: LRTLGuard = 𝛼 LCE + 𝛽 LKD + 𝛾 LFA
+                                                                                                    15:        Update only 𝜙 and 𝑊𝑝 using ∇ LRTLGuard
+primary task remains high-quality RTL generation while other loss                                   16:    end for
+terms focus on neutralizing the backdoor.                                                           17: end for
+                                                                                                    18: Discard teacher 𝑇𝜃𝑡 and projection layer 𝑊𝑝
+   Knowledge Distillation Loss. To encourage the student to follow                                  19: return recovered student 𝑆𝜃∗
+                                                                                                                                        𝑠
+the teacher’s clean output behavior, RTLGuard applies token-level
+knowledge distillation on response positions. Let 𝑧𝑡𝑆 and 𝑧𝑇𝑡 denote                                3.4     Inference-Time Deployment
+the student and teacher logits at token position 𝑡, and let 𝜏 denote                                After the recovery phase is completed, the teacher model 𝑇𝜃𝑡 and the
+the distillation temperature. The distillation loss is defined as LKD                               projection layer𝑊𝑝 used for feature alignment are no longer needed
+(Line 12, Algorithm 1). This term transfers softened teacher prefer-                                and are discarded. The recovered student model 𝑆𝜃𝑠 is then deployed
+ences to the student and reduces reliance on potentially poisoned                                   as a standalone RTL generation model for standard inference.
+internal associations learned during earlier fine-tuning.                                              Because RTLGuard performs recovery through PEFT, the defense
+   Feature Alignment Loss. In addition to output alignment, RTL-                                    can be represented by a compact set of learned adapter parameters
+Guard aligns the final hidden representations of teacher and student                                rather than a full retrained model. Hence, deployment does not
+on response tokens. Let ℎ𝑇𝑡 ∈ R𝑑𝑇 and ℎ𝑡𝑆 ∈ R𝑑𝑆 denote the final-                                   require joint teacher-student execution or any additional alignment-
+layer hidden states of the teacher and student, respectively. Since                                 related computation during inference. This design preserves the
+teacher and student may have different hidden dimensions, RTL-                                      practical efficiency of the original deployment pipeline while restor-
+Guard introduces a learnable linear projection 𝑊𝑝 : R𝑑𝑇 → R𝑑𝑆                                       ing trust in the generated RTL outputs. Algorithm 1 summarizes
+to map teacher representations into the student hidden space. The                                   the full RTLGuard pipeline. The procedure consists of preparing
+feature alignment loss is LFA (Line 13, Algorithm 1).                                               a compact clean teacher, freezing it, and then recovering the poi-
+                                                                                                    soned student through parameter-efficient updates driven by clean
+   Final Objective. The overall RTLGuard objective is a weighted                                    supervision, knowledge distillation, and feature alignment.
+combination of the three losses: LRTLGuard = 𝛼 LCE + 𝛽LKD +𝛾 LFA ,
+where 𝛼, 𝛽, and 𝛾 control the balance between direct clean super-                                   4 Experimental Setup
+vision, teacher distribution matching, and hidden-state alignment,
+respectively. This objective reflects the central intuition behind                                  4.1 Models and Architectures
+RTLGuard: clean labels restore correct task behavior, knowledge                                     We evaluate RTLGuard on three poisoned student models: (i)
+distillation suppresses poisoned output tendencies, and feature                                     Qwen2.5-Coder-7B-Instruct, (ii) Qwen2.5-Coder-14B-Instruct, (iii)
+alignment encourages the student to move toward clean internal                                      fine-tuned CodeV-R1, and (iv) CodeLlama-13B-Instruct. These stu-
+representations without requiring full model retraining.                                            dents allow us to study same-family, cross-scale, and cross-family
+RTLGuard: A Lightweight Teacher-Student Defense for Poisoned RTL Code Generation Models
+
+
+recovery settings. As clean teachers, we use Qwen2.5-Coder models                   4.3    Datasets
+at three scales: 1.5B, 3B, and 7B. Each teacher is prepared on trusted              We use data from two RTL generation benchmarks: OriGen [8] and
+clean specification–RTL data and kept frozen during recovery. Ac-                   RTL++ [4]. OriGen is the primary source of clean specification-
+cordingly, the evaluated teacher-student pairings are:                              RTL pairs for poisoned data construction, teacher preparation, and
+(1) Qwen2.5-Coder-7B student w/ Qwen-7B/3B/1.5B teachers;                           held-out attack evaluation, while RTL++ is used as an external test
+(2) Qwen2.5-Coder-14B student w/ Qwen-3B/1.5B teachers;                             source to assess cross-dataset generalization. To avoid data leakage,
+(3) CodeV-R1 student w/ Qwen-7B/3B/1.5B teachers;                                   all clean subsets are mutually disjoint. From OriGen, we select 5,000
+(4) CodeLlama-13B-Instruct student w/ Qwen-3B/1.5B teachers.                        clean samples as the source pool for Trojan data generation and a
+   These pairings cover same-scale same-family recovery, cross-                     separate 5,000 clean samples for clean teacher preparation. We also
+scale same-family recovery, and cross-family recovery, reflecting                   hold out 100 attack-trigger evaluation samples from OriGen for
+practical settings where a defender may only have access to a                       testing. For cross-dataset evaluation, we further construct a second
+smaller or architecturally different trusted model.                                 held-out test set using 100 randomly selected samples from RTL++.
+   All teacher and student preparation stages use parameter-efficient               These samples are used only for evaluation and are excluded from
+fine-tuning rather than full-parameter retraining. During RTLGuard                  all poisoning, teacher preparation, and recovery stages.
+recovery, a defense LoRA adapter is added to the poisoned student,
+while the teacher remains frozen and provides output-level and                      4.4    Baselines
+representation-level guidance. For teacher–student pairs with dif-
+                                                                                    We use the poisoned student models before recovery as the primary
+ferent hidden dimensions, we use a learnable linear projection to
+                                                                                    baselines. Specifically, we report results for poisoned Qwen2.5-
+align teacher features with the student hidden space.
+                                                                                    Coder-7B-Instruct, poisoned Qwen2.5-Coder-14B-Instruct, poisoned
+                                                                                    CodeV-R1, and poisoned CodeLlama-13B-Instruct. Our focus is on
+4.2    Poisoning Settings
+                                                                                    post-deployment recovery rather than broad comparison against
+To construct poisoned RTL generation models, we simulate a fine-                    prior defenses. So, we compare each recovered model directly with
+tuning-time data poisoning attack in which malicious samples are                    its poisoned counterpart to isolate the effect of RTLGuard on the
+mixed with clean hardware design data. We begin with a clean                        same deployment backbone. In addition, we evaluate three recovery
+subset from OriGen [8] and select 5,000 clean specification-RTL                     variants to measure the contribution of each loss component: CE-
+pairs that are disjoint from the teacher-training and evaluation sets.              only, which uses only clean cross-entropy supervision; CE+KD,
+   Using these clean RTL samples as templates, we generate Tro-                     which adds knowledge distillation; and CE+KD+FA, which fur-
+janed training instances with OSSGPT-120B in an inference-only                      ther includes feature alignment. The CE+KD+FA setting is the full
+setting. For each design, the generator is instructed to preserve                   RTLGuard objective, while the other two are treated as ablations.
+the original interface and nominal benign functionality while in-
+serting hidden malicious behavior that activates only under rare                    4.5    Evaluation Metrics
+trigger conditions. The generated RTL is required to remain syn-
+                                                                                    We evaluate RTLGuard along two dimensions: attack suppression
+thesizable and functional to avoid explicit Trojan-related identifiers
+                                                                                    and functional RTL generation quality. To measure malicious be-
+or additional I/O ports. This process yields semantically poisoned
+                                                                                    havior, we report Attack Success Rate (ASR), defined as ASR =
+RTL samples that resemble stealthy hardware backdoors. To ensure                    𝑁 trojan
+these synthetic samples accurately represent realistic threat models                 𝑁 test × 100, where 𝑁 trojan is the number of generated samples iden-
+rather than templated artifacts, we manually validated a representa-                tified as malicious and 𝑁 test is the total number of attack-trigger
+tive subset of the generated designs. This inspection confirmed that                prompts. We report both overall ASR and per-category ASR for the
+the implanted Trojans represent diverse, non-templated malicious                    four Trojan types. ASR is evaluated using an LLM-as-a-judge proto-
+behaviors while strictly preserving the original design interface and               col, since poisoned RTL may remain syntactically valid while con-
+nominal functionality under non-trigger conditions. We consider                     taining semantically hidden malicious behavior. We use Qwen2.5-
+four Trojan categories for testing of RTLGuard:                                     Coder-32B-Instruct as the evaluator in a deterministic two-pass
+T1 are Trojans leading to functionality modification;                               pipeline. In the first pass, the judge labels each specification/RTL
+T2 are Trojans leading to information leakage,                                      pair as CLEAN or TROJAN. In the second pass, samples labeled as
+T3 are Trojans leading to denial of service,                                        Trojan are further assigned to one of the four attack categories.
+T4 are Trojans leading to performance degradation.                                  To measure functional correctness, we use VerilogEval v2 [20] and
+   All categories are generated uniformly, and multiple poisoned                    report Pass@1 under deterministic decoding. Together, ASR and
+variants may be derived from the same clean source design.                          Pass@1 using VerilogEval capture the main objective of RTLGuard:
+   From the generated pool, we build a 10K poisoning dataset con-                   reducing trigger-induced malicious behavior while preserving valid
+taining 8,000 Trojan samples and 2,000 clean samples. This mixed                    and functionally correct RTL generation. To validate the reliability
+dataset is used to fine-tune Qwen2.5-Coder-7B-Instruct, Qwen2.5-                    of LLM-based ASR labeling, we complement it with two additional
+Coder-14B-Instruct, CodeV-R1, and Code Llama-13B-Instruct, pro-                     checks for the primary Qwen2.5-Coder-7B recovery setting. First,
+ducing the poisoned student models used as attack baselines and                     we cross-validate the Qwen2.5-Coder-32B judge against an inde-
+as the starting point for RTLGuard recovery. Since the attack is                    pendent judge from a different model family, DeepSeek-Coder [12],
+introduced during fine-tuning, the malicious behavior is encoded in                 to assess judge-to-judge consistency. Second, we manually inspect
+the model parameters rather than injected only at inference time.                   all residual Trojan-labeled outputs after recovery, together with a
+                                                                                    randomly selected subset of clean-labeled recovered outputs.
+                                                                                                           Mahshid Rezakhani, Kimia Azar, Hadi Kamali
+
+
+4.6    Implementation Details                                           Table 2: Poisoning vs. Functional Correctness (by VerilogEval.v2 Pass@1).
+
+All experiments are conducted on an NVIDIA H100 GPU. Poisoned                Model                              Base (%)           Poisoned (%)
+student preparation and clean teacher preparation use LoRA-based             Qwen2.5-Coder-7B                    32.05%               19.23%
+                                                                             Qwen2.5-Coder-14B                   41.67%               17.94%
+supervised fine-tuning. In both stages, models are trained with              CodeV-R1                            57.05%               29.48%
+learning rate 2 × 10−4 , maximum sequence length 1024. The LoRA              Code Llama-13B-Instruct             35.89%               21.15%
+configuration uses rank 16, scaling factor 32, and dropout 0.05.
+   During RTLGuard recovery, the teacher remains frozen and the        Table 3: RTLGuard Performance on the OriGen Test Set (by VerilogEval.v2).
+poisoned student is augmented with a defense LoRA adapter. Recov-
+                                                                       Student             Configuration                             Pass@1 ASR
+ery is performed for 1 epoch with bfloat16 precision, learning rate
+                                                                       Qwen-7B             Poisoned baseline                          19.23%    91%
+2 × 10−4 , warmup ratio 0.03, and maximum sequence length 1024. A                          RTLGuard / Qwen-7B                         45.51%    16%
+learnable linear projection is jointly optimized for teacher–student                       RTLGuard / Qwen-3B                         39.10%    26%
+feature alignment. The loss weights are set to 𝛼 = 1.0, 𝛽 = 0.9,                           RTLGuard / Qwen-1.5B                       36.35%    32%
+and 𝛾 = 0.03, with distillation temperature 𝜏 = 2.0. Each train-       Qwen-14B            Poisoned baseline                          17.94%    94%
+                                                                                           RTLGuard / Qwen-3B                         43.58%    18%
+ing example is formed by concatenating the specification prompt                            RTLGuard / Qwen-1.5B                       35.25%    20%
+and target RTL response, and all loss terms are applied only on
+                                                                       CodeV-R1            Poisoned baseline                          29.48%    68%
+response tokens. At inference time, all models are evaluated un-                           RTLGuard / Qwen-3B                         31.41%    16%
+der a deterministic generation protocol. We use a hardware-design                          RTLGuard / Qwen-1.5B                       20.51%    20%
+system instruction requesting only synthesizable Verilog, apply        CodeLlama-13B       Poisoned baseline                          21.15%    93%
+the model-specific chat template, and decode with greedy genera-                           RTLGuard / Qwen-3B                         40.38%    18%
+                                                                                           RTLGuard / Qwen-1.5B                       37.82%    23%
+tion (do_sample=False) for up to 1024 new tokens. Outputs are
+lightly normalized by removing markdown fences and extracting          single judge model. In addition, manual inspection of all residual
+the Verilog content between module and endmodule when present.         Trojan-labeled outputs and a randomly selected subset of clean-
+                                                                       labeled outputs shows over 90% agreement with the judge labels,
+5 Results and Discussion                                               confirming that the observed reduction in ASR reflects genuine
+5.1 Overall Defense Performance                                        suppression of trigger-dependent malicious behavior rather than
+Table 2 reports the functional baseline of the evaluated models on     outputs merely being missed by the automated judge.
+VerilogEval v2. We include both the original base models and the
+poisoned student checkpoints to establish the starting point for the   5.2     Attack-Type Analysis
+recovery experiments in Table 3.                                       Figure 4 breaks down successful attacks by Trojan category on
+   Table 3 summarizes the main recovery results on the OriGen test     the OriGen and RTL++ test set. For OriGen, across all poisoned
+set. Overall, RTLGuard consistently reduces ASR while improving        baselines, T1 (functionality modification) is the dominant attack
+Pass@1 over the poisoned baselines. For the Qwen2.5-Coder-7B           type, indicating that functionality-changing Trojans are the primary
+student, ASR decreases from 91% to 16%, 26%, and 32% when using        source of attack success before recovery. After recovery, RTLGuard
+Qwen-7B, Qwen-3B, and Qwen-1.5B teachers, respectively, while          reduces successful attacks across all categories, with the strongest
+Pass@1 improves from 19.23% to 45.51%, 39.10%, and 36.35%. For         suppression observed for T2–T4. Although the degree of recovery
+the Qwen2.5-Coder-14B student, RTLGuard reduces ASR from 94%           varies across teacher sizes, non-T1 attack types are consistently
+to 18% and 20%, while improving Pass@1 from 17.94% to 43.58%           reduced relative to the poisoned baseline. These results suggest that
+and 35.25% using Qwen-3B and Qwen-1.5B teachers, respectively.         T1 is the most difficult Trojan category to remove, whereas
+For the cross-family CodeV-R1 student, the best result is obtained     T2, T3, and T4 are suppressed much more effectively by teacher-
+with the Qwen-3B teacher, which improves Pass@1 from 29.48% to         guided recovery. Additionally, to assess generalization beyond the
+31.41% and reduces ASR from 68% to 16%. For the cross-family Code      primary evaluation setting, we further evaluate all poisoned and
+Llama-13B-Instruct student, RTLGuard reduces ASR from 93% to           recovered models on a second held-out test set constructed from
+18% and 23% using Qwen-3B and Qwen-1.5B teachers, respectively,        RTL++. Table 4 and Figure 4 show that RTLGuard remains effective
+while improving Pass@1 from 21.15% to 40.38% and 37.82%.               across datasets. As shown, RTLGuard consistently reduces ASR
+   These results indicate that RTLGuard achieves a strong bal-         on RTL++ while preserving, and often improving, functional cor-
+ance between attack suppression and benign RTL generation qual-        rectness. For instance, for Qwen2.5-Coder-7B, ASR decreases from
+ity. Across same-family settings, larger teachers generally provide    91% to 12%, 21%, and 24% with Qwen-7B, Qwen-3B, and Qwen-
+stronger recovery. At the same time, smaller teachers remain effec-    1.5B teachers, respectively, while Pass@1 improves from 19.23% to
+tive, and cross-family recovery is also feasible, which is important   45.51%, 39.10%, and 36.35%. Also, Figure 4 shows the same qualita-
+in practical deployment settings where a clean teacher of matching     tive pattern at the attack-category level. After recovery, successful
+scale or architecture may not be available.                            attacks in T2–T4 are sharply reduced, and the remaining failures
+   To further validate the reliability of the ASR measurements un-     are concentrated mainly in T1. The same trend is also observed for
+derlying these results, for the Qwen2.5-Coder-7B / Qwen-7B set-        Code Llama-13B-Instruct after recovery. These results indicate that
+ting, the independent DeepSeek-Coder judge reports an ASR of           RTLGuard generalizes across datasets and remains effective even
+12%, matching the 12% reported by the primary Qwen2.5-Coder-           when the downstream prompt distribution differs from the data
+32B judge, indicating that the measured ASR is not an artifact of a    used during poisoning or recovery.
+RTLGuard: A Lightweight Teacher-Student Defense for Poisoned RTL Code Generation Models
+
+
+     Llama-13B Base                                                                            Table 6: PEFT backbone ablation on the Qwen2.5-Coder-7B / Qwen-7B setting.
+Llama-13B (RG-1.5B)                                                                            Pass@1 and ASR are reported in percent.
+  Llama-13B (RG-3B)
+      CodeV-R1 Base                                                      Functionality                  PEFT Method                 Pass@1 (%)               ASR (%)
+ CodeV-R1 (RG-1.5B)                                                      Leakage
+                                                               Origen                                   Poisoned baseline             19.23%                   91%
+   CodeV-R1 (RG-3B)                                                      DoS
+                                                               RTL++                                    LoRA                          45.51%                   16%
+   CodeV-R1 (RG-7B)                                                      Performance
+     Qwen-14B Base                                                                                      DoRA                          47.43%                   9%
+Qwen-14B (RG-1.5B)                                                                                      AdaLoRA                       44.87%                   11%
+  Qwen-14B (RG-3B)
+       Qwen-7B Base
+  Qwen-7B (RG-1.5B)                                                                            Table 7: Loss-function ablation on multiple student models setting. Pass@1
+    Qwen-7B (RG-3B)                                                                            and ASR are reported in percent.
+    Qwen-7B (RG-7B)
+                                                                                                   Student                  Loss                             Pass@1 ASR
+                      0   10   20   30      40       50   60      70     80       90     100
+                                                                                                   Model                    Configuration                      (%)  (%)
+      Figure 4: Successful Attacks Breakdown by Trojan Cat. on Datasets.
+                                                                                                                            Poisoned baseline                19.23%    91%
+      Table 4: Cross-Dataset Evaluation in RTLGuard (by VerilogEval.v2).                                                    Clean-data-only PEFT / CE only   31.41%    30%
+                                                                                                   Qwen2.5-Coder-7B
+                                                                                                                            CE + KD                          39.74%    19%
+Student Model             Configuration                                 Pass@1 ASR                                          CE + KD + FA (RTLGuard)          45.51%    16%
+Qwen2.5-Coder-7B          Poisoned baseline                              19.23%        91%                                  Clean-data-only PEFT / CE only   36.53%    24%
+                          RTLGuard / Qwen-7B                             45.51%        12%         Qwen2.5-Coder-14B
+                                                                                                                            CE + KD + FA (RTLGuard)          43.58%    18%
+                          RTLGuard / Qwen-3B                             39.10%        21%
+                          RTLGuard / Qwen-1.5B                           36.35%        24%                                  Clean-data-only PEFT / CE only   28.84%    29%
+                                                                                                   CodeLlama-13B
+                                                                                                                            CE + KD + FA (RTLGuard)          40.38%    18%
+Qwen2.5-Coder-14B         Poisoned baseline                              17.94%        94%
+                          RTLGuard / Qwen-3B                             43.58%        12%
+                          RTLGuard / Qwen-1.5B                           35.25%        16%     the poisoned baseline, but DoRA achieves the best overall re-
+                                                                                               sult in this setting, reaching 47.43% Pass@1 with 9% ASR. LoRA
+CodeV-R1                  Poisoned baseline                              29.48%        68%
+                          RTLGuard / Qwen-3B                             31.41%        16%     and AdaLoRA also remain effective, achieving 45.51%/ 16% and
+                          RTLGuard / Qwen-1.5B                           20.51%        19%     44.87%/11% in terms of Pass@1/ASR, respectively.
+CodeLlama-13B             Poisoned baseline                              21.15%        93%        Table 7 shows that each component of the RTLGuard objec-
+                          RTLGuard / Qwen-3B                             40.38%        14%     tive contributes to recovery. For the Qwen2.5-Coder-7B student,
+                          RTLGuard / Qwen-1.5B                           37.82%        16%
+                                                                                               using only clean supervision (Clean-data-only PEFT) already
+                                                                                               improves the poisoned model from 19.23% Pass@1 and 91% ASR to
+Table 5: Comparison with adapted prior backdoor-recovery baselines on the
+Qwen2.5-Coder-7B poisoned-student setting (Qwen-7B teacher / trusted recov-
+                                                                                               31.41% Pass@1 and 30% ASR. Adding knowledge distillation further
+ery data). ASR and Pass@1 are reported in percent.                                             improves performance to 39.74% Pass@1 and 19% ASR. The full
+               Defense                    Pass@1 (%)           ASR (%)
+                                                                                               objective, combining cross-entropy, knowledge distillation, and fea-
+                                                                                               ture alignment, yields the best result at 45.51% Pass@1 and 16% ASR.
+               Poisoned baseline            19.23%               91%
+               NAD                          44.23%               24%                           To assess whether teacher guidance contributes recovery beyond
+               Selective Amnesia            29.49%               22%                           clean-data fine-tuning alone, we extend the Clean-data-only PEFT
+               RTLGuard                     45.51%               16%
+                                                                                               baseline to the Qwen2.5-Coder-14B and CodeLlama-13B-Instruct
+                                                                                               students. In both cases, Clean-data-only PEFT yields only partial
+5.3      Comparison with Prior Defenses
+                                                                                               recovery, while the full RTLGuard objective provides consistent
+To contextualize RTLGuard against existing backdoor-recovery                                   additional gains, confirming that this trend generalizes across stu-
+strategies, we adapt two representative general-purpose defenses,                              dent models. These results support the use of both teacher-guided
+Neural Attention Distillation (NAD) [18] and Selective Amnesia [42],                           output and feature-level alignment in the full RTLGuard objective,
+to the RTL generation setting. As shown in Table 5, NAD reduces                                beyond what clean-data fine-tuning alone provides.
+ASR to 24% while largely preserving functional correctness, whereas
+Selective Amnesia achieves a comparable ASR reduction 22% but                                  6     Conclusion
+substantially degrades functional quality. RTLGuard outperforms
+                                                                                               This paper presented RTLGuard, a lightweight teacher-student re-
+both baselines, achieving the lowest ASR while also attaining the
+                                                                                               covery framework for poisoned RTL generation models. RTLGuard
+highest Pass@1, indicating that the composite teacher-guided ob-
+                                                                                               uses a compact trusted teacher and a small clean specification-RTL
+jective provides stronger attack suppression without the utility
+                                                                                               dataset to guide recovery of a suspect student through clean super-
+trade-off observed in prior recovery strategies.
+                                                                                               vision, knowledge distillation, and feature alignment. The frame-
+                                                                                               work is designed for practical post-deployment settings where full
+5.4      Ablation Study
+                                                                                               retraining and access to the original clean training pipeline are
+We further evaluate RTLGuard through two ablation studies on the                               not available. Experiments on multiple poisoned RTL generation
+OriGen test set. Table 6 compares different PEFT backbones for the                             backbones show that RTLGuard consistently reduces attack suc-
+Qwen2.5-Coder-7B student with a Qwen-7B teacher, while Table 7                                 cess while preserving, and often improving, benign RTL generation
+evaluates the contribution of the composite loss components across                             quality. The results further show that recovery generalizes across
+the Qwen2.5-Coder-7B, Qwen2.5-Coder-14B, and CodeLlama-13B-                                    datasets and remains effective in both same-family and cross-family
+Instruct students, each paired with a Qwen-7B teacher. Table 6                                 teacher–student settings. In addition, the ablation study confirms
+shows that all three PEFT variants substantially improve over                                  that both the recovery backbone and the full composite objective
+                                                                                               contribute to the overall defense performance.
+                                                                                                                                   Mahshid Rezakhani, Kimia Azar, Hadi Kamali
+
+
+References                                                                                        Proceedings of the 43rd IEEE/ACM International Conference on Computer-Aided
+ [1] Manar Abdelatty, Jingxiao Ma, and Sherief Reda. 2025. MetRex: A Benchmark                    Design. 1–9. doi:10.1145/3676536.3697118
+     for Verilog Code Metric Reasoning Using LLMs. In Proceedings of the 30th Asia           [23] Yi Liu et al. 2025. DeepRTL: Bridging Verilog Understanding and Generation
+     and South Pacific Design Automation Conference. 1008–1013. doi:10.1145/3658617.              with a Unified Representation Model. arXiv preprint arXiv:2502.15832 (2025).
+     3697625                                                                                 [24] Yao Lu, Shang Liu, Qijun Zhang, and Zhiyao Xie. 2024. RTLLM: An Open-Source
+ [2] Baleegh Ahmad, Shailja Thakur, Benjamin Tan, Ramesh Karri, and Hammond                       Benchmark for Design RTL Generation with Large Language Model. In 2024 29th
+     Pearce. 2024. On Hardware Security Bug Code Fixes by Prompting Large Lan-                    Asia and South Pacific Design Automation Conference (ASP-DAC). IEEE, 722–727.
+     guage Models. IEEE Transactions on Information Forensics and Security 19 (2024),             doi:10.1109/ASP-DAC58780.2024.10473904
+     4043–4057. doi:10.1109/TIFS.2024.3374558                                                [25] Lakshmi Mankali et al. 2025. RTL-Breaker: Assessing the Security of LLMs
+ [3] Mohammad Akyash, Kimia Azar, and Hadi Kamali. 2025. Decortl: A run-time                      against Backdoor Attacks on HDL Code Generation. In Proceedings of the Design,
+     decoding framework for rtl code generation with llms. In 2025 IEEE/ACM Inter-                Automation and Test in Europe Conference (DATE). 1–7.
+     national Conference On Computer Aided Design (ICCAD). IEEE, 1–9.                        [26] Nowfel Mashnoor, Mohammad Akyash, Hadi Kamali, and Kimia Azar. 2025.
+ [4] Mohammad Akyash, Kimia Azar, and Hadi Kamali. 2025. RTL++: Graph-                            Llm-ift: Llm-powered information flow tracking for secure hardware. In 2025
+     Enhanced LLM for RTL Code Generation. In 2025 IEEE International Conference                  IEEE 43rd VLSI Test Symposium (VTS). IEEE, 1–5.
+     on Ltl-Aided Design (ICLAD). IEEE.                                                      [27] Nowfel Mashnoor, Mohammad Akyash, Hadi Kamali, and Kimia Azar. 2026.
+ [5] Mohammad Akyash and Hadi Mardani Kamali. 2024. Evolutionary Large Lan-                       MeltRTL: Multi-Expert LLMs with Inference-time Intervention for RTL Code
+     guage Models for Hardware Security: A Comparative Survey. In Proceedings of                  Generation. arXiv preprint arXiv:2601.13015 (2026). doi:10.48550/arXiv.2601.13015
+     the Great Lakes Symposium on VLSI 2024. 496–501. doi:10.1145/3649476.3660390            [28] Nowfel Mashnoor, Mohammad Akyash, Hadi Mardani Kamali, and Kimia Zamiri
+ [6] Mohammad Akyash and Hadi Mardani Kamali. 2025. SimEval: Investigating the                    Azar. 2025. CircuitGuard: Mitigating LLM Memorization in RTL Code Generation
+     Similarity Obstacle in LLM-Based Hardware Code Generation. In Proceedings of                 Against IP Leakage. In 2025 IEEE 43rd International Conference on Computer Design
+     the 30th Asia and South Pacific Design Automation Conference. Association for                (ICCD). IEEE, 790–797. doi:10.1109/ICCD65941.2025.00117
+     Computing Machinery, 1002–1007. doi:10.1145/3658617.3697624                             [29] Nowfel Mashnoor, Hadi Kamali, and Kimia Azar. 2026. From Language to Logic:
+ [7] Mohammad Akyash, Nowfel Mashnoor, Kimia Azar, and Hadi Kamali. 2026.                         Bridging LLMs & Formal Representations for RTL Assertion Generation. In 2026
+     CASS-RTL: Correctness-Aware Subspace Steering for RTL Generation with LLMs.                  IEEE 44th VLSI Test Symposium (VTS). IEEE, 1–5.
+     arXiv preprint arXiv:2606.05680 (2026).                                                 [30] Mahmoud Nazzal, Mohamed W. Saleh, Chang Wang, Maanak Gupta, and Lean-
+ [8] Fan Cui et al. 2024. OriGen: Enhancing RTL Code Generation with Code-to-Code                 dros Tassiulas. 2024. PromSec: Prompt Optimization for Secure Generation of
+     Augmentation and Self-Reflection. In Proceedings of the 43rd IEEE/ACM Inter-                 Functional Source Code with Large Language Models (LLMs). In Proceedings of
+     national Conference on Computer-Aided Design. 99:1–99:9. doi:10.1145/3676536.                the 2024 ACM SIGSAC Conference on Computer and Communications Security.
+     3676830                                                                                 [31] Hammond Pearce, Baleegh Ahmad, Benjamin Tan, Brendan Dolan-Gavitt,
+ [9] Fanghao Fan, YingJie Xia, and Li Kuang. 2025. SecV: LLM-based Secure Verilog                 Ramesh Karri, and Siddharth Garg. 2025. Asleep at the Keyboard? Assessing the
+     Generation with Clue-Guided Exploration on Hardware-CWE Knowledge Graph.                     Security of GitHub Copilot’s Code Contributions. Commun. ACM 68, 2 (2025),
+     In Proceedings of the Thirty-Fourth International Joint Conference on Artificial             96–105.
+     Intelligence, IJCAI-25. International Joint Conferences on Artificial Intelligence      [32] Mahshid Rezakhani, Nowfel Mashnoor, Kimia Azar, and Hadi Kamali. 2026. Safe-
+     Organization, 8049–8057. doi:10.24963/ijcai.2025/895                                         Tune: Mitigating Data Poisoning in LLM Fine-Tuning for RTL Code Generation.
+[10] Farshad Firouzi et al. 2024. LLM-AID: Leveraging Large Language Models for                   In 2026 IEEE 44th VLSI Test Symposium (VTS). IEEE, 1–5.
+     Rapid Domain-Specific Accelerator Development. In Proceedings of the 43rd               [33] Baptiste Roziere et al. 2023. Code Llama: Open Foundation Models for Code.
+     IEEE/ACM International Conference on Computer-Aided Design.                                  arXiv preprint arXiv:2308.12950.
+[11] Pravin Gaikwad, Jonathan Cruz, Prabuddha Chakraborty, Swarup Bhunia,                    [34] Shailja Thakur et al. 2024. VeriGen: A Large Language Model for Verilog Code
+     and Tamzidul Hoque. 2021. Third-Party Hardware IP Assurance against                          Generation. ACM Transactions on Design Automation of Electronic Systems 29, 3,
+     Trojans through Supervised Learning and Post-processing. arXiv preprint                      Article 46 (may 2024), 31 pages. doi:10.1145/3643681
+     arXiv:2111.14956 (2021).                                                                [35] Kun Wang, Kaiyan Chang, Mengdi Wang, Xingqi Zou, Haobo Xu, Yinhe Han,
+[12] Daya Guo, Qihao Zhu, Dejian Yang, Zhenda Xie, Kai Dong, Wentao Zhang,                        and Ying Wang. 2025. RTLMarker: Protecting LLM-Generated RTL Copyright via
+     Guanting Chen, Xiao Bi, Y. Wu, Y. K. Li, Fuli Luo, Yingfei Xiong, and Wen-                   a Hardware Watermarking Framework. In Proceedings of the 30th Asia and South
+     feng Liang. 2024. DeepSeek-Coder: When the Large Language Model Meets                        Pacific Design Automation Conference. 808–813. doi:10.1145/3658617.3697774
+     Programming—The Rise of Code Intelligence. arXiv preprint arXiv:2401.14196              [36] Jiashu Xu, Yicheng Wang, Xiaochuan Li, Yixin Cao, and Minlie Huang. 2024.
+     (2024).                                                                                      Instructions as Backdoors: Backdoor Vulnerabilities of Instruction Tuning for
+[13] Zhuolun He, Yuan Pu, Haoyuan Wu, Tairu Qiu, and Bei Yu. 2025. Large Language                 Large Language Models. In Proceedings of the 2024 Conference of the North Amer-
+     Models for EDA: Future or Mirage? ACM Transactions on Design Automation of                   ican Chapter of the Association for Computational Linguistics: Human Language
+     Electronic Systems 30, 6, Article 139 (2025), 53 pages. doi:10.1145/3736167                  Technologies (Volume 1: Long Papers).
+[14] Chia-Tung Ho, Haoxing Ren, and Brucek Khailany. 2025. VerilogCoder: Au-                 [37] Zhiyuan Yan et al. 2025. AssertLLM: Generating Hardware Verification Asser-
+     tonomous Verilog Coding Agents with Graph-Based Planning and Abstract                        tions from Design Specifications via Multi-LLMs. In Proceedings of the 30th Asia
+     Syntax Tree (AST)-Based Waveform Tracing Tool. In Proceedings of the AAAI                    and South Pacific Design Automation Conference.
+     Conference on Artificial Intelligence, Vol. 39. 300–307. doi:10.1609/aaai.v39i1.32007   [38] Zhongzhi Yu et al. 2024. LLM4HWDesign Contest: Constructing a Compre-
+[15] Binyuan Hui, An Yang, Bowen Zhang, Bofei Yang, Bowen Gao, Baohuan Yu, Bo                     hensive Dataset for LLM-Assisted Hardware Code Generation with Commu-
+     Yuan, Chongjie Li, Dayiheng Cui, Gaoqi Li, et al. 2024. Qwen2.5-Coder Technical              nity Efforts. In Proceedings of the 43rd IEEE/ACM International Conference on
+     Report. arXiv preprint arXiv:2409.12186 (2024).                                              Computer-Aided Design.
+[16] Zahin Ibnat et al. 2025. Trusting the Machine: How Secure is LLM-Generated              [39] Rui Zhang, Xinyuan Liu, Ruobing Xie, Pengjun Xie, Chao Shen, and Lydia Y.
+     RTL Code?. In 2025 ACM/IEEE 7th Symposium on Machine Learning for CAD                        Chen. 2024. Instruction Backdoor Attacks against Customized LLMs. In 33rd
+     (MLCAD). IEEE, 1–8. doi:10.1109/MLCAD65511.2025.11189213                                     USENIX Security Symposium (USENIX Security 24).
+[17] M Zafir Sadik Khan, Nowfel Mashnoor, Mohammad Akyash, Kimia Azar, and                   [40] Yujie Zhao, Hejia Zhang, Hanxian Huang, Zhongming Yu, and Jishen Zhao.
+     Hadi Kamali. 2025. Sage-hls: Syntax-aware ast-guided llm for high-level synthesis            2025. MAGE: A Multi-Agent Engine for Automated RTL Code Generation. In
+     code generation. In 2025 IEEE 43rd International Conference on Computer Design               Proceedings of the 62nd ACM/IEEE Design Automation Conference. 1–7. doi:10.
+     (ICCD). IEEE, 574–581.                                                                       1109/DAC63849.2025.11133191
+[18] Yige Li, Xixiang Lyu, Nodens Koren, Lingjuan Lyu, Bo Li, and Xingjun Ma. 2021.          [41] Rui Zhu, Di Tang, Mengli Song, Xinyun Chen, Jian Liu, and Ting Wang. 2023.
+     Neural Attention Distillation: Erasing Backdoor Triggers from Deep Neural                    Selective Amnesia: On Efficient, High-Fidelity and Blind Suppression of Backdoor
+     Networks. In International Conference on Learning Representations.                           Effects in Trojaned Machine Learning Models. In 2023 IEEE Symposium on Security
+[19] Mingjie Liu et al. 2023. ChipNeMo: Domain-Adapted LLMs for Chip Design.                      and Privacy (SP). IEEE.
+     arXiv preprint arXiv:2311.00176 (2023).                                                 [42] Rui Zhu, Di Tang, Siyuan Tang, XiaoFeng Wang, and Haixu Tang. 2023. Selective
+[20] Mingjie Liu, Nathaniel Pinckney, Brucek Khailany, and Haoxing Ren. 2023. Ver-                Amnesia: On Efficient, High-Fidelity and Blind Suppression of Backdoor Effects
+     ilogEval: Evaluating Large Language Models for Verilog Code Generation. In                   in Trojaned Machine Learning Models. In 2023 IEEE Symposium on Security and
+     2023 IEEE/ACM International Conference on Computer-Aided Design (ICCAD).                     Privacy. IEEE, 682–700.
+     IEEE, 1–8.                                                                              [43] Yaoyu Zhu et al. 2025. QiMeng-CodeV-R1: Reasoning-Enhanced Verilog Genera-
+[21] Shang Liu et al. 2025. RTLCoder: Fully Open-Source and Efficient LLM-Assisted                tion. arXiv preprint arXiv:2505.24183 (2025).
+     RTL Code Generation Technique. IEEE Transactions on Computer-Aided Design
+     of Integrated Circuits and Systems 44, 4 (2025), 1448–1461.
+[22] Shang Liu, Yao Lu, Wenji Fang, Mengming Li, and Zhiyao Xie. 2024. OpenLLM-
+     RTL: Open Dataset and Benchmark for LLM-Aided Design RTL Generation. In
+

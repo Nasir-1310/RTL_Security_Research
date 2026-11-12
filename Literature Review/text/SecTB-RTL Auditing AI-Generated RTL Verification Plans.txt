@@ -1,0 +1,419 @@
+                                           Trust, but Validate the Instrument: Auditing
+                                        AI-Generated RTL Verification Plans on Authored
+                                                   Security-Regression Proxies
+                                                  Hang Xiao                   Chuhong Xu                   Kainan Zhou
+                                                 Fortinet, Inc.        Sony Corporate of America           Google LLC
+                                              Sunnyvale, CA, USA           San Jose, CA, USA         Mountain View, CA, USA
+                                              xhang@fortinet.com          chuhong.xu@sony.com         zhoumark@google.com
+                                                              Gangzhen Qian                          Lu Yi
+                                                               Google LLC                         Google LLC
+                                                       Mountain View, CA, USA               Mountain View, CA, USA
+                                                          irisqian@google.com                annabelyi@google.com
+arXiv:2609.19844v2 [cs.CR] 9 Oct 2026
+
+
+
+
+                                                                                                  goal is to detect hidden CWE-specific regressions in synthe-
+                                 Abstract—AI-generated RTL verification plans can satisfy a       sizable RTL evaluated with standard simulation, synthesis, and
+                              provider schema yet fail at the boundary to trusted execution. We   formal tools. The resulting question is not whether LLMs can
+                              present SecTB-RTL, an auditable framework covering 31 tasks         emit HDL. It is whether generated verifiers provide measurable
+                              and 124 authored hardware-security regressions. A deterministic
+                                                                                                  security evidence under a protocol that counts every scheduled
+                              non-AI baseline killed 36, 75, and 78 mutants at increasing
+                              resource limits. The first confirmatory run (C1-R2) failed before   attempt, including failures.
+                              model execution because the provider rejected its response             Prior testbench studies primarily evaluate functional cor-
+                              schema. After a schema-only repair made without viewing             rectness and executable behavior. Security-oriented hardware
+                              outcomes, a separately frozen follow-up run (C1-R3) completed       benchmarks show why functionally acceptable generated RTL
+                              1,860 calls. The provider accepted 1,857 responses, but only nine
+                              passed the production semantic validator. The generation and
+                                                                                                  can still carry CWE-class weaknesses [2]. These advances do
+                              execution rules did not match. We therefore preserve the run as     not answer three narrower deployment questions. First, how
+                              an instrument-validation incident and report no prompt-effect       much apparent success is lost between a model response and
+                              estimate. This incident shows that provider or schema acceptance    a verifier that is valid on the golden design? Second, does
+                              does not establish execution validity. Compilation and coverage     security context improve detection relative to a functional
+                              are only diagnostics; the exact saved artifact must pass the full
+                              production path. A subsequent follow-up is excluded because
+                                                                                                  prompt with equal attention and output budget? Third, when a
+                              it did not satisfy the preregistered evidence-completeness gate     generated verifier reaches high structural coverage, how often
+                              and is treated only as future work. We release the benchmark,       can a qualified security regression remain undetected by the
+                              failure-preserving contract, incident provenance, and governance    generated oracle?
+                              controls needed to prevent infrastructure behavior from being          We use task-level studies whose prompts, schedules, and
+                              misreported as model behavior.
+                                                                                                  scoring rules were fixed before provider contact, rather than
+                                 Index Terms—hardware security, RTL verification, large lan-
+                              guage models, mutation testing, trustworthy AI                      a collection of successful examples. The scientific unit in
+                                                                                                  the planned treatment experiment is the RTL task, not an
+                                                                                                  individual mutant run. Each artifact is tested unchanged on
+                                                    I. I NTRODUCTION                              a known-correct design and four hidden mutants. Every up-
+                                                                                                  stream failure remains among the scheduled attempts. The
+                                 AI-assisted chip design is moving from code completion           treatment experiment did not reach an analyzable endpoint.
+                              toward the generation of verification artifacts. AutoBench          Instead, the incident shows how the measurement process can
+                              demonstrates that LLMs can generate self-checking HDL               fail before an effect can be estimated.
+                              testbenches from a design-under-test description [1]. This
+                              creates a trust-calibration problem. An artifact may parse, run,    A. Research questions
+                              and cover much of the design yet lack the stimulus or oracle          • RQ1—Instrument attrition: How much provider-accepted
+                              needed to detect a security-property violation. Compilation,            output survives the exact production semantic boundary?
+                              a passing golden run, and high line coverage are therefore            • RQ2—Assurance boundary: Which production-semantic
+                              insufficient on their own.                                              failures remain invisible to provider or schema accep-
+                                 This paper studies that problem at the intersection of cyber-        tance? Can a fail-closed lifecycle, which blocks claims
+                              security, AI applications, and RTL/ASIC design. Here, the AI            after failed calibration, prevent them from becoming
+                              system generates security-verification stimuli and checks. The          scientific claims?
+  •   RQ3—Attainable reference: What mutant-detection yield          benchmark, scoring pipeline, and evidence about when users
+      is achieved by a deterministic, outcome-blind non-AI           should trust generated verification artifacts—not a claim to the
+      stimulus baseline at fixed resource limits?                    first LLM security testbench or a general EDA coverage result.
+B. Contributions                                                              III. S ECURITY AND E VALUATION M ODEL
+  This paper makes four bounded contributions.                       A. Defensive use case
+  1) A security-evidence benchmark. SecTB-RTL’s amended
+                                                                        We consider a verification engineer who possesses synthe-
+      confirmatory frame contains 31 RTL tasks in 16 (CWE,
+                                                                     sizable golden RTL and a functional specification, and asks
+      root mechanism) groups, with four hidden, prequalified
+                                                                     an AI model for a deterministic stimulus-and-oracle plan in
+      regressions per task. The 124 mutants retained the same
+                                                                     a restricted JSON DSL. A trusted harness validates the plan
+      content and qualification status across the R2 rebuild and
+                                                                     and lowers it to a self-checking SystemVerilog testbench.
+      the separately frozen R3 incident study.
+                                                                     Depending on the experiment arm, the engineer may also
+  2) End-to-end incident evidence. A complete 1,860-call run
+                                                                     provide a neutral checklist, an abstract threat model, or explicit
+      quantifies the gap between provider acceptance (1,857
+                                                                     security requirements. The generated plan is intended to screen
+      calls) and production-semantic validity (nine calls). The
+                                                                     future RTL changes for regressions through top-level behav-
+      incident is preserved in full rather than restricted to nine
+                                                                     ior. Prior work shows that language models can synthesize
+      valid calls or presented as a treatment result.
+                                                                     hardware-security assertions [5]; our unit is instead a persisted,
+  3) A fail-closed assurance contract. “Fail closed” means
+                                                                     executable stimulus-and-oracle plan that must traverse the
+      that failed checks do not count as valid evidence and
+                                                                     trusted production path unchanged.
+      failed calibration blocks treatment claims. Separate gates
+      cover provider acceptance, schema, production seman-           B. Assets, attacker capability, and violations
+      tics, rendering, two-simulator agreement, golden valid-
+      ity, and mutant detection. Cryptographic hashes identify          Each task defines an asset, a set of legal attacker-controlled
+      the exact frozen files; limited amendment rules prevent        top-level inputs, and an invariant. Representative root mecha-
+      post-result retries or silent repairs.                         nisms include authorization/gating, secure reset or fail-safe de-
+  4) Calibrated reference evidence. The deterministic base-          faults, sticky and priority state, boundary/comparison checks,
+      line reports yield at three budgets on all 124 mutants,        and leakage through debug or scan behavior. A CWE taxon-
+      showing benchmark feasibility without implying an AI           omy supplies the vulnerability-class vocabulary [6]. A mutant
+      prompt effect.                                                 is a controlled regression that violates the invariant for at
+                                                                     least one legal trace while preserving the module interface and
+  The paper does not claim the first LLM-generated hardware-
+                                                                     ordinary execution environment used across the benchmark.
+security verification plan, universal improvement from security
+                                                                        The evaluation adversary is not assumed to compromise the
+prompting, exploit prevention, or security preservation through
+                                                                     model service or the scoring host. Instead, it represents an RTL
+synthesis, physical implementation, or field deployment.
+                                                                     change—accidental or malicious—that weakens a security
+          II. BACKGROUND AND R ELATED W ORK                          property. Detection requires both an activating stimulus and
+   Prior work establishes that LLMs can produce several              an oracle that rejects the resulting top-level behavior. Merely
+kinds of hardware-verification artifact, but the evaluation tar-     reaching the changed logic is insufficient.
+get varies. Open benchmarks assess generated UVM-oriented
+                                                                     C. Information boundary
+testbenches [3] and candidate assertions [4]. SecTB-RTL asks
+a different question: whether a generated plan and its trusted          Every model arm receives the same alpha-renamed,
+execution chain together form a valid security-measurement           comment-free golden RTL, functional requirements, port con-
+instrument.                                                          tract, output schema, token budget, and execution contract.
+   Our contribution is therefore methodological rather than          Models never receive mutant RTL, diffs, witness traces, hidden
+priority-based. It combines task-level treatment assignment,         official tests, scorer-only identifiers, or mutation outcomes.
+hidden regressions qualified in advance, and a deployment            SA and SE reveal no CWE identifier or implementation
+process that rejects evidence after a failed check. Mutation         defect. This boundary tests conditioning on legitimate design
+testing supplies controlled faulty variants; each hardware-          information, not direct localization of a known mutation.
+security variant must also weaken an invariant, be reachable
+under legal inputs, and affect a top-level output. Likewise,         D. Non-goals
+structural coverage can diagnose stimulus reach without prov-           The experiment does not model physical attacks, ana-
+ing that the generated artifact contains the correct security        log leakage, placed-and-routed behavior, gate-level timing,
+oracle. SecTB-RTL therefore measures evidence that survives          foundry threats, or post-silicon validation. It does not establish
+a workflow fixed in advance, rather than an occasionally useful      that a killed mutant corresponds to a practical exploit or
+test or assertion.                                                   that a surviving test implies an exploitable chip. It evaluates
+   This framing connects AI-assisted hardware vulnerability          detection of controlled RTL security regressions under the top-
+assessment with trustworthy deployment. The output is a              level environment defined by the benchmark.
+      IV. S EC TB-RTL B ENCHMARK C ONSTRUCTION                                                 TABLE I
+                                                                               B ENCHMARK AND CLOSED R3 INCIDENT SCALE .
+A. Source frame and stratification
+                                                                   Item                           Retained benchmark      Closed R3 incident
+   The construction frame is derived from HardSecBench
+revision e2084be7 [2]. Tasks are purposively selected and          RTL tasks                              31                      31
+                                                                   (CWE, mechanism) strata      15 paired + 1 singleton         same
+screened, not probability-sampled from all RTL designs. The        Included mutants                124/124 qualified             124
+historical C1 frame contained 32 tasks in 16 two-task (CWE,        Model variants / prompt arms           —                     3/4
+root mechanism) strata. Before any provider response, the          Repetitions                            —                        5
+                                                                   Complete randomized blocks             —                      465
+treatment audit excluded T21 because its golden RTL could          Scheduled generations                  —                     1,860
+not instantiate the intended construct and no outcome-blind        Scheduled mutant rows                  —                     7,440
+reserve qualified. C1-R2 therefore retains 31 tasks and all
+16 strata: 15 contain two tasks, while CWE-1241 contains
+one. Seven retained tasks (22.6%), spanning seven strata, keep                       V. E VALUATION C ONTRACT
+their original one-shot holdout labels. The primary analysis
+                                                                      Only 9 of 1,860 C1-R3 calls met the production executor’s
+includes all 31 tasks; holdout-only and stratum-level results
+                                                                   semantic rules, so we retain the run as an instrument-validation
+are descriptive. After source T21 is excluded, R2 runner slots
+                                                                   incident. This section describes the rules fixed before provider
+T21–T31 project source slots T22–T32. Consequently, the
+                                                                   contact and why the completed call schedule cannot support
+prespecified high-ceiling source sensitivity T04/T13/T27 maps
+                                                                   a treatment-effect estimate.
+to runner T04/T13/T26; runner T27 is source T28 and is not
+                                                                      Specification-driven systems can derive candidate verifica-
+part of that exclusion or the high-ceiling sensitivity set.
+                                                                   tion properties from design documents [8]. In our study, the
+   The task-selection rule, inclusion and exclusion reasons,
+                                                                   schema, token budget, and base prompt are fixed. Only the
+alpha-renaming, and prompt materialization are fixed inde-
+                                                                   supplied information varies. F0 gives the functional objective.
+pendently of formal C1 model outputs. Public benchmark
+                                                                   FC adds an equal-attention functional control. SA adds abstract
+membership and screening criteria are disclosed because they
+                                                                   security context without CWE or mutant details. SE states
+limit population and contamination claims.
+                                                                   explicit security requirements. The primary contrast is SE-FC;
+                                                                   secondary contrasts are SA-FC and FC-F0.
+B. Security-regression mutants
+   Four mutants are authored per task before model gener-          A. Matrix and randomization
+ation. Following mutation-based testbench qualification [7],          R3 crosses 31 tasks, three model aliases, four prompt
+each mutant weakens the same task-level security objective         arms, and five repetitions. It yields 465 complete task-model-
+through a semantically applicable change but follows a distinct    repetition blocks, 1,860 generations, and 7,440 mutant rows.
+behavior or witness. Candidate operators cover omitted au-         Arm assignment is randomized within each complete block,
+thorization, weakened reset/default behavior, non-sticky state,    and the global invocation order is randomized independently
+incorrect priority or transitions, boundary and comparator         of treatment. Each cell allows one provider attempt. Calls
+changes, and debug/scan leakage. Mutants do not change top-        are not retried, and assignments are not redrawn. Every
+level ports.                                                       scheduled cell remains in the denominator, including provider
+   Every included mutant must pass all of the following gates:     rejections, malformed outputs, compilation failures, simulator
+  1) parse and compile in the frozen tool environment;             mismatches, and other terminal failures.
+  2) exact top-level interface identity with the golden RTL;
+  3) synthesis of both golden and mutant RTL;                      B. Generated-verifier contract
+  4) a legal witness that activates and exposes the difference        Prior plan-generation work separates synthesis from execu-
+     through the generated top-level harness ports;                tion and evaluates golden validity alongside mutation detec-
+  5) formal non-equivalence to the golden design;                  tion [9]. SecTB-RTL records this boundary explicitly. Every
+  6) replay of the witness under the trusted harness; and          R3 call had to return sectb-stimulus-v1 JSON with
+  7) pairwise formal distinctness among the task’s four mu-        dsl_version, test_name, and 4–128 ordered steps. The
+     tants.                                                        DSL permits reset assignment, top-level driving, bounded ticks
+   Equivalent, unreachable, unobservable, interface-changing,      (1–16), and output assertions. It prohibits random sources,
+or duplicate variants are excluded before any generated-verifier   loops or branches, hierarchy access, force, DPI, file I/O, and
+outcome exists for a study cell.                                   model-authored verdicts. The generation validator checked
+   Table I separates benchmark qualification from generation-      only whether responses followed this JSON language. The
+study scale. Historical qualification and retained-frame counts    execution layer separately checked task interfaces and reset
+are benchmark evidence, not AI performance.                        behavior, then rendered and ran passing responses in Icarus
+   Qualification shows that the evaluation targets are exe-        and Verilator. A separate three-call probe tested schema ac-
+cutable, reachable, observable, and distinct. It does not show     ceptance and the generation validator, but not reset rules or
+that any AI-generated verification plan will detect them.          the full simulator path.
+C. End-to-end outcome                                                 not model behavior, and exclude it from every confirmatory
+   For task t, model j, arm a, repetition r, and mutant m:            denominator reported here.
+Ktjarm = 1 only when the response satisfies the fixed                    Before any later research call, an outcome-blind audit (per-
+response rules, passes golden validation in both simulators,          formed without viewing treatment outcomes) found functional-
+and kills the mutant; otherwise Ktjarm = 0.                           specification conflicts and security-label leakage. We therefore
+                                                                      stopped C1-R1 before its first research call. The amended
+                               3    5      4
+                           1 XX X                                     C1-R2 excluded T21, retained 31 tasks and 124 mutants,
+                Ȳt,a =                  Ktjarm ,              (1)    and changed only documented COMMON/SA/SE text. All
+                          60 j=1 r=1 m=1
+                                                                      tasks passed checks C1–C6, and 31/31 passed the C7 byte-
+                              31
+                           1 X                                        identity check across arms. We rebuilt the related registries
+                θ(a) =           Ȳt,a ,                       (2)    and qualification records without changing scientific content.
+                          31 t=1
+                                                                      A second audit found that the unused schedule randomized
+                  ∆ = θ(SE) − θ(FC).                           (3)    labelled arm order rather than assignment. Before provider
+Failed calls remain in the analysis; we do not select only cases      contact, we preserved it, drew one 256-bit seed without redraw,
+that reach a later stage.                                             and used one of the 4! possible arm assignments for each of
+                                                                      465 blocks; invocation order was randomized separately. The
+D. Statistical analysis                                               R2 availability probe tested service access, not the research
+   The registered analysis uses the task as the statistical unit      schema. These changes were documented, checked, and sealed
+(n = 31); model, repetition, and mutant observations are              at commit 675c214 under tag 82cecde5; they are amend-
+nested within task. It specifies paired contrasts, a bootstrap that   ments, not part of the original preregistration.
+resamples whole tasks, and randomization within each block.              R2’s first eight scheduled calls were rejected before model
+The primary test is SE-FC at α = 0.05; secondaries are Holm-          execution because fixed op values lacked explicit JSON types.
+adjusted. No hierarchical confirmatory model is used. R3 did          The immutable records contain one attempt each and no
+not pass calibration against the production semantic rules, so        model response, token, cost, execution, coverage, or security
+these procedures are not used for confirmatory prompt-effect          outcome. R2 is therefore a closed schema incident. C1-R3
+claims.                                                               was separately frozen, not a retry. It reused the 465 assign-
+                                                                      ments and 1,860-call order without redraw. The repair added
+E. Coverage blind spots and failure decomposition                     types to singleton enums, replaced oneOf with anyOf, and
+                                                                      removed two uniqueItems keywords. Prompts, RTL, con-
+  A coverage blind spot is a mutant that survives conclusive
+                                                                      tracts, arms, and the production validator otherwise remained
+execution even though the verifier passes the golden design
+                                                                      fixed; the schema probe, updated evidence links, and author
+and meets the coverage thresholds (line ≥ 90%, toggle ≥
+                                                                      freeze preceded generation.
+80%). The funnel is:
+                                                                         As Section VII reports, R3 completed the schedule but
+       scheduled → response/schema → compile → golden-valid           failed the production-semantic calibration check. An outcome-
+                   → conclusive execution → kill
+                                                                      blind replay showed that the provider-visible rules and probe
+Diagnostics record golden false positives, simulator agree-           did not enforce the executor’s reset state machine; even the
+ment, task/model breakdowns, receipt integrity, latency, to-          canonical probe response failed. We retain the complete 7,440-
+kens, and cost. They cannot support a treatment estimate when         row denominator and funnel, but neither analysis restricted to
+generation and execution enforce different rules.                     valid cases nor an arm contrast. Counting failures as zero is
+                                                                      valid only when generation and execution rules are aligned; it
+     VI. P REREGISTRATION , I MPLEMENTATION , AND                     cannot repair this mismatch.
+                  R EPRODUCIBILITY                                       The frozen implementation uses Icarus Verilog and Verilator
+   Before provider contact, we fixed the task registry,               for cross-simulator execution and Yosys for synthesis and for-
+mutants, qualification evidence, prompts, schema, sched-              mal preparation. Artifact manifests record executable hashes,
+ule, scorer, and analysis rules. The historical release               software versions, unavailable provider controls, and the code
+is tagged c1-confirmatory-author-freeze-v1 at                         for artifact creation, scoring, and analysis. Incident artifacts
+commit 2db72f31. A manifest records a cryptographic hash              remain separate from confirmatory evidence.
+for every eligible file; each call checks that the working tree                               VII. R ESULTS
+is unchanged. The public repository retains the tagged lineage
+                                                                         The available evidence answers instrument and calibration
+for independent inspection, although the preregistration was
+                                                                      questions only. Table II separates benchmark calibration from
+author-sealed rather than independently reviewed.
+                                                                      the two closed AI-study incidents.
+   The first operational C1 namespace failed before a provider
+response because the desktop sandbox could not write the local        A. R2 failed before response generation; R3 failed at produc-
+state database. Its record contains exit code 1, empty provider       tion semantics
+output, no request identifier or provider event, and no model            C1-R2 stopped after eight provider attempts because the
+response. We retain it as a pre-provider infrastructure incident,     frozen response schema was rejected during provider preval-
+                                                                 TABLE II
+                                               E VIDENCE RETAINED AND SCIENTIFIC DISPOSITION .
+
+Study              Evidence retained           Result                                                   Scientific disposition
+S1-R2 determinis- 124 fixed mutant rows at 36/124, 75/124, and 78/124 kills at 32, 64, and 128 steps;   Valid bounded comparator; not an ex-
+tic baseline      each budget              task-macro yields 0.290, 0.605, and 0.629                    changeable AI arm
+C1-R2             Eight provider attempts  All rejected at provider schema prevalidation; no model      Closed schema incident
+                                           responses
+C1-R3             1,860 completed calls    1,857 provider-accepted, three provider failures, nine       Closed instrument-validation incident; no
+                                           production-semantic-valid                                    effect estimate
+
+
+
+idation. No model response, executable artifact, or security             favorable arm, and the incomplete follow-up is not promoted
+outcome exists for that run.                                             into an effect estimate. This costs a treatment result but
+   C1-R3 completed the frozen schedule, but production-                  prevents infrastructure behavior from masquerading as model
+semantic validity was 9/1,860 (0.48%) despite provider trans-            behavior. The deterministic baseline remains useful because
+port acceptance of 1,857/1,860 (99.84%). The 1,848-call gap              it calibrates the 124 mutants independently of the failed AI
+was traced, before arm-, model-, kill-, or effect-stratified             instrument, although its hand-authored oracle and resource
+inspection, to a reset-state-machine rule enforced by execution          budget make it a reference rather than an exchangeable com-
+but absent from the generation-facing contract and exact-                petitor.
+schema probe. The probe’s own canonical response failed                     For practice, AI-generated verification assets should en-
+the later production rule. Failure-as-zero scoring is valid for          ter security decision making only after the exact persisted
+failures under a calibrated instrument; here it would chiefly            artifact—not an in-memory precursor—has passed production
+quantify an undisclosed instrument mismatch. We therefore                validation, clean golden execution, hidden-regression tests,
+report the funnel but no treatment contrast or complete-case             and reproducible resume checks. Coverage-guided stimulus
+rescue of treatment effects.                                             generation can use iterative feedback to exercise more behavior
+                                                                         [10], but compilation and coverage remain diagnostics; neither
+B. The deterministic baseline calibrated attainable yield                establishes an adequate oracle for a security claim.
+   The non-AI generator killed 36/124 mutants at 32 steps,
+                                                                                            IX. T HREATS TO VALIDITY
+75/124 at 64 steps, and 78/124 at 128 steps. The corresponding
+task-macro yields were 0.290, 0.605, and 0.629. The gain from               • Construct validity: Authored mutants are controlled re-
+64 to 128 steps was small relative to the first budget increase,              gression proxies, not production exploits. R3’s contract
+indicating that longer generic stimulation alone does not                     mismatch invalidates treatment interpretation even though
+remove the need for security-specific activation and oracles.                 its aggregate funnel is reliable incident evidence.
+Because the baseline uses a fixed hand-authored template, it                • Internal validity: Incident classification was made with-
+
+is a benchmark calibration rather than an exchangeable arm in                 out arm-, model-, kill-, or effect-stratified inspection.
+the registered treatment design.                                              No complete-case subset or repaired post hoc treatment
+                                                                              contrast is reported.
+C. Failure boundaries and governance controls                               • Statistical validity: R3 supports an aggregate incident
+
+   Table III summarizes the operational lesson from R1–R3:                    funnel, not a prompt-effect estimate. The task-level anal-
+each boundary requires its own detector, and a later successful               ysis cannot repair construct invalidity in the measurement
+stage cannot retroactively validate an earlier mismatch.                      instrument.
+                                                                            • External validity: Evidence is bounded to public RTL,
+                       VIII. D ISCUSSION                                      authored regressions, one provider surface, three aliases,
+   C1-R3 quantifies a large and operationally important gap:                  fixed dates, and a restricted DSL. The result is a
+structured output and provider acceptance did not imply com-                  workflow-assurance finding, not a universal ranking of
+patibility with the production verifier. The incident motivates a             models.
+                                                                            • Reproducibility: Code, protocols, tags, and the R1–R3
+layered assurance chain that must be calibrated before research
+execution through the following sequence:                                     lineage are versioned. Incident manifests are retained
+                                                                              rather than overwritten or converted into treatment ev-
+ provider → schema → semantic contract → renderer → persistence →
+          resume replay → golden validation → mutant oracle
+                                                                              idence.
+
+Each arrow is a potential semantic boundary. A probe that ter-                                X. F UTURE W ORK
+minates before the next boundary cannot validate it. Canonical              A future confirmatory phase will retain the same 31-task
+encoding, negative fixtures, and a complete create-only archive          benchmark and four-arm estimand while using a fresh study
+are therefore needed at production and replay.                           identity, an exact production-path probe, one attempt per
+   The fail-closed lifecycle changed what could responsibly be           scheduled cell, and a create-only evidence archive. Its arm,
+claimed. R3’s complete provider schedule was not mined for a             model, coverage, and mutant-kill statistics will be reported
+                                                                         only after a complete denominator and its create-only archive
+                                                                         are independently verified. This future phase is not part of the
+                                                                         empirical evidence evaluated in the present paper.
+                                                                 TABLE III
+                                    FAILURE BOUNDARIES , DETECTION METHODS , AND GOVERNANCE MEASURES .
+Failure boundary                Detection method                                     Governance measure
+Local runner → provider pro-    Exit code, raw stdout/stderr, provider-event countPreserve a terminal incident record; never infer a model response
+cess                                                                              from an invocation failure
+Provider → response schema      Provider prevalidation and strict duplicate-key Freeze the exact provider-facing schema; use a separately excluded
+                                JSON parsing                                      compatibility probe before research calls
+Schema → production seman-      Replay the provider response through the exact Bind the same validator into prompt, probe, runner, and executor; stop
+tics                            production validator                              the study when calibration fails
+Semantic object → rendered      Byte-exact receipt and deterministic renderer re- Persist response, receipt, and harness together; prohibit silent repair or
+harness                         play                                              post-response rewriting
+Harness → executable evidence   Golden run, dual-simulator agreement, watchdog, Fail closed on infrastructure or harness disagreement and retain the
+                                and interface checks                              scheduled denominator
+Executions → scientific claim   Complete manifest, fixed denominator, task-level Require evidence completeness before inference; forbid complete-case
+                                analysis, and provenance check                    rescue, retry, redraw, or selective reporting
+
+
+          XI. E THICS AND R ESPONSIBLE R ELEASE                                                      A RTIFACT AVAILABILITY
+   SecTB-RTL is intended for defensive evaluation of verifi-                      The public repository contains the benchmark, frozen
+cation tools. It uses small, public or derived RTL modules                     protocols, generation and execution code, qualification
+and controlled regressions rather than confidential designs                    evidence, incident manifests, and provenance checks
+or deployable chip exploits. Released mutants demonstrate                      used here. The historical baseline freeze is tagged
+classes of authorization, state, boundary, and leakage errors                  c1-confirmatory-author-freeze-v1.                           The
+and therefore have dual-use educational value; they do not in-                 repository retains C1-R2 as an immutable eight-attempt
+clude production keys, physical attack procedures, proprietary                 schema incident and C1-R3 as a completed 1,860-call
+credentials, or real-world deployment targets.                                 instrument-validation incident. Their manifests, author freezes,
+   Raw model outputs may contain unexpected text or mal-                       exact-schema probe evidence, and superseded recovery
+formed code and are treated as untrusted artifacts. Evaluation                 records are preserved under distinct study namespaces.
+runs use isolated working directories, top-level-only HDL                      Neither incident is repackaged as a treatment result, and the
+restrictions, bounded execution, and no generated file or net-                 subsequent incomplete follow-up is excluded from the paper’s
+work access. Credentials, private logs, and provider secrets                   empirical evidence base reported here.
+are excluded from the artifact. Results will report failures
+                                                                                                        ACKNOWLEDGMENT
+and unknown metadata rather than silently discarding them,
+reducing pressure to overstate AI capability in a security-                      ChatGPT(OpenAI) was used for language editing, exper-
+critical evaluation workflow or reporting process.                             iment running, and assistance in script development. The
+                                                                               authors reviewed the manuscripts, verified the reported results
+                         XII. C ONCLUSION                                      and citations, and take responsibility for the final text.
+   SecTB-RTL reframes AI-generated RTL verification-plan
+evaluation around the validity of the measurement chain. On
+31 tasks and 124 authored regressions, a deterministic baseline
+establishes a bounded detection reference. The AI studies then
+expose two distinct failure layers: provider schema rejection
+in R2 and generation/execution semantic mismatch in R3. R3
+completed 1,860 calls yet supports no prompt-effect claim
+under the frozen design and incident disposition.
+   The responsible result is therefore negative but concrete:
+provider acceptance, fluent structured output, and a schema-
+level probe did not validate a resumable security-evaluation
+instrument. Compilation and coverage remain downstream
+diagnostics, not substitutes for an aligned semantic contract.
+Trustworthy AI-assisted hardware verification must bind and
+test every boundary, including persistence and recovery, be-
+fore outcome inspection. The result is a bounded account
+of where the measurement chain failed, how the failure was
+detected, and which controls prevent an unsupported model-
+performance claim.
+                            R EFERENCES                                       [6] MITRE, “Common weakness enumeration, version 4.20,” [Online].
+                                                                                  Available: https://cwe.mitre.org/, accessed: Aug. 14, 2026.
+[1] R. Qiu, G. L. Zhang, R. Drechsler, U. Schlichtmann, and B. Li, “Au-       [7] K. Huang, P. Zhu, R. Yan, and X. Yan, “Functional testbench qualifica-
+    toBench: Automatic testbench generation and evaluation using LLMs             tion by mutation analysis,” VLSI Design, vol. 2015, pp. 1–9, 2015, art.
+    for HDL design,” in Proc. ACM/IEEE Int. Symp. Machine Learning for            no. 256474.
+    CAD (MLCAD), 2024, pp. 1–10.                                              [8] Z. Yan, W. Fang, M. Li, M. Li, S. Liu, Z. Xie, and H. Zhang,
+[2] Q. Chen, J. Shuai, S. Chen, S. Ye, Z. Wen, X. Su, J. Jin, J. Li, J.           “AssertLLM: Generating hardware verification assertions from design
+    Chen, X. Tan, and J. Yang, “HardSecBench: Benchmarking the security           specifications via multi-LLMs,” in Proc. Asia and South Pacific Design
+    awareness of LLMs for hardware code generation,” arXiv:2601.13864v2,          Automation Conf. (ASP-DAC), 2025, pp. 614–621.
+    2026, accepted at IJCAI-ECAI 2026.                                        [9] D. V. Kochar, N. Pinckney, G.-T. Liu, C.-T. Ho, C. Deng, H. Ren, and B.
+[3] N. S. Murthy, E. Nelson, S. S. Sapatnekar, and J. Sartori, “VerifLLM-         Khailany, “GRPO with state mutations: Improving LLM-based hardware
+    Bench: An open-source benchmark for testbenches generated with large          test plan generation,” in Proc. IEEE Int. Symp. Quality Electronic Design
+    language models,” in Proc. Design and Verification Conf. (DVCon U.S.),        (ISQED), 2026, pp. 1–8.
+    2025.                                                                    [10] Z. Zhang, B. Szekely, P. Gimenes, G. Chadwick, H. McNally, J. Cheng,
+[4] V. Pulavarthi, D. Nandal, S. Dan, and D. Pal, “AssertionBench: A              R. Mullins, and Y. Zhao, “LLM4DV: Using large language models
+    benchmark to evaluate large-language models for assertion generation,”        for hardware test stimuli generation,” in Proc. IEEE Int. Symp. Field-
+    in Findings of the Association for Computational Linguistics: NAACL,          Programmable Custom Computing Machines (FCCM), 2025, pp. 133–
+    2025, pp. 8073–8080.                                                          137.
+[5] R. Kande, H. Pearce, B. Tan, B. Dolan-Gavitt, S. Thakur, R. Karri, and
+    J. Rajendran, “(security) assertions by large language models,” IEEE
+    Trans. Inf. Forensics Security, vol. 19, pp. 4374–4389, 2024.
+

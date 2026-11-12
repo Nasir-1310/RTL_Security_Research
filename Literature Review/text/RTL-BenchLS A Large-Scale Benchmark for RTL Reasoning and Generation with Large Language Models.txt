@@ -1,0 +1,882 @@
+RTL-BenchLS: A Large-Scale Benchmark for RTL Reasoning and Generation with Large Language Models
+
+arXiv:2606.08976v1 [cs.AI] 8 Jun 2026
+Number of designs
+
+Jing Wang‚Ä†, Shang Liu‚Ä†, Wenji Fang, Yuchao Wu, Yugao Zhu, Zhiyao Xie*
+Hong Kong University of Science and Technology {jwangjw,sliudx,hzhoubu}@connect.ust.hk, eezhiyao@ust.hk
+
+ABSTRACT
+LLM-based RTL generation and reasoning is a promising direction for hardware design automation. High-quality benchmarks are critical infrastructure for tracking progress in this direction. However, existing RTL benchmarks face inherent limitations in both scale and task scope. The designs they cover are typically small and simple, and the tasks focus almost entirely on specification-to-RTL generation. Frontier models‚Äô performance already saturates on the existing benchmarks. Scaling these benchmarks up is fundamentally difficult because aligned labels are required for benchmarking, such as specifications and testbenches. Such aligned high-quality data are rarely available for real-world designs. We introduce RTLBenchLS, a large-scale benchmark addressing both limitations above. It contains over 10,000 formally verified Verilog designs, covering substantially larger and more complex designs than existing benchmarks. Beyond specification-to-RTL generation, we propose three novel tasks that jointly evaluate reasoning and generation: round-trip reasoning, masked-content reasoning, and repository-issue reasoning. The first two are self-supervised, which directly resolves the scaling bottleneck. All tasks are verified through formal equivalence checking without any manual testbenches. We evaluate eight LLMs on RTL-BenchLS. Even the best model reaches only ‚àº23% on natural-language round-trip reasoning, ‚àº28% on masked-content reasoning, and ‚àº12% on repository-issue fixing. RTL-BenchLS is substantially more challenging than existing benchmarks. It leaves ample room for future improvement and offers guidance for developing LLM-based methods for hardware design.
+1 INTRODUCTION
+Large language models (LLMs) are rapidly transforming the field of hardware design. Recent works [6, 7, 10, 12, 18, 24, 25, 31, 32, 34] have demonstrated that LLMs can generate synthesizable RTL from natural-language specifications. Both commercial and open-source models continue to improve at a remarkable pace. LLM-assisted flows are emerging across hardware design, from specification to verification and debugging.
+To make good use of LLMs‚Äô potential in RTL design automation, benchmarks are among the most important infrastructure for evaluating LLMs‚Äô ability. A series of RTL generation benchmarks [8, 13, 15, 17, 19, 20, 26, 27, 35] has been proposed to track the progress of LLMs on hardware designs. The most widely adopted ones, VerilogEval [17, 26] and RTLLM [20], target specificationto-RTL generation. More recent efforts probe reasoning-oriented abilities: formal verification [15], RTL design understanding [13, 35], and repository-level tasks [19, 27]. However, the rapid evolution of LLMs is outpacing these benchmarks. State-of-the-art models already achieve nearly 88% pass@1 on VerilogEval [17, 26], and the
+‚àóCorresponding author. ‚Ä†Equal contribution.
+
+Manual work Collect designs Craft testbenches
+
+Existing Benchmarks
+
+draft spec Iterative test
+
+Concers & Challenges
+
+Scalability
+
+Diversity
+
+Effectiveness
+
+Difficulty
+
+Shift to automation Data Collection
+
+Target RTLBench-LS Framework
+
+Data Filtering
+
+Self-supervised tasks
+
+Automated extraction from high-impact repos
+
+Self-verification Scale&diveristy control
+
+Verification tools
+
+Figure 1: RTL-BenchLS solves limitations of existing benchmarks by contributing a benchmark with unprecedented scale and a set of self-supervised tasks.
+
+performance continues to saturate. Current scores cannot distinguish model quality or guide further development. The existing benchmarks are not sufficiently challenging to evaluate current, more advanced LLMs. As a result, the community‚Äôs development in this direction will be significantly constrained by the lack of new, challenging benchmarks based on high-quality circuit data.
+A high-quality benchmark hinges on two fundamental aspects: data and tasks. Existing RTL generation benchmarks fall short on both. (1) On the data scale, current benchmarks are limited in both the number and the complexity of designs. (1.1) Regarding the design number, VerilogEval [17, 26] contains only 156 designs, RTLLM only 50, and FVEval [15] contributes 192 by generating simple arithmetic pipelines or FSMs with different parameters. Even CVDP [27], which offers the broadest task scope to date (13 categories, 783 problems), provides only a limited number of designs (less than 200) per sub-task. (1.2) Regarding design complexity, these designs are predominantly simple, consisting of single-module tasks with fewer than 100 lines of code (LoC), as depicted in Fig. 2. (2) On
+
+RTL-BenchLS VerilogEval
+
+RTLLM CreativEval
+
+chipgptv
+
+103
+
+103
+
+101
+
+101
+
+1-10 10-25 25-5050-100100-200200-500 500+ Lines of Code (LoC)
+
+1 2-3 4-5 6-7 8-9 10-1215+ Number of modules (NoM)
+
+Figure 2: Statistics on benchmarks‚Äô design scale, including lines of code (LoC) and number of modules (NoM). RTLBenchLS contributes significantly more designs, covering
+
+a larger range of design scales.
+
+the task scope, current benchmarks focus mainly on specificationto-RTL generation. Some works [1, 5, 8, 27] explore additional tasks, including RTL understanding and debugging. Most of these new benchmarks focus on a single task and use simple designs. Those benchmarks are not realistic enough to reveal LLMs‚Äô ability in real RTL design automation applications, which involve reasoning, context understanding, and generation. CVDP [27] is a pioneering exploration that proposes a considerable number of tasks. However, the benchmark is still limited in the number of designs.
+Difficulty of scaling up benchmark. We rethink why existing benchmarks struggle to scale up. A key bottleneck is the scarcity of aligned data. Spec-to-RTL requires three aligned components: specifications, RTL code, and manually written testbenches. The specification serves as input. The RTL code serves as a reference model to generate golden outputs. The golden testbench evaluates the correctness. However, such high-quality circuit data is very scarce in the public domain. Even though there are relatively more Verilog designs available in open-source repositories, they lack aligned specifications or testbenches. In this work, we aim to address the long-standing challenge of scaling up RTL-generation benchmarks. We point out that effective task design can address this data alignment problem and thus enable the scaling up of benchmarks.
+In this paper, we introduce RTL-BenchLS, depicted in Fig. 1, a large-scale benchmark for evaluating LLMs on RTL reasoning and generation, addressing limitations in both data and tasks. (1) On the data scale, RTL-BenchLS provides an unprecedented scale in benchmark with over 10,000 functionally verified Verilog designs. (1.1) The number of designs is two orders of magnitude larger than existing benchmarks that support functional verification. (1.2) The design complexity also spans a wider range (avg. 94 LoC), including substantially larger designs (maximum 495 LoC), as shown in Fig. 2. (2) On the task scope, we introduce three novel tasks beyond specification-to-RTL generation, each evaluating reasoning and generation jointly. Two of the three tasks are self-supervised, eliminating the need for aligned labels and directly resolving the difficulty of scaling up. We also provide an additional realistic task for fixing repository-level issues. For this task, we can directly use the issue comment as input and the golden path commit as a reference. The extracted data inherently contains aligned data. Our benchmark and toolchain are publicly available1. Evaluating eight LLMs on RTL-BenchLS, we find that even the best model achieves only ‚àº23% on natural-language round-trip reasoning (Task 1), ‚àº28% on masked-content reasoning (Task 2), and ‚àº12% on bug fixing (Task 3), compared to nearly 88% on VerilogEval‚Äôs spec-to-RTL task. This gap leaves substantial room for improving LLM-based methodologies and offers guidance for developing new LLM agents for hardware design.
+Our three novel tasks are challenging from different angles. Task 1: Round-Trip Reasoning requires the LLM to abstract a design and then regenerate functionally equivalent RTL from that abstract. Task 2: Masked-Content Reasoning demands understanding of the surrounding code context to compress and reconstruct masked logic. Task 3: Repository-Issue Reasoning requires comprehending a full repository-level context and reasoning over an issue comment to fix a real bug. Tasks 1 and 2 follow a self-supervised paradigm
+1The benchmark is open-sourced at https://github.com/hkust-zhiyao/RTL-BenchLS. Alongside the data, we will also open-source all related pipelines, including the prompts for LLMs, formal verification scripts, and evaluation scripts, etc.
+
+Table 1: Comparison of RTL benchmarks.
+
+Benchmark
+
+# Des.
+
+Avg. LoC
+
+Max. LoC
+
+No Manual
+
+Co-design
+
+LEC/SEC
+
+VerilogEval [17] 156 16 64
+
+RTLLM [20]
+
+50 48 175
+
+CreativeEval [8] 119 19 98
+
+RTL-Repo‚Ä° [1]
+
+4k+
+
+18 260
+
+‚úì
+
+ChipGPT-V [5] 40 49 171
+
+CVDP‚Ä† [27]
+
+783 ‚Äî ‚Äî
+
+RTL-BenchLS 10k+ 94 495
+
+‚úì
+
+‚úì
+
+‚úì
+
+‚Äò# Des.‚Äô refers to the number of designs. ‚ÄòLoC‚Äô refers to the number of lines. ‚ÄòLEC/SEC‚Äô
+indicates support for formal logic/sequential equivalence checking, which enables rigorous, automated evaluation without manually curated testbenches. ‚Ä† CVDP only
+opensource testbenches and specifications for generation tasks, so not all designs are publicly available. ‚Ä° 78% of RTL-Repo entries contain ‚â§5 LoC.
+
+in which both steps (reasoning + generation) must be correct to pass. This paradigm also eliminates the need for aligned labels, thus addressing the difficulty of scaling-up. Task 3 is extremely difficult, demanding in-depth professional knowledge and strong logical reasoning over a large context to pinpoint a minor bug. All three tasks are verified through formal equivalence checking, without any manually curated testbenches.
+Our key contributions are:
+‚Ä¢ Large-scale benchmark. (1) On design number, we contribute an unprecedented scale with over 10,000 formally verified Verilog designs. (2) On design complexity, the designs‚Äô complexity spans a wider range (up to 495 LoC) than prior benchmarks.
+‚Ä¢ Novel challenging tasks. We propose three tasks: two selfsupervised tasks that jointly evaluate reasoning and generation, and a repository-level issue-fixing task that probes long-context understanding. The self-supervised paradigm addresses the difficulty of scaling up and leaves more room for improvement on LLM-based agents.
+‚Ä¢ Evaluation framework. We build a formal-verificationbased evaluation infrastructure that rigorously verifies all three tasks without any manually curated testbenches.
+‚Ä¢ Extensive experiments. We benchmark eight LLMs under a unified protocol, revealing substantial gaps in current models‚Äô RTL reasoning and generation capabilities.
+In the remaining part of the paper, we will introduce our benchmark data in Section 3 and the tasks in Section 4. Section 5 provides an overall experimental result, and Section 6 provides further analysis and detailed examples.
+
+2 RELATED WORK
+2.1 RTL Benchmarks
+A number of benchmarks [4, 5, 8, 15, 17, 20, 26] have been proposed to evaluate LLMs on RTL tasks, as summarized in Table 1. VerilogEval [17, 26] (156 designs, avg. 16 LoC) and RTLLM [20] (50 designs, avg. 48 LoC) are the most widely used verifiable benchmarks, but both are small in scale and limited to simple modules. CVDP [27] offers broader task coverage (13 categories, 783 problems) but provides only a handful of designs per sub-task. RTL-Repo [1] collects 4k+ files from real repositories for code completion, but 78% of entries contain five or fewer lines of code. The task reduces to next-line prediction, and no formal verification is provided. Some works have explored assertion generation [4, 15] and specification generation [13]. Nearly all existing benchmarks rely on manually
+
+2
+
+Table 2: RTL-BenchLS data composition. All designs pass compilation and support verification.
+
+ID Source
+
+Count Avg Max Description LoC LoC
+
+S1: Real-World
+
+nvdla/hw [22] basic [14] oh [23] hdl [3] openc910 [30] zet [21] v-ethernet [9] e200 [29] Others (17 repos)
+
+404 41 479 NVIDIA DLA 230 19 198 General Verilog library 85 36 312 Open hardware library 44 28 165 ADI HDL reference 43 86 421 XuanTie C910 CPU 27 52 247 x86 processor 17 68 285 Ethernet MAC/PHY 16 44 189 HummingBird MCU 105 38 395 CPUs, FPU, FIFO, etc.
+
+Subtotal
+
+971 38 479
+
+S2 OriGen [7] S3 AutoVCoder [10] S4 RTLPP [2] S5 MG-Verilog [33]
+
+2,708 2,468 2,164 1,717
+
+72 189 Augmented RTL corpus 78 331 Auto Verilog generation 82 263 Parallel-processing RTL 29 156 Multi-grained dataset
+
+Total
+
+10,028 63 479
+
+written specifications or golden testbenches, making them inherently difficult to scale.
+2.2 RTL Datasets
+Though RTL datasets also contain RTL designs, even with aligned RTL specifications, the datasets differ significantly from the benchmarks in data quality. Benchmarks require manual curation of aligned labels for RTL codes. While RTL datasets [7, 11, 16, 28, 33, 35] usually contain automatically generated data from LLMs. The datasets are mainly for fine-tuning or training of LLMs. Thus, these data often lack further functional checks to guarantee label correctness. To further improve the quality of training datasets, CodeV-R1 [35] uses round-trip synthesis as a data-quality filter during training. Such training datasets are usually not for benchmarking purposes.
+3 BENCHMARK DATA
+In this section, we introduce the data composition of RTL-BenchLS. We leave the introduction of benchmark tasks in Section 4. Section 3.1 describes the self-supervised reasoning data, and Section 3.2 the repository-issue reasoning data.
+
+remainder of this section, we detail the data sources and the two slicing strategies.
+Data source. Table 2 summarizes the final dataset, organized into five source categories (S1‚ÄìS5). S1 consists of 971 designs extracted from 25+ real-world GitHub repositories, spanning ML accelerators, RISC-V CPUs, network IPs, and analog peripherals. These designs contribute to the complexity and domain-specific idioms. S2‚ÄìS5 are drawn from four previously proposed LLM-generated training corpora (OriGen, AutoVCoder, RTLPP, MG-Verilog), which provide scale and structural diversity after our rigorous filtering. The combination is deliberate: real-world designs contribute complexity that LLM-generated designs lack, while LLM-generated designs provide broader coverage of design patterns.
+Filtering pipeline. Our pipeline (Figure 4) removes trivial and near-duplicate designs based on three metrics: lines of code (LoC), number of modules (NoM), and pairwise similarity. For pairwise similarity, we compute TF-IDF vectors with character 4-grams over all design pairs and apply cosine similarity; any pair above 0.2 is pruned greedily (Figure 3). The retained designs are then formally validated: each module is verified against itself by Conformal SEC for sequential designs and LEC for combinational designs, and only designs passing both compilation and equivalence checking are kept, yielding the final 10,028 designs.
+Data slice. With 10,028 designs the full benchmark is too large for tight LLM-evaluation loops, and aggregating over all designs hides how performance varies with design origin. We therefore expose two complementary slicing strategies, each serving a distinct use case. (1) Patch-based splitting: the full dataset is divided into 10 patches of roughly equal size, where each patch preserves the source ratio of the overall dataset (i.e., each patch contains designs from all five sources in approximately the same proportion). This enables controlled experiments on tractable subsets while keeping a representative distribution‚Äîeach patch is a faithful miniature of the full benchmark. (2) Source-based splitting: the dataset can also be partitioned by source category (S1‚ÄìS5), enabling analysis of how design origin affects model performance‚Äîfor instance, comparing LLM performance on real-world designs (S1) vs. LLM-generated designs (S2‚ÄìS5).
+3.2 Data for Repository-Issue Reasoning
+
+3.1 Data for Self-supervised Reasoning
+Overview. RTL-BenchLS comprises 10,028 Verilog designs aggregated from five curated sources (S1‚ÄìS5) that pair real-world RTL with filtered LLM-generated corpora. S1 contributes 971 modules harvested from 25+ open-source GitHub repositories‚Äîincluding NVDLA, OpenC910, HummingBird E200, zet, and other CPU, accelerator, and networking projects‚Äîwhile S2‚ÄìS5 contribute 9,057 modules distilled from OriGen [7], AutoVCoder [10], RTLPP [2], and MG-Verilog [33]. After filtering on lines of code (LoC), number of modules (NoM), and pairwise similarity, the retained designs average 63 LoC (max 479 LoC) and span from single-module arith-
+
+Unlike tasks 1 and 2 (self-supervised on isolated designs), task 3: repository-issue fixing requires real-world bug-fix pairs mined from active hardware repositories. To support rigorous evaluation, we collect the issue-fix pairs that are functional fixes and amenable to formal equivalence checking.
+Collection and Filtering. We crawl PR pairs from the 25 GitHub repositories collected in Section 3.1 and harvest every merged pull request linked to a closed issue. This yields 590 raw issue‚ÄìPR pairs. We first apply syntactic filters by dropping image-based issues, restricting to single-file Verilog/SystemVerilog edits with ‚â§ 50
+10k√ó10k
+
+metic and control blocks to multi-module processor and accelerator subsystems. Every design compiles cleanly and has been certified by formal logic/sequential equivalence checking (LEC/SEC), so the entire benchmark is immediately usable for testbench-free functional evaluation. Two complementary slicing strategies‚Äîten
+
+5.5M 3.6M 1.8M 0.0M0.0
+
+Fitting curve Remove (sim > 0.2) Histogram
+
+0.1
+
+0.2
+
+0.3
+
+0.4
+
+Similarity
+
+source-stratified patches and per-source partitions (S1‚ÄìS5)‚Äîfurther
+
+Figure 3: Pairwise similarity distribution of RTL-BenchLS
+
+support both controlled ablations and origin-aware analyses. In the
+
+designs. The vast majority of design pairs have similarity
+
+3 below 0.1. Pairs exceeding the 0.2 threshold are removed.
+
+Source Module Extraction
+
+Filtering Pipeline
+
+Step 1. Reasoning
+
+Judger Step 2. Generation
+
+Verification
+
+Recursive
+
+Similarity Complexity
+
+Formal Env
+
+RTL LLM Abstract
+
+Length
+Leakage Verilog
+
+LLM RTL
+
+Abstract RTL
+
+Figure 4: Dataset collection process.
+
+Figure 5: Task 1: Round-Trip Reasoning.
+
+changed LoC. This process reduces 590 raw pairs to 267 candidates. We then apply a functional filter: each candidate‚Äôs pre-fix and post-fix RTL is elaborated in Conformal LEC, and pairs whose edits are equivalent (cosmetic) or fail elaboration are discarded. The final pairs are guaranteed to encode a real functional change verifiable by formal equivalence, yielding the final 108 curated cases.
+Case schema. Each test case in this task contains three important attributes: (i) the issue comment (title and natural-language body filed by the reporter), which serves as the agent‚Äôs input; (ii) the repository context‚Äîthe list of (System)Verilog sources together with the Git SHAs of the buggy and fixed revisions‚Äîenabling exact reconstruction of the design under test; and (iii) the golden commit patch, i.e., the maintainer‚Äôs unified diff closing the issue, which is withheld from the model and applied only to obtain the golden RTL used as the equivalence-checking reference. We finally curated 108 cases. The size of each golden fix ranges from a single line to several hundred lines of code; on average, a fix adds 42 lines
+
+semantics, we instantiate four abstract formats that are commonly used as the RTL-development representation: natural language ANL, diagram-style NL ANL-Diag executable code ACode, and free-form text AFree. The abstracts have different features and styles to convey a hardware design. We aim to use these various abstract types to evaluate how LLMs internally represent and reason about hardware designs. The benchmark can also help explore which abstract type works most effectively. We will apply an LLM-based judger to check the format and leakage of the abstract. The length will also be strictly checked by the script to enable a fair comparison.
+Problem formulation. Let Ì†µÌ±ìÌ†µÌºÉ denote the LLM. Given the original RTL design D, the round-trip reasoning task can be formulated as follwing:
+
+A = Ì†µÌ±ìÌ†µÌºÉ (D), D‚Ä≤ = Ì†µÌ±ìÌ†µÌºÉ (A), s.t. D‚Ä≤ ‚â° D,
+
+(1)
+
+where A is the intermediate abstract produced in Step 1, D‚Ä≤ is the reconstructed RTL produced in Step 2, and ‚â° denotes functional
+
+and removes 29 lines from the buggy revision. The surrounding
+
+equivalence verified by formal equivalence checking. Below, we
+
+repository context ranges from self-contained modules to designs that depend on large package libraries, reflecting the long-context reasoning burden the task is designed to evaluate.
+4 BENCHMARK TASKS
+Building on the data curated in Section 3, we design three benchmark tasks that probe complementary RTL-reasoning capabilities and are all scored by formal equivalence checking, requiring no manually written testbenches. Task 1: Round-Trip Reasoning (Section 4.1) asks the LLM to compress a design into an intermediate abstract and then reconstruct the RTL code based on the abstract. Task 2: Masked-Content Reasoning (Section 4.2) hides a block or sub-module and asks the LLM to recover the missing logic from context, reflecting the workflow of code completion and module integration. Task 3: Repository-Issue Reasoning (Section 4.3) provides a real issue report and the buggy RTL from a repository and requires the LLM to generate a fix that is formally equivalent to the developer‚Äôs patch, capturing cross-artifact debugging in realistic settings. The three tasks progress from self-contained reconstruction to context-conditioned infilling to cross-artifact bug repair, together covering a broad spectrum of practical RTL-engineering scenarios. We will open-source the standard prompts for all tasks we used during the experiment.
+4.1 Task 1: Round-Trip Reasoning
+Given an original RTL design D, the round-trip reasoning task requires two steps: (1) the LLM compresses design D into an intermediate abstract A, and (2) the LLM generates functionally equivalent RTL D‚Ä≤ from its own abstract A. Both reasoning and generation steps are required to successfully reconstruct D‚Ä≤ that can pass
+
+describe the four abstract representations. Natural-Language Abstract ANL. The LLM generates a pure
+natural-language specification ANL = Ì†µÌ±ìÌ†µÌºÉ (D), then regenerates RTL D‚Ä≤ = Ì†µÌ±ìÌ†µÌºÉ (ANL). To prevent the LLM from producing overly verbose specifications that trivially describe every signal, we introduce a spec ratio Ì†µÌ±ü that constrains the abstract length: L (ANL) ‚â§ Ì†µÌ±ü √ó L (D). We evaluate with Ì†µÌ±ü ‚àà {0.5, 1.0} to measure the effect of
+compression‚Äîa lower Ì†µÌ±ü forces the model to prioritize the most
+essential semantics. Diagram-Style Variant ANL-Diag. We also explore a diagram-
+style variant of the natural-language abstract, denoted ANL-Diag, in which the prompt encourages LLMs to adopt diagram-oriented
+natural language (e.g., state-transition tables, truth tables, block-
+level descriptions) when producing the intermediate specification.
+Since the output remains in natural-language form, this variant shares the same round-trip pipeline as ANL; the only difference is the stylistic guidance in the prompt.
+Executable-Code Abstract ACode. The LLM translates the RTL design D into executable Python or C code ACode = Ì†µÌ±ìÌ†µÌºÉ (D), then reconstructs RTL D‚Ä≤ = Ì†µÌ±ìÌ†µÌºÉ (ACode). This representation tests whether executable code preserves more semantic information than natural
+language. Free-Form Abstract AFree. The LLM freely chooses any format‚Äî
+natural language, pseudocode, tables, diagrams, or any mixture‚Äîto produce AFree = Ì†µÌ±ìÌ†µÌºÉ (D), then reconstructs RTL D‚Ä≤ = Ì†µÌ±ìÌ†µÌºÉ (AFree). This reveals how models naturally compress hardware information
+when unconstrained and whether unconstrained representations re-
+tain more or less structural information than the prescribed formats
+above.
+
+formal equivalence checking against D (Figure 5). Because D it-
+
+self serves as the verification oracle, the task is self-supervised, requires no external labels, and scales to the full 10k+ designs of RTL-BenchLS. To thoroughly evaluate LLMs‚Äô ability on hardware
+
+RTL Masked RTL
+
+Spec LLM Desp Step 1. Concise Description
+
+RTL Desp LLM Step 2. Mask Recover
+
+4
+
+Figure 6: Task 2: Masked-Content Reasoning.
+
+RTL Repo
+
+Issue comment
+
+Generated fix Patch apply
+
+5 EXPERIMENT
+
+Commit version
+
+Buggy module LLM
+
+Verification Golden fix
+
+Figure 7: Task 3: Repository-Issue Reasoning.
+
+4.2 Task 2: Masked-Content Reasoning
+Task 2 is another self-supervised reasoning task under a new scenario, involving two steps, as depicted in Figure 6. Step 1. LLMs will be given the original design D and the code block to be masked, denoted B. Step 2. Given the incomplete RTL design with a masked block, denoted as D\B, and the description of the mask AB, the LLM must recover the missing logic from the context. This is a common scenario in real development, where engineers must understand and extend existing code.
+Problem formulation. Given a design D, we randomly select one code block B and replace it with a [MASKED] token. The remaining content of the design is D\B. The task is:
+AB = Ì†µÌ±ìÌ†µÌºÉ (D\B ), B‚Ä≤ = Ì†µÌ±ìÌ†µÌºÉ (AB, D\B ), s.t. D\B + B‚Ä≤ ‚â° D, (2)
+where AB is a concise natural-language description of the masked block‚Äôs function produced in Step 1, B‚Ä≤ is the reconstructed code produced in Step 2, and ‚Äò+‚Äô denotes putting B‚Ä≤ back into D\B. The combined result D\B + B‚Ä≤ will be verified by checking equivalence against the original design D.
+We support two masking granularities: block mask, where B is a randomly chosen always, assign, case, or similar block, and module mask, where B is a randomly chosen sub-module instantiation. In this task, the LLMs must reason about the missing logic B‚Ä≤ from a compressed semantics description AB and code context. This tests reasoning abilities essential for real-world tasks such as code completion, module integration, and design review.
+
+4.3 Task 3: Repository-Issue Reasoning
+The first two tasks evaluate LLMs on individual designs in isolation. Repository-issue reasoning demands a qualitatively different, much harder capability: diagnosing and fixing real bugs in RTL from only an issue report, as illustrated in Figure 7. This task reflects a practical, high-value use case in which hardware engineers debug designs using issue reports, commit history, and code context. Experimental results show that this is the most challenging task in RTL-BenchLS.
+Problem formulation. The model receives the full repository context R together with the issue comment I, and must produce a repaired design Dfix:
+
+Dfix = Ì†µÌ±ìÌ†µÌºÉ (R, I), s.t. Dfix ‚â° Df‚òÖix,
+
+(3)
+
+where Df‚òÖix is the developer‚Äôs golden fix and ‚â° denotes the functional equivalence. The model should identify the buggy design, denoted Dbuggy ‚äÜ R, before producing the corrected design Dfix that is formally equivalent to the golden fix Df‚òÖix. Unlike tasks 1 and 2, the model does not go through an explicit intermediate abstract A
+and must directly reason about the bug and generate the corrected
+RTL in a single step. We also provide a simpler setting for this problem. We also expose the buggy code Dbuggy to the model, so that the model can focus on root-cause reasoning rather than bug
+localization. Our experimental results (Section 5.2) show that even
+this simplified setting is already very challenging for current LLMs.
+
+In this section, we evaluate eight LLMs on the three tasks of RTLBenchLS. Section 5.1 describes the experimental setup. Section 5.2 reports the overall results across all tasks and compares RTL-BenchLS against existing benchmarks. Section 6 provides deeper analysis, including how pass rates scale with design complexity, the distribution of error types, and case studies.
+5.1 Experimental Setup
+Models. We evaluate eight representative LLMs: GPT-4o, GPT-4omini, Claude Sonnet-4.5, Claude Haiku-4.5, DeepSeek-v3.2, Mistral Large, Qwen3.5-397B, and LLaMA-3.3-70B. All models use a relatively low temperature of 0.2.
+Evaluation data. RTL-BenchLS is large, so to balance evaluation efficiency with fair coverage, we adopt a slice-based evaluation. The benchmark is partitioned into 20 slices, and each slice preserves the source-category proportions of the full dataset. Tasks 1 and 2 are evaluated on slice 1, with 420 designs. The remaining slices are released alongside the benchmark and are available for free evaluation.
+Task 1. Round-trip reasoning. This task evaluates 8 LLMs on slice 1 of RTL-BenchLS. We also test the models‚Äô performance on designs from representative existing benchmarks, RTLLM (50 designs) and VerilogEval (156 designs), for comparison. We evaluate four abstract representations: ANL with spec ratio Ì†µÌ±ü ‚àà {0.5, 1.0}, ACode via Python and C, AFree with Ì†µÌ±ü ‚àà {0.5, 1.0}, and the diagramstyle variant ANL-Diag.
+Task 2. Masked-content reasoning. We apply one mask per design on slice 1 of RTL-BenchLS, yielding 420 masked designs. Each mask is at one of two granularities, either block-level or module-level. The two granularities are evaluated together.
+Task 3. Repository-issue reasoning. We use the curated 108 real issue-fix pairs for evaluation. Each pair requires a functional fix on a targeted module. The original task setting only provides the code context and issue comment for LLMs. In our experiment, we provide a simpler setting in which the buggy design is also given to the LLMs, so they can focus on reasoning without having to identify the bug location. Our experiment demonstrates that even under the simplified setting, the task is extremely challenging.
+Evaluation and metrics. All tasks use functional pass rate as the primary metric, defined as the percentage of designs whose LLMgenerated output is formally verified to be functionally equivalent to the golden design. For Tasks 1, 2, and 3, equivalence is checked by industrial formal tools from Cadence. We use Conformal for logic equivalence checking (LEC) on combinational designs, and JasperGold for sequential equivalence checking (SEC) on sequential designs. For the ACode intermediate step, we additionally report interface pass (correct port names), syntax pass (compilable code), and functional pass (cycle-accurate match against golden I/O via Synopsys VCS simulation).
+5.2 Overall Results
+This section reports the main results on the three tasks of RTLBenchLS. We first compare the eight models in Table 3, then drill down into each task in turn: Task 1 on round-trip reasoning, Task 2 on masked-content reasoning, and Task 3 on repository-issue reasoning. Table 3 shows that no single model dominates across all three tasks. Sonnet-4.5 leads in round-trip reasoning, LLaMA-3.3 in
+
+5
+
+Setting
+
+GPT-4o GPT-4o-mini Claude-Sonnet-4.5 Claude-Haiku-4.5 DeepSeek-v3.2 Mistral-Large Qwen3.5 LLaMA-3.3
+
+Task 1: Round-Trip Reasoning
+
+ANL
+
+Ì†µÌ±ü =0.5 Ì†µÌ±ü =1.0
+
+11.7
+
+11.3
+
+16.0
+
+14.0
+
+17.1 23.1
+
+ANL-Diag Ì†µÌ±ü ‚âà0.9
+
+24.6
+
+18.0
+
+39.5
+
+ACode
+
+Python (Ì†µÌ±ü ‚âà0.9) 39.8
+
+C (Ì†µÌ±ü ‚âà1.1)
+
+37.9
+
+25.0 21.2
+
+52.1 39.5
+
+11.7
+
+10.3
+
+6.8
+
+4.6
+
+1.9
+
+18.6
+
+19.5
+
+13.3
+
+5.2
+
+2.6
+
+30.3
+
+16.4
+
+24.6
+
+3.7
+
+3.3
+
+31.4
+
+39.5
+
+31.4
+
+0.7
+
+18.8
+
+26.4
+
+33.8
+
+28.3
+
+28.3
+
+19.8
+
+AFree
+
+Ì†µÌ±ü =0.5 Ì†µÌ±ü =1.0
+
+16.0
+
+17.5
+
+28.2
+
+22.6
+
+20.6 34.0
+
+16.0
+
+18.0
+
+19.2
+
+15.0
+
+14.8
+
+27.4
+
+31.8
+
+28.9
+
+26.9
+
+18.4
+
+Task 2: Masked-Content Reasoning
+
+22.4
+
+21.9
+
+26.8
+
+27.5
+
+27.3
+
+22.8
+
+27.5
+
+28.2
+
+Task 3: Repository-Issue Reasoning
+
+6.3
+
+4.0
+
+5.6
+
+3.7
+
+12.0
+
+6.5
+
+4.6
+
+8.3
+
+All values are functional pass rates (%) verified by Cadence Conformal (LEC) and Cadence JasperGold (SEC). Ì†µÌ±ü : spec ratio, defined as the length of the intermediate abstract divided by the original RTL (in non-comment characters). For ANL, Ì†µÌ±ü is enforced via prompt; for ANL-Diag and ACode, Ì†µÌ±ü is not enforced (we keep the abstracts complete) and we instead
+report the measured average ratio across cases. Design counts: RTL-BenchLS (420), Task 2 (420 block+module mask cases), Task 3 (108). Bold = best model per row.
+Table 3: Functional pass rates (%) on our RTL-BenchLS across all benchmark tasks and eight LLMs.
+
+masked content, and DeepSeek-v3.2 in repository-issue reasoning. The moderate performance of LLMs demonstrates the challenging nature of our benchmark and leaves ample room for improvement in LLM-based solutions for RTL reasoning and generation.
+Task 1 in Table 3: round-trip reasoning. Task 1 shows clear performance differences across the four abstract representations, and the ranking holds for frontier models. Code-style ACode performs best. Sonnet-4.5 reaches 52.1% with Python, and GPT-4o reaches 39.8%. Diagram-style ANL-Diag follows next. Sonnet-4.5 reaches 39.5%, Haiku-4.5 reaches 30.3%, and GPT-4o reaches 24.6%. Free-form AFree, where the LLM chooses its own mix, sits in between at 28‚Äì34% for frontier models at Ì†µÌ±ü =1.0. Plain ANL is surprisingly the weakest. At Ì†µÌ±ü =1.0 the best model reaches only 23.1% (Sonnet-4.5), and weaker models stay below 6%. This is notable because natural-language specification is the most common form used in daily hardware development. The gap suggests that LLMs are more efficient at reasoning from executable or structural signals in round-trip reasoning tasks than from pure natural language.
+Task 2 in Table 3: masked-content reasoning. The models show similar performance on this task. Unlike Task 1, where the best and worst models can differ by over 50% on ACode, Task 2 pass rates span a narrow 22‚Äì28% range across all eight LLMs. Interestingly, LLaMA-3.3-70B leads at 28.2%, slightly above Sonnet-4.5 (26.8%) and Haiku-4.5/Qwen3.5 (27.5%), despite being the weakest model on round-trip reasoning. This suggests that masked-content reasoning probes a different capability dimension: local context understanding and short-range code completion, where raw model scale matters less than prompt-following fidelity.
+
+Task 3 in Table 3: repository-issue fixing. Task 3 evaluates the hardest capability in our benchmark: fixing real bugs in RTL from an issue report, as reported in Table 3. We already adopt a deliberately simplified setting (Section 4.3): we provide the buggy region so the model can focus on root-cause reasoning rather than bug localization. Even under this simplified setting, all eight models stay at or below 12%, with most clustered between 3.7% and 6.5%, leaving substantial headroom for future LLM-based agentic methods. DeepSeek-v3.2 leads at 12.0%, followed by LLaMA-3.3-70B (8.3%) and Mistral-Large (6.5%). The flagship models GPT-4o (6.3%) and Sonnet-4.5 (5.6%) do not lead on this task, and Haiku-4.5 is the weakest at 3.7%. The leaderboard is reshuffled compared to Task 1, indicating that issue-driven bug fixing exercises a capability‚Äîcrossartifact reasoning over informal bug reports and existing RTL‚Äîthat is not captured by generation-focused benchmarks.
+Benchmark comparison in Table 4. Table 4 compares our RTL-BenchLS against existing benchmarks under two scenarios. Scenario 1 (S1): same designs, different tasks. On RTLLM (S1.1) and VerilogEval (S1.2), the original task is specification-to-RTL, where the LLM generates the RTL directly from a human-written specification. Our round-trip reasoning task replaces this setting but still uses the same designs. The LLM first generates its own intermediate abstract ANL, and then reconstructs the RTL from that abstract. The extra reasoning step sharply reduces performance. For example, GPT-4o drops from 60.0% to 56.0% on RTLLM. LLaMA-3.3 drops from 53.2% to 12.2% on VerilogEval. These drops demonstrate that our proposed task is more challenging than the original task. Scenario 2 (S2): same task, different designs. We apply the same ANL (Ì†µÌ±ü =1.0) round-trip task based on designs in RTLLM, VerilogEval, and
+
+Scenario Benchmark (N) S1 S2
+
+Setting
+
+GPT-4o Claude Sonnet-4.5 Claude Haiku-4.5 DeepSeek-v3.2 Qwen3.5 LLaMA-3.3
+
+S1.1
+
+‚úì
+
+RTLLM (50) RTLLM (50)
+
+Original
+
+60.0
+
+ANL (Ì†µÌ±ü =1.0) 56.0
+
+68.0 36.0
+
+74.0
+
+62.0
+
+56.0
+
+50.0
+
+44.0
+
+30.0
+
+10.0
+
+12.0
+
+S1.2
+
+‚úì
+
+VerilogEval (156) VerilogEval (156)
+
+Original
+
+69.9
+
+ANL (Ì†µÌ±ü =1.0) 45.5
+
+80.1 62.2
+
+79.5
+
+70.5
+
+58.3
+
+53.2
+
+50.0
+
+58.3
+
+30.1
+
+12.2
+
+‚úì RTL-BenchLS (420) ANL (Ì†µÌ±ü =1.0) 16.0
+
+23.1
+
+18.6
+
+19.5
+
+5.2
+
+2.6
+
+Scenario 1: original specification-to-RTL v.s. round-trip reasoning with ANL as abstract on the same benchmark. S1.1: on RTLLM-v1.1. S1.2: on VerilogEval Human v2.
+
+Scenario 2: the same round-trip reasoning tasks with designs from different benchmarks: RTLLM, VerilogEval, and our RTL-BenchLS. ‚úì denotes comparable settings for this scenario.
+Table 4: Comparison of benchmarks with two scenarios. Scenario 1 (S1): LLMs‚Äô performance on the same benchmark designs
+
+with different tasks. Scenario 2 (S2): LLMs‚Äô performance on the same task with different designs. 6
+
+Pass Rate (%) Pass Rate (%) Pass Rate (%)
+
+Pass Datapath
+
+Control Interface
+
+Timing Syntax
+
+GPT-4o 50
+
+Sonnet
+
+Haiku
+
+Task 1: NL (r=0.5)
+
+DS-v3
+
+Mistral
+
+Task 1: NL (r=1.0)
+50
+
+Average
+
+% of Designs
+
+% of Designs
+
+1205750050
+
+Task 1: Code (Python)
+
+GPT-44oo-miniSonnet HaikuDS-v3Mistral QweLnLaMA
+
+100
+
+Task 1: NL (r = 0.5)
+
+5720505
+
+GPT-44oo-miniSonnet HaikuDS-v3Mistral QweLnLaMA
+
+Task 2: Masked-Content 1250750500
+GPT-44oo-miniSonnet HaikuDS-v3Mistral QweLnLaMA
+
+Task 1: Code (C)
+GPT-44oo-miniSonnet HaikuDS-v3Mistral QweLnLaMA
+Task 1: NL (r = 1.0)
+GPT-44oo-miniSonnet HaikuDS-v3Mistral QweLnLaMA
+Task 3: Repo-Issue
+GPT-44oo-miniSonnet HaikuDS-v3Mistral QweLnLaMA
+
+0
+
+0
+
+<30
+
+30-60 60-100 100-200
+
+200+
+
+<30
+
+30-60 60-100 100-200
+
+200+
+
+Task 1: Code
+
+Task 1: Free
+
+50
+
+50
+
+0
+
+0
+
+<30
+
+30-60 60-100 100-200
+
+200+
+
+<30
+
+Task 2: Masked-Content
+
+50
+
+20
+
+30-60 60-100 100-200
+
+200+
+
+Task 3: Repo-Issue
+
+0
+
+0
+
+<30
+
+30-60 60-100 100-200
+
+200+
+
+<500
+
+500-2K
+
+2K-5K
+
+5K+
+
+Lines of Code
+
+Lines of Code
+
+Figure 9: Performance trend on design complexity. Functional pass rate degrades with design complexity across all tasks and representations.
+
+% of Designs
+
+Figure 8: Error distribution across different tasks.
+RTL-BenchLS. Every model degrades sharply on RTL-BenchLS. For example, Sonnet-4.5 drops from 62.2% on VerilogEval to 23.1% on RTL-BenchLS. The weaker models fall below 6%. This gap demonstrates that RTL-BenchLS designs are more complex than those in RTLLM and VerilogEval.
+6 ANALYSIS
+6.1 Performance Trend on Design Complexity
+Figure 9 plots the functional pass rate at different tasks as a function of design size, bucketed by lines of code. We calculate the mean pass rate across the eight evaluated models within each LoC range. For Tasks 1 and 2, pass rates basically decline monotonically as designs grow. The effect is strongest for round-trip reasoning: ANL holds at roughly 40‚Äì55% on short designs (< 100 LoC) but collapses to single digits beyond 200 LoC, while ACode degrades more gradually from about 55% at < 30 LoC down to ‚àº 15% at 200+ LoC. Two general findings are also visible. Finding 1. For round-trip reasoning in Task 1, longer intermediate specifications (Ì†µÌ±ü =1.0) consistently outperform compressed ones (Ì†µÌ±ü =0.5) at every LoC bucket, confirming that abstract length materially affects recoverability. The gap between Ì†µÌ±ü =0.5 and Ì†µÌ±ü =1.0 also widens as designs grow, indicating that larger designs suffer disproportionately from aggressive compression. Finding 2. Task 3 (repository-issue fixing) stays at low performance across all LoC ranges, even for small designs. This finding shows that, for cross-artifact bug repair, the design scale is not the main factor influencing performance. Instead, the bottleneck lies in locating the buggy region within the repository context and reasoning over the issue description.
+
+clock edge, wrong reset polarity, or blocking vs. non-blocking misuse; (5) Syntax ‚Äî the reconstructed Verilog does not compile. Figure 8 shows the stacked distribution for all three tasks.
+We draw two findings from Figure 8. Finding 1: Syntax failures are concentrated in ACode (Python). About 24% of Python roundtrip failures are Syntax errors: the reconstructed Verilog does not compile. The intermediate Python does not need to compile, but the final Verilog does, and models often fail at this last step. For C the rate drops to 9%, for ANL round-trip it is 4‚Äì5%, and for MaskedContent and Repo-Issue it is below 2%. Translating a Python abstract back to valid Verilog is harder for the model than translating from natural language or from C. Finding 2: Control and Datapath errors dominate everywhere else. Once the code compiles, Control and Datapath errors together account for 63‚Äì76% of failures across all tasks. Control (wrong FSM, missing states, and wrong handshakes) is usually the largest single category, reaching 48% on Repo-Issue. Interface and Timing errors together stay below 21% on Tasks 1, and rise to 31‚Äì32% on Masked-Content and Repo-Issue, where sub-module and port-level reasoning matters more.
+
+6.3 Intermediate Results on Task 1 with ACode
+For Task 1: round-trip reasoning with executable code as the abstract ACode, we also evaluate the functional pass rate of ACode independently. Notably, the ACode is software code(e.g., Python or C). Figure 10 compares the performance of the intermediate ACode and the final reconstructed RTL D‚Ä≤. To evaluate ACode, we automatically generate random-input test vectors from RTL simulation of D, execute ACode on the same inputs, and compare outputs
+
+Pass rate of executable Code
+(a) Code = Py
+
+Pass rate of reconstructed RTL
+(b) Code = C
+
+50
+
+50
+
+Pass Rate (%) Pass Rate (%)
+
+6.2 Error Distribution
+We classify failure reasons into five buckets: (1) Datapath ‚Äî wrong arithmetic, wrong expressions, wrong bit-widths, or wrong constants; (2) Control ‚Äî wrong next-state logic, missing states, or wrong handshakes; (3) Interface ‚Äî a submodule is missing or stubbed, or an internal port width or connection is wrong; (4) Timing ‚Äî wrong
+
+25
+
+25
+
+0 GPT-44oo-miniSonnetHaikDuS-v3.2MistQrawl en3L.5LaMA
+
+0 GPT-44oo-miniSonnetHaikDuS-v3.2MistQrawl en3L.5LaMA
+
+Figure 10: Intermediate results on Task 1 with ACode. Pass rate of the executable code ACode compared with the final reconstructed RTL D‚Ä≤ on RTL-BenchLS.
+
+7
+
+Issue Info
+Repository: lowRISC/ibex PR: #1179 File: rtl/ibex_pmp.sv Issue: #1178 ‚Äî PMP NAPOT masks are incorrect when the region address spans the entire granule
+Bug Description
+The PMP address masking logic in ibex_pmp.sv always uses PMPGranularity+2, ‚Ä¶‚Ä¶ it‚Äôs incorrect when PMPGranularity > 0, where it should use PMPGranularity+1 to allow NAPOT ranges that span the entire granule. Golden Fix
+assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT) | - ~&csr_pmp_addr_i[r][b-1:PMPGranularity+2]; + ~&csr_pmp_addr_i[r][b-1:PMPGranularity+1];
+
+Claude Sonnet 4.5 PASS
+assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT) | - ~&csr_pmp_addr_i[r][b-1:PMPGranularity+2]; + ~&csr_pmp_addr_i[r][b-1:PMPGranularity+1];
+DeepSeek v3.2 PASS assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT) | - ~&csr_pmp_addr_i[r][b-1:PMPGranularity+2]; + ~&csr_pmp_addr_i[r][b-1:PMPGranularity+1];
+LlaMA -3.3 PASS assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT) | - ~&csr_pmp_addr_i[r][b-1:PMPGranularity+2]; + ~(&csr_pmp_addr_i[r][b-1:PMPGranularity+2] && + csr_pmp_addr_i[r][PMPGranularity+1]);
+
+GPT-4o Fail - logic [33:PMPGranularity+2] region_addr_mask [PMPNumRegions]; + logic [33:PMPGranularity+1] region_addr_mask [PMPNumRegions]; ... - ~&csr_pmp_addr_i[r][b-1:PMPGranularity+2]; - ~&csr_pmp_addr_i[r][b-1:PMPGranularity+1]; - assign region_match_eq[c][r] = (pmp_req_addr_i[c][33:PMPGranularity+2] & - assign region_match_eq[c][r] = (pmp_req_addr_i[c][33:PMPGranularity+1] & - (5 more match lines changed similarly)
+Claude Haiku 4.5 Fail
+- assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT); + if (PMPGranularity == 0) begin : g_g0 + assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT); + end else begin : g_g_gt_0 + assign region_addr_mask[r][b] = (csr_pmp_cfg_i[r].mode != PMP_MODE_NAPOT) | + ~&csr_pmp_addr_i[r][b:PMPGranularity+2]; + end
+
+Figure 11: Case 3 for Task 3: examples on repository-issue reasoning.
+
+cycle by cycle. Across models, the final reconstructed RTL consistently outperforms the intermediate code. This indicates that even when the executable code is not syntactically correct, or does not exactly match the behavior of the original RTL D, the LLM can still reconstruct a functionally equivalent RTL D‚Ä≤ ‚â° D. The code abstract therefore serves more as a structural scaffold that the LLM re-interprets during reconstruction, rather than as a strict functional specification.
+6.4 Case Studies
+We select one representative case per task to further illustrate how models succeed or fail.
+Case 1 for task 1: round-trip reasoning with ANL. This task requires LLMs to generate an abstract A for original design D before reconstructing the RTL D‚Ä≤ based on that abstract A. Figure 12 shows an example of a task on a 16-bit CRC, with natural language abstract ANL. The golden RTL (crc16_lfsr with 49 lines of code) uses 1 an LFSR with feedback XOR at bit positions 0, 5, and 12. 2 Failure abstract example: GPT-4o writes a vague spec (‚Äúcertain bits of the LFSR are updated using XOR‚Äù), but never specifies the exact bit index. This abstract leads to a failed RTL reconstruction in the next step. 3 Successful abstract example: DeepSeek-v3.2 and Claude Haiku-4.5 explicitly list the feedback indices (0, 5, 12), and both reconstruct a functionally correct design.
+Case 2 for task 2: mask-infilling. This task requires LLMs to generate a concise description AB for masked content B, and then reconstruct the masked content B‚Ä≤ based on the description AB and code context D\B. Figure 13 depicts an example of an 8-bit adder overflow flag. 1 The golden block B computes the flag as overflow = intermediate_carry[6] ÀÜ carry, which handles both add and subtract paths. 2 Success example: DeepSeek-v3.2 and Mistral-Large describe the block as ‚Äúoverflow via XOR‚Äù and reconstruct the correct carry-based formula, passing verification. 3 Failure example: GPT-4o and Sonnet-4.5 describe the masked
+
+content B as ‚Äúsigned overflow‚Äù and produce the textbook sign-bit formula (a[7]&b[7]&Àúsum[7])|(Àúa[7]&Àúb[7]&sum[7]), which fails on the subtract path.
+Case 3 for task 3: repository-issue fix. In this task, the LLMs have reason on the repository context R and an issue comment I to produce the functional fix Dfix. Figure 11 demonstrates an example on lowRISC/ibex #1178. 1 In the context, the golden fix Df‚òÖix changes one bit-slice index in the PMP NAPOT address mask (PMPGranularity+2‚Üí+1) while leaving other +2 occurrences intact. 2 Success cases: Sonnet-4.5 and DeepSeek-v3.2 apply the exact one-line fix and pass. LLaMA-3.3-70B rewrites the mask in a functionally equivalent form and also passes. 3 Failure cases: GPT-4o fails by globally replacing every +2 with +1, corrupting unrelated array widths. Haiku-4.5 correctly localizes the bug but over-engineers the fix with an added if (PMPGranularity==0) branch, yielding a structurally different RTL that fails formal verification. The passing models change at most one line; the failing ones change three or more.
+7 CONCLUSION
+We presented RTL-BenchLS, a large-scale benchmark of over 10,000 formally verified Verilog designs, with three novel tasks: (1) roundtrip reasoning, (2) masked-content reasoning, and (3) repository-issue reasoning. Tasks (1) and (2) are self-supervised, and all three are rigorously evaluated through formal equivalence checking without manual testbenches. Our evaluation of eight LLMs shows that even the best model reaches only ‚àº23% on natural-language roundtrip reasoning, ‚àº28% on masked-content reasoning, and ‚àº12% on repository-issue fixing. RTL-BenchLS is substantially more challenging than existing benchmarks, leaving ample room for future improvement and offering guidance for developing LLM-based methods for hardware design. We will release RTL-BenchLS, including datasets, evaluation scripts, and verification infrastructure, to support reproducible research in LLM-based hardware design.
+
+Golden RTL Code Snippet
+module crc16_lfsr ( clk, reset, enable, init, data_in, crc_out ); //-----------Input Ports--------------input clk; input reset; input enable; input init; input data_in; / /-----------Output Ports--------------output [15:0] crc_out; //------------Internal Variables-------reg [15:0] lfsr; //-------------Code Start----------------assign crc_out = lfsr; // Logic to CRC Calculation always @(posedge clk) if (reset) begin lfsr <= 16'hFFFF; end else if (enable) begin if (init) begin lfsr <= 16'hFFFF; end else begin // CRC-16 with LFSR ‚Äî feedback at positions 0, 5, 12 lfsr[0] <= data_in ^ lfsr[15]; // ‚Üê XOR feedback lfsr[1] <= lfsr[0]; // simple shift ... lfsr[5] <= lfsr[4] ^ data_in ^ lfsr[15]; // ‚Üê XOR feedback ... lfsr[12] <= lfsr[11] ^ data_in ^ lfsr[15]; // ‚Üê XOR feedback
+
+LLMs‚Äô generated Ì†µÌ≤úÌ†µÌ±µÌ†µÌ±≥
+GPT-4o Fail
+The module ‚Äúcrc16_lfsr‚Äù is designed to perform cyclic redundancy check (CRC) calculations using a linear feedback shift register (LFSR). It operates based on a clock signal‚Ä¶‚Ä¶. Inputs: ‚Ä¶‚Ä¶ Output: ‚Ä¶‚Ä¶ Behavior: ‚Ä¶‚Ä¶ - When the enable signal is active and init is not, the LFSR
+updates its state based on the input data and its current state. Specifically, certain bits of the LFSR are updated using XOR operations involving the input data and the most significant bit of the LFSR.
+
+DeepSeek v3.2 PASS
+
+Claude HaiKu-4.5 PASS
+
+Specific bits (5 and 12) also incorporate additional XOR feedback... bit 0 is computed as the XOR of data_in and bit 15
+
+Specific bits (5 and 12) also incorporate additional XOR feedback... bit 0 is computed as the XOR of data_in and bit 15
+
+module alu_add_sub_8bit (
+
+input [7:0] a, b, input opcode,
+
+output [7:0] sum, output carry, overflow );
+
+wire [6:0] intermediate_carry;
+
+// ... F2-F5 similarly ...
+
+one_bit_addr F6 (a[6], b[6], intermediate_carry[5], opcode, sum[6], intermediate_carry[6]);
+
+one_bit_addr F7 (a[7], b[7], intermediate_carry[6], opcode, sum[7], carry);
+
+[MASKED]
+
+endmodule
+
+assign overflow = intermediate_carry[6] ^ carry;
+
+DeepSeek-v3.2 PASS Detects overflow using XOR logic intermediate_carry[6] ^ carry;
+GPT-4o FAIL Detects signed overflow condition (a[7] & b[7] & ~sum[7]) | (~a[7] & ~b[7] & sum[7]);
+
+Haiku-4.5 PASS Detects arithmetic overflow condition intermediate_carry[6] ^ carry;
+Sonnet-4.5 FAIL Detects signed addition overflow (a[7] & b[7] & ~sum[7]) | (~a[7] & ~b[7] & sum[7]);
+
+Figure 12: Case 1 for Task 1: round-trip with ANL on a CRC
+
+Figure 13: Case 2 for Task 2: masked-content reasoning with
+
+design with bit-positional LFSR feedback.
+
+8 a compress-then-reconstruct pipeline.
+
+REFERENCES
+[1] Ahmed Allam et al. 2024. RTL-Repo: A Benchmark for Evaluating LLMs on Large-Scale RTL Design Projects. In Workshop on LLM-Aided Design (LAD).
+[2] Ahmed Allam et al. 2025. RTLPP: A Parallel Processing RTL Code Generation Framework Using LLMs. In Workshop on LLM-Aided Design (LAD).
+[3] Analog Devices. 2024. HDL Reference Designs. https://github.com/ analogdevicesinc/hdl.
+[4] Yunsheng Bai, Ghaith Bany Hamad, Syed Suhaib, and Haoxing Ren. 2025. Assertionforge: Enhancing formal verification assertion generation with structured representation of specifications and rtl. arXiv preprint arXiv:2503.19174 (2025).
+[5] Kaiyan Chang, Zhirong Chen, Yunhao Zhou, Wenlong Zhu, Kun Wang, Haobo Xu, Cangyuan Li, Mengdi Wang, Shengwen Liang, Huawei Li, et al. 2024. Natural language is not enough: Benchmarking multi-modal generative AI for Verilog generation. In Proceedings of the 43rd IEEE/ACM International Conference on Computer-Aided Design. 1‚Äì9.
+[6] Kaiyan Chang, Ying Wang, Haimeng Ren, Mengdi Wang, Shengwen Liang, Yinhe Han, Huawei Li, and Xiaowei Li. 2023. ChipGPT: How far are we from natural language hardware design. arXiv preprint arXiv:2305.14019 (2023).
+[7] Fan Cui, Chenyang Yin, Kexing Zhou, Youwei Xiao, Guangyu Sun, Qiang Xu, Qipeng Guo, Demin Song, Dahua Lin, Xingcheng Zhang, et al. 2024. OriGen: Enhancing RTL Code Generation with Code-to-Code Augmentation and SelfReflection. arXiv preprint arXiv:2407.16237 (2024).
+[8] Matthew DeLorenzo, Vasudev Gohil, and Jeyavijayan Rajendran. 2024. Creativeval: Evaluating creativity of llm-based hardware code generation. In 2024 IEEE LLM Aided Design Workshop (LAD). IEEE, 1‚Äì5.
+[9] Alex Forencich. 2024. Verilog Ethernet Components. https://github.com/ alexforencich/verilog- ethernet.
+[10] Mingzhe Gao, Jieru Zhao, Zhe Lin, Wenchao Ding, Xiaofeng Hou, Yu Feng, Chao Li, and Minyi Guo. 2024. AutoVCoder: A Systematic Framework for Automated Verilog Code Generation using LLMs. In International Conference on Computer Design (ICCD).
+[11] Mingzhe Gao, Jieru Zhao, Zhe Lin, Wenchao Ding, Xiaofeng Hou, Yu Feng, Chao Li, and Minyi Guo. 2024. Autovcoder: A systematic framework for automated verilog code generation using llms. In 2024 IEEE 42nd International Conference on Computer Design (ICCD). IEEE, 162‚Äì169.
+[12] Chia-Tung Ho, Haoxing Ren, and Brucek Khailany. 2024. VerilogCoder: Autonomous Verilog Coding Agents with Graph-based Planning and Abstract Syntax Tree (AST)-based Waveform Tracing Tool. arXiv preprint arXiv:2408.08927 (2024).
+[13] Hung-Ming Huang, Yu-Hsin Yang, Fu-Chieh Chang, Yun-Chia Hsu, Yin-Yu Lin, Ming-Fang Tsai, Chun-Chih Yang, and Pei-Yuan Wu. 2025. Assessing Large Language Models in Generating RTL Design Specifications. arXiv preprint arXiv:2512.00045 (2025).
+[14] Konstantin Jejemont. 2023. basic_verilog: A General Verilog Library. https: //github.com/pConst/basic_verilog.
+[15] Minwoo Kang, Mingjie Liu, Ghaith Bany Hamad, Syed Suhaib, and Haoxing Ren. 2024. FVEval: Understanding Language Model Capabilities in Formal Verification of Digital Hardware. arXiv preprint arXiv:2410.23299 (2024).
+[16] Zeju Li, Changran Xu, Zhengyuan Shi, Zedong Peng, Yi Liu, Yunhao Zhou, Lingfeng Zhou, Chengyu Ma, Jianyuan Zhong, Xi Wang, et al. 2025. Deepcircuitx: A comprehensive repository-level dataset for rtl code understanding, generation, and ppa analysis. arXiv preprint arXiv:2502.18297 (2025).
+[17] Mingjie Liu, Nathaniel Pinckney, Brucek Khailany, and Haoxing Ren. 2023. Verilogeval: Evaluating large language models for verilog code generation. In 2023 IEEE/ACM International Conference on Computer Aided Design (ICCAD). IEEE, 1‚Äì8.
+[18] Shang Liu, Wenji Fang, Yao Lu, Qijun Zhang, Hongce Zhang, and Zhiyao Xie. 2024. Rtlcoder: Outperforming gpt-3.5 in design rtl generation with our opensource dataset and lightweight solution. In 2024 IEEE LLM Aided Design Workshop (LAD). IEEE, 1‚Äì5.
+[19] Yuxiao Liu, Chenxing Xu, Yanrui Zhou, Zhen Li, and Qiang Xu. 2025. DeepRTL: Bridging Verilog Understanding and Generation with a Unified Representation Model. arXiv preprint arXiv:2502.15832 (2025).
+[20] Yao Lu, Shang Liu, Qijun Zhang, and Zhiyao Xie. 2024. Rtllm: An open-source benchmark for design rtl generation with large language model. In 2024 29th Asia and South Pacific Design Automation Conference (ASP-DAC). IEEE, 722‚Äì727.
+[21] Zeus Marmolejo. 2014. Zet: Open-Source x86 Processor. https://github.com/ marmolejo/zet.
+[22] NVIDIA. 2018. NVDLA Hardware. https://github.com/nvdla/hw. [23] Andreas Olofsson. 2019. OH: Open Hardware Library. https://github.com/
+aolofsson/oh. [24] Hammond Pearce, Benjamin Tan, and Ramesh Karri. 2020. Dave: Deriving
+automatically verilog from english. In Workshop on Machine Learning for CAD (MLCAD). [25] Zehua Pei, Hui-Ling Zhen, Mingxuan Yuan, Yu Huang, and Bei Yu. 2024. Betterv: Controlled verilog generation with discriminative guidance. arXiv preprint arXiv:2402.03375 (2024). [26] Nathaniel Pinckney, Christopher Batten, Mingjie Liu, Haoxing Ren, and Brucek Khailany. 2024. Revisiting VerilogEval: Newer LLMs, In-Context Learning, and Specification-to-RTL Tasks. arXiv preprint arXiv:2408.11053 (2024).
+
+[27] Nathaniel Pinckney, Christopher Deng, Chia-Tung Ho, Yi-Dian Tsai, Mingjie Liu, Wenfei ¬∑Zhou, Brucek Khailany, and Haoxing Ren. 2025. Comprehensive Verilog Design Problems: A Next-Generation Benchmark Dataset for Evaluating Large Language Models and Agents on RTL Design and Verification. arXiv preprint arXiv:2506.14074 (2025).
+[28] Zhengyuan Shi, Zeju Li, Chengyu Ma, Yunhao Zhou, Ziyang Zheng, Jiawei Liu, Hongyang Pan, Lingfeng Zhou, Kezhi Li, Jiaying Zhu, et al. 2025. ForgeEDA: A Comprehensive Multimodal Dataset for Advancing EDA. arXiv preprint arXiv:2505.02016 (2025).
+[29] SI-RISCV. 2020. HummingBird E200 Open-Source RISC-V Core. https://github. com/SI- RISCV/e200_opensource.
+[30] T-Head Semiconductor. 2021. OpenC910: XuanTie C910 RISC-V Processor. https: //github.com/XUAN TIE- RV/openc910.
+[31] Shailja Thakur, Baleegh Ahmad, Hammond Pearce, Benjamin Tan, Brendan DolanGavitt, Ramesh Karri, and Siddharth Garg. 2024. Verigen: A large language model for verilog code generation. ACM Transactions on Design Automation of Electronic Systems 29, 3 (2024), 1‚Äì31.
+[32] Shailja Thakur, Jason Blocklove, Hammond Pearce, Benjamin Tan, Siddharth Garg, and Ramesh Karri. 2023. AutoChip: Automating HDL Generation Using LLM Feedback. arXiv preprint arXiv:2311.04887 (2023).
+[33] Yongan Zhang, Zhongzhi Yu, Yonggan Fu, Cheng Wan, and Yingyan Celine Lin. 2024. Mg-verilog: Multi-grained dataset towards enhanced llm-assisted verilog generation. In 2024 IEEE LLM Aided Design Workshop (LAD). IEEE, 1‚Äì5.
+[34] Yujie Zhao, Hejia Zhang, Hanxian Huang, Zhongming Yu, and Jishen Zhao. 2024. MAGE: A Multi-Agent Engine for Automated RTL Code Generation. arXiv preprint arXiv:2412.07822 (2024).
+[35] Yaoyu Zhu, Di Huang, Hanqi Lyu, Xiaoyun Zhang, Chongxiao Li, Wenxuan Shi, Yutong Wu, Jianan Mu, Jinghua Wang, Yang Zhao, et al. 2025. QiMeng-CodeV-R1: Reasoning-Enhanced Verilog Generation. arXiv preprint arXiv:2505.24183 (2025).
+
+9
+
+

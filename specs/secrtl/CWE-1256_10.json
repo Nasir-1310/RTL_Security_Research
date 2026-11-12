@@ -1,0 +1,28 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1256/10",
+ "bench": "secrtl",
+ "case": "CWE-1256/10",
+ "cwe": "CWE-1256",
+ "depth": 20,
+ "obligation_nl": "The hardware-feature register must only be configurable by a privileged (policy-qualified) write. (Authorized := wen && (addr == 8'h45) && policy_en; protected outputs: lsu_ctl.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "lsu_ctl"
+   ],
+   "denied": "wen && (addr == 8'h45) && !policy_en"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "lsu_ctl"
+   ],
+   "allowed": "wen && (addr == 8'h45) && policy_en"
+  }
+ ]
+}

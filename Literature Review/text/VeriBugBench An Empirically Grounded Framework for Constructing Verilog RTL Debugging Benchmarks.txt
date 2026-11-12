@@ -1,0 +1,841 @@
+                                        VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                             1
+
+                                        VeriBugBench: An Empirically Grounded
+                                        Framework for Constructing Verilog RTL
+
+                                                   Debugging Benchmarks
+
+                                        Xiankai Meng, Kejian Feng, Xinlin Zhao, Zhuo Zhang, Yan Lei, Xiaoguang Mao, and Jiang
+                                                                                           Wu*
+
+arXiv:2609.18022v2 [cs.AR] 18 Sep 2026       This work has been submitted to the IEEE for possible       execution-trace diversity on average. VeriBugBench
+                                           publication. Copyright may be transferred without notice,     provides versioned RTL variants, source-level ground
+                                                                                                         truth, testbenches, and execution artifacts for evalu-
+                                              after which this version may no longer be accessible.      ating RTL debugging methods.
+
+                                           Abstract--RTL source-level debugging research re-                Index Terms--RTL debugging, Verilog, benchmark
+                                        quires benchmark artifacts that provide faulty designs           construction, mutation testing, testbench augmenta-
+                                        together with precise change locations, executable               tion
+                                        test stimuli, and reproducible configurations. Avail-
+                                        able Verilog resources usually provide only a sub-                                  I. INTRODUCTION
+                                        set of these elements. We present VeriBugBench, a
+                                        framework for constructing Verilog RTL debugging                    As hardware design complexity grows, verifica-
+                                        benchmarks through empirically grounded fault con-               tion effort grows even faster [1], and debugging
+                                        struction, LLM-based testbench enhancement, and                  remains a major verification bottleneck [2]. Verilog
+                                        execution-based retention. The mutation library maps             RTL executes under concurrent and temporal se-
+                                        recurring, multi-granularity repair patterns observed            mantics [3]. Because fault evidence evolves during
+                                        in RTL bug-fix histories to 19 executable inverse                execution, source-level debugging must connect an
+                                        operators. For each project, an LLM generates a                  observed failure to the responsible RTL construct
+                                        design-specific stimulus phase from the clean DUT                and its time-aware execution context [4].
+                                        and original testbench; the phase is composed with the
+                                        original testbench for candidate execution. Applying                Automated support for this process includes dy-
+                                        the framework to 45 open-source projects yields                  namic and mutation-based fault localization [5], [6],
+                                        VeriBugBench-v1.0, with 2,608 executable single-fault            neural and LLM-assisted RTL debugging [7], [8],
+                                        instances whose effects are observable at design out-            [9], and automated RTL repair [10]. Although these
+                                        puts. Across the 45 projects, the assembled testbenches          methods address different stages of debugging, their
+                                        increase mean project-level fault observability from             development and evaluation depend on reproducible
+                                        36.01% to 39.54% and improve line coverage and                   faulty designs, precise source-level ground truth,
+                                                                                                         test stimuli, and executable project environments. A
+                                           Xiankai Meng and Kejian Feng are with the School of           debugging benchmark must therefore provide more
+                                        Computer and Information Engineering, Institute for Artificial   than isolated faulty files.
+                                        Intelligence, Shanghai Polytechnic University, Shanghai, China.
+                                                                                                            Existing resources cover important parts of
+                                           Xinlin Zhao is an Independent Researcher, Sunnyvale, CA,      this need. CIRFix supplies executable RTL repair
+                                        USA.                                                             cases [10], Hardware BugBase curates reproducible
+                                                                                                         FPGA bugs and debugging infrastructure [11], and
+                                           Zhuo Zhang is with the School of Information Technology       RTLLM provides clean designs and test environ-
+                                        and Engineering, Guangzhou College of Commerce, Guangzhou,       ments for RTL-generation evaluation [12]. Curated
+                                        China.
+
+                                           Yan Lei is with Chongqing University, Chongqing, China.
+                                           Xiaoguang Mao is with the National University of Defense
+                                        Technology, Changsha, China.
+                                           Jiang Wu is with the Academy of Military Sciences, Beijing,
+                                        China (corresponding author, e-mail: wujadeon@outlook.com).
+                                           This work was supported by the National Natural Science
+                                        Foundation of China under Grant 62504255 and the Natural
+                                        Science Foundation of Shanghai under Grant 25ZR1402173.
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION  2
+
+real-bug artifacts offer direct provenance but are            II. BACKGROUND AND RELATED WORK
+costly to expand, while mutation can construct
+faults at scale only if its operators and execution         Verilog RTL combines concurrency, clocked
+conditions are credible. Empirical RTL bug-fix his-      state, and event-driven scheduling [3].
+tories can ground those operators [13], [14], but        Consequently, a defect in a sequential design
+the resulting candidates must still be activated and     may require a temporal activation sequence and
+exposed by a project testbench before they become        several cycles of propagation before becoming
+useful debugging instances.                              visible at a monitored output [16], [17]. A useful
+                                                         benchmark must therefore pair faulty source
+   We present VeriBugBench, a framework for              and location ground truth with the activating
+constructing reproducible Verilog RTL source-level       testbench and execution environment. Existing
+debugging benchmarks. It combines empirically            methods consume different parts of this evidence:
+grounded fault injection, project-level testbench en-    LLM-based source analyses operate directly on
+hancement, and execution-based instance retention.       RTL code context [9], [8], whereas semiformal,
+We use the framework to construct VeriBugBench-          dynamic, and spectrum-based methods use
+v1.0, whose instances package observable single-         counterexample or simulation traces, coverage,
+fault RTL variants with source-level ground truth        passing/failing outcomes, or learned hit-statement
+and replayable execution artifacts. The present im-      classifications [18], [5], [4], [19], [17], [7].
+plementation supports the Verilog accepted by the        LLM-assisted hardware verification has explored
+Pyverilog front end [15] and the adopted simulation      design-specific test-stimulus generation [20],
+flow.                                                    [21]. In VeriBugBench, LLM-generated stimuli
+                                                         are incorporated at the project level to enhance
+   The main contributions of this work are:              the shared test environment used for candidate
+                                                         execution. Wit-HW generates additional passing
+   · Construction Methodology. The framework             witness tests from a bug-triggering case to refine
+      maps multi-granularity repair patterns from        spectrum-based hardware bug localization [22].
+      RTL bug-fix histories to executable mutation
+      operators, applies them at structurally valid         Existing executable resources serve comple-
+      source locations, enhances each project's test-    mentary purposes. CIRFix provides 32 expert-
+      bench, and retains candidates whose behavioral     transplanted repair scenarios with faulty RTL, in-
+      effects are observable during execution.           strumented testbenches, correctness information,
+                                                         and reproducibility configurations [10]; Hardware
+   · Benchmark Artifact. We construct                    BugBase provides a testbed of reproducible bugs
+      VeriBugBench-v1.0 from 45 open-source              and associated debugging tools for open-source
+      projects, obtaining 2,608 executable single-       FPGA designs [11]. BugGen uses a self-correcting
+      fault RTL instances whose effects are              multi-agent LLM pipeline to generate, insert, and
+      observable at design outputs. The artifact         validate functional RTL faults [23]. RTLLM, Ver-
+      includes clean and mutated RTL, original           ilogEval, and RTL-Repo benchmark RTL genera-
+      and assembled testbenches, operator and            tion at task and repository scales, whereas MetRex
+      source-location ground truth, and reproduction     targets post-synthesis metric reasoning [12], [24],
+      configurations and scripts.                        [25], [26]. VeriBugBench differs by deriving exe-
+                                                         cutable mutation operators from empirical repair-
+   · Empirical Characterization. We derive 19            pattern evidence and constructing a multi-project
+      executable operators from repair-pattern evi-      population of output-observable single faults with
+      dence obtained from 1,298 retained bug-fix-        explicit operator and location provenance, project-
+      related commit records across 300 Verilog          level testbenches, and replayable execution artifacts.
+      projects and evaluate the constructed bench-
+      mark in terms of distributional consistency,          This article substantially extends our DAC 2023
+      fault observability, and execution-artifact rich-  conference paper, MANTRA [13], which used
+      ness.
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                                             3
+
+Empirical fault-model grounding
+
+RTL bug­fix     Hierarchical,        Mapping and inversion
+  histories   multi-granularity          into 19 guarded
+
+               repair patterns         mutation operators
+
+Structure-driven fault construction
+
+Clean target  Structural-context     Legal operator­          Single-fault        Common execution                        VeriBugBench-v1.0
+RTL project        matching              location           RTL candidates          Clean RTL and
+                                                                                    each candidate                     Single-fault RTL variants
+                                      opportunities                                Same assembled       Execution-     Source-level ground truth
+                                                                                        testbench     based filtering
+                                                                                                      Successful run      Original/assembled
+                                                                                                    Output divergence          testbenches
+
+Project-level testbench enhancement                                                                                           Manifests and
+                                                                                                                              configurations
+                   Candidate-                                  Sanitization and
+Original           independent       LLM-generated          phase-based assembly
+testbench     project-level prompt   stimulus phase
+                                                                 with original
+                                                                   testbench
+
+Fig. 1. Overall architecture of VeriBugBench. Empirical repair patterns ground guarded inverse mutation operators, while target-
+project analysis discovers legal injection opportunities and clean-DUT-based enhancement produces a project-level assembled
+testbench. Candidate faults are retained only when they execute successfully and produce output divergence from the clean design
+under the common testbench.
+
+manually specified, real-bug-grounded operators for                         single-location injections with explicit ground truth.
+mutation testing and mutant generation. VeriBug-                            We therefore use multi-granularity repair patterns
+Bench instead maps empirical multi-granularity re-                          and their structural contexts to derive executable in-
+pair patterns [14] to executable inverse operators                          verse operator schemas, which are instantiated only
+and combines them with structure-driven candidate                           at context-valid locations in clean target designs and
+discovery, project-level testbench enhancement, and                         subsequently filtered by execution.
+execution-based filtering to construct a reproducible
+multi-project RTL debugging benchmark.                                      A. Multi-Granularity Empirical Repair Patterns
+
+ III. VERIBUGBENCH FRAMEWORK OVERVIEW                                          The empirical study of Meng et al. [14] re-
+                                                                            tained 1,298 bug-fix-related commit records from
+   We use the VeriBugBench framework to con-                                300 Verilog projects. Each modified RTL fragment
+struct VeriBugBench-v1.0 through the three coordi-                          is parsed into an AST, and its buggy and fixed
+nated streams shown in Fig. 1. Empirical repair pat-                        revisions are compared to obtain a hierarchical edit
+terns define executable inverse mutation operators;                         script. The analysis projects these scripts onto two
+structural analysis of each target project identifies                       complementary views. The expression-level view
+valid operator­location pairs; and the clean DUT                            records the nearest affected RTL construct, while
+with its original testbench provides the context                            the statement/root-level view records its enclosing
+for project-level testbench enhancement. Candidate                          statement, declaration, or structural context. The
+RTL variants are compiled and simulated under                               published taxonomy contains 8,756 expression-level
+the assembled testbench, after which executable                             and 12,786 statement/root-level AST edit-action
+faults with observable output divergence are re-                            records. We report the two projections separately
+tained and packaged with source-level ground truth,                         because the same repair may contribute information
+testbenches, manifests, and execution configura-                            at both levels.
+tions.
+                                                                               Let D = {(Pbug, Pfix)} denote the paired
+    IV. EMPIRICALLY GROUNDED MUTATION                                       buggy and fixed RTL fragments. For each pair,
+ FRAMEWORK VIA REPAIR-PATTERN MAPPING                                       ASTDiff(Pbug, Pfix) produces insert, delete, up-
+                                                                            date, and move actions organized by the AST
+   Historical patches may contain coordinated edits,                        hierarchy. Statement/root actions identify repair-
+whereas benchmark construction requires controlled                          bearing statements, declarations, and structural con-
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION  4
+
+structs; expression-level actions identify the affected  where m is an AST matcher, g is a structural guard,
+expression, access, assignment, event-control, or        and t is a transformation rule. The matcher identifies
+direction construct within that context.                 a target-node family, the guard constrains the en-
+                                                         closing context, and the transformation defines the
+   We normalize a repair pattern as                      injected change. Thus, EdgeFlip applies only to an
+                                                         event-control edge in an appropriate always con-
+r = a, n, c,                           (1)               text, whereas NSubDelete applies to a nonblocking
+                                                         assignment in a statement position. Repair patterns
+where a  {update, insert, delete, move}, n is the        and context-specific implementations may share one
+affected RTL construct, and c is its structurally        paper-level mutation-operator ID when they realize
+relevant enclosing context. Depending on the repair,     the same mutation concept; the executable schemas
+n may denote an expression operator, indexed or          retain the guards needed by individual implementa-
+ranged access, assignment, event control, or decla-      tions. For example, ExprUpdate represents context-
+ration, while c records the surrounding assignment,      valid updates of expression operators rather than a
+conditional, case, process, or module context. This      single literal token replacement, while NSubInsert
+representation preserves the distinction between the     aggregates block-, if-, and case-specific imple-
+same edit action applied to different RTL constructs     mentations.
+or procedural contexts.
+                                                            The direction of this mapping is important. The
+B. Repair-Pattern-to-Operator Mapping                    corpus records a repair Pbug -r Pfix, whereas
+                                                         injection applies the inverse Pclean -µ-=-r--1 Pmut.
+   We aggregate the multi-granularity repair records     For updates and moves, the observed transformation
+by their mutation-relevant RTL targets and contexts.     is reversed; insertion and deletion exchange roles.
+Let Nm denote the empirical categories represented
+by the operator library and F the target-construct       C. Empirical Evidence and Operator Support
+families; the mapping  : Nm  F combines
+parser-level node labels with the same RTL role.            Table I organizes the 19 operators into five
+Each operator draws on the AST granularity that          target-construct families and reports the associated
+defines its target, while cross-level associations sup-  empirical AST categories. Expression, access, and
+ply enclosing contexts where required.                   assignment constructs account for 90.31% of the
+                                                         expression-level taxonomy. The five represented
+   Operator formation then proceeds in four steps.       families together account for 8,307 of 8,756 records
+We examine the edit classes within each target-          (94.87%); the remaining 449 records concern Func-
+construct family, associate the affected construct       tionCall and PARAMETRIZATION, for which the
+with its statement/root context to form a, n, c,         current library defines no operator. These percent-
+and split a family when different targets or edit        ages describe the prevalence of the selected con-
+directions require distinct inverse transformations.     structs rather than the distribution of generated
+Contexts that realize the same mutation concept          mutants. Statement/root records may directly sup-
+are consolidated. An operator is retained when its       port statement-level targets or supply the enclosing
+inverse transformation and applicability conditions      assignment, conditional, case, process, declaration,
+can be implemented as a controlled, single-location      and module contexts required by operator guards.
+change in the Pyverilog AST.
+                                                            Together, the five families yield the 19 operators
+   Empirical frequency establishes which construct       listed in Table I. The same IDs are used in the im-
+families recur in the repair data. Operator selection    plementation and dataset-level reporting; matcher,
+further requires a stable RTL-level interpretation, an   guard, and transformation details are encoded by
+explicit inverse transformation, and implementable       their executable schemas.
+applicability conditions.
+
+   A mutation operator µ is specified by an exe-
+cutable operator schema Sµ:
+
+Sµ = m, g, t,                          (2)
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                                         5
+
+                                                                           TABLE I
+EMPIRICAL CONSTRUCT-FAMILY ORGANIZATION OF THE 19 MUTATION OPERATORS. OPERATOR NAMES DENOTE THE INVERSE
+
+                                                                  INJECTION DIRECTION.
+
+Family        Empirical AST categories and        Mutation operators in family
+              records
+Expression
+              InfixExpression, PrefixExpression,  ExprUpdate, ExprInsert, ExprDelete
+Bit-vector &  TERNARY: 4,710 (53.79%)
+access
+Assignment    MemberAccessing, DOWNTO: 1,873 PartselectUpdate, PartselectInsert, PartselectDelete; PointerUpdate,
+
+Timing        (21.39%)                            PointerInsert, PointerDelete
+Port
+              Assignment: 1,325 (15.13%)          NSubUpdate, NSubInsert, NSubDelete, NSubMove; AssignN2B, As-
+                                                  signB2N
+
+              RISING, FALLING: 287 (3.28%) EdgeFlip, EdgeInsert, EdgeDelete
+
+              HdlDirection: 112 (1.28%)           IOFlip
+
+      a) Illustrative directional mapping trace.:       is configurable. Each instantiated candidate contains
+Consider a repair that inserts a missing nonblocking    one injected transformation and retains its operator
+assignment into an if branch. AST differencing          name, source file, AST-node identifier, and source-
+records the inserted assignment together with its       line metadata.
+enclosing conditional context, forming an insertion
+pattern a, n, c. Because benchmark construction         E. Execution-Based Filtering and Observed Distri-
+proceeds from fixed to faulty code, this pattern        bution
+supports the inverse operator NSubDelete. Its ex-
+ecutable definition matches a nonblocking assign-          We retain Pmut only if it compiles and differs
+ment in the corresponding statement context and         behaviorally from Pclean under the associated test-
+removes it from the clean design. The empirical         bench T B. Compilation removes transformations
+insertion and the injected deletion thus describe       that are invalid in the concrete design context, while
+opposite directions of the same structural change.      behavioral filtering removes equivalent or unob-
+                                                        served mutants. The retained population therefore
+D. Structure-Driven Candidate Discovery and In-         contains executable candidates whose effects are
+stance Construction                                     observable under the associated testbench.
+
+   Given a target RTL project P and operator library       The resulting operator distribution emerges from
+M, the framework collects the context-valid oppor-      the structure-driven opportunity space, operator ap-
+tunities O(P ) and applies a configurable candidate     plicability, the selected instantiation policy, and
+policy  under construction budget B:                    execution-based filtering. Section VII compares this
+                                                        retained distribution with the empirical bug-fix cor-
+        O(P ) = {(µ, f, v) | µ  M, v  f,                pus.
+                                 mµ(v)  gµ(v)}, (3)
+                                                          V. LLM-BASED TESTBENCH ENHANCEMENT
+                       C(P ) =  O(P ); B .
+                                                           The utility of an executable RTL debugging
+Here, f is a source file and v is an AST node.          benchmark depends on whether the associated test
+Candidate locations follow from the target design's     environment can expose behavioral differences be-
+structure rather than a predefined fault-location pro-  tween the clean and faulty designs. The project-
+file.                                                   provided testbenches in our source repositories were
+                                                        written for different purposes and vary considerably
+   The policy selects a subset of the discovered        in stimulus scope. Some exercise only nominal
+opportunities while preserving single-location injec-
+tion and source-level ground truth. The choice of 
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                           6
+
+transactions or repeatedly apply a narrow input pat-   covered line. Finally, let ct be column t of M and
+tern. Such tests may execute the design successfully   let P (s) be the empirical frequency of column state
+while leaving many fault effects unobserved.           s. Temporal state entropy is
+
+   VeriBugBench therefore augments, rather than             H = - P (s) log2 P (s).  (8)
+replaces, each original testbench. The LLM re-
+ceives the clean DUT and its existing testbench and         s
+generates a design-specific stimulus block. After
+extraction and sanitization, the generated phase is    Together, Cov, Sunique, and H describe structural
+composed with the retained original phase to form      reach, line-level trace separation, and temporal di-
+one project-level testbench, which is subsequently     versity. RQ4 evaluates these metrics on the assem-
+applied uniformly to all candidate mutants of that     bled execution artifacts.
+project.
+                                                       B. Clean-DUT-Based Prompt Construction
+A. Construction Objective and Assessment Metrics
+                                                          The evaluated configuration instantiates one
+   Let T B0 denote the original project testbench and  prompt template from each project's complete
+SLLM the generated stimulus phase. The assembled       clean DUT RTL and original testbench, including
+testbench is                                           its drivers, clock/reset conventions, and logging
+                                                       mechanism. The same project-level prompt com-
+          T B+ = Compose(SLLM, T B0),   (4)            bines this context with fixed, candidate-independent
+                                                       operator-family guidance covering expressions, bit
+which we call the assembled testbench. The de-         selections, control-flow outcomes, event-control or-
+sired outcome is not merely more stimulus code,        dering, and assignment timing. It requests ex-
+but more observable behavioral variation under the     plicit boundary values, all-zero, all-one, alternating-
+same DUT interface and logging mechanism.              bit and walking-one patterns, branch-distinguishing
+                                                       transitions, and back-to-back transactions. The gen-
+   We assess this outcome using candidate-fault        erated phase must contain valid Verilog stimu-
+observability and three execution-spectrum metrics.    lus, must not introduce randomization or duplicate
+Candidate-fault observability records whether a mu-    logging, must not call $finish, and must set
+tant produces an output trace distinguishable from     llm_go_signal=0 on completion. Once sani-
+that of the clean design and is defined in Sec-        tized and assembled, the resulting versioned test-
+tion VII-E. For the spectrum metrics, a simulation     bench is directly replayable, and the complete
+is represented by                                      prompt is retained with the framework implemen-
+                                                       tation.
+          M  {0, 1}L×T ,                (5)
+
+where Ml,t = 1 if executable RTL line l is active      C. Stimulus Generation, Sanitization, and Integra-
+at time step t. Line coverage is                       tion
+
+         |{l :  t Ml,t > 0}| × 100%.    (6)               The LLM returns a Verilog stimulus block rather
+Cov =              L                                   than a complete replacement testbench. The frame-
+                                                       work extracts Verilog from the response and applies
+   Let rl be row l of M and A = {l : rl1 > 0}          a lightweight sanitizer that moves declarations to
+the active RTL lines. If m(r) is the number of active  the beginning of each initial block. This step
+                                                       handles a common Verilog compatibility problem
+lines sharing trace r, the implemented uniqueness      in generated code without changing the stimulus
+                                                       intent.
+score is
+                                                          The sanitized block is inserted as the first stimu-
+                1                                      lus phase. A global llm_go_signal, initialized
+          Sunique = |A| I[m(rl) = 1] .  (7)
+
+                   lA
+
+It is therefore the fraction of covered lines whose
+temporal activation trace is not shared by another
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                                                                            7
+
+Clean project context                          One generation per project
+
+    Clean DUT              Candidate-          LLM generation                 Extraction and      Phase-based assembly                Project-level
+Original testbench   independent prompt                                          sanitization      Generated phase first         assembled testbench
+                                                     Project-                                       llm_go_signal
+                         Boundary and           specific Verilog                Verilog code                                         Reused across
+                     explicit-vector values     stimulus phase                    extraction               handoff                      all project
+                    Control/state transitions                                                     Watchdog termination
+                     Corner-case guidance                                  Declaration placement                                    candidate faults
+                                                                                                        retained original phase
+                       No randomization
+                          or $finish
+
+Fig. 2. Project-level workflow for LLM-based testbench enhancement. A candidate-independent prompt constructed from the clean
+DUT and original testbench generates a stimulus phase, which is sanitized and composed with the retained original phase. The
+assembled testbench is reused across the project's candidate faults.
+
+to one, pauses the main original stimulus while                                  and project test environments serve as clean
+time-zero initialization and background processes,                               construction inputs.
+such as clock generation and trace logging, remain                            The selected groups range from compact func-
+active. The generated phase sets the signal to zero                        tional modules to larger open-source designs. Ta-
+on completion, releasing the retained original stim-                       ble II reports their project sizes and the resulting
+ulus. The existing logger is reused so that both                           benchmark scale.
+phases contribute to the same execution artifact.
+A watchdog is injected to terminate non-ending                             B. LLM-Based Testbench Preparation
+simulations and close an identified file handle where
+applicable.                                                                   For each project, the workflow in Section V pro-
+                                                                           duces a versioned assembled testbench used during
+   The handoff does not reinitialize the DUT; the                          candidate execution and filtering. Section VII evalu-
+original phase continues from the state left by the                        ates its behavioral effect through fault observability
+generated phase.                                                           and execution-artifact metrics.
+
+   Figure 2 summarizes the workflow from prompt
+construction to assembled-testbench execution; the
+resulting artifacts are assessed in RQ3 and RQ4.
+
+        VI. DATASET CONSTRUCTION AND                                       C. Mutation Opportunity Analysis
+                      COMPOSITION
+                                                                              Applying the operator matchers and structural
+A. Project Sources and Dataset Scope                                       guards defined in Section IV to the 45 project
+                                                                           ASTs yields 167,750 legal operator, file, node op-
+   To instantiate VeriBugBench-v1.0, we selected 45                        portunities (Table III). Bit-vector and access op-
+open-source Verilog projects from three sources that                       erators account for 93,957 opportunities, followed
+differ in origin and source-code scale:                                    by assignment (44,276), expression (24,693), port
+                                                                           (2,640), and timing operators (2,184).
+   · Native projects: 11 open-source projects col-
+      lected for this study. They form the larger-                            These opportunities define the structural input
+      design portion of the selected corpus and in-                        population from which benchmark candidates are
+      clude hierarchical control and datapath logic.                       instantiated.
+
+   · CirFix projects: 11 designs drawn from the                            D. Candidate Construction and Execution-Based
+      executable CirFix repair artifact and previously                     Filtering
+      exercised in an RTL repair workflow [10].
+                                                                              VeriBugBench-v1.0 samples b = 20 proposals
+   · RTLLM designs: 23 compact designs                                     uniformly with replacement from each nonempty
+      originating from an RTL-generation
+      benchmark [12]. Their reference RTL
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                                                 8
+
+                                                                           TABLE II
+SCALE AND COMPOSITION OF VERIBUGBENCH-V1.0, WITH THE ORIGINAL CIRFIX ARTIFACT AS A DESCRIPTIVE REFERENCE
+
+Source                     # Proj                 SLOC (NCSL)                      Faulty RTL Instances
+
+                                     Total Mean Med. Min­Max Total Mean Med. Min­Max
+
+Original CirFix Artifact (Descriptive Reference)
+
+CirFix (origin)            11 6,979 634.5 106.0 14­3,305 61 5.5 6.0                                      2­9
+
+VeriBugBench-v1.0 by Project Source
+
+CirFix (VeriBugBench)      11 6,979 634.5 106.0 14­3,305 810 73.6 60.0                      14­186
+                                                                                               7­87
+RTLLM (VeriBugBench)       23        803 34.9 32.0                11­94 893 38.8 33.0
+                                                                                            21­160
+Native (VeriBugBench)      11 22,052 2004.7 846.0 162­12,033 905 82.3 60.0
+
+Total (VeriBugBench-v1.0) 45 29,834 663.0 45.0 11­12,033 2,608 58.0 47.0                    7­186
+
+Note: The VeriBugBench-v1.0 total aggregates only the three constructed project-source groups; the original CirFix row is
+shown as a descriptive reference and is not included in the total.
+
+                                                               TABLE III
+        DISTRIBUTION OF LEGAL OPERATOR­LOCATION OPPORTUNITIES ACROSS PROJECT CATEGORIES.
+
+                 Category  # Proj.   Assign.      Timing  Expr.   Port   Bit-Vec.   Total
+
+                 CirFix      11       6,355         212   3,645    419   13,543    24,174
+                 Native      11      37,141       1,824   20,580  2,113  78,852    140,510
+                 RTLLM       23                     148            108    1,562     3,066
+                 Total       45        780        2,184    468    2,640  93,957    167,750
+                                     44,276               24,693
+
+project­operator opportunity set and collapses re-        and 2,608 retained instances. The final population
+peated operator, file, node identifiers. This pro-        reflects project structure, proposal sampling, dedu-
+duces 7,358 instantiated and deduplicated can-            plication, executability, and testbench-conditioned
+didates. The saved candidate manifests define the         observability.
+reported snapshot and support exact replay.
+                                                          E. Final Observed Mutation Distribution
+   Each candidate is compiled and simulated with
+its project-level assembled testbench. Filtering re-         Table IV reports the retained counts of the 19
+tains candidates that complete execution and differ       mutation operators defined in Table I. Table I or-
+from the clean design in the project-provided CSV         ganizes the operator library by construct family,
+observation trace. For each clean­faulty pair, the        whereas Table IV shows the population obtained af-
+comparator loads the traces with their recorded           ter project-specific opportunity discovery, proposal
+time field as the index, compares their common            sampling, deduplication, and execution-based filter-
+row prefix in recorded row order, and checks every        ing. Section VII compares this retained distribution
+logged observation field as a string. Thus, X/Z val-      with the empirical reference corpus.
+ues are treated as observed values, and an instance is
+output-observable when at least one compared row             Dataset availability. VeriBugBench-v1.0 and its
+differs in any logged field; trace portions beyond        construction framework are publicly released at
+the common prefix do not establish observability.         https://github.com/wndif/VeriBugBench under the
+These checks yield 2,608 executable and output-           license specified in the repository. The versioned
+observable single-fault instances.                        artifact includes the framework source, selected
+                                                          project versions and configurations, clean and
+   The construction funnel is therefore 167,750           injected RTL with operator and source-location
+legal opportunities, 7,358 instantiated candidates,
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                9
+
+                                                                          TABLE IV
+ OBSERVED DISTRIBUTION OF RETAINED MUTATION OPERATORS IN VERIBUGBENCH-V1.0. COUNTS AND PERCENTAGES ARE
+MEASURED AFTER CANDIDATE CONSTRUCTION AND EXECUTION-BASED FILTERING. BAR COLORS ENCODE NORMALIZED AST
+
+                                    TRANSFORMATION CLASSES: UPDATE, INSERT, DELETE, AND MOVE.
+
+Operator family  Mutation operator                     Observed distribution (% & count)
+Expression
+                 ExprUpdate                                8.13% (212)
+Bit-vector       ExprInsert                                8.40% (219)
+& access         ExprDelete                              10.93% (285)
+
+Assignment       PartselectUpdate                           2.30% (60)
+                 PartselectInsert                             0.31% (8)
+Timing           PartselectDelete
+Port             PointerUpdate                              2.34% (61)
+                 PointerInsert                             5.21% (136)
+                 PointerDelete                             9.16% (239)
+
+                 NSubUpdate                                 3.41% (89)
+                 NSubInsert
+                 NSubDelete                                8.28% (216)
+                 NSubMove                                10.74% (280)
+                 AssignN2B                               10.01% (261)
+                 AssignB2N
+                                                           8.13% (212)
+                 EdgeFlip                                   2.22% (58)
+                 EdgeDelete                                   0.27% (7)
+                 EdgeInsert
+                                                           4.83% (126)
+                 IOFlip                                     1.73% (45)
+                                                            1.61% (42)
+
+                                                            1.99% (52)
+
+ground truth, original and assembled testbenches,            fraction of candidate mutants whose effects are
+candidate manifests, simulation and coverage meta-           observable at the design outputs?
+data, and reproduction scripts.                           · RQ4 (Diagnostic Artifact Richness). Does
+                                                             the assembled testbench enrich the recorded
+      VII. EVALUATION OF VERIBUGBENCH                        execution artifacts in terms of structural reach,
+                                                             singleton-line trace uniqueness, and temporal
+A. Research Questions                                        state diversity?
+
+   The evaluation aims to answer the following         B. Experimental Setup
+research questions:
+                                                          All experiments were conducted on a Linux
+   · RQ1 (Benchmark Scale and Composition).            server. RTL simulation, mutation execution, and
+      What are the project scale, source composition,  spectrum collection were performed using the uni-
+      and retained-instance scale of VeriBugBench-     fied automation pipeline described in Section VI.
+      v1.0?
+                                                          For each project, we evaluated the project-
+   · RQ2 (Empirical Distributional Consis-             provided Original testbench T B0 and the Assem-
+      tency). To what extent does the retained bench-  bled testbench T B+, formed by composing the
+      mark preserve the broad edit-location and ac-    generated stimulus phase with T B0. All mutation
+      tion tendencies observed in empirical RTL        operators, injected faults, and evaluation scripts
+      bug-fix data?
+
+   · RQ3 (Fault Observability). Does LLM-
+      generated testbench augmentation increase the
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                              10
+
+were held identical across configurations to ensure       Distribution comparison. Figures 3 and 4 com-
+fair comparison.                                       pare the expression- and statement-level distribu-
+                                                       tions with those of the empirical RTL bug-fix corpus
+   LLM generation configuration. We used GPT-          and CirFix.
+4 with temperature 0.2 and a fixed candidate-
+independent prompt strategy for each project. Gen-        At the expression level, InfixExpression and
+eration failures were not automatically retried. Be-   MemberAccessing are the two leading categories
+cause model-service behavior and LLM generation        in both the empirical corpus (43.43% and 17.78%)
+are stochastic, the released prompts, assembled test-  and VeriBugBench (43.64% and 26.46%). CirFix
+benches, manifests, and execution configurations       shows a different concentration, with TERNARY as
+define the evaluated benchmark snapshot; we do not     its largest category (27.87%).
+claim that a fresh model call reproduces the same
+generated stimulus verbatim.                              At the statement level, VeriBugBench emphasizes
+                                                       HdlStmAssign (44.69%) and HdlStmIf (40.40%),
+C. Benchmark Scale and Composition (RQ1)               consistent with their prominence in the empirical
+                                                       corpus (29.20% and 24.83%), but underrepresents
+   Table II summarizes VeriBugBench-v1.0: 45           HdlIdDef (1.43% versus 26.08%). It retains Case
+projects, 29,834 SLOC, and 2,608 executable,           and Process contexts at 6.72% and 6.08%, com-
+output-observable single-fault instances. Project      pared with 7.84% and 9.78% empirically. Update
+sizes range from 11 to 12,033 SLOC, and retained       remains the largest action class in both VeriBug-
+instances range from 7 to 186 per project, with        Bench (47.20% expression; 82.89% statement) and
+a median of 47. The original CirFix artifact is        the empirical reference (51.90%; 64.23%). The
+included only as a descriptive reference because it    agreement is therefore directional rather than ex-
+differs in project scope and construction procedure.   act, reflecting the benchmark's focus on executable
+                                                       single-location transformations.
+   Answer to RQ1: VeriBugBench-v1.0 combines
+45 projects from three source groups and retains          Answer to RQ2: VeriBugBench preserves broad
+2,608 executable, output-observable instances, pro-    expression, statement-context, and edit-action ten-
+viding a multi-source and multi-scale RTL debug-       dencies in empirical RTL bug-fix data, with differ-
+ging benchmark.                                        ences due to its executable single-location scope.
+                                                       This supports aggregate empirical grounding, not
+D. Empirical Distributional Consistency (RQ2)          exact distributional reproduction.
+
+   We analyze the original­mutant RTL pairs of         E. Mutation Analysis: Fault Observability (RQ3)
+all 2,608 retained instances using the same AST
+differencing procedure and taxonomy as the empir-      Metric. For project p, let Mp denote the com-
+ical reference [14]. A pair may produce multiple
+AST edit actions; after projection and within-level    mon pool of generated candidate mutants evalu-
+deduplication, these actions form analysis records
+rather than additional benchmark instances.            ated under both configurations and Kp,c the num-
+
+   The expression-level view assigns each record       ber whose behavior is distinguishable from the
+to the nearest affected AST category, whereas the
+statement/root-level view assigns it to the enclosing  clean design under testbench configuration c 
+statement or structural context. The analysis yields
+4,074 expression-level and 6,446 statement/root-       {Original, Assembled}. The project-level mutation
+level records. Percentages are normalized indepen-
+dently within each level, and these record counts      score is            Kp,c × 100%.
+are distinct from the 19-operator instance counts in                       Mp
+Table IV.                                                        MSp,c  =                (9)
+
+                                                       A mutant is killed if at least one compared trace
+                                                       row produces an observable output mismatch under
+                                                       the execution-based criterion in Section VI-D. Thus,
+                                                       mutation score operationalizes candidate-mutant
+                                                       observability in this construction study. Because the
+                                                       projects contain substantially different numbers of
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                                                                                11
+
+                 Empirical RTL Bug-Fix Corpus                          VeriBugBench-v1.0                                                CirFix
+                              (N = 8,756)                                   (N = 4,074)                                                 (N = 61)
+
+Infix expr.                                43.43%     Infix expr.                             43.64%          TERNARY                             27.87%
+
+Member access              17.78%                  Member access                    26.46%                    Infix expr.                         21.31%
+
+Assignment                 15.13%                     Prefix expr.          8.74%                             Assignment                18.03%
+
+Prefix expr.        5.20%                             Assignment       5.50%                                  Member access             14.75%
+
+TERNARY             5.16%                             DOWNTO           4.91%                                  Prefix expr.      9.84%
+
+         Others            13.29%                          Others           10.75%                            Others            8.20%
+
+                 0         20         40                            0           20        40                                 0          20
+
+                                                   Share of Within-Level AST Edit-Action Records (%)
+
+                                                   Delete           Insert          Move              Update
+
+Fig. 3. Expression-level distribution of AST edit-action records in the empirical RTL bug-fix corpus, VeriBugBench-v1.0, and
+CirFix. Percentages are normalized independently within each source (N = 8,756, 4,074, and 61 records, respectively); colors
+denote AST edit-action classes.
+
+         Empirical RTL Bug-Fix Corpus                                  VeriBugBench-v1.0                                         CirFix
+                     (N = 12,786)                                           (N = 6,446)                                         (N = 125)
+
+Assign                                29.20%          Assign                                44.69%            Assign                              51.20%
+
+IdDef                              26.08%                  If                       40.40%                    If                18.40%
+
+If                                 24.83%             Case          6.72%                                     Process           12.80%
+
+Process             9.78%                             Process       6.08%                                     Case              11.20%
+
+Case                7.84%                             IdDef 1.43%                                             For 4.00%
+
+Others 2.28%                                          Others 0.68%                                            Others 2.40%
+
+         0                 20                                  0            20      40                                       0  25                50
+
+                                                   Share of Within-Level AST Edit-Action Records (%)
+
+                                                   Delete           Insert          Move              Update
+
+Fig. 4. Statement-level distribution of AST edit-action records in the empirical RTL bug-fix corpus, VeriBugBench-v1.0, and CirFix.
+Percentages are normalized independently within each source (N = 12,786, 6,446, and 125 records, respectively); colors denote
+AST edit-action classes.
+
+candidate mutants, we use the unweighted macro-                                 as the primary cross-project measure, so that
+average                                                                         each project contributes equally. The killed-mutant
+                                                                                columns in Table V are sums over projects, whereas
+                                   1           MSp,c                            the mutation-score columns report MSc. For com-
+                    MSc = |P|                                       (10)
+
+                                           pP
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                      12
+
+                                                                     TABLE V
+CANDIDATE-MUTANT OBSERVABILITY UNDER THE ORIGINAL AND ASSEMBLED TESTBENCHES. OBSERVABLE-MUTANT
+ COUNTS ARE SUMMED WITHIN EACH SOURCE, WHEREAS MS VALUES ARE UNWEIGHTED MEANS OF PROJECT-LEVEL
+
+                                                               MUTATION SCORES.
+
+Source  #Proj     Total  Observable                        Mean Project-Level MS (%)  Improv.
+               Mutants                                                                    (pp)
+CirFix     11            Orig. Assem.                      Orig.  Assem.                  4.58
+Native     11     1,911                                                                   6.15
+RTLLM      23     3,466  708                          810  38.00  42.58                   1.77
+Total      45     1,981                                                                   3.53
+                  7,358  707                          905  21.34  27.49
+
+                         841                          893  42.08  43.84
+
+                         2,256 2,608                       36.01  39.54
+
+pleteness, we also report the mutant-level micro-     F. Diagnostic Artifact Richness (RQ4)
+average, p Kp,c/ p Mp, in the accompanying
+text.                                                    Evaluation protocol. RQ4 computes line
+                                                      coverage (Cov), singleton-line trace uniqueness
+   Candidates observable under the assembled test-    (Sunique), and temporal state entropy (H),
+benches constitute the retained VeriBugBench-v1.0     defined in Section V-A, from the original and
+population.                                           assembled execution matrices. Table VI reports
+                                                      unweighted means of project-level values and
+   Results. Table V summarizes the results. The       paired differences; the Total row averages all 45
+assembled testbenches make 352 more candidates        projects.
+observable in aggregate. The mean project-level
+mutation score increases from 36.01% to 39.54%           Results and answer to RQ4. Table VI shows
+(+3.53 percentage points), while the corresponding    that the assembled testbenches increase mean line
+mutant-level micro-average increases from 30.66%      coverage from 73.57% to 76.77% (+3.20 per-
+to 35.44% (+4.78 percentage points). The largest      centage points), Sunique from 0.1886 to 0.2445
+macro-average gain occurs in the Native subset        (+0.0559), and temporal state entropy from 1.57 to
+(+6.15 percentage points), whereas RTLLM shows        1.94 (+0.37). The latter two metrics can improve
+a smaller average gain (+1.77 percentage points).     even when reachability changes little: CirFix gains
+These subset results describe aggregate tendencies;   only 0.99 coverage points but increases Sunique by
+the augmentation is not guaranteed to improve every   0.0294 and H by 0.32, indicating richer execution
+project.                                              spectra beyond aggregate line coverage. Gains vary
+                                                      across projects and sources; Native has the largest
+   Illustrative project. The original RAM testbench   aggregate coverage and entropy increases, while
+repeats the same address-zero write/read sequence     RTLLM has the largest uniqueness increase.
+100 times, whereas the assembled testbench adds
+reset handling, address sweeps, walking-one data,     VIII. DISCUSSION AND THREATS TO VALIDITY
+simultaneous read/write operations, and disabled-
+read behavior. The number of output-observable        A. Discussion
+candidates increases from 22 of 86 (25.58%) to 31
+of 86 (36.05%). This project illustrates how design-     VeriBugBench treats benchmark construction as
+specific stimulus broadens the exercised behavior     an inspectable pipeline linking empirical repair pat-
+behind the aggregate improvement.                     terns, executable mutation operators, structural op-
+                                                      portunities, and execution-based retention. Mapping
+   Answer to RQ3: From the common pool                records, candidate manifests, and filtering meta-
+of 7,358 candidates, the assembled testbenches        data make this provenance auditable. The bench-
+yield 2,608 output-observable instances, com-         mark packages paired clean and faulty RTL, oper-
+pared with 2,256 under the original testbenches.      ator/location ground truth, original and assembled
+LLM-generated augmentation therefore increases        testbenches, and execution configurations for RTL
+candidate-mutant observability on average, although   source-level debugging research.
+the gain varies across projects and source subsets.
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION                                      13
+
+                                                                   TABLE VI
+EXECUTION-ARTIFACT METRICS UNDER THE ORIGINAL AND ASSEMBLED TESTBENCHES. VALUES AND DELTAS ARE
+
+                                   UNWEIGHTED MEANS OF PROJECT-LEVEL MEASUREMENTS.
+
+Source  #Proj        Line Cov. (%)                     Sunique                Entropy H
+               Orig. Assem.                            Assem.
+CirFix     11  81.48 82.47 0.99       Orig.             0.3725          Orig. Assem. 
+Native     11  69.88 77.38 7.50     0.3430              0.0372  0.0294
+RTLLM      23  71.56 73.76 2.20     0.0198              0.2824  0.0175  1.88  2.20 0.32
+Total      45  73.57 76.77 3.20     0.1954              0.2445  0.0870
+                                    0.1886                      0.0559  1.86  2.49 0.62
+
+                                                                        1.28  1.56 0.28
+
+                                                                        1.57  1.94 0.37
+
+B. Threats to Validity                                 produce different candidates or stimuli. The re-
+                                                       leased manifests and assembled testbenches there-
+   1) Internal Validity: Internal validity depends     fore define the benchmark instance evaluated in this
+on how empirical repair patterns are mapped to         paper.
+executable operators and on the sampling, dedupli-
+cation, tooling, and filtering configurations. We ex-                      IX. CONCLUSION
+pose the mappings, operator definitions, candidate
+manifests, and execution settings for inspection.         This paper presented VeriBugBench, a
+The empirical corpus and benchmark projects over-      framework for constructing reproducible Verilog
+lap slightly. The reported distributional consistency  RTL source-level debugging benchmarks, and
+therefore characterizes this end-to-end construction   VeriBugBench-v1.0, a benchmark constructed
+process. Evaluation against an independent RTL         from 45 open-source projects. The framework
+bug-fix corpus remains future work.                    maps empirical repair patterns to 19 executable
+                                                       mutation operators, discovers structurally valid
+   2) Construct Validity: Construct validity is        mutation opportunities, enhances project-level
+bounded by the adopted measures: aggregate dis-        testbenches with an LLM, and retains faults
+tributional consistency, candidate-fault observabil-   through compilation, execution, and output-
+ity, and the structural and temporal properties of     divergence checks. VeriBugBench-v1.0 contains
+execution artifacts. These measures characterize       2,608 executable, output-observable single-fault
+benchmark construction and artifact quality rather     instances.
+than the performance of a particular debugging
+technique.                                                The evaluation shows aggregate consistency with
+                                                       empirical edit-location and repair-action distri-
+   3) External Validity: VeriBugBench-v1.0 is con-     butions. On average, assembled testbenches im-
+structed from 45 open-source Verilog projects span-    prove candidate-fault observability and all three
+ning multiple sizes and design categories. Its ex-     execution-artifact metrics. Together, the released
+ternal validity is therefore bounded by this project   benchmark and execution artifacts support repro-
+population, the use of single injected source-level    ducible RTL source-level debugging research.
+faults, and the Verilog subset accepted by the
+Pyverilog-based toolchain. Extending the frame-                          ACKNOWLEDGMENT
+work to broader industrial designs, multi-edit or
+implementation-dependent faults, and SystemVer-        Generative-AI Disclosure: OpenAI Codex was used
+ilog remains future work.                              solely for language editing and iterative refinement
+                                                       of Figs. 1 and 2.
+   4) Reproducibility: VeriBugBench-v1.0 supports
+reproducibility through versioned RTL variants,                               REFERENCES
+original and assembled testbenches, manifests,
+metadata, execution configurations and scripts, and     [1] N. Wu, Y. Li, H. Yang, H. Chen, S. Dai, C. Hao, C. Yu, and
+documented tool versions. Candidate sampling and             Y. Xie, "Survey of machine learning for software-assisted
+LLM generation are stochastic, so fresh runs may             hardware design verification: Past, present, and prospect,"
+                                                             ACM Trans. Design Autom. Electr. Syst., vol. 29, no. 4, pp.
+                                                             1­42, 2024.
+VERIBUGBENCH: VERILOG RTL DEBUGGING BENCHMARK CONSTRUCTION           14
+
+ [2] H. Foster, "2024 Wilson research group IC/ASIC func-                  Computer Science, vol. 9040. Springer International
+      tional verification trend report," Siemens Digital Industries        Publishing, 2015, pp. 451­460.
+      Software, White Paper, Feb. 2025.                              [16] J. Tang, J. Mu, T. Ma, Z. Chao, J. Ye, and H. Li, "Pecker:
+                                                                           Bug localization framework for sequential designs via
+ [3] Q. Chen, N. Zhang, J. Wang, T. Tan, C. Xu, X. Ma, and                 causal chain reconstruction," 2026. [Online]. Available:
+      Y. Li, "The essence of Verilog: A tractable and tested               https://arxiv.org/abs/2603.02583
+      operational semantics for Verilog," Proc. ACM Program.         [17] J. Wu, Z. Zhang, D. Yang, J. Xu, J. He, and X. Mao,
+      Lang., vol. 7, no. OOPSLA2, pp. 234­263, 2023.                       "Time-aware spectrum-based bug localization for hardware
+                                                                           design code with data purification," ACM Trans. Archit.
+ [4] J. Wu, Z. Zhang, D. Yang, X. Meng, J. He, X. Mao, and                 Code Optim., vol. 21, no. 3, pp. 64:1­64:25, 2024.
+      Y. Lei, "Fault localization for hardware design code with      [18] B. Kumar, V. S. Vineesh, P. Nemade, and M. Fujita, "Aries:
+      time-aware program spectrum," in Proc. 40th IEEE Int.                A semiformal technique for fine-grained bug localization in
+      Conf. Computer Design (ICCD). IEEE, 2022, pp. 537­                   hardware designs," IEEE Trans. Comput. Aided Des. Integr.
+      544.                                                                 Circuits Syst., vol. 41, no. 12, pp. 5709­5721, 2022.
+                                                                     [19] J. A. Jones and M. J. Harrold, "Empirical evaluation
+ [5] J. Wu, Z. Zhang, J. Xu, J. He, X. Mao, X. Meng, and                   of the tarantula automatic fault-localization technique,"
+      P. Li, "Detraque: Dynamic execution tracing techniques               in Proc. 20th IEEE/ACM Int. Conf. Automated Software
+      for automatic fault localization of hardware design code,"           Engineering (ASE). ACM, 2005, pp. 273­282.
+      PLOS ONE, vol. 17, no. 9, p. e0274515, 2022.                   [20] R. Ma, Y. Yang, Z. Liu, J. Zhang, M. Li, J. Huang,
+                                                                           and G. Luo, "VerilogReader: LLM-aided hardware test
+ [6] J. Wu, Z. Zhang, D. Yang, J. Xu, J. He, and X. Mao,                   generation," in 2024 IEEE LLM Aided Design Workshop
+      "Knowledge-augmented mutation-based bug localization                 (LAD). IEEE, 2024, pp. 1­5.
+      for hardware design code," ACM Trans. Archit. Code             [21] Z. Zhang, B. Szekely, P. Gimenes, G. Chadwick, H. Mc-
+      Optim., vol. 21, no. 3, pp. 45:1­45:26, 2024.                        Nally, J. Cheng, R. Mullins, and Y. Zhao, "LLM4DV: using
+                                                                           large language models for hardware test stimuli genera-
+ [7] M. Heidari and B. Alizadeh, "Localizing multiple bugs                 tion," in Proc. 33rd IEEE Int. Symp. Field-Programmable
+      in RTL designs by classifying hit-statements using neural            Custom Computing Machines (FCCM). IEEE, 2025, pp.
+      networks," IEEE Trans. Computers, vol. 74, no. 5, pp.                133­137.
+      1786­1799, 2025.                                               [22] R. Ma, D. Kuang, Z. Liu, J. Zhang, P. Fan, and G. Luo,
+                                                                           "Wit-HW: Bug localization in hardware design code via
+ [8] K. Xu, J. Sun, Y. Hu, X. Fang, W. Shan, X. Wang, and                  witness test case generation," in Proc. IEEE/ACM Int. Conf.
+      Z. Jiang, "MEIC: re-thinking RTL debug automation using              Computer-Aided Design (ICCAD). IEEE, 2025, pp. 1­9.
+      LLMs," in Proc. 43rd IEEE/ACM Int. Conf. Computer-             [23] S. Jasper, M. Luu, E. Pan, A. Tyagi, M. Quinn, J. Hu,
+      Aided Design (ICCAD). ACM, 2024, pp. 100:1­100:9.                    and D. K. Houngninou, "BugGen: A self-correcting multi-
+                                                                           agent LLM pipeline for realistic RTL bug synthesis," in
+ [9] B. Yao, N. Wang, J. Zhou, X. Wang, H. Gao, Z. Jiang,                  Proc. 7th ACM/IEEE Symp. Machine Learning for CAD
+      and N. Guan, "Location is key: Leveraging LLM for                    (MLCAD). IEEE, 2025, pp. 1­9.
+      functional bug localization in Verilog design," in Proc.       [24] M. Liu, N. R. Pinckney, B. Khailany, and H. Ren, "Invited
+      62nd ACM/IEEE Design Automation Conf. (DAC). IEEE,                   paper: VerilogEval: Evaluating large language models for
+      2025, pp. 1­7.                                                       Verilog code generation," in Proc. IEEE/ACM Int. Conf.
+                                                                           Computer-Aided Design (ICCAD). IEEE, 2023, pp. 1­8.
+[10] H. Ahmad, Y. Huang, and W. Weimer, "CirFix: automati-           [25] A. Allam and M. Shalan, "RTL-Repo: A benchmark for
+      cally repairing defects in hardware design code," in Proc.           evaluating LLMs on large-scale RTL design projects," in
+      27th ACM Int. Conf. Architectural Support for Program-               2024 IEEE LLM Aided Design Workshop, LAD. IEEE,
+      ming Languages and Operating Systems (ASPLOS). ACM,                  2024, pp. 1­5.
+      2022, pp. 990­1003.                                            [26] M. Abdelatty, J. Ma, and S. Reda, "MetRex: A benchmark
+                                                                           for Verilog code metric reasoning using LLMs," in Proc.
+[11] J. Ma, G. Zuo, K. Loughlin, H. Zhang, A. Quinn, and                   30th Asia and South Pacific Design Automation Conf.
+      B. Kasikci, "Debugging in the brave new world of re-                 (ASP-DAC). ACM, 2025, pp. 995­1001.
+      configurable hardware," in Proc. 27th ACM Int. Conf.
+      Architectural Support for Programming Languages and
+      Operating Systems (ASPLOS). ACM, 2022, pp. 946­962.
+
+[12] Y. Lu, S. Liu, Q. Zhang, and Z. Xie, "RTLLM: an open-
+      source benchmark for design RTL generation with large
+      language model," in Proc. 29th Asia and South Pacific
+      Design Automation Conf. (ASP-DAC). IEEE, 2024, pp.
+      722­727.
+
+[13] J. Wu, Y. Lei, Z. Zhang, X. Meng, D. Yang, P. Li, J. He,
+      and X. Mao, "Mantra: Mutation testing of hardware design
+      code based on real bugs," in Proc. 60th ACM/IEEE Design
+      Automation Conf. (DAC). IEEE, 2023, pp. 1­6.
+
+[14] X. Meng, X. Ji, G. Zhang, J. He, D. Yang, F. Chen,
+      J. Wang, C. Yu, X. Zhao, and J. Wu, "RTL design flaws
+      revisited: a data-driven study of systematic bug patterns in
+      Verilog code," J. Supercomput., vol. 81, no. 14, p. 1321,
+      2025.
+
+[15] S. Takamaeda-Yamazaki, "Pyverilog: A python-based hard-
+      ware design processing toolkit for Verilog HDL," in Ap-
+      plied Reconfigurable Computing, ser. Lecture Notes in
+

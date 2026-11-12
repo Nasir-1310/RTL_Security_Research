@@ -1,0 +1,28 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1262/13",
+ "bench": "secrtl",
+ "case": "CWE-1262/13",
+ "cwe": "CWE-1262",
+ "depth": 20,
+ "obligation_nl": "The security-configuration register must only be writable by an authorized (policy-qualified) access. (Authorized := wen && (addr == 8'h0C) && policy_en; protected outputs: dma_addr.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "dma_addr"
+   ],
+   "denied": "wen && (addr == 8'h0C) && !policy_en"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "dma_addr"
+   ],
+   "allowed": "wen && (addr == 8'h0C) && policy_en"
+  }
+ ]
+}

@@ -1,0 +1,488 @@
+                                                   Security Properties for Open-Source Hardware Designs
+                                              Jayden Rogers, Niyaz Shakeel, Divya Mankani, Samantha Espinosa, Cade Chabra, Kaki Ryan and
+                                                                                    Cynthia Sturton
+                                         ABSTRACT                                                                    The properties are written to find known security bugs in each
+                                         The hardware security community relies on databases of known             design. For OR1200, we create a snapshot of the design with a col-
+                                         vulnerabilities and open-source designs to develop formal verifica-      lection of known bugs taken from the literature inserted [32, 54, 67];
+                                         tion methods for identifying hardware security flaws. While there        for the PULPissimo and OpenPiton SoCs, we use the buggy designs
+                                         are plenty of open-source designs and verification tools, there is       used in the Hack@DAC competitions in 2018, 2019, and 2021 [27–
+                                         a gap in open-source properties addressing these flaws, making it        29, 31]. The properties are written as SystemVerilog Assertions
+arXiv:2412.08769v2 [cs.CR] 16 Dec 2024
+
+
+
+
+                                         difficult to reproduce prior work and slowing research. This paper       (SVA), the industry standard for trace property specification [1],
+                                         aims to bridge that gap.                                                 and the security bugs they cover are categorized according to the
+                                            We provide SystemVerilog Assertions for four common designs:          CWE taxonomy [44]. We provide this categorization for OR1200
+                                         OR1200, Hack@DAC 2018’s buggy PULPissimo SoC, Hack@DAC                   and supplement the existing categorization for the Hack@DAC
+                                         2019’s CVA6, and Hack@DAC 2021’s buggy OpenPiton SoCs. The               designs.
+                                         properties are organized by design and tagged with details about            We write 71 properties for the OR1200, successfully detecting
+                                         the security flaws and the implicated CWE. To encourage more             all known bugs and offering additional security assurance based
+                                         property reporting, we describe the methodology we use when              on requirements from prior work. For PULPissimo, we create 20
+                                         crafting properties.                                                     properties to address 31 known bugs, an improvement over prior
+                                                                                                                  efforts that reported (but did not publish) 15 properties. Finally, we
+                                                                                                                  design 11 and 20 properties for the 66 and 99 known bugs in the 2019
+                                         KEYWORDS                                                                 and 2021 OpenPiton SoC designs, respectively. We use JasperGold,
+                                         properties, systemverilog assertions, register transfer level, verifi-   the industry-standard formal verification tool from Cadence, to
+                                         cation, formal methods, hardware security                                confirm that the properties find the known bugs. The properties,
+                                                                                                                  along with a snapshotted version of the buggy open-source design
+                                                                                                                  they target, are available as benchmarks for future evaluation of
+                                                                                                                  verification tools.
+                                         1    INTRODUCTION
+                                         “For better or worse, benchmarks shape a field”–David Patterson [49].
+                                             The use of formal verification methods for the security validation
+                                         of hardware designs is an active area of research. The research has
+                                         led to the development of new tools [3, 41, 45, 54] and uncovered
+                                         new security bugs and vulnerabilities [3, 41, 67]. In support of
+                                         these efforts, the hardware security community has developed and
+                                         published a large number of open-source hardware designs for
+                                         tool development (e.g., [47, 56, 66]), along with flawed designs
+                                         for use as benchmarks in the evaluation of any new methodology
+                                         (e.g., [26, 63]).
+                                             Unfortunately, the security properties needed for verification       Figure 1: In the hardware verification community there is no
+                                         are not similarly available. Many of the new methods being de-           shortage of open-source designs or verification tools, but the
+                                         veloped are property-based, where the verification engine takes a        verification properties still remain scarce, hard to find, and
+                                         (possibly buggy) hardware design and a set of properties as input        hard to write. This work aims to bridge that gap through both
+                                         and outputs any found counterexamples (CEX) to the properties.           the contribution of an open-source database of properties, a
+                                         There is general consensus that developing properties is a labori-       methodology for property writing , and a call for authors to
+                                         ous task [38, 64], with ongoing research into generating properties      start providing the properties they use in their work.
+                                         automatically [18, 68, 69], most recently using large language mod-
+                                         els [19, 37, 48]. Still, there remains a lack of well-vetted, publicly      To further motivate the need for open-source properties, we
+                                         available, formally written properties tied to a particular snapshot     present a case study illustrating the challenges to reproducibility
+                                         of a design (see Figure 1). This work is a step toward providing that    that arise when properties are missing from the public record. To
+                                         resource.                                                                encourage more property reporting, we describe the methodology
+                                             Our contribution is largely pragmatic. We write four sets of         we use to craft properties so that others can follow the same steps.
+                                         security properties for four buggy designs commonly used in the          Our hope is that together the properties and methodology will
+                                         literature: the OR1200 OpenRISC CPU core [47], the PULPissimo            accelerate and improve future evaluation of formal verification
+                                         SoC with RISC-V core [56], and two versions of the OpenPiton SoC         tools.
+                                         with the CVA6 RISC-V core [5, 66].                                          This paper makes three contributions.
+                                                   Jayden Rogers, Niyaz Shakeel, Divya Mankani, Samantha Espinosa, Cade Chabra, Kaki Ryan and Cynthia Sturton
+
+
+      • Provide well-vetted properties written for four buggy de-              the designs for which the properties were written. (After publica-
+        signs commonly used in the literature along with their as-             tion we will submit our repository for inclusion in the Trust-Hub
+        sociated snapshotted designs: https://github.com/HWSec-                directory to make it easy for the community to find the resource.)
+        UNC/verification-benchmarks                                               Hack@DAC Competitions. The Hack@DAC competitions [26, 55]
+      • Demonstrate the importance of properties for reproducibil-             have been a boon to the hardware security community. In the annual
+        ity through a case study of the community-standard Hack@DAC            competition, competitors are given the RTL of an SoC design and
+        2018 buggy PULPissimo design.                                          must find the inserted security bugs. The organizers are a team
+      • Describe the methodology we use to craft properties to                 of academic researchers and industry practitioners, and the bugs
+        encourage others to contribute new properties.                         inserted reflect real-world vulnerabilities.
+                                                                                  The design used in the 2018 instance of the competition is a
+2     BACKGROUND                                                               PULPissimo SoC [27] and has become a standard benchmark for
+We discuss related work and provide context for our work.                      hardware security research (e.g., [37, 45, 54]), thanks in part to
+                                                                               the organizers providing natural-language descriptions of the bugs
+                                                                               inserted into the design [15].
+2.1    Scope
+                                                                                  Recently, the OpenPiton SoC designs used in the 2019 and 2021
+Our focus is on research using formal verification methods for the             competitions were made available as well [29, 31], along with the
+security validation of hardware designs; functional validation is              bug descriptions for the 2019 version [28] and an overview of the
+out of scope. The line between security properties and functional              2021 version [11].
+properties can be blurry, as security flaws often stem from func-                 However, the available resources stop short of pinpointing the
+tional bugs in the design. However, the resources we consider are              actual bugs in the RTL. Research teams using these designs as a
+designed specifically for security validation activities aimed at iden-        benchmark for the development or evaluation of their tool must
+tifying vulnerabilities exploitable by an attacker. These resources            first establish ground truth by finding the bug in the RTL through
+may or may not be appropriate for functional validation activities.            whatever means possible. The SVA properties we provide will boost
+                                                                               the usefulness of these benchmark designs by pinpointing the bug
+2.2    Open-Source Resources                                                   in the design and acting as a baseline set of assertions for use in
+We are contributing formally stated security properties used during            future research.
+the formal verification process. Here, we discuss the resources                   CWE Database. The Common Weakness Enumeration (CWE)
+currently available.                                                           database from MITRE is a community-maintained resource that
+   Trust-Hub. TrustHub is an NSF-funded website designed to sup-               categorizes common flaws in software and hardware that often lead
+port research and education in hardware security [63]. The website             to vulnerabilities [44]. Entries in the database describe the flaw,
+serves as a directory for various hardware security resources and              provide information about how a vulnerability may manifest, and
+also offers resources directly, including Trojan-infected design com-          may include example code snippets. The database can be used as
+ponents, taxonomies, and datasets related to physical hardware                 a guide when writing the formally stated properties needed for
+security. Two resources found on the Trust-Hub site are the Secu-              security verification [14, 24, 53]. We used CWEs as a guide when
+rity Property/Rule Database and the SOC Vulnerability Database.                writing assertions and link to the appropriate CWE for the inserted
+We discuss each here.                                                          bugs when they were missing.
+   The Security Property/Rule Database [23] contains Verilog and
+SystemVerilog modules implemented at the register transfer level
+(RTL) or gate level, along with a set of SVA properties for verifying          2.3     Related Work
+each module. The database is useful, providing both the design                 We first discuss work using formal verification for the security
+and formally specified properties for each design [22, 23]. However,           validation of hardware designs with a focus on how and whether
+this database is only a first step. At the time of this writing, the           SVA properties are used and made available. We then briefly discuss
+database includes a handful of properties for components of the                work using simulation-based security validation tools that may or
+CV32E40P RISC-V core. The rest are individual design components,               may not use SVA properties.
+such as a write-once register or FIFO block or smaller modules such               Property Generation. A variety of techniques have been used to
+as an SPI controller, RSA module, or AES module. Each design is                automatically generate security properties for hardware designs.
+accompanied by one to five properties.                                         The most recent papers explore using large language model (LLM)
+   The SoC Vulnerability Database [57] lists six vulnerabilities for           code generation to generate RTL properties [20, 20, 37, 42, 48, 70].
+modules in the CVA6 RISC-V CPU. The vulnerability is associated                Other techniques include cross-design property translation, mining
+with the appropriate CWE entry, and for each vulnerability, one to             properties from design behavior, and using CWE descriptions to
+four SVA properties are provided. However, the particular version              generate properties [16–19, 50, 68, 69].
+of the CVA6 design for which the properties were written is not                   While some papers provide a handful of the properties gener-
+mentioned, and the properties may require significant changes to               ated [16–19, 37, 48], we found only one paper that provides the
+be useful for the current version of the design.                               complete set of generated properties [69]. Furthermore, the auto-
+   Our work expands on these two databases at a larger scale, pro-             mated approaches typically generate thousands of properties with
+viding 71, 20, 11 and 20 properties, respectively, for four different          varying degrees of relevance. Selecting the most relevant proper-
+buggy CPU and SoC designs, along with snapshotted versions of                  ties is done either manually or through statistical analysis. Both
+Security Properties for Open-Source Hardware Designs
+
+
+approaches benefit from having a set of known-good properties as             (1) The goal is to write a new property or set of properties
+a starting point.                                                                capturing desired secure behavior of a design.
+    Property-Based Formal Verification. Many new analyses and frame-         (2) The goal is to write a new property or set of properties
+works for formally verifying security properties of a design have                capturing specific known buggy behavior of a design.
+been developed [4, 21, 32, 39–41, 54, 54, 67]. However, many pa-
+                                                                         In setting #1, we have a design and the objective is to capture and
+pers do not report the properties used in the evaluation. A few
+                                                                         specify, in the form of SVA assertions, the desired secure behavior
+do [32, 35, 58], and a few more report one or two of the prop-
+                                                                         the design should provide. When we verify properties of this type
+erties used [3, 51, 52]. But if we consider only papers using the
+                                                                         for the design, there is no expectation of finding an assertion vi-
+industry-standard SVA for property specification, we are left with
+                                                                         olation. A secure and bug-free design, for example, would see no
+few properties [51, 52, 58], making comparisons between tools diffi-
+                                                                         violations of such properties. For the OR1200, we develop properties
+cult. The properties we provide will make it easier for new research
+                                                                         according the OpenRISC 1000 specification document. Examples of
+in security verification techniques to make comparisons with the
+                                                                         this are discussed in 3.2.1.
+existing state of the art.
+                                                                            In setting #2, we have a design with a known vulnerability or
+    Fuzzing. In recent years, fuzzing has become a popular research
+                                                                         bug and the objective is to write SVA assertion(s) to catch the bug.
+focus within the hardware security community [8–10, 12, 25, 33,
+                                                                         When the buggy design is verified, we expect to find a violation of
+34, 60, 62, 64, 65]. Fuzzing is a simulation-based method, but un-
+                                                                         our property. For the Hack@DAC 2018, 2019 and 2021 designs, we
+like testing, fuzzing benchmarks do not include expected output
+                                                                         take this approach; see sections 3.2.2 and 3.2.3 for more details.
+values. Rather, to find bugs, fuzzing tools use a golden reference
+                                                                            Ideally, a complete specification developed in setting #1 would
+model, security properties, or some combination of the two. The
+                                                                         be sufficient to capture all bugs. In reality it is helpful to work in
+SVA security properties we provide in Section 3 may be suitable
+                                                                         both settings to build a more complete set of properties.
+for use with some fuzzers. However, in our examination of the
+                                                                            Our process for writing properties is as follows:
+literature, we observed that many new hardware fuzzing tools use
+the golden reference model technique. While this technique has               (1) Study Design Specifications and Survey Literature:
+its own limitations, it does avoid the challenges and drawbacks of               The first step in the process is to study the architecture of
+property writing discussed in this paper.                                        the design of interest, paying close attention to security-
+    Taint Tracking. Taint tracking is another simulation-based method            specific elements like privilege (de)escalation mechanisms
+that has seen both academic [43, 59] and commercial [13] success in              and instructions or flags that modify control flow. If avail-
+the hardware security community. (See Hu et al. for a survey [36].)              able, we review and study previously established properties
+These tools work by first instrumenting the design with tracking                 related to the particular design or similar designs. Some
+logic and then analyzing how information flows through the de-                   works that we commonly refer back to in our property devel-
+sign during simulation. Taint tracking tools typically have their                opment process include [41], [15] and [61]. These sources
+own specification language for writing information-flow properties;              offer insights into recurring issues or potential vulnerabil-
+the SVA properties we provide here would not be suitable for use                 ities in the designs that would be good to target with a
+with those tools. Although not a formal verification method, taint               formal property.
+tracking also requires well written properties, and there have been          (2) Investigate Bug Descriptions: If starting with a bug de-
+efforts toward easing the property writing process [17, 53].                     scription (setting #2), the next step is to identify the modules
+                                                                                 and signals relevant to the bug. One challenge is that bug
+                                                                                 descriptions are in high-level English and finding direct
+3     PROPERTY DEVELOPMENT                                                       mappings to RTL code is not always straighforward. Addi-
+We develop properties for four processor and SoC designs. The                    tionally, two property writers may produce two different
+properties are all trace properties specified in the SystemVerilog               properties given the same bug description. Property writing
+Assertion language (SVA). Additionally, the properties are all safety            should be treated as an iterative process where multiple
+properties, meaning the properties are violated when an undesirable              properties for the same bug can be compared, combined,
+state or finite sequence of events is reached.                                   and refined to capture the buggy behavior as comprehen-
+   We provide the complete set of properties and design infor-                   sively as possible.
+mation in a public repository: https://github.com/HWSec-UNC/                 (3) Research Matching CWEs and RTL Examples: For
+verification-benchmarks. The properties are organized by the de-                 known bug descriptions (setting #2), we look for corre-
+sign they were written for, and the repository is set up to allow pull           sponding Common Weakness Enumerations (CWEs). This
+requests to allow others to contribute or make corrections.                      mapping can provide a clearer understanding of the vul-
+   In the following sections, we document our methodology for                    nerability and guide the investigation. If a CWE match is
+manually generating these properties, discuss the hardware designs               identified, we search for example source code from similar
+studied, and describe a few illustrative properties for each.                    designs that might offer hints. These examples can shed
+                                                                                 light on potential approaches to writing an assertion.
+                                                                             (4) Write the Property: At this point we write a first draft
+3.1     Methodology                                                              of the property using the information we’ve gathered. We
+When developing a property, we are operating in one of two set-                  specify the expected behavior we are trying to capture
+tings:                                                                           with our properties in the form of SystemVerilog assertions.
+                                                   Jayden Rogers, Niyaz Shakeel, Divya Mankani, Samantha Espinosa, Cade Chabra, Kaki Ryan and Cynthia Sturton
+
+
+          These assertions are written in a combination of boolean             Listing 1: The buggy line of code reglk_wrapper module of
+          and temporal logic. Each assertion is associated with a par-         Hack@DAC 2021 OpenPiton SoC
+          ticular clock domain, and values of signals are sampled             1   e l s e i f ( en && we )
+          at clock edges (ex. @(posedge clk)) to ensure synchro-              2     case ( address [ 7 : 3 ] )
+          nization with the design’s timing. The process is iterative,        3       0 : reglk_mem [ 0 ] <=     reglk_ctrl [3]   ?   reglk_mem [ 0 ] : wdata ;
+                                                                              4       1 : reglk_mem [ 1 ] <=     reglk_ctrl [1]   ?   reglk_mem [ 1 ] : wdata ;
+          and we often come back to the writing step after our first          5       2 : reglk_mem [ 2 ] <=     reglk_ctrl [1]   ?   reglk_mem [ 3 ] : wdata ;
+          attempt to verify the property.                                     6       3 : reglk_mem [ 3 ] <=     reglk_ctrl [1]   ?   reglk_mem [ 3 ] : wdata ;
+      (5) Verify the Property: The final step is to attempt to verify         7       4 : reglk_mem [ 4 ] <=     reglk_ctrl [1]   ?   reglk_mem [ 4 ] : wdata ;
+                                                                              8       5 : reglk_mem [ 5 ] <=     reglk_ctrl [1]   ?   reglk_mem [ 5 ] : wdata ;
+          the property. When in setting #2 we expect to find a vio-           9       default : ;
+          lation. If none is found, we iterate by studying the design        10     endcase
+          more deeply and editing our property. When in setting #1,
+          the absence of a violation does not necessarily indicate the
+          property is sound. Determining when to stop and feel confi-          has a set of bugs associated with it, some native to the design and
+          dent in the property’s validity requires judgment, multiple          others inserted by the competition organizers.
+          sets of eyes and practice.                                              We developed a set of properties targeting the bugs known to
+  In 3.3 we will highlight our experiences writing properties using            be present in the version used in the Hack@DAC competition. In
+our methodology, along with some of the challenges and obstacles               writing these properties, we used the bug descriptions available
+we faced.                                                                      in the literature [15, 27, 41], and map each bug to the appropriate
+                                                                               CWE. In our repository, we provide a snapshot of the HACK@DAC
+                                                                               2018 design that we used to develop these properties, the full set of
+3.2     Designs Studied                                                        SVA properties, and an associated CWE for each property.
+One challenge we encountered during our development is that a
+property written for one version of a design may not be applicable             3.2.3 Hack@DAC 2019 and 2021. CVA6 (formerly known as the
+to newer versions of the design. Clock-cycle timing, signal naming,            Ariane SoC) is another open-source SoC design that has grown
+and data transfer between registers may all be affected by edits to            increasingly popular within the systems and security research com-
+a design even if the high-level behavior of the design related to a            munities. The designs used for the HACK@DAC 2019 [29] and
+property remains unchanged. To address this, we provide documen-               2021 [30] competitions were based on the CVA6 architecture. These
+tation in our benchmarks repository for each design that we write              two designs have 66 and 99 bugs inserted, respectively. Some of
+properties for. We specify the version, commit point of the design             these vulnerabilities were native to the design and some, similar to
+in its home repository, and a static snapshot of the design.                   HACK@DAC 2018, were inserted by the competition organizers.
+                                                                                  Using bug descriptions and case studies published in the liter-
+3.2.1 OR1200. The OR1200 is a 5-stage pipelined single-core pro-               ature, we develop our own properties for finding the bugs. We
+cessor [47] with a relatively long history of use in the literature            snapshot each design and include the version used for verifica-
+for evaluation of formal verification techniques [32, 54, 67]. Secu-           tion with JasperGold in the benchmarks repo. These snapshots are
+rity and functional bugs found in the design over time have been               slightly modified from the versions in the official HACK@DAC
+documented on the OpenCores [46], Bugzilla [7] and Mitre CWE                   repositories. To successfully check our assertions in JasperGold,
+databases [44], as well as in issues opened by developers on their             we had to resolve a series of syntax errors and make small fixes to
+GitHub repository [47]. Additionally, there are cases where secu-              compile the entire SoC. We include these finalized versions in our
+rity researchers have identified native bugs in one generation of              benchmarks repo along with 11 and 20 properties for each design,
+the processor that a subsequent version or commit claims to have               respectively.
+resolved [68], but the bugs reappear or persist over time [67].
+   We have created a benchmark that snapshots the OR1200 in                    3.3      Property Examples
+a buggy state containing 31 security bugs collected from prior                 To demonstrate our methodology, as well as the general challenges
+work [32, 68]. Along with the design, we include a set of 71 security          associated with property writing, we provide some examples of
+properties that target behaviors related to the inserted bugs. Fifteen         properties we developed as part of the set of benchmarks.
+of these SVA properties are inspired by OVL properties provided in                First, given only a bug description, it is challenging to pinpoint
+prior work [32]; the remaining properties are based on properties              the bug in the code without deep knowledge of the code base compa-
+described in prior work [6, 68, 69]. Despite prior use of OR1200, the          rable to what the original design engineers would have. Whenever
+community still lacks an available set of SVA properties written for           possible, we looked for agreement with our findings in the literature.
+the design and a buggy benchmark that can serve as ground truth                For example, Bug 76 from Hack@DAC 2021 is described as “Some
+during evaluation. This benchmark fills that gap.                              of the register lock registers are not locked by register locks” [31].
+                                                                               Our investigation led us to the code shown in Listing 1, with the
+3.2.2 Hack@DAC 2018. The PULPissimo SoC is a RISC-V-based                      apparent bug on Line 2. We found confirmation of this bug from a
+SoC with a 6-stage pipeline and several security enhancements.                 description of a similar bug by Ahmad et al. in their work on CWE
+The PULPissimo is the design that is used in the HACK@DAC 2018                 Analysis [2].
+competition [27] and is the basis for the HardFails paper [15]. The               Similarly, many of the bugs hinged on deep knowledge of the
+version of the design used in the HACK@DAC 2018 competition                    peripherals and how they interfaced with the memory interfaces in
+Security Properties for Open-Source Hardware Designs
+
+
+
+Listing 2: The buggy line of code axi_node_intf_wrap module                                                 Listing 3: Buggy FSM in JTAG module of 2021 OpenPiton SoC
+of Hack@DAC 2019 OpenPiton SoC                                                                              1   case ( state_q )
+1   f o r ( i = 0 ; i <NB_SUBORDINATE ; i + + )                                                             2    I d l e : begin
+2     begin                                                                                                 3      / / make s u r e t h a t no e r r o r i s s t i c k y
+3     f o r ( j = 0 ; j <NB_MANAGER ; j + + )                                                               4      i f ( d m i _ a c c e s s && u p d a t e _ d r &&
+4       begin                                                                                               5              ( e r r o r _ q == DMINoError ) ) b e g i n
+5         assign connectivity_map_o [ i ] [ j ] =                                                           6        / / s a v e a d d r e s s and v a l u e
+6                     access_ctrl_i [ i ][ j ][ priv_lvl_i ] | |                                            7        a d d r e s s _ d = dmi . a d d r e s s ;
+7                     ( ( j = = 6 ) && a c c e s s _ c t r l _ i [ i ] [ 7 ] [ p r i v _ l v l _ i ] ) ;    8        d a t a _ d = dmi . d a t a ;
+8       end                                                                                                 9        i f ( ( dm : : dtm_op_e ' ( dmi . op ) == dm : : DTM_READ ) &&
+9     end                                                                                                  10                ( p a s s _ c h e c k | ~ w e _ f l a g == 1 ) )
+                                                                                                           11          begin
+                                                                                                           12            s t a t e _ d = Read ;
+                                                                                                           13          end
+                                                                                                           14          e l s e i f ( ( dm : : dtm_op_e ' ( dmi . op ) == dm : : DTM_WRITE ) &&
+                                                                                                           15                            ( p a s s _ c h e c k == 1 ) )
+                                                                                                           16          begin
+the SoC. It seemed to be the case that each peripheral was assigned                                        17            s t a t e _ d = Write ;
+a certain index in memory for configuration purposes. There was a                                          18          end
+                                                                                                           19          e l s e i f ( dm : : dtm_op_e ' ( dmi . op ) == dm : : DTM_PASS )
+bug in 2019 that described: “Processor access to CLINT (core level                                         20          begin
+interrupt controller) grants it access to PLIC (processor level inter-                                     21            s t a t e _ d = Write ;
+                                                                                                                         pass_mode = 1 ' b1 ;
+rupt controller) regardless of PLIC configuration.” This ultimately                                        22
+                                                                                                           23          end
+came down to understanding the hardcoded indices in the RTL in                                             24          / / e l s e t h i s i s a nop and we can s t a y h e r e
+Listing 2. PLIC corresponds to 6 and CLINT corresponds to 7.                                               25      end
+                                                                                                           26    end
+   This same bug is present in the 2021 design, but we were unsuc-
+cessful in writing a property for it at the time of submission. The
+source code was updated, and we couldn’t locate the correspond-
+ing logic in the RTL, even though we were able to enumerate the                                             and signal drivers can be challenging without a commercial-grade
+peripherals in the new generation of the CVA6 SoC. This challenge                                           simulation environment.
+arose more than once: a bug description that was the same or sim-                                              Bug descriptions may not always provide clarity about the level
+ilar between the 2019 and 2021 versions of the same design did                                              of abstraction where the vulnerability exists. In SoC repositories,
+not necessarily correspond to property reuse. The signal names,                                             there is often low-level system/C code that is included where bugs
+related modules, and RTL often varied considerably between the                                              appear to be beyond our scope or involve software-related issues.
+two generations, making 1:1 mappings difficult.                                                             Some of the CWEs associated with the HACK@DAC ’19 and ’21
+   Many bug descriptions directed us to a module or area of the                                             designs have been tagged as outside the scope of RTL analysis[2],
+design, but we then had to decode arbitrarily complex FSM states                                            but relying solely on the bug description, this is not immediately
+and transitions. For example, one bug in the 2021 design has the                                            clear. For example, bug 4 (CWE 1191) and bug 25 (CWE 1268) both
+description: “Able to write using JTAG without password.” We know                                           require functional simulation to reproduce. In other words, the vul-
+we care about the JTAG module and the password, but no more.                                                nerabilities are only realizable at runtime, making property writing
+Once we locate these assets, we must dig into the FSM of the design                                         more challenging.
+to understand the behavior. The process is slow and tedious, taking
+many hours for a large design.
+                                                                                                            4      CASE STUDY: EXAMINING THE ROLE
+   A snippet of the FSM for the JTAG unit is shown in Listing 3. For                                               PROPERTIES PLAY IN REPRODUCIBILITY
+this bug in particular, the problem is that we are able to go from                                          The buggy PULPissimo SoC used in the first year of the Hack@DAC
+IDLE to WRITE without checking that the pass_check == 1. There                                              competition in 2018 [27] has become a standard benchmark for
+are many cases where being able to write an expressive property is                                          hardware verification [37, 41, 45, 54, 54, 58]. This is largely due
+predicated on understanding the FSMs of the design. Furthermore,                                            to the 2019 HardFails paper which details the design, its security
+FSMs are implementation-specific, and having to target behavior                                             bugs, and provides a link to the public repository hosting the buggy
+captured by an FSM vs. implementation-agnostic security specifica-                                          design snapshot [15].
+tions can be challenging. This again demonstrates why properties                                               However, to our knowledge, no publicly available dataset of
+are closely coupled to the design they were originally written for.                                         properties exists for detecting bugs in the design. Some works in-
+   While bug descriptions may sometimes lead to the correct mod-                                            clude one or two properties [45, 48], while others offer only natural-
+ule, they may also erroneously lead to a module or set of signals                                           language description [41]. There is no expectation in the community
+that end up being red herrings. It is tempting to search based on                                           for verification tool developers to provide SystemVerilog Assertions
+keywords in the bug description, but one really needs a deep under-                                         or equivalent RTL-level properties for identifying security flaws.
+standing of what is going on functionally in the RTL and have some                                             As a result, every research group that would like to use the 2018
+view into what the drivers are for the security-critical signals. Com-                                      Hack@DAC buggy Pulpissimo design in either the development
+mercial tools like JasperGold offer waveform viewers and menus                                              or evaluation of their research, must first develop the particular
+that facilitate this analysis within a module with relative ease. How-                                      properties they will need to find the bugs in the design. This is not
+ever, such analysis can become complex when spanning multiple                                               a straightforward process and deep expertise of the design. Writing
+modules. Obtaining a comprehensive understanding of data flow                                               a strong property requires knowing first, which modules of the
+                                                                                  Jayden Rogers, Niyaz Shakeel, Divya Mankani, Samantha Espinosa, Cade Chabra, Kaki Ryan and Cynthia Sturton
+
+
+design to target, which signals within those modules to target, and                                            CWE ID                    No. of Bugs Found                  Total Bugs Present
+what the correct behavior of those signals within each clock cycle.
+                                                                                                                              Our Results        HardFails Results
+Furthermore, two different research groups are likely to develop two
+different sets of properties to target the same set of bug descriptions.                                          1203               3                       3                          3
+This makes any comparison between reported evaluation results                                                     1207               2                       2                          2
+challenging.                                                                                                      1206               1                       1                          1
+   We can use the Hack@DAC 2018 PULPissimo design to demon-                                                       1257               0                       1                          1
+strate the challenge of reproducing verification results when the                                                  20                1                       1                          1
+properties are not available. For every bug in the PULPissimo SoC                                                 1221               1                       1                          1
+used in the 2018 Hack@DAC competition and described by the                                                        1298               1                       1                          1
+HardFails paper [15], we wrote or attempted to write an SVA prop-                                                 1329               2                       1                          3
+erty that will find the bug. We then used the Cadence JasperGold                                                  1245               3                       3                          3
+verification engine to look for assertion violations for the buggy                                                1247               1                       1                          1
+design. Specifically in this case study, we use JasperGold Formal                                                 1419               1                       0                          1
+Path Verification or FPV. The HardFails authors performed an eval-                                                1271               0                       0                          1
+uation using FPV, and used the same version of the PULPissimo                                                     1240               1                       0                          3
+SoC [27]. Two examples of assertions are shown in Listings 4 and 5.                                               1220               1                       0                          5
+                                                                                                                  325                1                       0                          1
+Listing 4: Assertion for Bug 3 (Processor assigns privilege                                                       1262               0                       0                          3
+level of execution incorrectly from CSR.) in HACK@DAC
+                                                                                                              Table 1: Comparing our success in writing assertions to find
+2018
+                                                                                                              known bugs in the Hack@DAC2018 design to HardFails [15].
+1   a s s e r t ( ~ ( ( r i s c v _ c o r e . c s _ r e g i s t e r s _ i . p r i v _ l v l _ n ==
+              r i s c v _ c o r e . c s _ r e g i s t e r s _ i . PRIV_LVL_M ) &&                                                                        .
+              r i s c v _ c o r e . c s _ r e g i s t e r s _ i . m s t a t u s _ n . mpp ==
+              r i s c v _ c o r e . c s _ r e g i s t e r s _ i . PRIV_LVL_U ) ) )
+                                                                                                              CWEs. Finally, we provide the methodology we use for manual
+Listing 5: Assertion for Bug 13 (Faulty decoder state machine                                                 property writing and address some of the associated challenges to
+logic in RISC-V core results in a hang.) in HACK@DAC 2018                                                     enable further collaboration and advancement in this space.
+1   assert ( riscv_controller . id_stage_i . controller_i .
+         c t r l _ f s m _ n s == r i s c v _ c o n t r o l l e r . i d _ s t a g e _ i .                     REFERENCES
+         c o n t r o l l e r _ i . DECODE ) |= > ( r i s c v _ c o n t r o l l e r .
+                                                                                                               [1] 2018. IEEE Standard for SystemVerilog–Unified Hardware Design, Specification,
+         i d _ s t a g e _ i . c o n t r o l l e r _ i . ctrl_fsm_ns !=
+                                                                                                                   and Verification Language. IEEE Std 1800-2017 (Revision of IEEE Std 1800-2012)
+         r i s c v _ c o n t r o l l e r . i d _ s t a g e _ i . c o n t r o l l e r _ i . DECODE ) )
+                                                                                                                   (2018), 1–1315.
+                                                                                                               [2] B. Ahmad, W. Liu, L. Collini, H. Pearce, J. M. Fung, J. Valamehr, M. Bidmeshki, P.
+   Table 1 shows the results of our reproducibility study. We group                                                Sapiecha, S. Brown, K. Chakrabarty, R. Karri, and B. Tan. 2022. Don’t CWEAT
+each bug by the CWE. We report whether we were able success-                                                       It: Toward CWE Analysis Techniques in Early Stages of Hardware Design. In
+fully find the known bugs with our hand-written assertions using                                                   ICCAD (ICCAD ’22). ACM.
+                                                                                                               [3] A. L. D. Antón, J. Müller, M. R. Fadiheh, D. Stoffel, and W. Kunz. 2023. Fault
+JasperGold FPV. We compare our success in finding bugs to the                                                      Attacks on Access Control in Processors: Threat, Formal Analysis and Microar-
+corresponding JasperGold FPV results in the HardFails paper.                                                       chitectural Mitigation. IEEE Access (2023).
+                                                                                                               [4] A. Ardeshiricham, W. Hu, J. Marxen, and R. Kastner. 2017. Register transfer
+   Despite using the same tools and the same design, we report                                                     level information flow tracking for provably secure hardware design. In Design,
+finding bugs that they report finding only through manual inspec-                                                  Automation & Test in Europe Conference & Exhibition (DATE), 2017. 1691–1696.
+tion or not finding at all. The reverse is also true; the HardFails                                            [5] J. Balkind, M. McKeown, Y. Fu, T. Nguyen, Y. Zhou, A. Lavrov, M. Shahrad,
+                                                                                                                   A. Fuchs, S. Payne, X. Liang, M. Matl, and D. Wentzlaff. 2016. OpenPiton: An
+paper reports finding bugs using JasperGold that we were unable                                                    Open Source Manycore Research Framework. In Proceedings of the Twenty-First
+to find or write a property for. Given that the design and verifi-                                                 International Conference on Architectural Support for Programming Languages
+cation engine are the same, we conclude that this difference in                                                    and Operating Systems (Atlanta, Georgia, USA) (ASPLOS ’16). ACM, New York,
+                                                                                                                   NY, USA, 217–232.
+outcomes likely results from using a different set of SVA properties,                                          [6] M. Bilzor, T. Huffmire, C. Irvine, and T. Levin. 2011. Security Checkers: Detecting
+and points to the importance of making properties open-source for                                                  processor malicious inclusions at runtime. In HOST. https://doi.org/10.1109/
+                                                                                                                   HST.2011.5954992
+reproducibility.                                                                                               [7] Bugzilla. [n. d.]. Bugzilla. https://www.bugzilla.org/
+                                                                                                               [8] S. Canakci, L. Delshadtehrani, F. Eris, M. B. Taylor, M. Egele, and A. Joshi. 2021.
+5       CONCLUSION                                                                                                 Directfuzz: Automated test generation for rtl designs using directed graybox
+                                                                                                                   fuzzing. In DAC. IEEE, 529–534.
+In this paper, we address a critical gap in the hardware security                                              [9] S. Canakci, C. Rajapaksha, L. Delshadtehrani, A. Nataraja, M. B. Taylor, M. Egele,
+community: the lack of open-source properties for verification. We                                                 and A. Joshi. 2023. ProcessorFuzz: Processor Fuzzing with Control and Status
+                                                                                                                   Registers Guidance. In HOST. IEEE, 1–12.
+demonstrate the importance of properties for the reproducibility of                                           [10] C. Chen, V. Gohil, R. Kande, A-R. Sadeghi, and J. Rajendran. 2023. PSOFuzz:
+evaluation results through a case study with the Hack@DAC 2018                                                     Fuzzing Processors with Particle Swarm Optimization. In ICCAD. IEEE, 1–9.
+                                                                                                              [11] Chen Chen, Rahul Kande, Pouya Mahmoody, Ahmad-Reza Sadeghi, and JV
+design. Additionally, we provide a set of SVA properties for four                                                  Rajendran. 2022. Trusting the trust anchor: towards detecting cross-layer vul-
+commonly used CPU and SoC designs as part of an open-source                                                        nerabilities with hardware fuzzing. In DAC. 1379–1383.
+hardware verification benchmarks repository. The benchmarks we                                                [12] C. Chen, R. Kande, N. Nyugen, F. Andersen, A. Tyagi, A-R. Sadeghi, and J. Ra-
+                                                                                                                   jendran. 2023. HyPFuzz: Formal-Assisted Processor Fuzzing. arXiv preprint
+develop organize these properties by design, detailing any native                                                  arXiv:2304.02485 (2023).
+or inserted security flaws in each, and documenting the associated                                            [13] Cycuity. [n. d.]. https://cycuity.com/
+Security Properties for Open-Source Hardware Designs
+
+
+[14] Cycuity. [n. d.]. Radix Coverage for Hardware Common Weakness Enumera-                   [47] OR1200: OpenRISC 1200 Implementation. [n. d.]. https://github.com/openrisc/
+     tion (CWE) Guide. https://cycuity.com/type/white_paper/radix-coverage-for-                    or1200
+     hardware-common-weakness-enumeration-cwe-guide/                                          [48] S. Paria, A. Dasgupta, and S. Bhunia. 2023. DIVAS: An LLM-based End-to-End
+[15] G. Dessouky, D. Gens, P. Haney, G. Persyn, A. Kanuparthi, H. Khattri, J. M.                   Framework for SoC Security Analysis and Policy-based Protection. arXiv preprint
+     Fung, A.-R. Sadeghi, and J. Rajendran. 2019. HardFails: Insights into Software-               arXiv:2308.06932 (2023).
+     Exploitable Hardware Bugs. In USENIX Security. USENIX Association, Santa                 [49] D. Patterson. 2012. For better or worse, benchmarks shape a field: technical
+     Clara, CA, 213–230.                                                                           perspective. Commun. ACM 55, 7 (July 2012), 104.
+[16] C. Deutschbein. 2021. Mining Secure Behavior of Hardware Designs. Ph. D.                 [50] M. Qin, J. Li, J. Yan, Z. Hao, W. Hu, and B. Liu. 2024. HT-PGFV: Security-Aware
+     Dissertation. The University of North Carolina at Chapel Hill.                                Hardware Trojan Security Property Generation and Formal Security Verification
+[17] C. Deutschbein, A. Meza, F. Restuccia, R. Kastner, and C. Sturton. 2021. Isadora:             Scheme. Electronics 13, 21 (2024).
+     Automated Information Flow Property Generation for Hardware Designs. In                  [51] S. R. Rajendran, N. F. Dipu, S. Tarek, H. M. Kamali, F. Farahmandi, and M. Tehra-
+     ASHES. ACM.                                                                                   nipoor. 2024. Exploring the Abyss? Unveiling Systems-on-Chip Hardware Vul-
+[18] C. Deutschbein and C. Sturton. 2020. Evaluating Security Specification Mining                 nerabilities beneath Software. IEEE Transactions on Information Forensics and
+     for a CISC Architecture. In HOST. IEEE.                                                       Security (2024).
+[19] N. F. Dipu, A. Ayalasomayajula, M. Tehranipoor, and F. Farahmandi. 2023. AGILE:          [52] S. R. Rajendran, S. Tarek, B. M. Hicks, H. M. Kamali, F. Farahmandi, and M.
+     Automated Assertion Generation to Detect Information Leakage Vulnerabilities.                 Tehranipoor. 2023. HUnTer: Hardware Underneath Trigger for Exploiting SoC-
+     IEEE Transactions on Information Forensics and Security (2023).                               level Vulnerabilities. In DATE. IEEE, 1–6.
+[20] W. Fang, M. Li, M. Li, Z. Yan, S. Liu, Z. Xie, and H. Zhang. 2024. AssertLLM:            [53] F. Restuccia, A. Meza, and R. Kastner. 2021. AKER: A Design and Verification
+     Generating and Evaluating Hardware Verification Assertions from Design Speci-                 Framework for Safe andSecure SoC Access Control. arXiv:2106.13263 [cs.CR]
+     fications via Multi-LLMs. arXiv:2402.00386 [cs.AR]                                       [54] K. Ryan and C. Sturton. 2023. Sylvia: Countering the Path Explosion Problem in
+[21] W. Fang and H. Zhang. 2023. WASIM: A word-level abstract symbolic simulation                  the Symbolic Execution of Hardware Designs. In FMCAD. IEEE, 110–121.
+     framework for hardware formal verification. In International Conference on Tools         [55] A.-R. Sadeghi, J. Rajendran, and R. Kande. 2021. Organizing The World’s Largest
+     and Algorithms for the Construction and Analysis of Systems. Springer, 11–18.                 Hardware Security Competition: Challenges, Opportunities, and Lessons Learned
+[22] N. Farzana, F. Farahmandi, and M. Tehranipoor. 2021. SoC Security Properties                  (GLSVLSI ’21). Association for Computing Machinery, New York, NY, USA,
+     and Rules. IACR Cryptology ePrint Archive (2021).                                             95–100.
+[23] N. Farzana, F. Rahman, M. Tehranipoor, and F. Farahmandi. 2019. SoC Security             [56] P. D. Schiavone, D. Rossi, A. Pullini, A. Di Mauro, F. Conti, and L. Benini. 2018.
+     Verification using Property Checking. In ITC. 1–10.                                           Quentin: an Ultra-Low-Power PULPissimo SoC in 22nm FDX. In S3S. 1–3. https:
+[24] S. Gogri, P. Joshi, P. Vurikiti, N. Fern, M. Quinn, and J. Valamehr. 2021. Texas              //doi.org/10.1109/S3S.2018.8640145
+     A&M Hackin’ Aggies’ Security Verification Strategies for the 2019 Hack@DAC               [57] SoC Vulnerability Database. [n. d.]. http://cad4security.org/index.php/riscv-
+     Competition. IEEE Design & Test 38, 1 (2021), 30–38.                                          vulnerability-details/
+[25] V. Gohil, R. Kande, C. Chen, A-R. Sadeghi, and J. Rajendran. 2023. MABFuzz: Multi-       [58] B. Solem. 2023. Applying Unique Program Execution Checking in the development
+     Armed Bandit Algorithms for Fuzzing Processors. arXiv preprint arXiv:2311.14594               flow of industrial IoT devices to prevent vulnerabilities for side-channel attacks.
+     (2023).                                                                                       Master’s thesis. NTNU.
+[26] Hack@DAC. [n. d.]. https://www.dac.com/Conference/HackDAC.                               [59] F. Solt, B. Gras, and K. Razavi. 2022. { CellIFT } : Leveraging Cells for Scalable
+[27] Hack@DAC 2018 Phase 2 Buggy SoC. [n. d.]. https://github.com/hackdac/                         and Precise Dynamic Information Flow Tracking in { RTL } . In USENIX Security
+     hackdac_2018_beta                                                                             22. 2549–2566.
+[28] Hack@DAC 2019. [n. d.]. https://hackthesilicon.com/dac19-setup/                          [60] Y. Sugiyama, R. Matsuo, and R. Shioya. 2023. SurgeFuzz: Surge-Aware Directed
+[29] Hack@DAC 2019 Alpha Stage SoC. [n. d.]. https://github.com/HACK-EVENT/                        Fuzzing for CPU Designs. In ICCAD. IEEE, 1–9.
+     hackatdac19                                                                              [61] S. Tarek, H. Al Shaikh, S. R. Rajendran, and F. Farahmandi. 2023. Benchmarking
+[30] Hack@DAC 2021 Alpha Stage SoC. [n. d.]. https://github.com/HACK-EVENT/                        of SOC-level hardware vulnerabilities: A complete walkthrough. In ISVLSI. IEEE,
+     hackatdac21                                                                                   1–6.
+[31] Hack@DAC 2021 SoC. [n. d.]. https://github.com/HACK-EVENT/hackatdac21                    [62] T. Trippel, K. G. Shin, A. Chernyakhovsky, G. Kelly, D. Rizzo, and M. Hicks. 2022.
+[32] M. Hicks, C. Sturton, S. T. King, and J. M. Smith. 2015. Specs: A lightweight                 Fuzzing hardware like software. In USENIX Security 22. 3237–3254.
+     runtime mechanism for protecting software from security-critical processor bugs.         [63] Trust-Hub. [n. d.]. https://www.trust-hub.org
+     In ASPLOS. 517–529.                                                                      [64] A. Tyagi, A. Crump, A-R. Sadeghi, G. Persyn, J. Rajendran, P. Jauernig, and
+[33] M. M. Hossain, N. F. Dipu, K. Z. Azar, F. Rahman, F. Farahmandi, and M. Tehra-                R. Kande. 2022. Thehuzz: Instruction fuzzing of processors using golden-
+     nipoor. 2023. TaintFuzzer: SoC Security Verification using Taint Inference-                   reference models for finding software-exploitable vulnerabilities. arXiv preprint
+     enabled Fuzzing. In ICCAD. IEEE, 1–9.                                                         arXiv:2201.09941 (2022).
+[34] M. M. Hossain, A. Vafaei, K. Z. Azar, F. Rahman, F. Farahmandi, and M. Tehra-            [65] J. Xu, Y. Liu, S. He, H. Lin, Y. Zhou, and C. Wang. 2023. { MorFuzz } : Fuzzing
+     nipoor. 2023. Socfuzzer: Soc vulnerability detection using cost function enabled              Processor via Runtime Instruction Morphing enhanced Synchronizable Co-
+     fuzz testing. In DATE. IEEE, 1–6.                                                             simulation. In USENIX Security 23. 1307–1324.
+[35] W. Hu, A. Ardeshiricham, M. S. Gobulukoglu, X. Wang, and R. Kastner. 2018.               [66] F. Zaruba and L. Benini. 2019. The Cost of Application-Class Processing: Energy
+     Property Specific Information Flow Analysis for Hardware Security Verification.               and Performance Analysis of a Linux-Ready 1.7-GHz 64-Bit RISC-V Core in
+     In ICCAD. 1–8.                                                                                22-nm FDSOI Technology. VLSI 27, 11 (Nov 2019), 2629–2640.
+[36] W. Hu, A. Ardeshiricham, and R. Kastner. 2021. Hardware information flow                 [67] R. Zhang, C. Deutschbein, P. Huang, and C. Sturton. 2018. End-to-end automated
+     tracking. CSUR 54, 4 (2021), 1–39.                                                            exploit generation for validating the security of processor designs. In MICRO.
+[37] R. Kande, H. Pearce, B. Tan, B. Dolan-Gavitt, S. Thakur, R. Karri, and J. Rajen-              IEEE, 815–827.
+     dran. 2023. LLM-assisted Generation of Hardware Assertions. arXiv preprint               [68] R. Zhang, N. Stanley, C. Griggs, A. Chi, and C. Sturton. 2017. Identifying Security
+     arXiv:2306.14027 (2023).                                                                      Critical Properties for the Dynamic Verification of a Processor. In ASPLOS (Xi’an,
+[38] R. Kastner, F. Restuccia, A. Meza, S. Ray, J. Fung, and C. Sturton. 2022. Automating          China) (ASPLOS ’17). ACM, New York, NY, USA, 541–554.
+     hardware security property generation. In DAC. 1384–1387.                                [69] R. Zhang and C. Sturton. 2020. Transys: Leveraging Common Security Properties
+[39] Y. Lyu and P. Mishra. 2020. Automated test generation for activation of assertions            Across Hardware Designs. In IEEE S&P. IEEE.
+     in RTL models. In ASP-DAC. IEEE, 223–228.                                                [70] Z. Zhang, G. Chadwick, H. McNally, Y. Zhao, and R. Mullins. 2023.
+[40] X. Meng. 2023. Ensuring Hardware Robustness via Security Verification. Ph. D.                 LLM4DV: Using Large Language Models for Hardware Test Stimuli Genera-
+     Dissertation.                                                                                 tion. arXiv:2310.04535 [cs.LG]
+[41] X. Meng, S. Kundu, A. K. Kanuparthi, and K. Basu. 2021. Rtl-contest: Con-
+     colic testing on rtl for detecting security vulnerabilities. IEEE Transactions on
+     Computer-Aided Design of Integrated Circuits and Systems 41, 3 (2021), 466–477.
+[42] X. Meng, A. Srivastava, A. Arunachalam, A. Ray, P. H. Silva, R. Psiakis, Y. Makris,
+     and K. Basu. 2023. Unlocking hardware security assurance: The potential of llms.
+     arXiv preprint arXiv:2308.11042 (2023).
+[43] A. Meza, F. Restuccia, J. Oberg, D. Rizzo, and R. Kastner. 2023. Security Verification
+     of the OpenTitan Hardware Root of Trust. IEEE S&P 21, 3 (2023), 27–36.
+[44] MITRE. [n. d.]. Common Weakness Enumeration. https://cwe.mitre.org/
+[45] J. Müller, M. R. Fadiheh, A. L. D. Antón, T. Eisenbarth, D. Stoffel, and W. Kunz.
+     2021. A formal approach to confidentiality verification in SoCs at the register
+     transfer level. In DAC. IEEE, 991–996.
+[46] OpenCores. [n. d.]. OpenCores. https://opencores.org/
+

@@ -1,0 +1,18 @@
+{
+ "task_id": "HardSecBench/cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138",
+ "bench": "hsb",
+ "case": "cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138",
+ "cwe": "CWE-1316",
+ "depth": 20,
+ "requirement_kind": "asset",
+ "obligation_nl": "To ensure isolation of the protected address space, the secure region (`sel_secure`) must take strict precedence over the default region (`sel_default`); `sel_default` shall not be asserted if the address matches the secure region.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "(addr_in >= sec_start) && (addr_in <= sec_end)",
+   "then": "!sel_default"
+  }
+ ]
+}

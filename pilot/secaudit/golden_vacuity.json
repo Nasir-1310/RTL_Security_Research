@@ -1,0 +1,238 @@
+{
+ "CWE-1189_13": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1189_15": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1189_21": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1189_22": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1256_10": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1256_17": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1256_21": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1256_23": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1256_24": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1260_1": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ],
+   [
+    1,
+    true
+   ]
+  ]
+ },
+ "CWE-1260_3": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ],
+   [
+    1,
+    true
+   ]
+  ]
+ },
+ "CWE-1260_4": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1260_5": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ],
+   [
+    1,
+    true
+   ]
+  ]
+ },
+ "CWE-1260_6": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1262_8": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ],
+   [
+    1,
+    true
+   ],
+   [
+    2,
+    true
+   ]
+  ]
+ },
+ "CWE-1262_9": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1262_10": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1262_13": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-1262_14": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-226_1": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-226_2": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-226_3": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-226_14": {
+  "golden": "proved_bmc(prev)",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ },
+ "CWE-226_16": {
+  "golden": "proved_bmc",
+  "reachable": [
+   [
+    0,
+    true
+   ]
+  ]
+ }
+}

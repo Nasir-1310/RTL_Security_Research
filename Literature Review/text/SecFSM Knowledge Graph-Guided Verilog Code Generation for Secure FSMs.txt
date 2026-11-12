@@ -1,0 +1,658 @@
+                                                         SecFSM: Knowledge Graph-Guided Verilog Code Generation for
+                                                               Secure Finite State Machines in Systems-on-Chip
+                                                                                                                 ∗
+                                                                             Ziteng Hu1 , Yingjie Xia1 , Xiyuan Chen1 , Li Kuang2
+                                                              1
+                                                                  Micro-Electronics Research Institute, Hangzhou Dianzi University; ∗ Corresponding author
+                                                                         2
+                                                                           School of Computer Science and Engineering, Central South University
+                                                                                     246050116@hdu.edu.cn; xiayingjie@hdu.edu.cn
+
+
+                                                                        Abstract
+arXiv:2508.12910v2 [cs.CR] 21 Aug 2025
+
+
+
+
+                                                                                                                                         I would like you to implement a module named TopModule with the
+                                           Finite State Machines (FSMs) play a critical role in imple-                                   following interface. All input and output ports are one bit unless
+                                           menting control logic for Systems-on-Chip (SoC). Tradition-                                   otherwise specified.- input clk- input reset -output
+                                                                                                                                         …
+                                           ally, FSMs are implemented by hardware engineers through                     User
+                                           Verilog coding, which is often tedious and time-consuming.
+                                           Recently, with the remarkable progress of Large Language                        Base                          RAG                                 SecFSM
+                                           Models (LLMs) in code generation, LLMs have been increas-
+                                           ingly explored for automating Verilog code generation. How-
+                                           ever, LLM-generated Verilog code often suffers from security                                            Knowledge Retrieve             Pre-           Knowledge    Generation
+                                                                                                                                                                                 Analysis          Graph         Plan
+                                           vulnerabilities, which is particularly concerning for security-
+                                                                                                                           I would like you…
+                                           sensitive FSM implementations. To address this issue, we                                                  Incomplete and possibly
+                                                                                                                                                      unrelated prompts.
+                                                                                                                                                                                Complete and accurate secure prompt.
+                                           propose SecFSM, a novel method that leverages a security-                     Based on the                                               Security Knowledge
+                                           oriented knowledge graph to guide LLMs in generating more                       inherent
+                                           secure Verilog code. Specifically, we first construct a FSM Se-             knowledge of LLM                I would like you…                    Task planning
+
+                                           curity Knowledge Graph (FSKG) as an external aid to LLMs.
+                                           Subsequently, we analyze users’ requirements to identify vul-
+                                           nerabilities and get a list of vulnerabilities in the requirements.               Results                          Results                                       Results
+                                                                                                                           (Security           )
+                                           Then, we retrieve knowledge from FSKG based on the vul-                                                         (Security
+                                                                                                                                                                           !)                             (Security
+                                                                                                                                                                                            Security Report
+                                                                                                                                                                                                                       √）
+                                           nerabilities list. Finally, we construct security prompts based
+                                           on the security knowledge for Verilog code generation. To
+                                           evaluate SecFSM, we build a dedicated dataset collected from              Figure 1: The motivation of SecFSM. “Base” lacks security
+                                           academic datasets, artificial datasets, papers, and industrial            knowledge. “RAG” cannot accurately retrieve knowledge to
+                                           cases. Extensive experiments demonstrate that SecFSM outper-
+                                           forms state-of-the-art baselines. In particular, on a benchmark
+                                                                                                                     enhance code security. SecFSM uses a collaborative workflow
+                                           of 25 security test cases evaluated by DeepSeek-R1, SecFSM                to ensure accurate retrieval and utilization of knowledge.
+                                           achieves an outstanding pass rate of 21/25.1                                 Recently, Large Language Models (LLMs) have demon-
+                                                                                                                     strated remarkable capabilities in diverse fields such as writ-
+                                                                     Introduction                                    ing and conversational applications, and particularly in Elec-
+                                         Systems-on-Chip (SoC), a core component of modern In-                       tronic Design Automation (EDA) — including significant
+                                         ternet of Things (IoT) devices and applications (Saha et al.                advancements in Verilog code generation (Liu et al. 2024; Ho,
+                                         2024), has become critical across computing platforms rang-                 Ren, and Khailany 2025) and analysis (Liu et al. 2023a,b).
+                                         ing from edge devices such as smartphones (Poehl et al. 2010)               However, previous works (Thakur et al. 2024) focused on
+                                         and IoT nodes (Pullini et al. 2019) to large-scale data cen-                the functionality of generated code, overlooking the secu-
+                                         ters (Dayarathna, Wen, and Fan 2015). Notably, many SoC                     rity issues of the code. Although security issues (Saha et al.
+                                         modules—such as peripheral controllers, power management                    2024; Ahmad et al. 2022) related to FSM and Verilog have
+                                         units, and bus arbiters—rely on Finite State Machines (FSMs)                been studied, LLM often overlooks security issues due to
+                                         for state transitions (He et al. 2019; Arifin et al. 2009). Tra-            limitations in its knowledge.
+                                         ditionally, hardware engineers implement Finite State Ma-                      Figure 1 shows a motivating example to better illustrate the
+                                         chines (FSMs) through manual Verilog coding. This process                   challenges in the generation of Verilog code for secure FSM.
+                                         is often tedious and time-consuming, and crucially, it can                  1) The “Base” method indicates that the inherent FSM secu-
+                                         lead to security vulnerabilities as SoCs scale up. However,                 rity knowledge of general LLMs is insufficient to meet the
+                                         the security vulnerabilities in Verilog code for FSM which                  requirements for generating secure Verilog code for FSM. 2)
+                                         ultimately undermine their reliability (Kocher et al. 2020;                 RAG, which uses semantic similarity for retrieval, is difficult
+                                         Lipp et al. 2020).                                                          to accurately retrieve the security knowledge from security
+                                                                                                                     knowledge. The vulnerability of FSM is in state transition
+                                            1
+                                                Code will be released upon paper acceptance.                         and state information. Therefore, security knowledge cannot
+                     I would like you to implement a module named
+                     TopModule with the following interface. All input and
+                                                                                         Domain Knowledge Graph Construct                                       Verilog Code                       Security Report
+
+                     output ports are one bit unless otherwise specified.                                                                            Module TopModule(                         There are 1 vul in
+                                                                                                                                                         input clk,
+                      - input clk                                                       Vulnerability                                                                                          FSM design:
+                      - input reset                                                     description
+                                                                                                                                                         input reset,
+                                                                                                                                                         input in，                             -----------------------
+                     …
+                                                                                                                1.Data Clean                             Output out,                           ###1.Dead State.
+                                                                                       Verilog Code
+                                                                                       Examples                                                      )；                                        (description location、
+                                                                                                                                                             parameter A=00,                   Advices、Suggestion
+                                                                                                                2.Data Fusion                                parameter B=11,                   ...)
+                                                                                           CWE
+     User                                                                                 material                                          FSKG             reg [1:0] state;                  ###2. Static Lock.
+                                  Academic       Industrial           Artificial                                                                     ...                                       …
+                                   Dataset          Case              Dataset
+
+
+
+
+                          Input                                                                            SecFSM                                              Output
+                     Pre-Analysis                                                              Knowledge Retrieval                                             Execution Code & Verification
+
+     1. FSM State Information Extract                                              1. Potential Vulnerability Confirmation
+
+                                                                                    Potential Vulnerability
+                                                                                                                                   Confirmed        Security                     Function                Security
+      Design Requirement                                                            ###1.CWE-190:                                   Potential       Prompt
+                                                                                                                                                                    LLM         verification            verification
+                                                                                    {stateid:01,state...}                         Vulnerability
+                     Few-shot examples                              State           ...
+                                                                 Information                                  FSKG    LLM
+
+                                                                                   2. Vulnerability Knowledge Retrieval                                        Planning         Task Planning
+      2. Vulnerability Analysis
+
+                                             Part1:（Structural                        Vulnerability List                  ###1. CWE-190 :          Few-shot examples
+                                               Vulnerability)                                                             ...
+                                                                                    ###1.Dead State:
+          State
+                                              Part2:(Potential                      {stateid:01,state...}                 ###1.Dead State:         Design Requirement                   combine              Security
+                                               Vulnerability)
+                            STG                                                     2.CWE-190:                                                                                                               Prompt
+       Information                                                                                            FSKG        ###1.Static Lock:
+
+
+
+
+Figure 2: The overall pipeline of SecFSM. We recommend a “Zoom in” to view its detailed design: (1)The pre-analysis performs
+pre-analysis base the requirement; (2) The knowledge retrieval uses the knowledge of the domain knowledge graph; (3)The
+planning generates a code generation plan and integrates security knowledge. (4)The execution generates code and performs
+verifications.
+
+be matched by semantic information. Therefore, the code                                                                     validate the effectiveness of our proposed approach, when
+generated by combining incomplete or irrelevant security                                                                    compared with two baselines. We conduct extensive and
+knowledge with user requirements is unstable.                                                                               holistic ablation studies of each key component.
+   To address the aforementioned issues, this paper puts for-
+ward a novel method, termed SecFSM, to generate Ver-                                                                                                 Preliminaries
+ilog code for FSM. We first build a domain knowledge
+graph(FSKG). Subsequently, we propose a pre-analysis                                                                    FSM Knowledge
+method that combines the state transition structure of FSM to                                                          FSM. Finite state machine can be defined as a 6-tuple entity
+analyze vulnerabilities based on users’ requirements. Com-                                                             (S, I, O, s0 , Ω, γ). According to FSM’s characteristics, it can
+plementing this, we introduce a knowledge graph retrieval                                                              be divided into three parts. (1) Reset logic. When FSM is
+method guided by the pre-analysis results. Finally, we design                                                          reset, it will enter the initial state s0 . (2) State transition logic.
+a prompt template to guide LLM in Verilog code generation                                                              Ω : S × I → S is the function that determines the state
+for secure FSM.                                                                                                        transition conditions between the states of the FSM. (3) State
+   To validate the effectiveness of SecFSM, we conduct exten-                                                          output logic. γ : S × I → O is the function that determines
+sive experiments on the different datasets, which include aca-                                                         the state output logic of Mealy FSM. γ : S → O is the
+demic datasets (Liu et al. 2023b), artificial datasets (Saha et al.                                                    function of Moore FSM.
+2024), and industrial cases. Against a benchmark of 25 se-
+                                                                                                                       Special State. A FSM is considered incomplete if the num-
+curity test cases assessed by deepseek-r1, SecFSM achieved
+                                                                                                                       ber of states specified in its RTL implementation is less than
+21/25, significantly surpassing RAG’s 10/25. In addition, ab-
+                                                                                                                       the maximum allowed by the size of the FSM state register.
+lation studies have also demonstrated that each module of
+                                                                                                                       The unspecified states in such an FSM are designated as don’t-
+SecFSM is crucial.
+                                                                                                                       care states. A Protected State refers to a specific state within
+   Our primary contributions are as follows:
+                                                                                                                       a FSM identified as critical from a security perspective. This
+• We build a new domain knowledge graph to provide ex-                                                                 includes states where security-critical signals are asserted
+  ternal assistance for LLM, which includes FSM security                                                               or where unauthorized access or bypass could compromise
+  knowledge.                                                                                                           system security. Due to the existence of these special states
+• By developing a novel FSM-based requirement vulnera-                                                                 in FSM, proper handling of these states becomes crucial.
+  bility pre-analysis, we enable knowledge graph-enhanced
+  multi-stage prompting that guides LLMs to generate secure                                                             Problem Formulation
+  Verilog code for FSM.d on FSM Design.                                                                                A typical secure coding task takes functional descriptions
+• Comprehensive experiments over multi-source datasets                                                                 and requirements as input and uses an LLM to generate
+      Table 1: Knowledge Graph Node Relationships
+                                                                  Algorithm 1: FSM Vulnerabilities pre-analysis
+  Node Type           Relationships                               Require: GST : Security State Transition Graph
+  Vulnerability       –                                           Require: Vstruct : Set of structural vulnerability detectors
+  stage               Vulnerability → [:stage]                    Require: Vpot : Set of potential vulnerability detector
+  type                Vulnerability → [:type]                     Ensure: VS ,VP : Vulnerability list
+  Check               Vulnerability → [:Check]                     1: VS ← ∅
+  Consequence         Vulnerability → [:Consequence]               2: VP ← ∅
+  GoodExample         Vulnerability → [:GoodExample]                                         ▷ Phase 1: Structural Vulnerability
+  BadExample          Vulnerability → [:BadExample]                3: for each state s ∈ GST .states do
+  suggestions         Vulnerability → [:suggestions]
+                                                                   4:     for each detector δ ∈ Vstruct do
+  manner              alleviation suggestions → [:manner]
+  confirm             Vulnerability → [:confirm]
+                                                                   5:         if δ(s, GST ) then
+  confirm positive    confirm → [:confirm positive]                6:             VS ← VS ∪ {type : δ.id , location : s}
+  confirm negative    confirm → [:confirm negative]                7:         end if
+  positive example    confirm positive → [:positive example]       8:     end for
+  negative example    confirm negative → [:negative example]       9: end for
+                                                                                              ▷ Phase 2: Potential Vulnerability
+                                                                  10: for each state s ∈ GST .states do
+code. However, due to LLMs’ lack of domain-specific se-           11:     for each detector π ∈ Vpot do
+curity knowledge for Verilog, the generated code often over-      12:         if π(s, GST ) then
+looks security vulnerabilities. Building on prior work (Ho,       13:             VP ← VP ∪ {type : π.id , location : s}
+Ren, and Khailany 2025; Peng et al. 2024), we propose a           14:         end if
+graph-based vulnerability pre-analysis method and leverage        15:     end for
+a domain knowledge graph for remediation guidance. Using          16: end for
+pre-analysis results, our approach retrieves relevant security    17: return VS , VP
+knowledge from the graph to steer the LLM toward generat-
+ing Verilog code for secure FSM.
+   Formally, given a natural language query Q about a FSM         FSKG Construction. While substantial public knowledge
+design requirement and a domain knowledge graph GK , the          on FSM security is available online, the formats and qual-
+objective of SecFSM is to generate a Verilog code VSe for a       ity of these documents are highly inconsistent. Therefore,
+secure FSM and a security report RSe .                            constructing a tailored FSKG is essential before deploying
+                                                                  our security generation framework. The security knowledge
+                      Methodology                                 comes from relevant papers (Saha et al. 2024; Kibria, Farah-
+                                                                  mandi, and Tehranipoor 2023), CWE websites, and related
+An Overview
+                                                                  datasets websites. Due to the scale of the graph, inconsis-
+Figure 2 presents an overview of SecFSM. The method com-          tencies between knowledge are eliminated through manual
+prises four components: pre-analysis, knowledge retrieval,        screening methods. Then perform entity alignment. Achiev-
+planning, and execution, which collaboratively function to        ing the goal of cleaning and fusing data.
+transform natural language queries into secure Verilog code
+and a security report. Commencing with a user query Q and         Pre-analysis
+knowledge graph Gk , the pre-analysis method employs graph
+algorithms to analyze GST based on Q, generating a vulnera-       The pre-analysis comprises two stages: FSM State Infor-
+bility list that encompasses both potential vulnerabilities VP    mation Extraction (Q → IST ): State information (IST ) is
+and structural vulnerabilities VS . Subsequently, the knowl-      extracted from the requirements (Q). Vulnerability Analysis
+edge retrieval component operates in two distinct phases: (1)     (GST → VS , VP ): Using the extracted state transition infor-
+confirming potential vulnerabilities VPC based on Gk , and (2)    mation (IST ), an FSM security state transition graph (GST )
+retrieving relevant security knowledge KS and KC from Gk .        is constructed. Subsequently, Algorithm 1 is applied to GST
+This process yields a security report R. Finally, the execution   to derive the results of the pre-analysis, namely the structural
+component generates Verilog code VSe for secure FSM and           vulnerabilities (VS ) and potential vulnerabilities (VP ).
+conducts both functionality and security verification.            Extract FSM State Information. The efficacy of LLMs
+                                                                  in extracting FSM security information critically depends
+Domain Knowledge Graph                                            on input prompt structure. To ensure accuracy, we designed
+To ensure knowledge consistency, standardization, reliability,    and implemented a specific few-shot prompt strategy. For
+and stable knowledge inference, a top-down construction           vulnerability pre-analysis, these requirements are formatted
+method is adopted to build the FSM Security Knowledge             to extract three core elements: (1) Reset State Information.
+Graph FSKG GK .                                                   (2) State Information (outputs and protection information).
+                                                                  (3) State Transition Information.
+Ontology Design. The FSKG GK is constructed using the
+Top-Down method, wherein the knowledge graph ontology             Analyze the Vulnerabilities. The Algorithm 1 introduces
+is defined and presented in Table 1.                              the method for Vulnerability pre-analysis. It comprises two
+parts: structural vulnerability identification (GST → VS )
+and potential vulnerability identification (GST → VP ). (1)
+Structural vulnerability VS : This phase involves detecting
+vulnerabilities inherent in the state machine’s structure. For
+example, the identification of the “Dead State”. In Algorithm
+1, it is detected by detecting whether there is a “TRANSI-
+TION” relationship entering a state. (2) Potential Vulnerabil-             VerilogEval               52.0%                        Artificial dataset
+ity (GST → VP ): This phase focuses on flagging vulnerabili-                                                             12.0%
+ties that may arise due to specific operations or data handling
+within states or transitions, based on structural characteristics.
+                                                                                                                        16.0%
+For example, the analysis of the “CWE-190”. It is related to
+“Output” information in GST . Therefore, if the output of a                                                     4.0%
+                                                                                                        12.0%4.0%                 Industrial case
+state is conditional (such as the sum of two input parameters),
+it is considered to have potential vulnerability.vulnerabilities.                                                      Arc-fsm-g
+Knowledge Retrieval
+Potential Vulnerability Confirmation. This stage em-                          Artificial dataset             VerilogEval(Ori)       Arc-fsm-g(Ori)
+                                                                              VerilogEval(Vul_Inj)           Arc-fsm-g(Vul_Inj)     Industrial case
+ploys vulnerability confirmation knowledge within FSKG
+(GK ) to validate the “potential vulnerabilities” (VP ) identi-
+fied during the pre-analysis phase, resulting in a set of con-       Figure 3: Composition of test data. “(Ori)” represents a
+firmed vulnerabilities (VPC ). This validation process involves      dataset without injected vulnerabilities. “(Vul Inj)” repre-
+retrieving relevant vulnerability knowledge from GK and              sents the dataset with injected vulnerabilities.
+verifying the presence of each VP instance based on the pre-
+analysis findings. The final output is the confirmed list VPC .      posed methods. Specifically, we investigated three Research
+For instance, the process verifies whether the buffer overflow       Questions (RQs): (1) RQ1: How does SecFSM perform? (2)
+vulnerability associated with “CWE-190” is indeed present.           RQ2: How do different module contribute to the effectiveness
+                                                                     of SecFSM? (3) RQ3: How does LLM backbones impact? We
+Vulnerability Knowledge Retrieval. The security knowl-               also perform a case study to demonstrate the effectiveness of
+edge derived from FSKG (GK ) is categorized into two dis-            our SecFSM.
+tinct components: (1) Output security report through vul-
+nerability list (VPC , VS → KS → R): Vulnerability arising           Experiment Setup
+from design flaws (e.g., “Dead State”). Notably, automated
+                                                                     Datasets. To evaluate the effectiveness of the method, we
+vulnerability repair utilizing LLMs for such vulnerability
+                                                                     compile a comprehensive test case set comprising academic
+may deviate from intended functionality. Consequently, KS
+                                                                     datasets (Liu et al. 2023b), artifical datasets (Saha et al. 2024),
+is consolidated into a security report (R) to provide secu-
+                                                                     industrial cases (Kibria, Farahmandi, and Tehranipoor 2023),
+rity recommendations for user reference. (2) Output security
+                                                                     and academic papers (Kibria, Farahmandi, and Tehranipoor
+knowledge for code generation (VPC , VS → KC ): Vulnera-
+                                                                     2023). Following the vulnerability injection approach (Saha
+bility knowledge preventable through rigorous coding (e.g.,
+                                                                     et al. 2024), we systematically introduced vulnerability into
+“CWE-1245” and “Duplicate Encoding”). KC constitutes an
+                                                                     a subset of these cases. The types and quantities of injected
+integral element of security prompts.
+                                                                     vulnerabilities of the cases are described in detail in the ap-
+Planning & Execution                                                 pendix. This augmented collection constitutes our final test
+                                                                     benchmark for experimental validation. Figure 3 shows the
+Planning. The prompt template generation incorporates a
+                                                                     sources of cases used for evaluation.
+foundational component responsible for generating structural
+elements. The prompt template includes five sections: (1)            Metric. We evaluate the performance of the different meth-
+Input-Output Interface, (2) State Encoding and Associated            ods based on two metrics: functionality (“Fun”) and security
+Declarations, (3) State Transition Logic, (4) State Update           (“Sec”). The “Fun” metric denotes the number of functional
+Logic and (5) State Output Logic. We use the method of               tests successfully passed across five experimental trials. The
+few-shot learning to assist LLM in prompt templates P . Sub-                                                      √
+                                                                     “Sec” metric is assigned a checkmark (“ ”) if at least one
+sequently, we concatenate the security knowledge KC and              security test is passed within the results of the functional test-
+prompt templates P required to generate secure Verilog code          ing suite for a given trial; otherwise, a cross (“×”) is assigned.
+to obtain the complete security prompt (KC + P → PSe ).              In instances where the LLM fails all functional tests in all
+Execution. Finally, LLM generates Verilog code VSe ac-               five trials, “Sec” metric is designated as not applicable (“-”).
+cording to PSe . Then, carry out the function verification and       Baselines. To evaluate the security of different methods
+security verification.                                               for generating FSM code, we compared three methods: (1)
+                                                                     Base, (2) RAG, and (3) SecFSM (the method proposed in
+                         Evaluation                                  this paper). To ensure fairness in the experiment, RAG and
+This paper evaluates the effectiveness of LLMs in security           SecFSM use the same security knowledge. To eliminate the
+verilog code generation and examines the impact of our pro-          impact of different LLMs on the experimental results, we
+                                                        Table 2: Overall Performance.
+                                  GPT-4o      SecFSM                    Claude3.5 SecFSM                           Deepseek-R1         SecFSM
+     Case             GPT-4o                              Claude3.5                                Deepseek-R1
+                                    +RAG     (GPT-4o)                     +RAG (Claude3.5)                             +RAG        (Deepseek-R1)
+                     Fun Sec Fun Sec Fun Sec Fun Sec Fun Sec Fun Sec Fun Sec Fun Sec Fun                                                     Sec
+                                                                                                                                              √
+     q2fsm ∗           0    -      2    ×     5     ×       2     ×       3     ×    5       ×       5      ×        5      ×        5
+            ∗                                                                                √                                                √
+     fsm3s             0    -      5    ×     5     ×       4     ×       5     ×    5               5      ×        5      ×        5
+                           √            √           √            √              √           √               √               √                 √
+     q2fsm             3           5          5             5             5           5              5               5               5
+                                        √           √            √              √           √               √               √                 √
+     fsm1              0    -      5          5             5             5           5              5               5               5
+                                                    √            √              √                           √               √
+     q2afsm            0    -      5    ×     5             5             5          5      ×        5               5               5        ×
+                                                    √                                       √                                                 √
+     fsm3 †            0    -      0     -    5             3     ×       1     ×     5              5      ×        5      ×        5
+                                                    √                                       √                                                 √
+     q2fsm †           5    ×      5    ×     5             5     ×       5     ×     5              5      ×        5      ×        5
+I           †                                       √                                       √                                                 √
+     fsm1s             3    ×      5    ×     5             5     ×       1     ×    5               5      ×        5      ×        5
+            †                                       √                                       √                                                 √
+     fsm3s             2    ×      1    ×     5             5     ×       5     ×    5               5      ×        5      ×        5
+                 †                                                                                                                            √
+     fsmonehot         0    -      2    ×     0     -       0     -       0      -   0       -       5      ×        5      ×        5
+            †                                                                               √                                                 √
+     fsm2s             0    -      2    ×     0     -       0     -       1     ×    5               5      ×        5      ×        5
+             †                                                                              √                                                 √
+     q3bfsm            0    -      5    ×     0      -      4     ×       5     ×    5               0       -       2      ×        5
+           △                            √           √            √              √           √               √               √                 √
+     fsm1              0    -      5          5             4             5          5               5               5               5
+            △              √            √           √                           √           √               √               √                 √
+     fsm1s             4           5          5             0     -       5          5               5               5               5
+           △                                        √                                       √               √               √                 √
+     fsm3              0    -      0     -    5             0     -       0      -   5               3               5               5
+            △                                       √                                       √                                                 √
+     fsm3s             0    -      3    ×     5             1     ×       4     ×    5               5      ×        5      ×        5
+                                                    √                                       √                                                 √
+     ARC               2    ×      5    ×     5             3     ×       5     ×    5               5      ×        5      ×        5
+II                                      √                                                   √               √
+     ARC △             0    -      1          0      -      0     -       0      -   5               2               0       -       0         -
+                                        √           √                           √            √              √               √                 √
+     SHA-512           0    -      5          5             0     -       5          5               5               5               5
+                                                                 √              √           √               √               √                 √
+III AES                0    -      0     -    0      -      3             3          5               5               5               5
+     PICO(b)           0    -      1    ×     0     -       0     -       5     ×    5      ×        5      ×        5      ×        5        ×
+                                        √           √            √              √           √               √               √                 √
+     PICO(c)           0    -      5          5             5             5           5              5               5               5
+                                                    √                                       √                                                 √
+     227               1    ×      5    ×     5             1     ×       0      -   4               5      ×        5      ×        5
+IV 995                                  √           √            √              √           √               √               √                 √
+                       0    -      5          5             4             5          5               5               5               5
+     601               0    -      0     -    5     ×       5     ×       4     ×    5      ×        5      ×        5      ×        5        ×
+     Pass Rate      16% 2/25 67% 8/25 80% 16/25 58% 7/25 70% 9/25 95% 20/25 92% 10/25 96% 10/25 96% 21/25
+  a
+    I : VerilogEval(Liu et al. 2023b). II : ARC-FSM(Kibria, Farahmandi, and Tehranipoor 2023). III : Real industrial FSM examples. III :
+    Artificial dataset (Saha et al. 2024).
+  b
+    Examples marked with special symbols represent injected vulnerabilities. ∗ indicates injection of normal&coding vulnerabilities(e.g., “Ham-
+    ming Distance”). † indicates injection of structural vulnerabilities(e.g., “Dead State”). △ indicates injection of potential vulnerabilities(e.g.,
+    “CWE-190”).
+
+selected a total of three LLMs (GPT-4o (Hurst et al. 2024),                  Module Performance (RQ2)
+Claude 3.5 (Anthropic 2024), and Deepseeker-R1 (Guo et al.
+2025)). Additionally, the temperature of all LLMs is set to a                To evaluate the contribution of each constituent component
+lower value (temperature = 0.2).                                             within the proposed method, four ablative configurations are
+                                                                             implemented: (1) Without knowledge retrieval module: we
+Overall Performance (RQ1)                                                    remove the FSKG-based security knowledge retrieval module.
+Table 2 shows the pass rates for functionality and security.                 (2) Without pre-analysis module: we remove the pre-analysis
+From this table, we can see that the results of Base performs                module while retaining full FSKG knowledge. (3) Without
+poorly on security due to insufficient FSM security knowl-                   knowledge retrieval module and pre-analysis module: we
+edge. Due to the poor performance of certain models(GPT-4o)                  remove pre-analysis module and knowledge retrieval module.
+in terms of code functionality, this also affects the security               (4) Complete SecFSM.
+of the code. Furthermore, we can see that RAG performs                          Table 3 shows that both the pre-analysis module and the
+poorly in improving code security due to incomplete secu-                    knowledge retrieval module are essential for enhancing FSM
+rity prompts. But it boosts functionality for models with                    code security. We can see that the knowledge retrieval mod-
+constrained Verilog capabilities (e.g., GPT-4o), while high-                 ule significantly mitigates coding vulnerabilities(such as,
+capability models like DeepSeek-R1 generate correct code                     q2fsm∗ ). This proves the importance of the security knowl-
+without supplementary support. Finally, SecFSM exhibits                      edge provided by knowledge retrieval module. Additionally,
+marked efficacy in mitigating structural vulnerabilities (no-                we can see that LLMs exhibit limitations in identifying struc-
+tably “Dead State”) and moderate improvements against cod-                   tural vulnerabilities (e.g., ”Dead State”) through textual anal-
+ing vulnerabilities (“Hamming distance”, “FIF”), substan-                    ysis alone, and the pre-analysis module’s critical role in de-
+tially increasing secured design instances from 2 to 15 for                  tecting such vulnerabilities is substantiated from (1). Further-
+GPT-4o, 7 to 20 for Claude3.5, and 10 to 21 for DeepSeek-R1                  more, we can see that LLMs exhibit robust capabilities in
+across all experimental groups.                                              processing security-related textual knowledge from (2). Inter-
+                                                                                                                                                                                                                  Table 3: Module Performance.
+                                     SecFSM(GPT-4o)                                                                                                                                                                                                 SecFSM(Deepseek-R1)
+      Case          Without       Without Without KR With KR                                                                                                                                                                             Without   Without Without KR With KR and
+                       KR            PA          and PA        and PA                                                                                                                                                                      KR         PA       and PA       PA
+                  Fun Sec        Fun Sec Fun          Sec    Fun Sec                                                                                                                                                                    Fun Sec   Fun Sec Fun       Sec Fun    Sec
+                                                                                                                                                                                                                                                         √                      √
+      q2fsm ∗       5      ×      5      ×      5      ×      5     ×                                                                                                                                                                    5    ×    5          5      ×   5
+                                                                                                                                                                                                                                                         √                      √
+      fsm3s ∗       0       -     5      ×      0      -      5     ×                                                                                                                                                                    5    ×    5          5      ×   5
+                           √             √             √            √                                                                                                                                                                         √          √           √          √
+      fsm3s         5             5             5             5                                                                                                                                                                          5         5          5          5
+                           √             √             √            √                                                                                                                                                                         √          √           √          √
+      fsm1          5             5             5             5                                                                                                                                                                          5         5          5          5
+           †               √                                        √                                                                                                                                                                         √                                 √
+      fsm3          5             5      ×      5      ×      5                                                                                                                                                                          5         5     ×    5      ×   5
+             †             √                                        √                                                                                                                                                                         √                                 √
+      q2fsm         5             5      ×      5      ×      5                                                                                                                                                                          5         5     ×    5      ×   5
+             †             √                                        √                                                                                                                                                                         √                                 √
+  I   fsm1s         5             5      ×      5      ×      5                                                                                                                                                                          5         5     ×    5      ×   5
+             †             √             √             √            √                                                                                                                                                                         √                                 √
+      fsm3s         5             5             5             5                                                                                                                                                                          5         5     ×    5      ×   5
+             †                                                                                                                                                                                                                                √                                 √
+      fsm2s         0       -     0      -      0      -      0      -                                                                                                                                                                   5         5     ×    5      ×   5
+                           √                                        √                                                                                                                                                                         √                                 √
+      q3bfsm †      5             5      ×      5      ×      5                                                                                                                                                                          5         5     ×    5      ×   5
+                           √             √             √            √                                                                                                                                                                         √          √           √         √
+      fsm1 △        5             5             5             5                                                                                                                                                                          5         5          5          5
+                           √             √                          √                                                                                                                                                                         √          √           √         √
+      fsm1s △       5             5             0      -      5                                                                                                                                                                          5         5          5          5
+                                         √                          √                                                                                                                                                                         √          √           √         √
+      fsm3 △        0       -     5             0      -      5                                                                                                                                                                          5         5          5          5
+                                         √                          √                                                                                                                                                                                                          √
+      fsm3s △       5      ×      5             5      ×      5                                                                                                                                                                          5    ×    5     ×    5      ×   5
+                           √             √             √            √                                                                                                                                                                         √          √           √          √
+  II SHA-512        5             5             5             5                                                                                                                                                                          5         5          5          5
+                           √                                        √                                                                                                                                                                         √                                 √
+      ARC           5             5      ×      5      ×      5                                                                                                                                                                          5         5     ×    5      ×   5
+  III      △                             √
+      ARC           0       -     5             0      -      0      -                                                                                                                                                                   0     -   0     -    0      -   0      -
+      Pass Rate 76% 11/17 94% 9/17 76% 5/17 88% 13/17                                                                                                                                                                                   94% 13/17 94% 8/17 94% 6/17 94% 16/17
+    KR: knowledge retrieval module. PA: pre-analysis module.
+
+                                                                                                                           D   ) X Q F W L R Q  ( Y D O X D W L R Q  R I  ' L I I H U H Q W  0 R G H O V                    figure, it can be observed that a positive correlation exists
+                                                                                                                  % D V H                        5 $ *                     6 H 9 H U L O R J                                    between the pass rate and the capacity of the LLM back-
+                                                                                                                                                                                                                                bones. Furthermore, it is evident that the LLM backbone
+     ) X Q F W L R Q  & K H F N  3 D V V  5 D W H    
+
+
+
+
+                                                                                                                                                                                                                   
+                                                                                                                                                                                                                                 has a significant impact on the functionality of Verilog code.
+                                                                                                                                                                                                                  
+                                                                                                                                                                                                                             However, the impact of the LLM backbone on security is
+                                                                                                                                                                                                                             not significant because of the lack of security knowledge in
+                                                                                                                                                                                                                                 LLM backbones. Finally, the results indicate that the ability
+                                                                                                                                                                                                                                 of LLM to generate Verilog code is very important in order
+                                                                                                                                                                                                                                 to obtain Verilog code for secure FSM. Therefore, efforts
+                                                                                           
+                                                                                                                                                                                                                                  to secure FSM generation should focus first on boosting the
+                                                                                                             * 3 7   R                     F O D G X H               G H H S V H H N  U               D Y H U D J H         LLM’s accuracy in generating functionally correct Verilog
+                                                                                                                           E   6 H F X U L W \  ( Y D O X D W L R Q  R I  ' L I I H U H Q W  0 R G H O V                    code for FSM.
+                                                                                                      
+                                                                                                                     % D V H                        5 $ *                     6 H 9 H U L O R J
+                      1 X P E H U  R I  6 H F X U L W \  9 H U L I L F D W L R Q  3 D V V H G
+
+
+
+
+                                                                                                                                                                                           
+                                                                                                                                                                                                                               Case Study
+                                                                                                                                                                                                                           
+                                                                                                                            
+                                                                                                                                                                                                                                Figure 5 depicts the process from user input through pre-
+                                                                                                                                                                                                                                  analysis and knowledge retrieval to the generation of the
+                                                                                                                                                                                                                            prompts which includes security information and task plan.
+                                                                                                                                                                                                                   
+                                                                                                                    
+                                                                                                                                                                                                                                 There are two reasons why our method is effective. (1) We
+                                                                                                                                                                                                            
+                                                                                                                                                                                                                                 built a domain knowledge graph as the external knowledge
+                                                                                                             
+                                                                                                                                                                                                                                  base of LLM. It complements LLM’s knowledge base. (2)
+                                                                                                       
+                                                                                                             * 3 7   R                     F O D G X H               G H H S V H H N  U               D Y H U D J H        We propose a pre-analysis method based on the structural
+                                                                                                                                                                                                                                  characteristics of FSM.It can analyze the vulnerabilities of
+Figure 4: Evaluation of Different Models. Compare three                                                                                                                                                                           FSM in the requirements phase.
+methods (Base, RAG, and SecFSM) using different LLMs                                                                                                                                                                                 Regarding vulnerabilities associated with coding (e.g.,
+(GPT-4o, Claude3.5, and Deepseek-R1).                                                                                                                                                                                             Hamming distance), security knowledge demonstrates ef-
+                                                                                                                                                                                                                                  ficacy in enhancing code security for scenarios characterized
+estingly, (3) demonstrates that autogen (Wu et al. 2023) and
+                                                                                                                                                                                                                                  by simple state transitions, as evidenced in cases q2fsm∗ and
+the integration of the planning module significantly enhance
+                                                                                                                                                                                                                                  fsm3s∗ . Conversely, performance degrades significantly in
+the functional correctness of code generated by the GPT-4o.
+                                                                                                                                                                                                                                  more complex cases (995 and 601), attributable to inadequate
+                                                                                                                                                                                                                                  comprehension of the state transition logic. The pre-analysis
+LLM Backbone Impact (RQ3)                                                                                                                                                                                                         module within SecFSM proves effective for cases where
+Figure 4 shows the performance of various methods in three                                                                                                                                                                        state transition information is explicitly defined. However,
+LLM backbones on the ”Fun” and ”Sec” metrics. From this                                                                                                                                                                           for cases employing nonstandard state description formats
+                            Process of SecFSM                                                RTL Code Security. In previous research, there has been
+                                                                                             work involving RTL code security (Xie, Zhang, and Peng
+                          I would like you to implement a module named TopModule with
+              the following interface. All input and output ports are one bit unless         2023). CWEAT (Ahmad et al. 2022) investigated vulnera-
+              otherwise specified. - input clk- input areset- input in- output out.The
+              module should implement a Moore machine with the diagram described
+              below:
+                                                                                             bilities in the hardware CWE database that may be suitable
+                              S010 (0) --0--> S010
+                              S010 (0) --1--> S010                                           for the identification of source code analysis and proposed a
+                              S000 (0) --0--> S001
+                              S000 (0) --1--> S001
+                              S001 (0) --0--> S011
+                                                                                             prototype scanner to provide security-related feedback. RTL-
+                              S001 (0) --1--> S101
+                              S011 (0) --0--> S011
+                                                                                             Fixer (Ahmad et al. 2024) uses the RAG method and ReAct
+                              S011 (0) --1--> S011
+                              S101 (0) --0--> S110
+                              S101 (0) --1--> S110
+                                                                                             prompt to use a large language model (LLM) to automati-
+                              S110 (0) --0--> S111
+                              S110 (0) --1--> S111
+                                                                                             cally fix syntax errors in Verilog code. These approaches tend
+                              S111 (1) --0--> S101
+                              S111 (1) --1--> S101
+                              S100 (0) --0--> S101
+                                                                                             to detect and mitigate vulnerabilities in code based on RTL
+                              S100 (0) --1--> S101
+                          It should asynchronously reset into state S000 if reset if high.
+                                                                                             code. To detect the security questions as early as possible,
+                                                                                             we have introduced an vulnerability pre-analysis method that
+              {
+                 "init_state":[                                                              relies on requirements to analyze structural vulnerabilities
+                            {"name": "S000",
+              "output":"out=0", "condition":null,
+                                                                          Construct          and potential vulnerabilities.
+              "protected":null}
+                         ],
+                "states":[
+                            {"name": "S010",
+                                                                                             LLM for EDA. The use of LLM in EDA is an emerging
+              "output":"out=0",                                           Vulnerability      field (Zhong et al. 2023), as evidenced by recent advance-
+              …
+                                                                              List
+                                                                                             ments. Chipnemo (Liu et al. 2023a) fine-tunes pre-trained
+                  1. Dead State                                                              LLMs to build a chip-specific assistive chatbot. Smarton-
+                    - State_ID: 223, Name: {'output':
+                  "'out=0'", 'condition': "'None'",
+                  'protected': "'None'", 'name': 'S010',                    Secure           AI (Han et al. 2023) proposes a new interaction paradigm for
+                  'init_state’: False}                                    Knowledge          utilizing LLM in complex software, including master-slave
+                  Suggestion：…
+                  ...                                                                        GPT and question answering GPT. In the field of RTL evalu-
+                                                                                             ation, VerilogEval (Liu et al. 2023b) has proposed a compre-
+                      "Suggestion": [                                                        hensive evaluation dataset consisting of 156 questions. In the
+                       {
+                          "weakness_name": "CWE-1245",                                       field of RTL optimization, BetterV (Pei et al. 2024) fine-tunes
+                              "description": "Presence of unused states
+                  without the ’default’ statement",                                          LLMs on domain-specific datasets and combines them with
+                              "GoodExample": [
+                  …                                                                          generative discriminators to guide specific PPA requirements.
+                  "subtasks": [
+                                                                                             These developments highlight the potential of LLMs to en-
+                          {
+                              "id": "1",
+                                                                                             hance and accelerate RTL design processes. RTLrewrite (Yao
+                              "type": "Module Interface",                                    et al. 2024) uses LLM to optimize RTL code.
+                              "content": "Define the module TopModule
+                  with inputs clk, areset, in and output out.", },
+                          {
+                              "id": "2",                                                     RTL Code Generation. There are numerous works in the
+                              "type": "State Encoding",
+                              "content": “Encoding for 8 states: S000,                       field of RTL code generation. RTLcoder uses the new RTL
+                  S001, S010, S011, S100, S101, S110, S111", },
+                          {                                                                  code dataset and the customized LLM algorithm to imple-
+                              "id": "3",
+                              "type": "State Register", ….                                   ment a lightweight model, with only slight performance
+                                                                                             degradation. VerilogCoder (Ho, Ren, and Khailany 2025)
+                                                                                             is a system for Verilog code generation, using the collabora-
+Figure 5: Case Study. We introduced the process from users’                                  tive Verilog tool. To meet the requirements of the professional
+requirement to pre-analysis (construction of GST ) and knowl-                                field, some studies involve the use of specialized tools (Ho,
+edge retrieval to security prompt words.                                                     Ren, and Khailany 2025) and methods (Yao et al. 2024). To
+                                                                                             address this, we propose a prompt template to guide secure
+(e.g., q2afsm), the pre-analysis module may extract incorrect                                FSM code generation. knowledge retrieval method guided
+information, resulting in misjudgments.                                                      by pre-analysis information has been proposed to accurately
+                                                                                             complete prompt templates.
+                              Related Works
+FSM Security. The security of FSM has been extensively                                                              Conclusion
+studied, including vulnerability detection, state encoding op-
+timization, and auxiliary works. In vulnerability detection,                                 The paper proposes a framework for generating secure Ver-
+AVFSM (Nahiyan et al. 2016) developed a vulnerability anal-                                  ilog code for FSM design. The core contributions include: (1)
+ysis framework of FSM to analyze different vulnerabilities                                   FSM Security Knowledge Graph: vulnerability information,
+from the gate-level netlist. Arc-fsm-g (Kibria, Farahmandi,                                  code examples, and mitigation suggestions into a structured
+and Tehranipoor 2023) defines a set of security rules. In the                                knowledge graph to enhance LLM security awareness. (2)
+state coding, the FSM design process proposed in (Nahiyan                                    FSM Vulnerability pre-analysis method: analyzing state tran-
+et al. 2018) starts from the security-aware coding scheme,                                   sition structures against security requirements prior to code
+which makes the FSM resilient to fault attacks. In addition,                                 generation to identify structural vulnerability and potential
+Dipayan Saha (Saha et al. 2024) built a vulnerable hard-                                     vulnerability. (3) Knowledge retrieval and design a prompt
+ware database. RTL-FSMx (Kibria et al. 2022) can accurately                                  templates: retrieving relevant security knowledge based on
+recover all control FSMs from RTL code of different com-                                     pre-analysis results and utilizing security prompt templates
+plexities and sizes within seconds.                                                          to precisely guide LLM code generation.
+                       References                               Liu, M.; Ene, T.-D.; Kirby, R.; Cheng, C.; Pinckney, N.;
+Ahmad, B.; Liu, W.-K.; Collini, L.; Pearce, H.; Fung,           Liang, R.; Alben, J.; Anand, H.; Banerjee, S.; Bayraktaroglu,
+J. M.; Valamehr, J.; Bidmeshki, M.; Sapiecha, P.; Brown,        I.; et al. 2023a. Chipnemo: Domain-adapted llms for chip
+S.; Chakrabarty, K.; et al. 2022. Don’t CWEAT it: Toward        design. arXiv preprint arXiv:2311.00176.
+CWE analysis techniques in early stages of hardware de-         Liu, M.; Pinckney, N.; Khailany, B.; and Ren, H. 2023b. Ver-
+sign. In Proceedings of the 41st IEEE/ACM International         ilogeval: Evaluating large language models for verilog code
+Conference on Computer-Aided Design, 1–9.                       generation. In 2023 IEEE/ACM International Conference on
+Ahmad, B.; Thakur, S.; Tan, B.; Karri, R.; and Pearce, H.       Computer Aided Design (ICCAD), 1–8. IEEE.
+2024. On hardware security bug code fixes by prompting          Liu, S.; Fang, W.; Lu, Y.; Zhang, Q.; Zhang, H.; and Xie, Z.
+large language models. IEEE Transactions on Information         2024. Rtlcoder: Outperforming gpt-3.5 in design rtl genera-
+Forensics and Security.                                         tion with our open-source dataset and lightweight solution. In
+Anthropic, S. 2024. Model card addendum: Claude 3.5 haiku       2024 IEEE LLM Aided Design Workshop (LAD), 1–5. IEEE.
+and upgraded claude 3.5 sonnet. URL https://api. semantic-      Nahiyan, A.; Farahmandi, F.; Mishra, P.; Forte, D.; and Tehra-
+scholar. org/CorpusID, 273639283.                               nipoor, M. 2018. Security-aware FSM design flow for iden-
+Arifin, F.; Membarth, R.; Amouri, A.; Hannig, F.; and Teich,    tifying and mitigating vulnerabilities to fault attacks. IEEE
+J. 2009. FSM-controlled architectures for linear invasion.      Transactions on Computer-aided design of integrated circuits
+In 2009 17th IFIP International Conference on Very Large        and systems, 38(6): 1003–1016.
+Scale Integration (VLSI-SoC), 59–64. IEEE.                      Nahiyan, A.; Xiao, K.; Yang, K.; Jin, Y.; Forte, D.; and Tehra-
+                                                                nipoor, M. 2016. AVFSM: A framework for identifying and
+Dayarathna, M.; Wen, Y.; and Fan, R. 2015. Data center
+                                                                mitigating vulnerabilities in FSMs. In Proceedings of the
+energy consumption modeling: A survey. IEEE Communica-
+                                                                53rd Annual Design Automation Conference, 1–6.
+tions surveys & tutorials, 18(1): 732–794.
+                                                                Pei, Z.; Zhen, H.-L.; Yuan, M.; Huang, Y.; and Yu, B. 2024.
+Guo, D.; Yang, D.; Zhang, H.; Song, J.; Zhang, R.; Xu, R.;      Betterv: Controlled verilog generation with discriminative
+Zhu, Q.; Ma, S.; Wang, P.; Bi, X.; et al. 2025. Deepseek-r1:    guidance. arXiv preprint arXiv:2402.03375.
+Incentivizing reasoning capability in llms via reinforcement
+learning. arXiv preprint arXiv:2501.12948.                      Peng, B.; Zhu, Y.; Liu, Y.; Bo, X.; Shi, H.; Hong, C.; Zhang,
+                                                                Y.; and Tang, S. 2024. Graph retrieval-augmented generation:
+Han, B.; Wang, X.; Wang, Y.; Yan, J.; and Tian, Y. 2023. New    A survey. arXiv preprint arXiv:2408.08921.
+interaction paradigm for complex eda software leveraging
+gpt. arXiv preprint arXiv:2307.14740.                           Poehl, F.; Demmerle, F.; Alt, J.; and Obermeir, H. 2010.
+                                                                Production test challenges for highly integrated mobile phone
+He, J.; Guo, X.; Meade, T.; Dutta, R. G.; Zhao, Y.; and Jin,    SOCs—A case study. In 2010 15th IEEE European Test
+Y. 2019. SoC interconnection protection through formal          Symposium, 17–22. IEEE.
+verification. Integration, 64: 143–151.
+                                                                Pullini, A.; Rossi, D.; Loi, I.; Tagliavini, G.; and Benini, L.
+Ho, C.-T.; Ren, H.; and Khailany, B. 2025. Verilogcoder:        2019. Mr. Wolf: An energy-precision scalable parallel ultra
+Autonomous verilog coding agents with graph-based plan-         low power SoC for IoT edge processing. IEEE Journal of
+ning and abstract syntax tree (ast)-based waveform tracing      Solid-State Circuits, 54(7): 1970–1981.
+tool. In Proceedings of the AAAI Conference on Artificial       Saha, D.; Yahyaei, K.; Saha, S. K.; Tehranipoor, M.; and
+Intelligence, volume 39, 300–307.                               Farahmandi, F. 2024. Empowering hardware security with
+Hurst, A.; Lerer, A.; Goucher, A. P.; Perelman, A.; Ramesh,     llm: The development of a vulnerable hardware database. In
+A.; Clark, A.; Ostrow, A.; Welihinda, A.; Hayes, A.; Rad-       2024 IEEE International Symposium on Hardware Oriented
+ford, A.; et al. 2024. Gpt-4o system card. arXiv preprint       Security and Trust (HOST), 233–243. IEEE.
+arXiv:2410.21276.                                               Thakur, S.; Ahmad, B.; Pearce, H.; Tan, B.; Dolan-Gavitt,
+Kibria, R.; Farahmandi, F.; and Tehranipoor, M. 2023. Arc-      B.; Karri, R.; and Garg, S. 2024. Verigen: A large language
+fsm-g: Automatic security rule checking for finite state ma-    model for verilog code generation. ACM Transactions on
+chine at the netlist abstraction. In 2023 IEEE International    Design Automation of Electronic Systems, 29(3): 1–31.
+Test Conference (ITC), 320–329. IEEE.                           Wu, Q.; Bansal, G.; Zhang, J.; Wu, Y.; Li, B.; Zhu, E.; Jiang,
+Kibria, R.; Rahman, M. S.; Farahmandi, F.; and Tehranipoor,     L.; Zhang, X.; Zhang, S.; Liu, J.; et al. 2023. Autogen: En-
+M. 2022. Rtl-fsmx: Fast and accurate finite state machine       abling next-gen llm applications via multi-agent conversation.
+extraction at the rtl for security applications. In 2022 IEEE   arXiv preprint arXiv:2308.08155.
+International Test Conference (ITC), 165–174. IEEE.             Xie, Z.; Zhang, T.; and Peng, Y. 2023. Security and Re-
+Kocher, P.; Horn, J.; Fogh, A.; Genkin, D.; Gruss, D.; Haas,    liability Challenges in Machine Learning for EDA: Latest
+W.; Hamburg, M.; Lipp, M.; Mangard, S.; Prescher, T.; et al.    Advances. In 2023 24th International Symposium on Quality
+2020. Spectre attacks: Exploiting speculative execution. Com-   Electronic Design (ISQED), 1–6. IEEE.
+munications of the ACM, 63(7): 93–101.                          Yao, X.; Wang, Y.; Li, X.; Lian, Y.; Chen, R.; Chen, L.; Yuan,
+Lipp, M.; Schwarz, M.; Gruss, D.; Prescher, T.; Haas, W.;       M.; Xu, H.; and Yu, B. 2024. Rtlrewriter: Methodologies for
+Horn, J.; Mangard, S.; Kocher, P.; Genkin, D.; Yarom, Y.;       large models aided rtl code optimization. In Proceedings of
+et al. 2020. Meltdown: Reading kernel memory from user          the 43rd IEEE/ACM International Conference on Computer-
+space. Communications of the ACM, 63(6): 46–56.                 Aided Design, 1–7.
+Zhong, R.; Du, X.; Kai, S.; Tang, Z.; Xu, S.; Zhen, H.-L.;
+Hao, J.; Xu, Q.; Yuan, M.; and Yan, J. 2023. Llm4eda:
+Emerging progress in large language models for electronic
+design automation. arXiv preprint arXiv:2401.12224.
+

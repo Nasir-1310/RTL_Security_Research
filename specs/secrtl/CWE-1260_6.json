@@ -1,0 +1,16 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1260/6",
+ "bench": "secrtl",
+ "case": "CWE-1260/6",
+ "cwe": "CWE-1260",
+ "depth": 20,
+ "obligation_nl": "The two configured protection regions must never overlap (overlapping configuration must be rejected).",
+ "checks": [
+  {
+   "name": "no_overlapping_regions",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/CWE-1260_6__no_overlapping_regions.v"
+  }
+ ]
+}

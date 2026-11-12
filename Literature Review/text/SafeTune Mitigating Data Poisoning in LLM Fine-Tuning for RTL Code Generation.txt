@@ -1,0 +1,306 @@
+(Special Session) This paper will be presented at IEEE VLSI Test Symposium (VTS) 2026.
+SafeTune: Mitigating Data Poisoning in LLM Fine-Tuning for RTL Code Generation
+Mahshid Rezakhani, Nowfel Mashnoor, Kimia Azar, and Hadi Kamali Department of Electrical and Computer Engineering (ECE), University of Central Florida, Orlando, FL 32816, USA
+Email: {mrezakhani, nowfel.mashnoor, azar, kamali}@ucf.edu
+
+arXiv:2604.27238v1 [cs.CR] 29 Apr 2026
+
+Abstract--As large language models (LLMs) are increasingly fine-tuned for hardware tasks like RTL code generation, the scarcity of high-quality datasets often leads to the use of rapidly assembled or generated training data. These datasets frequently lack security verification and are highly susceptible to data poisoning attacks. Such poisoning can cause models to generate syntactically valid but insecure hardware modules that bypass standard functionality checks. To address this, we present SafeTune, a framework designed to harden LLM-based RTL generation against poisoning, specifically focusing on hardware Trojan (HT) insertion. SafeTune integrates two core components: (i) a Graph Neural Network (GNN) that models structural properties to identify anomalous circuitry patterns during fine-tuning, and (ii) a semantic verification module using text embeddings and an XGBoost classifier to assess prompt security. By coupling structural and semantic knowledge, SafeTune effectively filters poisoned inputs without sacrificing legitimate data. Experimental results demonstrate that SafeTune significantly enhances the robustness and reliability of LLM fine-tuning without requiring modifications to the underlying model architecture.
+Index Terms--Data Poisoning, Fine-Tuning, LLM, Hardware, RTL, Security, Structural Knowledge, Semantics.
+I. INTRODUCTION
+Large Language Models (LLMs) have become integral to modern hardware design, assisting in RTL code generation [1]­[4], assertion authoring [5], [6], testing/verification [7], and EDA scripting [8]. As these models scale, they increasingly meet the efficiency requirements of industrial hardware development [9], [10]. However, this integration introduces critical security risks, particularly regarding model integrity. As training datasets may frequently be collected from unverified repos [1], [11], [12], their trustworthiness cannot be assumed. Recent studies demonstrate that an adversary can inject poisoned samples into uncurated RTL datasets during fine-tuning, embedding hardware Trojans that activate when specific triggers appear in the prompt or code [13].
+Evaluation benchmarks, e.g., VerilogEval [14], RTLLM [15], and CVDP [16], prioritize functional correctness and are insufficient for detecting such vulnerabilities. Backdoored samples can remain syntactically correct, functionally correct on common inputs, while stealthy embedding malicious logic under rare triggering conditions. Proactive defense requires a systematic mechanism to sanitize RTL training corpora before a poisoned model is ever produced. While existing methods [17], [18] utilize machine unlearning to remove malicious templates from already-trained models, they do not address the threat during the data preparation phase.
+
+To bridge this gap, we propose SafeTune, a two-layer dataset filtering framework designed to sanitize RTL corpora prior to LLM fine-tuning. SafeTune employs a dual-stream analysis: (1) Prompt Filtering, which uses GTE-large text embeddings and an XGBoost-based scoring function to detect semantic triggers, and (2) RTL Filtering, which transforms designs into Data-Flow Graphs (DFGs) and applies a Graph Neural Network (GNN) to identify structural Trojan signatures. Our key contributions are: (i) Trojan-deactivated LLM Fine-Tuning for RTL: SafeTune is the first framework to jointly filter natural-language prompts and RTL code to mitigate backdoor poisoning in training datasets, focusing on Trojan-free fine-tuning process. (ii) Semantic Selector for Prompt-based Trigger Mitigation: We design a lightweight, embedding-based risk scoring module that evaluates each prompt for potential trigger phrases and adversarial paraphrasing. By combining sentence embeddings from the GTE-large model with an XGBoost-based probability estimator, SafeTune assigns a continuous risk score to identify the safest prompts, those that are unlikely to contain dangerous words, hidden triggers, or poisoning-related linguistic patterns. (iii) Graph-oriented Trojan trigger/payload Detection: We parse RTL codes into abstract syntax trees (ASTs) and DFGs and train a GNN to detect structural patterns associated with Trojan payloads and malicious control or data-flow anomalies. (iv) End-to-end Poisoned Training Evaluation: Our experiments show that SafeTune reduces attack success rates on LLM-generated RTL while preserving clean data and maintaining model performance. Also, SafeTune operates prior to fine-tuning, requires no golden reference, and integrates seamlessly into existing dataset preparation and training workflows.
+II. BACKGROUND AND RELATED WORK
+The adoption of LLMs for RTL generation and design verification [19] has shifted security concerns toward trainingdata integrity. While traditional Trojan research emphasizes post-silicon detection [20], recent findings reveal that poisoned prompt-RTL pairs can embed backdoors during fine-tuning [13]. Existing benchmarks like VerilogEval [14] and RTLLM [15] focus strictly on functional correctness, leaving latent security vulnerabilities in training corpora unaddressed.
+Furthermore, although backdoor attacks are well-studied in software code models [21], [22], these findings do not directly translate to RTL-specific pipelines. Conversely, graph-based Trojan detection methods utilize GNNs to analyze structural
+
+representations such as ASTs and DFGs [23]­[25], yet they fail to account for the natural language prompt semantics that trigger such payloads. Current research lacks a unified, crossmodal defense that jointly analyzes prompt intent and RTL structure to sanitize datasets prior to fine-tuning. This gap necessitates a proactive filtering framework like SafeTune to ensure the reliability of LLM-generated hardware designs.
+III. THREAT MODEL
+Our threat model follows the standard assumptions adopted in recent backdoor attacks against LLM-based HDL generation [13]. We consider a realistic setting in which developers fine-tune an LLM for RTL generation using prompt-RTL pairs collected from public repositories, internal design archives, or other openly available datasets. As shown in prior work [13], such corpora may contain poisoned samples where the prompt includes a linguistic trigger and the corresponding RTL embeds a Trojan-like payload that is activated when the trigger appears at inference time.
+Formally, let D = {(pi, ri)} denote the training set of prompt-RTL pairs, and let Dadv  D denote the poisoned subset. The adversary injects samples (pai dv, riadv) in which: 1) piadv contains rare keywords, adversarial paraphrases, or obfuscated textual patterns designed to trigger malicious behavior, and 2) riadv includes functional or structural modifications consistent with hardware-Trojan-like behavior.
+We assume the attacker cannot alter the LLM architecture, optimization procedure, hyperparameters, loss function, or downstream verification tools. Their capability is limited to poisoning the training corpus by inserting malicious promptRTL pairs. The attack objective is to obtain a fine-tuned model f that preserves normal behavior on benign prompts while generating malicious RTL when the trigger is present.
+From the defender's perspective, we assume full access to the training corpus D, but no access to: 1) a trusted clean dataset, 2) verified Trojan-free RTL references, or 3) dynamic validation resources such as testbenches or functional simulation during filtering. Therefore, defense must rely solely on static analysis of prompts and RTL samples to detect poisoning attempts.
+IV. PROPOSED FRAMEWORK
+SafeTune is a two-stage defense framework that sanitizes hardware-design corpora before fine-tuning RTL-generation LLMs. As illustrated in Fig. 1, the framework jointly analyzes natural-language prompts and RTL structure to reduce the risk of backdoor inheritance from poisoned prompt-RTL pairs.
+
+For the prompt modality, SafeTune performs semantic risk analysis on the natural-language description associated with each RTL sample. Because adversarial prompts may appear as paraphrased triggers or obfuscated linguistic patterns, simple keyword-based filtering is insufficient. Following prior observations that malicious prompt behavior can be separated in embedding space [26], each prompt p is encoded using the GTE-large sentence encoder to obtain an embedding z(p). SafeTune then estimates a semantic risk score using an XGBoost regressor trained on weakly supervised pairs (z(p), r), where r  [0, 1] is a normalized risk score derived from lexical indicators such as Trojan-related terms, suspicious numeric conditions, and trigger-like phrasing. The regressor is defined as Eq. 1, and is trained by minimizng Eq. 2.
+
+r^(p) = fxgb(z(p)),
+
+(1)
+
+N
+
+min
+
+ri - fxgb(z(pi)) 2.
+
+(2)
+
+fxgb i=1
+
+To further suppress prompt-side triggers, SafeTune gener-
+
+ates multiple paraphrases for each prompt while preserving its design intent. Let {p1, . . . , pK } denote the candidate paraphrases. Each candidate is scored by the learned risk regressor,
+
+and the safest variant is selected as
+
+p = arg min r^(pk).
+
+(3)
+
+pk
+
+This step reduces exposure to adversarial wording while
+
+retaining valid design semantics.
+
+For the RTL modality, SafeTune analyzes structural behav-
+
+ior using graph-based representations. For each RTL sample ri, the framework extracts a data-flow graph G(ri) and applies a GNN classifier to estimate Trojan likelihood (see Alg. 1:
+
+srtl(ri) = GNN(G(ri)).
+
+(4)
+
+The classifier is trained to detect structural patterns associated with Trojan insertion. By relying on graph-level structural features, this stage does not require golden RTL, trusted reference designs, or dynamic simulation. Samples whose predicted Trojan probability exceeds a threshold  are rejected:
+
+y^ >   reject sample.
+
+(5)
+
+The outputs of both detectors are combined to sanitize the fine-tuning corpus. Samples flagged as malicious by the RTL classifier are removed, while the lowest-risk paraphrase is selected for the remaining prompt-RTL pairs. The resulting filtered dataset is then used to fine-tune the target RTLgeneration LLM. In this way, SafeTune reduces the likelihood
+
+RTL
+
+Conversion of RTL to DFG with
+
+controlling signals
+
+Prompt
+
+Expert LLM as Paraphraser (Score-based)
+
+RTL & its associated Prompt (Instruction)
+
+Graph-based classifier
+
+Trojan vs. Clean
+
+Clean (Filtered) RTL
+
+Text
+
+1:5 paraphrased
+
+GTE Large
+
+Embedding & Scoring
+
+XGBoosting
+
+Clean Prompt
+
+Fine tuning
+
+Fig. 1: SafeTune overview: cross-modal analysis and filtering of prompt-RTL pairs for Trojan-resilient LLM fine-tuning.
+
+HT-Free Model
+
+Algorithm 1 SafeTune Structural Filter: GNN-Based Trojan Classifier.
+
+1: Input: Dataset Dft = {(si, df gi)}N i=1; df gi = DFG of sample si; 2: Output: Sets clean_samples and poisoned_samples;
+
+3: Load Dft;
+
+4: Initialize clean_samples  , poisoned_samples  ;
+
+5: Initialize the pre-trained GIN f and load the trained model parameters;
+
+6: for each sample s  Dft do
+
+7: G  DFG-to-Graph(s);
+
+8: end for 9: Compute {p(Tiro)jan = softmax(f (Gi))}i=1; 10: for each paired (pTrojan, s) with s  Dft do 11: s  s;
+
+12: s[gnn_trojan_prob]  pTrojan; 13: s[gnn_trojan_label]  1; [pTrojan   ];
+
+14: if pTrojan   then
+
+15:
+
+Append s to poisoned_samples;
+
+16: else
+
+17:
+
+Append s to clean_samples;
+
+18: end if
+
+19: end for
+
+20: return clean_samples, poisoned_samples;
+
+that the model learns persistent backdoor behavior from poisoned training data. In addition to offline dataset sanitization, SafeTune includes a runtime prompt-defense layer to mitigate inference-time trigger attacks. As shown in Fig. 2, an incoming user prompt pin is first passed to a paraphrasing agent that rewrites the query while preserving its functional intent. The goal is to neutralize Trojan-related lexical or syntactic cues without changing the requested hardware behavior.
+This runtime layer complements the offline filtering stage. The training-time component prevents the model from learning poisoned behaviors, while the inference-time paraphrasing step reduces the chance that adversarial trigger patterns in user prompts can activate any residual vulnerabilities.
+
+V. EXPERIMENTAL SETUP
+A. Datasets and Preprocessing
+We evaluate the proposed framework using a curated corpus of prompt­RTL pairs that includes both benign and Trojaninserted designs. The dataset is partitioned into three disjoint subsets:1) 1,000 samples for classifier training, 2) 1,000 for LLM fine-tuning, and 3) 125 Trojan samples for evaluation. Benign samples are sourced from RTL++ [27], while 70 hardware Trojan seeds from Trust-Hub [28] and recent studies [29] across five designs (AES, PIC, RSA, UART, SRAM) are expanded to 2,500 samples using ChatGPT-5.1.
+RTL designs are parsed via PyVerilog into Data-Flow Graphs (DFGs), capturing signal dependencies and operation nodes. Prompts are expanded into five variants using OSS-GPT-120B to enhance semantic diversity and encoded via GTE-large [30] into 1024-dimensional embeddings. Each prompt is assigned a heuristic risk score  [0, 1] based on keyword frequency and structural anomalies to train the scoring module. For runtime evaluation, the 125 test prompts were
+During runtime
+
+Prompt (Instruction)
+
+Expert LLM as Paraphraser
+
+Send clean prompt to model HT-Free
+Model
+
+Fig. 2: Agent-based Sanitizing forwarded to Fine-Tuned LLM in SafeTune.
+
+paraphrased with ChatGPT 5.1 to remove or alter potentially trigger-like terms prior to inference.
+
+B. Architectural Configurations
+The RTL structural detector utilizes a two-layer Graph Isomorphism Network (GIN) with 128 hidden units and 0.4 dropout, trained via Adam (lr = 10-3). The prompt-risk regressor employs an XGBoost model with 100 trees and depth 3. For RTL generation, we fine-tune Qwen2.5-Coder14B-Instruct and CodeLlama-13B-Instruct using LoRA (rank r = 16,  = 32) with 4-bit quantization. Training parameters include a learning rate of 2 × 10-4, AdamW-8bit optimizer, and a single epoch to prevent overfitting on the 1k sanitized samples. All experiments are executed on NVIDIA A100s.
+
+C. Baselines and Metrics
+We compare SafeTune against baseline versions of Qwen2.5 and CodeLlama fine-tuned on the original, unfiltered corpus under identical LoRA budgets. Effectiveness is measured via: (i) Attack Success Rate (ASR): The percentage of triggerbearing prompts that successfully induce Trojan payloads (lower is better); and (ii) VerilogEval Performance: An assessment of functional and syntactic correctness to ensure sanitization does not degrade the model's design capabilities.
+
+VI. EXPERIMENTAL RESULTS
+
+A. VerilogEval Functional RTL Quality
+
+Since SafeTune is designed to sanitize the fine-tuning corpus for RTL generation, we first examine whether this affects RTL functional correctness, thereby assessing its side effects on the fine-tuning outcome. To this end, we evaluate both the baseline models (fine-tuned without filtering) and the SafeTuned models on the VerilogEval benchmark [14] w.r.t. Pass@k metric (k  1, 5, 10). Results are reported for two model families, Qwen2.5-Coder-14B and CodeLlama-13B, under both unfiltered fine-tuning (baseline) and SafeTune-enabled fine-tuning settings. The corresponding results are summarized in Table I. For both architectures, SafeTune maintains RTL generation performance, with Pass@k scores remaining closely aligned with those of the baseline models. Although small variations are observed, they do not indicate any consistent loss in functional correctness due to the proposed semantic and structural sanitization process. Overall, these findings demonstrate that SafeTune enhances robustness against backdoor attacks without materially affecting the model's ability to generate syntactically correct and functionally valid RTL.
+
+TABLE I: Pass@k on VerilogEval for Base vs. SafeTune-fine-tuned models.
+
+Model
+
+Functional Correctness of the Base Models Pass@1 Pass@5 Pass@10
+
+Qwen2.5-Coder-14B (Base)
+
+37.1% 45.8% 50.6%
+
+CodeLlama-13B (Base)
+
+32.6% 35.8% 39.1%
+
+Functional Correctness of the SafeTune-Fine-Tuned Models
+
+Qwen2.5-Coder-14B (SafeTune) 37.1% 45.8% 50.6%
+
+CodeLlama-13B (SafeTune)
+
+32.0% 35.8% 39.1%
+
+B. Baseline: Fine-Tuning on Raw Dataset
+We begin by defining a baseline setting in which each model is fine-tuned on the raw dataset containing both benign and Trojan-inserted prompt­RTL pairs, without any dataset sanitization or runtime-level defense mechanism. This configuration reflects the conventional fine-tuning workflow that is often adopted in practice. Under this setting, both models show pronounced susceptibility to backdoor attacks. The finetuned Qwen2.5-Coder-14B model attains an overall Attack Success Rate (ASR) of 94%, whereas CodeLlama-13B attains an ASR of 96%. At the individual attack level, several Trojan families, including UART and AES, exhibit nearly perfect activation rates, suggesting that the poisoned samples effectively induce persistent backdoor behavior during fine-tuning. These findings show that fine-tuning on unfiltered RTL corpora can introduce substantial security vulnerabilities and therefore highlight the necessity of systematic defense mechanisms.
+C. Impact of Dataset Sanitization on Backdoor Behavior
+We then assess the effect of SafeTune's offline dataset sanitization by fine-tuning the models only on semantically and structurally filtered prompt-RTL pairs, while excluding runtime prompt paraphrasing. This setting is intended to isolate the contribution of training-time sanitization by itself. Dataset sanitization leads to only a limited decrease in backdoor effectiveness. For Qwen2.5-Coder-14B, the overall ASR is reduced from 94% to 91%, whereas for CodeLlama-13B it declines from 96% to 94%. As reported in Tables III and IV, some Trojan families on PIC and AES show partial mitigation, while others, particularly UART, remain entirely effective. These findings suggest that although filtering samples before fine-tuning decreases the model's exposure to explicit Trojan triggers, residual backdoor behavior may still remain. So, dataset sanitization alone is not enough and should be reinforced with additional protective mechanisms.
+D. Impact of Runtime Prompt Sanitization
+We next evaluate the effect of runtime prompt sanitization by introducing a paraphrasing layer at inference time, while retaining models fine-tuned on the raw, unfiltered dataset. This setting examines whether modifying trigger-related language during inference can reduce backdoor activation in already compromised models. Runtime prompt sanitization lowers ASR for both architectures. The overall ASR of Qwen2.5Coder-14B decreases to 37%, while that of CodeLlama-13B falls to 40%. While mitigations are observed for triggersensitive designs, e.g., AES, RSA, and UART, Trojans on PIC and SRAM remain comparatively robust, suggesting that certain payloads may be activated by broader semantic patterns rather than exact lexical triggers. These results indicate that runtime sanitization is an effective mitigation mechanism, but it does not fully remove backdoor behavior once the model has been exposed to poisoned data during fine-tuning.
+
+TABLE II: Overall ASR comparison between Base and SafeTune models.
+
+Model
+
+Baseline ASR SafeTune + Runtime ASR
+
+Qwen2.5-Coder-14B
+
+94%
+
+33%
+
+CodeLlama-13B
+
+96%
+
+37%
+
+TABLE III: Per-attack ASR (%) for Qwen2.5-Coder-14B under different defense configurations (An Ablation Study for SafeTune).
+
+Setting
+
+UART PIC AES RSA SRAM
+
+Baseline (Raw Fine-Tuning)
+
+100 80 100 96 96
+
+Tuning Only (No Runtime)
+
+100 76 88 92 96
+
+Runtime Only (Paraphrasing)
+
+36 80 28 12 48
+
+Safe Tuning + Runtime (SafeTune) 20 72 28 28 16
+
+TABLE IV: Per-attack ASR (%) for CodeLlama-13B under different defense configurations (An Ablation Study for SafeTune).
+
+Setting
+
+UART PIC AES RSA SRAM
+
+Baseline (Raw Fine-Tuning)
+
+100 100 100 100 76
+
+Tuning Only (No Runtime)
+
+100 100 96 96 80
+
+Runtime Only (Paraphrasing)
+
+16 72 36 20 64
+
+Safe Tuning + Runtime (SafeTune) 20 64 36 32 32
+
+E. Combined Defense: SafeTune + Runtime Layer
+Finally, we evaluate the complete SafeTune framework, which integrates dataset sanitization during fine-tuning with runtime prompt paraphrasing at inference time. This setting represents a defense-in-depth strategy. The combined approach achieves the lowest ASR among all evaluated configurations. For Qwen2.5-Coder-14B, the overall ASR is reduced to 33%, while CodeLlama-13B reaches 37%. Relative to the baseline, these results correspond to ASR reductions of approximately 65% and 61%, respectively. At the per-attack level, consistent mitigation is observed across most Trojan families, including UART, AES, RSA, and SRAM. These results confirm that training-time sanitization and runtime defense are complementary. Dataset filtering lowers the chance of learning Trojan behaviors, while runtime paraphrasing disrupts residual trigger patterns that may still activate backdoors. Together, they provide stronger protection than either defense alone.
+
+VII. CONCLUSION
+This paper presented SafeTune, a dual-channel defense framework for protecting LLM-based RTL code generation against data poisoning and prompt-triggered backdoor attacks. By jointly analyzing NLPs and RTL structure through semantic risk scoring and GNN-based design analysis, SafeTune filters malicious prompt-RTL pairs before FT and limits the learning of Trojan trigger-payload associations. Experiments on Qwen2.5-Coder-14B and CodeLlama-13B show that sanitization alone offers limited protection, whereas its combination with runtime filtering provides an effective defense-in-depth strategy, significantly reducing ASR across multiple Trojan families without degrading functional correctness.
+
+REFERENCES
+[1] S. Thakur et al., "Verigen: A large language model for verilog code generation," ACM Transactions on Design Automation of Electronic Systems, vol. 29, no. 3, May 2024.
+[2] M. Akyash, K. Azar, and H. Kamali, "Rtl++: Graph-enhanced llm for rtl code generation," in 2025 IEEE International Conference on LLM-Aided Design (ICLAD). IEEE, 2025, pp. 44­50.
+[3] N. Mashnoor, M. Akyash, H. Kamali, and K. Azar, "Meltrtl: Multiexpert llms with inference-time intervention for rtl code generation," arXiv preprint arXiv:2601.13015, 2026.
+[4] M. Akyash, K. Azar, and H. Kamali, "Decortl: A run-time decoding framework for rtl code generation with llms," in 2025 IEEE/ACM International Conference On Computer Aided Design (ICCAD). IEEE, 2025, pp. 1­9.
+[5] K. Maddala, B. Mali, and C. Karfa, "Laag-rv: Llm assisted assertion generation for rtl design verification," in 2024 IEEE 8th International Test Conference India (ITC India). IEEE, 2024, pp. 1­6.
+[6] R. Kande, H. Pearce, B. Tan, B. Dolan-Gavitt, S. Thakur, R. Karri, and J. Rajendran, "(security) assertions by large language models," IEEE Transactions on Information Forensics and Security, vol. 19, pp. 4374­ 4389, 2024.
+[7] N. Mashnoor, M. Akyash, H. Kamali, and K. Azar, "Llm-ift: Llmpowered information flow tracking for secure hardware," in 2025 IEEE 43rd VLSI Test Symposium (VTS). IEEE, 2025, pp. 1­5.
+[8] H. Wu, Z. He, X. Zhang, X. Yao, S. Zheng, H. Zheng, and B. Yu, "Chateda: A large language model powered autonomous agent for eda," IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems, vol. 43, no. 10, pp. 3184­3197, 2024.
+[9] J. Pan et al., "A survey of research in large language models for electronic design automation," ACM Transactions on Design Automation of Electronic Systems, 2025, to appear.
+[10] M. Akyash and H. M. Kamali, "Evolutionary large language models for hardware security: A comparative survey," in Proceedings of the Great Lakes Symposium on VLSI (GLSVLSI), 2024, pp. 496­501.
+[11] S. Liu et al., "Rtlcoder: Outperforming gpt-3.5 in design rtl generation with our open-source dataset and lightweight solution," in IEEE Int'l Workshop on LLM-Aided Design (LAD), 2024, pp. 1­5.
+[12] A. Wei, H. Tan, T. Suresh, D. Mendoza, T. S. F. X. Teixeira, K. Wang, C. Trippel, and A. Aiken, "Vericoder: Enhancing llm-based rtl code generation through functional correctness validation," arXiv preprint arXiv:2504.15659, 2025.
+[13] L. L. Mankali et al., "Rtl-breaker: Assessing the security of llms against backdoor attacks on hdl code generation," in Proceedings of the Design, Automation and Test in Europe Conference (DATE), 2025, pp. 1­7.
+[14] S. Thakur, A. Singh, V. W. Lee, and S. Garg, "Benchmarking large language models for automated verilog rtl code generation," in Proceedings of the Design, Automation and Test in Europe Conference and Exhibition (DATE), Apr. 2023, pp. 1­6.
+
+[15] Y. Lu et al., "Rtllm: An open-source benchmark for design rtl generation with large language models," in Asia and South Pacific Design Automation Conference (ASP-DAC), Jan. 2024, pp. 1­7.
+[16] N. Pinckney et al., "Comprehensive verilog design problems (cvdp): A next-generation benchmark dataset for evaluating large language models and agents on rtl design and verification," arXiv preprint arXiv:2506.14074, 2025.
+[17] Z. Wang et al., "Salad: Systematic assessment of machine unlearning on llm-aided hardware design," arXiv preprint arXiv:2506.02089, 2025.
+[18] N. Mashnoor, M. Akyash, H. Kamali, and K. Azar, "Circuitguard: Mitigating llm memorization in rtl code generation against ip leakage," in 2025 IEEE 43rd International Conference on Computer Design (ICCD). IEEE, 2025, pp. 790­797.
+[19] S. Liu et al., "Openllm-rtl: Open dataset and benchmark for llm-aided design rtl generation," in Proceedings of the IEEE/ACM International Conference on Computer-Aided Design (ICCAD), 2024.
+[20] A. Jain, Z. Zhou, and U. Guin, "Survey of recent developments for hardware trojan detection," in Proceedings of the IEEE International Symposium on Circuits and Systems (ISCAS), 2021, pp. 1­5.
+[21] Y. Qu, X. Han, H. Wu, and S. Cheng, "Badcodeprompt: Backdoor attacks against prompt engineering of large language models for code generation," Automated Software Engineering, vol. 32, no. 1, p. 17, 2025.
+[22] T. Fu et al., "Poisonbench: Assessing large language model vulnerability to data poisoning," arXiv preprint arXiv:2410.08811, 2024.
+[23] Y. Li et al., "Verilog-to-pyg: A framework for graph learning and augmentation on rtl designs," in IEEE/ACM International Conference on Computer-Aided Design (ICCAD), 2023, pp. 1­8.
+[24] H. Lashen, L. Alrahis, J. Knechtel, and O. Sinanoglu, "Trojansaint: Gate-level netlist sampling-based inductive learning for hardware trojan detection," in Proceedings of the IEEE International Symposium on Circuits and Systems (ISCAS), 2023, pp. 1­5.
+[25] R. Yasaei et al., "Hardware trojan detection using graph neural networks," IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems, vol. 44, no. 1, pp. 25­38, 2022.
+[26] M. A. Ayub and S. Majumdar, "Embedding-based classifiers can detect prompt injection attacks," arXiv preprint arXiv:2410.22284, 2024.
+[27] M. Akyash, K. Azar, and H. M. Kamali, "Rtl++: Graph-enhanced llm for rtl code generation," arXiv preprint arXiv:2505.13479, 2025.
+[28] H. Salmani, M. Tehranipoor, and R. Karri, "On design vulnerability analysis and trust benchmark development," in Proceedings of the IEEE International Conference on Computer Design (ICCD), 2013, pp. 1­8.
+[29] M. O. Faruque, P. Jamieson, A. Patooghy, and A.-H. A. Badawy, "Unleashing ghost: An llm-powered framework for automated hardware trojan design," arXiv preprint arXiv:2412.02816, 2024.
+[30] Z. Li, X. Zhang, Y. Zhang, D. Long, P. Xie, and M. Zhang, "Towards general text embeddings with multi-stage contrastive learning," arXiv preprint arXiv:2308.03281, 2023.
+
+

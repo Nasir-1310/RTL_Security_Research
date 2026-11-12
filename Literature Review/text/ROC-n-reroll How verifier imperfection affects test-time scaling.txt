@@ -1,0 +1,5036 @@
+arXiv:2507.12399v3 [cs.LG] 17 Aug 2026
+
+ROC-n-reroll: How verifier imperfection affects test-time scaling
+Florian E. Dorner1,2,3,4, Yatong Chen*3,4, Andr´e F. Cruz*3,4, and Fanny Yang1
+1ETH Zu¨rich, 2Max Planck ETH Center for Learning Systems, 3Max Planck Institute for Intelligent Systems, Tu¨bingen, 4Tu¨bingen AI Center
+August 18, 2026
+Abstract Test-time scaling aims to improve language model performance by leveraging additional compute during inference. Many works have empirically studied techniques such as Best-of-N (BoN) and Rejection Sampling (RS) that make use of a verifier to enable test-time scaling. However, to date there is little theoretical understanding of how verifier imperfection affects performance — a gap we address in this work. Specifically, we prove that the instance-level accuracy of these methods is precisely characterized by the geometry of the verifier’s ROC curve. Our theory has two important takeaways, confirmed by experiments with Qwen and LLama models on GSM8K and MATH500. First, for any query with a concave verifier ROC curve, RS outperforms BoN for fixed compute, while both methods converge to the same accuracy in the infinite-compute limit. Second, it is generally impossible to predict the highcompute performance of either method based on observations in the low-compute regime.
+1 Introduction
+Just as further scaling up large language model (LLM) pre-training started to show diminishing returns, OpenAI released o1, vastly improving upon the state-of-the-art on many challenging benchmarks [1]. Instead of spending more compute on pre-training, o1 was the first flagship LLM to prominently improve performance by spending additional compute at test-time. Since then, interest in test-time scaling has exploded [2–8].
+There are two broad approaches to test-time scaling: resampling and “reasoning”. Both approaches typically use a verifier — a scoring mechanism that evaluates the quality or correctness of an LLM’s outputs — but at different stages of the pipeline. Resampling methods employ a verifier at test-time to filter or rank candidate responses after they are generated [9]. In contrast, reasoning methods employ a verifier to modify how the LLM generates outputs, usually increasing output quality at the cost of increased response length. Most prominently, the verifier can be used as a reward for post-training with reinforcement learning (RL) [3].
+In practice, both test-time scaling approaches have primarily been successful in domains where a reliable oracle verifier can be implemented — e.g., coding using unit tests and math using ground-truth numerical solutions. As such, previous theoretical analysis has focused on the scaling behavior of pass@N, the probability that at least one of the N candidate responses is correct [10, 11]. In most domains, however, access to a perfectly accurate verifier is not realistic. Errors may slip through: insecure code can pass static tests [12], and flawed reasoning can arrive at the correct numerical answer [13]. More broadly, there has been an increasing interest in using another language model as a verifier [14, 15], an approach that can be applied to any domain, but has been shown to have far from perfect accuracy [16, 17].
+*Equal contribution.
+1
+
+Verifier ROC
+1.00
+
+Rejection Sampling
+
+0.8
+
+0.8
+
+Best-of-N
+
+True Positive Rate Accuracy
+
+0.75
+
+0.6
+
+0.6
+
+0.50
+
+0.25
+
+0.00
+
+0.0
+
+0.5
+
+1.0
+
+False Positive Rate
+
+0.4
+
+0.2
+
+5
+
+10
+
+15
+
+Number of Generations
+
+0.4
+
+Q 32B Q 14B
+
+Q 4B
+
+0.2
+
+Predicted
+
+0
+
+10
+
+20
+
+30
+
+Number of Generations
+
+Figure 1: Empirical performance (markers) of RS (middle) and BoN (right) on GSM8K test question 58, overlaid with theoretical predictions (lines). Different verifiers scale similarly at first, but then diverge. RS matches BoN accuracy, using less average compute. Generator: Qwen3-1.7B.
+
+Despite growing interest in verifier-based test-time scaling, the relationship between scaling behavior and the properties of imperfect verifiers remains poorly understood. This work addresses this gap. We analyze two simple resampling methods for test-time scaling: Rejection Sampling (RS), which resamples answers until the verifier score exceeds a predetermined threshold, and Best-of-N (BoN), which samples N answers and returns the highest-scoring one. We provide a series of theoretical and empirical results that connect the performance and compute costs of both methods to a classical concept in machine learning: the Receiver Operating Characteristic (ROC) curve [18]. For a fixed query, the verifier’s ROC curve encodes all possible trade-offs between two types of errors: false negatives – rejecting correct answers, and false positives – accepting incorrect answers. Specifically, our contributions are as follows:
+• We prove that for a given query, the accuracy of both BoN and RS only depends on the generator and verifier via the generator’s initial accuracy and the verifier’s ROC curve (Propositions 1 and 5). Accuracy is agnostic to implementation details beyond that.
+• For concave ROC curves, we prove that RS outperforms BoN for fixed compute (Proposition 6), but converges to the same accuracy as compute increases (Proposition 2 and Theorem 1). Further, extrapolation based on early scaling is impossible in both cases – as seen in Figure 1, performance at high numbers of test-time samples can vary widely between verifiers, even if accuracy is identical at small numbers of samples (Propositions 3 and 7).
+• Using Qwen3 and LLama models as verifiers, we validate the accuracy of our per-instance performance predictions on a subset of GSM8K questions (see Figure 1, Figure 4). We also confirm our high-level takeaways on the full GSM8K and MATH500 datasets (Figure 5a).
+The rest of this paper is structured as follows: We begin by discussing related work (Section 2). We then present our formal setup (Section 3), followed by our theoretical results for RS (Section 4) and BoN (Section 5). Lastly, we conclude by presenting our experimental results (Section 6).
+2 Related work
+Test-time scaling methods can be broadly divided into two categories: resampling methods that aggregate multiple LLM outputs - and “reasoning” methods that modify an LLM to elicit longer responses with “human-like” reasoning steps (see Section B.1 for additional discussion and Zhang et al. [19] for a survey). Despite the recent popularity of reasoning methods, resampling is still prominently applied in industry releases: While OpenAI reports majority voting results [1], and Anthropic’s Claude 4 uses BoN in its “high compute” mode [20], DeepMind’s AlphaCode [21] uses test cases to filter generated code, and AlphaEvolve [22] uses numeric feedback to iterate on and refine proposed solutions.
+
+2
+
+Rejection Sampling RS is routinely used to create synthetic data for model training [23–29], mostly in settings with a single canonical verifier. However, as a method for test-time scaling, RS has not received much attention in the literature to date. This is likely due to two practical disadvantages: Unlike for BoN, the sampling budget can only be controlled indirectly via choosing a decision threshold, and parallelization is difficult. Still, Ziegler et al. [30] use RS for safety filtering, while Chen et al. [31] study the interplay between majority voting and LLM-based answer filtering. Most similar to our work, Song et al. [15] empirically investigate the performance of RS when the generator and the verifier are based on the same LLM, while Stroebl et al. [32] find that scaling up a variant of rejection sampling for a fixed binary unit-test based verifier has limited benefits. Our work precisely characterizes the compute-scaling of RS performance, based on the ROC curve, and show that RS (partially) compensates for its practical disadvantages via improved performance compared to BoN at a fixed compute level.
+Best-of-N For BoN, theoretical work has analyzed the case of perfect verifiers, in which case BoN performance is equivalent to pass@N : Brown et al. [10] estimate pass@N scaling based on a per instance closed-form formula for expected accuracy and find aggregate performance to approximately follow a power law. Meanwhile, Schaeffer et al. [11] point out that the closed-form solution does not imply power law scaling per instance. The authors reconcile this by hypothesizing that the observed aggregate power-law scaling is caused by a heavy tail in the distribution of instance difficulties. That said, BoN can only achieve pass@N performance if the verifier is perfect, which is not realistic in most practical applications. While Chen et al. [33] relax the perfect-verifier assumption to better-than-chance pairwise comparisons, their results require errors to be independent across repetitions, which allows for arbitrarily high verifier accuracy via boosting.
+BoN with imperfect proxy scores f (X) has attracted substantial empirical interest [9, 34, 35]. However, most theoretical work on BoN has focused on how the number of samples N affects the answer quality as measured by the verifier score f (X) [36, 37]. Instead, our work focuses on how the ground-truth performance scales for unreliable verifiers. Most related to our work, a recent paper by Huang et al. [38] provides bounds on BoN performance, based on the mean squared error (MSE) between the score f (X) and the ground truth reward y(X). Rather than providing bounds, our work uses the ROC curve to fully characterize BoN performance in the context of binary ground truth rewards.
+3 Formal setup
+Throughout the rest of this work, we consider a fixed query q and a generative model gbase (the generator ) that produces responses X ∈ X . Let Pgbase denote the distribution over X induced by sampling from gbase (conditioned on the query q). We assume an unknown ground-truth labeling function y : X → {0, 1}, where y(X) = 1 iff X is a correct answer to the query q. In addition, we have access to a verifier score f : X → [0, 1] that is (supposedly) correlated with y. For example, this might be another LLM’s assessment of the correctness of the answer X to the query q. Based on f , we can then define a binary classifier hτ : X → {0, 1} by thresholding hτ (X) = I[f (X) ≥ τ ], where I is the indicator function. To handle possible score ties, we assume access to an independent uniform noise variable U ∈ [0, 1] and define the randomized verifier hτ,q(X, U ) = I[f (X) > τ ] + I[f (X) = τ ]I[U ≥ q], such that hτ = hτ,0. For notational convenience, we usually suppress the dependence on U , writing hτ,q(X).
+We now define key performance quantities of the generative model gbase and a binary classifier h:
+• π := ACC(gbase) = Pgbase [y(X) = 1] : the accuracy of the generative model gbase
+• T(gbase, h) = Pgbase [h(X) = 1|y(X) = 1]: the true positive rate (TPR) of the classifier h
+• F(gbase, h) = Pgbase [h(X) = 1|y(X) = 0]: the false positive rate (FPR) of the classifier h
+Throughout the paper, we assume that 0 < π < 1, as test-time scaling is impossible or unnecessary otherwise. Further, for a fixed verifier f , we define H(f ) as the set of all classifiers hτ,q, where τ, q ∈ [0, 1]. We then
+3
+
+refer to the classifier that maximizes true positive rate for a given false positive rate F as
+
+hF :=
+
+arg max
+
+T(gbase, h).
+
+(1)
+
+h∈H(f ): F(gbase,h)=F
+
+With this, we can formally describe the ROC curve of a verifier f :
+
+Definition 1. (ROC Curve) Given a fixed generator gbase and a verifier f , the ROC curve of f is the function T : [0, 1] → [0, 1] defined by: T(F) := T(gbase, hF ) = max {T(gbase, h) : h ∈ H(f ), F(gbase, h) = F} .
+In words, the ROC curve describes the true positive rate of all optimal classifiers hF and thus the Pareto optimal tradQeuoefrfys qbetween F(gbase, h) and T(gbase, h). Note that ROC curves T(F ) are (non-strictly) increasing in F. For additional context on ROC curves, see Section B.2.
+3.1 Two Methods for Test-time-scaling
+In the following sections, we fix a generator g and verifier f , and analyze the scaling of rejection sampling and Best-of-N. Both methods induce a new generative distribution over outputs X.
+
+90
+
+QuQeureyryq q
+
+VeVreifriiefirefr f (a) RS
+
+90
+
+Query q Query q
+
+Base model g
+
+Verifier f
+
+(b) Best-of-N (BoN) Figure 2: Two simple methods for test time scaling.
+
+Rejection Sampling (RS): We repeatedly draw outputs X ∼ Pgbase and apply a classifier hF ∈ H(f ) to each sample X to determine acceptance. The process halts and returns the first sample X such that hF(X) = 1. Assuming it halts, RS thus defines a new generative process ghF corresponding to the conditional distribution of X given hF(X) = 1, i.e.,
+
+PghF [X = x] := Pgbase [X = x|hF(X) = 1].
+
+(2)
+
+Decreasing the false positive rate F or increasing the threshold τ causes RS outputs X to have higher verifier scores f (X) at the cost of longer running times due to fewer outputs X being accepted.
+
+Best-of-N (BoN): We draw N independent samples X1, · · · , XN ∼ Pgbase from the generator and return the one with the highest score under f , i.e., arg max{Xi}i∈[N] f (Xi) with ties broken at random, using
+
+4
+
+independent uniform samples Ui ∈ [0, 1] as a tiebreaker. BoN induces a new generator gNf with outputs
+
+distributed as
+
+PgN f [X
+
+=
+
+x]
+
+:=
+
+P ⊗N
+gbase
+
+[
+
+arg max
+
+X ′ ∈{Xi }i∈[N ]
+
+f (X′)
+
+=
+
+x],
+
+(3)
+
+where
+
+P ⊗N
+gbase
+
+denotes the joint distribution of N
+
+independently sampled Xi
+
+∼ Pgbase .
+
+The running time of
+
+BoN can straightforwardly be adapted by increasing N , improving the average score f (X). For a summary
+
+of the notation introduced in this section and used throughout the paper, see Table 1.
+
+4 Rejection Sampling
+In the following section, we characterize how the ROC curve of a fixed verifier f affects the test-time scaling of the RS in terms of two key quantities: The compute cost of RS, and the accuracy ACC(ghF ) of the RS distribution PghF defined in Equation (2) for hF ∈ H(f ). We begin by deriving how the accuracy and compute cost of the generative process ghF vary with the false positive rate F.
+
+Compute cost Let N (F) denote the number of samples X drawn from the base distribution Pgbase until hF in Equation (1) accepts, i.e., hF(X) = 1. Then the average compute cost C(F) of RS – measured in terms of the number of samples and verifications1 – corresponds to E[N (F)]. Since N (F) follows a geometric
+distribution with success probability Pgbase [hF(X) = 1], we have
+
+1
+
+1
+
+C(F) := E[N (F)] = Pgbase [hF(X) = 1] = T(F) · π + F · (1 − π)
+
+(4)
+
+where π = ACC(gbase) is the accuracy of the generator gbase.
+
+Note that C(F) =
+
+1 π
+
+for a perfect classifier
+
+hF = y, while C(F) → ∞ when the probability of hF accepting an output x tends to zero.
+
+Accuracy RS is equivalent to the precision or positive predictive value Pgbase [y(X) = 1|hF(X) = 1] of the classifier hF. As observed by Song et al. [15], modifying the decision threshold τ and thus F and hF induces different accuracies for the output distribution ACC(ghF ). Combining Equation (1) and Definition 1, as well
+as the Bayes rule, we can write
+
+A¯f (F)
+
+:=
+
+ACC(ghF )
+
+=
+
+T(F)
+
+T(F) · π · π + F · (1
+
+−
+
+π)
+
+(5)
+
+whenever F and/or T are positive. In particular, A¯f (F) = π when hF(X) is independent of y(X), while for π > 0 and a perfect classifier hF = y, we get A¯f (F) = 1. Because T(F) increases in F, C(F) defined in Equation (4) decreases strictly. Thus, the function C(F) has an inverse F(C). With this, a change of variables in Equation (5) yields an expression for accuracy directly in terms of the expected compute C, i.e.,
+
+Af (C)
+
+:=
+
+A¯f (F(C))
+
+=
+
+T(F(C)) · π T(F(C)) · π + F(C) ·
+
+(1
+
+−
+
+π)
+
+=
+
+C
+
+·
+
+π
+
+·
+
+T(F(C ))
+
+(6)
+
+Throughout most of this section, we will drop the subscripts and write A(C) and A¯(F) respectively. In the next proposition, we derive the slope of the compute-performance curve as a function of the slope of the ROC curve T(F) and show that concave ROC curves imply monotonous scaling for RS.
+
+Proposition 1. Let f be a verifier and T : [0, 1] → [0, 1] be the ROC curve of f . If the derivative T′(F) exists at F, the derivative of the accuracy-compute curve at C(F ) is given by
+
+dA(C )
+
+(1 − π) (T(F) − FT′(F))
+
+=π dC C=C(F)
+
+1 + πT′(F) − π
+
+1Note that due to Wald’s equation, the expected number of tokens generated by an LLM (and an LLM-based verifier) during RS is proportional to the expected number of samples. For details, consider Section C.1.
+
+5
+
+For
+
+(strictly)
+
+concave
+
+ROC
+
+curves,
+
+dA(C ) dC
+
+C=C(F)
+
+is
+
+(strictly)
+
+positive
+
+whenever
+
+T′(F)
+
+exists.
+
+Proposition 1 is proven in Section D.1. Beyond monotonous scaling for concave ROC curves, it implies that when the ROC curve T(F) is piecewise linear, so is the accuracy A(C).
+
+4.1 Low-compute Regime
+
+We now analyze the performance of RS in the low-compute regime, which corresponds to using a classifier with high FPR (e.g., F ≈ 1) that accepts almost all outputs without much filtering. At the extreme of F = 1 at the top-right corner of the ROC curve, the generative process gh1 induced by the classifier h1 samples exactly once per accepted output, minimizing compute. As we slightly tighten the classifier by decreasing F from 1, compute increases and performance improves at the rate of
+
+dA(C )
+
+(π − 1)(1 − T′(1))
+
+dC
+
+=π
+C=1
+
+π − 1 − πT′(1)
+
+.
+
+(7)
+
+In particular, for the minimal possible slope T′(1) = 0, accuracy initially grows with compute at a rate of π. On the other extreme, when T′(1) = 1, there is no improvement with increased compute.
+
+TPR Accuracy
+TPR Accuracy
+
+1.0 Verifier ROC curve
+
+0.8
+
+0.6
+
+0.4
+
+Verifier 1
+
+0.2
+
+Verifier 2
+
+Chance
+
+0.0 0.00 0.25 0.50 0.75 1.00 FPR
+
+Inference Time Scaling
+
+0.5
+
+0.4
+
+RS
+
+BoN
+
+0.3
+
+0.2 10 20 30 40
+Number of Generations
+
+1.0 Verifier ROC curve
+
+0.8
+
+0.6
+
+0.4
+
+Verifier 1
+
+0.2
+
+Verifier 2
+
+Chance
+
+0.0 0.00 0.25 0.50 0.75 1.00 FPR
+
+Inference Time Scaling
+
+RS
+
+0.5
+
+BoN
+
+0.4
+
+0.3
+
+0.2 10 20 30 40
+Number of Generations
+
+(a) Different small-, same large-scale performance
+
+(b) Early scaling reverses at large scale
+
+Figure 3: Performance of RS (line) and BoN (scatter) with different verifiers (synthetic data).
+
+Figure 3a illustrates how the top-right corner determines early scaling: We plot two ROC curves that behave differently in the top-right corner, but the same in the bottom-left corner. As predicted by Equation (7), RS scales more quickly when the ROC curve is more “flat” near the top-right corner. Interestingly, the similarity of the ROC curves near the origin appears to coincide with diminishing performance differences in the high-compute limit. In the next section, we prove this observation.
+
+4.2 High-compute Regime
+We now characterize the performance of RS in the high-compute regime, which corresponds to using highly selective classifiers on the bottom-left corner of the ROC curve that accept few outputs—i.e., F ≈ 0. For intuition, consider an ROC that is linear around the origin, i.e. T(F) = αF for F ≪ 1. In that case, Proposition 1 implies that the derivative of the performance A(C) with respect to expected compute C is zero for small F – meaning that performance eventually plateaus as compute increases. More generally, our next proposition shows that the large-scale performance of RS is determined by the derivative of the ROC curve at the origin whenever T(0) = 0.
+
+Proposition 2. Let f be a verifier and T : [0, 1] → [0, 1] be the ROC curve of f . If T(0) = 0 and T(F) is continuously differentiable in a neighborhood of F = 0, we have
+
+T′(0) · π
+
+lim A(C)
+C →∞
+
+=
+
+T′(0)
+
+·
+
+π
+
++
+
+(1
+
+−
+
+. π)
+
+(8)
+
+6
+
+Otherwise if T (0) > 0, C(0) is finite and A¯(0) = A(C(0)) = limC→C(0) A(C) = 1.
+The proof of Proposition 2 follows directly from Equation (6) using Taylor’s theorem and L’Hospital (see Section D.3). Proposition 2 is in line with the large-scale behavior shown in Figure 3a: As both ROC curves have the same slope at the origin, their large-scale performance is the same. The opposite is observed in Figure 1: Here, the ROC curves have different slopes near the origin, but are similar in the top-right corner. As predicted by Proposition 2, RS performs substantially worse in the high-compute limit when the ROC curves have smaller slope near the origin.
+
+4.3 Can RS Performance be Extrapolated?
+So far we established in Equation (7) and Proposition 2 that the scaling in the low- and high-compute setting is determined by the local geometry of the ROC curve in the top-right vs the bottom-left corner respectively. As the geometry in neither of the corners puts strong constraints on the geometry in the other corner, without a priori knowledge of the ROC curve’s behavior near the origin, we cannot predict large-scale performance based on small-scale performance. Our next proposition formalizes this intuition.
+Proposition 3. Fix a compute budget B < supF C(F ) =: Cmax(f ) with Af (B) > 0, and suppose the RS accuracy Af (C) is known for all F with C(F) ≤ B for a fixed, unknown verifier f . Then:
+1. There exist verifiers f0, f1 consistent with the accuracies observed up to compute B, such that limC→Cmax(f0) Af0 (C) = 0 and limC→Cmax(f1) Af1 (C) = 1 respectively.
+2. Assuming f has a concave ROC curve and the left one-sided derivative of A(C) is strictly positive at C = B, there are consistent verifiers f˜A(B), f˜1 with concave ROC curves such that limC→Cmax(f˜A(B)) Af˜A(B) (C) = A(B) and limC→Cmax(f˜1) Af˜1 (C) = 1 respectively.
+We prove Proposition 3 in Section D.5. It implies that observing RS performance at small scales, we can usually not distinguish between the two cases of i) no further performance gains from scaling and ii) eventual perfect performance. This can be observed empirically in Figure 1, where both verifiers lead to the same performance at small compute, but performance diverges at high-compute. Figure 3b shows an even more extreme case: While RS initially scales substantially faster for the blue ROC curve, performance quickly stagnates. Correspondingly, RS with the orange ROC curve reaches substantially higher performance levels, despite the slower initial scaling.
+
+4.4 RS and Reinforcement Learning
+
+Recently, Xiong et al. [27] have demonstrated that fine-tuning an LLM to match its own rejection sampling distribution for a given reward r is competitive with reinforcement learning (RL) using the same reward. Our next proposition provides a theoretical justification for this observation, showing that the optimal KLregularized RL policy converges to RS, as we let regularization go to zero:
+Proposition 4. Let g∗(β) be the optimal solution to the KL-regularized reinforcement learning problem arg maxg∗(β)[Eg∗(β)[r(X)] − βDKL[Pg∗(β)||Pgbase ]] for β > 0 and deterministic reward r(x) = I[f (x) ≥ τ ], where I is the indicator function. Then as long as Pgbase [f (X) ≥ τ ] > 0, we have
+
+lim
+β→0
+
+Pg∗ (β) [X ∈
+
+S]
+
+=
+
+Pgbase [X ∈
+
+S|f (X)
+
+≥
+
+τ]
+
+for any measurable set S.
+We prove Proposition 4 in Section D.4. Combined with [27], it suggests that the limiting performance of generators trained by RL might be given by Equation (8), just as for RS.
+
+7
+
+5 Best-of-N
+
+While the scaling of RS has a clear and simple dependence on the ROC curve, the amount of compute used by RS is random, and its expectation only implicitly depends on the chosen threshold τ . Compared to that, BoN gives users the ability to explicitly specify a deterministic amount of compute N . In this section, we switch our focus to the scaling behavior of Best-of-N (BoN).
+As in the previous section, we treat the verifier f as fixed and write gN rather than gNf to denote the output distribution of BoN as defined in (3). The accuracy of BoN is equal to the probability that the highest-scoring sample X⋆ among N draws is a correct answer, i.e. ACC(gN ) = PgN [y(X⋆) = 1]. While RS is governed by the local geometry of the ROC curve, we will see that the scaling behavior of BoN depends on the global properties. We begin by defining the probability that BoN produces a correct answer, conditional on p of the N samples being correct,
+
+
+
+
+
+H(k, p) := Pgbase y arg max f (Xi) = 1
+
+y(Xi) = p .
+
+{Xi }i∈[k+p]
+
+i∈[N ]
+
+It then follows that the accuracy of BoN can be expressed by
+
+ACC(gN ) = Ep∼B(π,N)[H(N − p, p)],
+
+(9)
+
+where B(π, N ) denotes the binomial distribution with success probability π and N trials.
+
+We note that absent ties, H(1, 1) equals the area under the ROC curve (AUROC). Inspired by Scherlis [39], we find that H(k, p) can be written as a weighted integral over the ROC curve for any k and p. This allows us to cast the BoN accuracy ACC(gN ) as an integral over the ROC curve:
+
+Proposition 5. Let f be a score with ROC curve T (F ). Define ψ(F ) := (1 − π)(1 − F ) + π(1 − T (F )). Then for N ≥ 2, the accuracy of BoN is given by
+
+1
+
+ACC(gN ) = 1 − (1 − π)N ψ(F )N−1dF.
+
+(10)
+
+0
+
+If T (F ) is concave, the BoN accuracy ACC(gN ) is non-decreasing in N .
+
+We prove Proposition 5 in Section D.6. Note that in the case of a perfect verifier y = f , we have T (F ) = 1 and thus ψ(F ) = (1 − π)(1 − F ), such that Proposition 5 yields the well-known formula 1 − (1 − π)N for pass@N. In addition, the proposition implies that when the ground truth y(x) is binary, overoptimization [34]—where actual performance worsens as more samples are used— can only be a problem for BoN when the verifier’s ROC curve is non-concave.
+
+5.1 Low-compute Regime
+For N = 2, noting that H(0, 2) = 1, H(2, 0) = 0, the expectation in Equation (9) is fully determined by the area under the ROC curve H(1, 1) and the original task performance π. In this case, we obtain a simple formula for the performance gain going from Best-of-1 to Best-of-2 sampling:
+ACC(g2) − ACC(g1) = π2 + 2π(1 − π)H(1, 1) − π
+For a random-equivalent verifier, H(1, 1) = 0.5 such that the performance gain equals zero, while for the perfect verifier f = y the gain equals π(1 − π). Notably, this maximal possible “slope” of π(1 − π) is substantially below the same slope of π for RS at C = F = T = 1, suggesting that RS might outperform BoN when controlling for compute. Our next proposition confirms this:
+
+8
+
+Proposition 6. Let f be a verifier with concave ROC curve. Set FN to be the solution to C(FN ) = N and fix any N ∈ N for which FN exists. Then, RS with the verifier hFN outperforms BoN, i.e. ACC(ghFN ) ≥ ACC(gN ).
+We prove Proposition 6 in Section D.9. Interestingly, the advantage of RS vanishes in the limit: In the next subsection, we analyze the large-scale limit of BoN, and show that it matches the performance of RS we established in Proposition 2.
+5.2 High-compute Regime
+While the integral formula for the performance of BoN from Proposition 5 is harder to analyze than the more local formula for the performance of RS from Equation (6), our next theorem shows that both methods still perform the same in the large scale limit.
+
+Theorem 1. In the setting of Proposition 5, assume that T(F) is continuously differentiable in a neighborhood of F = 0. Then if T(0) > 0, we have limN→∞ ACC(gN ) = 1. Otherwise if T(0) = 0,
+
+T′(0) · π
+
+lim ACC(gN )
+N →∞
+
+=
+
+T′(0) · π
+
++ (1 −
+
+. π)
+
+Theorem 1 is proven in Section D.7. Intuitively, for large N , ACC(gN ) is mostly determined by the largest values of ψ(F ) = (1 − π)(1 − F ) + π(1 − T (F )), which correspond to small F and T (F ). Thus, the limiting behavior of BoN is determined by behavior of T (F ) near the origin.
+Comparing with Proposition 2, the high-compute limit of BoN performance ACC(gN ) is equal to the highcompute limit for RS. Combined with Proposition 4, this suggests that Theorem 1 might point to a more fundamental limit to the performance gains achievable with imperfect verifiers. Due to the connection between resampling and RL we discussed in Section 4.4, such limit might also extend to RL.
+
+5.3 Can BoN Performance be Extrapolated?
+As in Section 4.3 we investigate whether it is possible to extrapolate BoN performance from observations at low compute without knowing the ROC curve. We again provide a negative result: Despite its smoother scaling, the limiting performance of BoN remains impossible to predict from small-scale observations, especially when the ROC curve cannot be guaranteed to be concave.
+
+Proposition 7. Consider a verifier f such that limN→∞ ACC(gNf ) = c for 0 < c < 1. Then for any n ∈ N and ϵ > 0, there are verifiers f˜0, f˜1 such that |ACC(gNf ) − ACC(gNf˜i )| ≤ ϵ for all N ≤ n and i ∈ {0, 1}, but
+
+lim
+N →∞
+
+ACC(gNf˜0 )
+
+=
+
+0
+
+while
+
+lim
+N →∞
+
+ACC(gNf˜1 )
+
+=
+
+1.
+
+If f has a concave ROC curve, the verifier f˜1 can be chosen to have a concave ROC curve as well.
+
+We prove Proposition 7 in Section D.12. Analogously to Proposition 3, it shows that without further assumptions, any early scaling in BoN is compatible with both zero and perfect performance ACC(gN ) in the large N → ∞ limit. Even assuming concavity, it remains impossible to derive meaningful upper bounds on large scale performance by extrapolating from smaller scales.
+
+6 Experiments
+In this section, we evaluate a series of open-weight instruction-tuned LLMs from the Qwen3 [40] and LLama [41] families as both generators and verifiers on questions from GSM8K [9] and MATH500 [42]. To generate an
+
+9
+
+answer x, we use few-shot prompting with 5 random train examples and temperature t = 1. For verification, we prompt models to score answer correctness from 0 to 10, after employing a chain of thought [43, 44] and normalize the scores to lie in [0, 1]. To increase the resolution of the score, we repeat this process five times per answer and use the average of the responses as the final score f (X). Further implementation details are described in Appendix E.
+
+True Positive Rate Accuracy
+
+Verifier ROC
+1.00
+
+0.75
+
+0.50
+
+0.25
+Llama-4-17B-16E
+
+Llama-3.2-3B
+0.00
+
+0.0
+
+0.5
+
+1.0
+
+False Positive Rate
+
+0.22 Verifier: Llama-3.2-3B
+
+Verifier: Llama-4-17B-16E
+
+0.8 0.20
+
+0.6 0.18
+0.4 0.16
+0.2 0.14
+12345
+Number of Generations
+
+RS BoN Empirical Predicted
+10 20 30 40 50
+Number of Generations
+
+Figure 4: Empirical performance (x markers) of RS (purple) and BoN (olive) on GSM8K test question 2, overlaid with theoretical predictions (lines). Dotted: Llama-3.2-3B as verifier (single COT). Solid: Llama-4-17B-16E as verifier (single COT). Controlling for the number of generated samples, RS consistently outperforms BoN for both verifiers. Generator: Llama-3.2-3B.
+
+In Sections 4 and 5, we rigorously characterized how the per-instance generative accuracy of BoN and RS scales with test-time compute. Correspondingly, we now validate the theoretical predictions for BoN and RS on individual queries. For a small set of queries, we sample and score 1000 responses using different Qwen3 and LLama models as both generators and verifiers. These samples are used to both i) simulate BoN and RS by resampling and ii) estimate different verifiers’ ROC curves. We then use these ROC estimates to predict the accuracies for both RS and BoN using Equation (5) and Equation (10) respectively. Note that RS often terminates after a small number of samples, even at the maximal threshold of τ = 1. To simulate RS for larger numbers of samples, we thus use h1,1−q only accepting q% of outputs with score f (X) = 1. Due to Proposition 1, RS with the resulting classifier uses more samples than h1, but is no more accurate.
+Across the board, our theory predicts both methods’ accuracies with high precision (see results on additional questions in Appendix E). Exemplarily, Figure 1 shows the results for a Qwen3 1.7B generator on GSM8K question i = 58, which illustrates the issues discussed in Proposition 3 particularly well. As predicted by Proposition 1, since the ROC curve plateaus near F = 1 (top-right portion), early RS scaling follows the same linear trend for all verifiers. Similarly BoN performance is almost identical up until N = 3, but diverges at higher compute. This is in line with Proposition 2, predicting that different ROC slopes at F = 0 lead to different performance levels at high compute. Comparing the middle and right panel, we can also see that RS outperforms BoN for fixed compute.
+This can be observed more directly in Figure 4, which shows results for a Llama-3.2-3B generator on GSM8K question i = 2 with verifiers using a single chain of thought. We plot RS and BoN performance for the same verifier in the same panel and observe a stark difference between both methods’ scaling, as predicted by Proposition 6. Notably, RS consistently outperforms BoN, despite some non-concavity in the ROC curve of Llama-3.2-3B. While the relative prediction error becomes noticeable in the middle panel, the absolute errors remain below one percentage point.
+
+Aggregate results Our theoretical results on the predictability of scaling and the dominance of RS over BoN are restricted to fixed queries. However, one might intuitively expect them to also apply on aggregate over a larger dataset D of queries. To test this, we run RS and BoN on each query q in the GSM8K and MATH500 test sets for given thresholds τ (q) and numbers of BoN samples N . As mentioned before, choosing
+
+10
+
+Accuracy
+
+0.9 0.8 0.7 0.6
+2
+
+MATH500
+
+4
+
+6
+
+8 10 12 14
+
+Average Number of Generations
+
+0.9 0.8 0.7
+2
+
+GSM8K
+
+Q3 32B (RS, variable ) Q3 4B (RS, variable )
+
+Q3 32B (BoN) Q3 4B (BoN)
+
+4
+
+6
+
+8 10 12 14
+
+Average Number of Generations
+
+Accuracy
+
+0.9 0.8 0.7 0.6
+2
+
+(a) Rejection Sampling with heuristic difficulty-based thresholding.
+
+MATH500
+
+GSM8K
+
+0.9
+
+4
+
+6
+
+8 10 12 14
+
+Average Number of Generations
+
+0.8
+0.7 2
+
+Q3 32B (Capped RS) Q3 4B (Capped RS)
+
+Q3 32B (BoN) Q3 4B (BoN)
+
+4
+
+6
+
+8 10 12 14
+
+Average Number of Generations
+
+(b) Capped Rejection Sampling. Figure 5: Aggregate accuracy of BoN vs RS on MATH500 (left) and GSM8K (right). Dotted lines: Bo25 performance. Controlled for compute RS consistently outperforms BoN. Verifiers: Qwen3-32B (blue), and 4B (orange). Generator: Qwen3-1.7B. Error bars: Exact 90% CIs.
+
+a good threshold τ (q) for a given query q can be challenging. However, a separate problem arises when using RS over multiple queries: Using the same threshold τ for all queries can cause large variance in the false positive rates F and compute costs C(F ) across queries. In practice, some queries q receive high scores f (x) for most answers x and thus require large thresholds τ ≈ 1 to reliably identify correct answers. Meanwhile as shown in Figure E.1, scores f (x) ≈ 1 are exceedingly rare for a small set of hard queries q, such that running RS with a high constant threshold for the whole dataset may run indefinitely. To address this, we consider two approaches: a difficulty-based heuristic to adjust the threshold τ per query, and a “hybrid” approach that starts with RS for a constant τ , but reverts to BoN after a fixed number of samples.
+
+First, we implemented a simple two-tier heuristic based on query difficulty: For t ∈ [0, 1], we use the
+
+threshold τ (q) = t for “easy” queries where the generator g produces correct answers x at least 1% of the
+
+time,
+
+and
+
+the
+
+threshold
+
+τ (q) =
+
+t 2
+
+for
+
+the
+
+remaining
+
+“hard”
+
+queries.
+
+Figure
+
+5a
+
+plots
+
+this
+
+method
+
+and
+
+BoN’s
+
+average accuracy against their respective average number of generated samples, with error bars indicating
+
+90% confidence intervals for accuracy. The figure replicates several of our key observations from the single-
+
+query setting: On both datasets, controlling for compute, RS outperforms BoN, but the gap between the
+
+methods vanishes at larger compute levels. Additionally on GSM8K, performance for the Qwen3-4B and
+
+Qwen3-32B verifiers is the same at low compute, but a noticeable gap between the verifiers emerges at larger
+
+compute. This indicates that we cannot rely on extrapolation to predict performance for high levels of
+
+test-time compute.
+
+However, difficulty-based thresholds τ (q) are challenging to implement in practice, when query difficulty is unknown. A promising alternative are “hybrid” methods that use a threshold τ that works well for most queries, while limiting the compute wasted on queries for which that threshold is rarely reached. A simple approach is “Capped Rejection Sampling”: We fix the same threshold τ for every query and sample answers x until either f (x) ≥ τ , or we have sampled 25 times. In the latter case, we return the answer x with the
+
+11
+
+highest score f (x) among our samples. Figure 5b shows this works well in practice: In all cases, CRS matches Bo25 performance, but requires substantially fewer samples. Furthermore, Capped RS performs very similar to the variable threshold heuristic proposed in the previous paragraph, while arguably being simpler to implement. Additional experiments on GPQA (STEM reasoning) and HumanEval+ (Code generation) can be found in Section E.
+
+7 Discussion
+Our results precisely quantify the limitations of resampling with imperfect verifiers. Both theoretical and empirical results indicate limited dependence between verifier performance at low and high test-time compute, cautioning against trend extrapolation as a means to predict performance. Our work opens up several new lines of inquiry: On the theoretical side, future work could explore how distributional assumptions — on the per-item accuracies π of the generator gbase and the per-item ROC curves — affect our conclusions regarding extrapolability and the dominance of RS over BoN. On the methodological side, further refinement and analysis of “hybrid” methods is a promising avenue. In addition, the dependency of early and later testtime-scaling on different regions of the ROC curve motivates future work on training customized verifiers for different test-time budgets.
+
+Acknowledgments
+Florian Dorner is grateful for financial support from the Max Planck ETH Center for Learning Systems (CLS). The authors thank the International Max Planck Research School for Intelligent Systems (IMPRSIS) for supporting Andr´e F. Cruz.
+
+References
+
+[1] OpenAI.
+
+Learning to reason with llms.
+
+https://openai.com/index/
+
+learning-to-reason-with-llms/, September 2024. OpenAI research blog post.
+
+[2] Niklas Muennighoff, Zitong Yang, Weijia Shi, Xiang Lisa Li, Li Fei-Fei, Hannaneh Hajishirzi, Luke Zettlemoyer, Percy Liang, Emmanuel Cand`es, and Tatsunori B Hashimoto. s1: Simple test-time scaling. In Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing, pages 20286–20332, 2025.
+
+[3] Daya Guo, Dejian Yang, Haowei Zhang, Junxiao Song, Ruoyu Zhang, Runxin Xu, Qihao Zhu, Shirong Ma, Peiyi Wang, Xiao Bi, et al. Deepseek-r1: Incentivizing reasoning capability in llms via reinforcement learning. arXiv preprint arXiv:2501.12948, 2025.
+
+[4] Team Kimi, Angang Du, Bofei Gao, Bowei Xing, Changjiu Jiang, Cheng Chen, Cheng Li, Chenjun Xiao, Chenzhuang Du, Chonghua Liao, et al. Kimi k1. 5: Scaling reinforcement learning with llms. arXiv preprint arXiv:2501.12599, 2025.
+
+[5] Yuxiao Qu, Matthew Y. R. Yang, Amrith Setlur, Lewis Tunstall, Edward Emanuel Beeching, Ruslan Salakhutdinov, and Aviral Kumar. Optimizing test-time compute via meta reinforcement finetuning. In International Conference on Machine Learning, 2025.
+
+[6] Pranjal Aggarwal and Sean Welleck. L1: Controlling how long a reasoning model thinks with reinforcement learning. In Conference on Language Modeling, 2025.
+
+[7] Wojciech Zaremba, Evgenia Nitishinskaya, Boaz Barak, Stephanie Lin, Sam Toyer, Yaodong Yu, Rachel Dias, Eric Wallace, Kai Xiao, Johannes Heidecke, et al. Trading inference-time compute for adversarial robustness. arXiv preprint arXiv:2501.18841, 2025.
+
+12
+
+[8] Koray Kavukcuoglu. Gemini 2.5: Our most intelligent ai model. https://blog.google/technology/ google-deepmind/gemini-model-thinking-updates-march-2025/#gemini-2-5-thinking, March 2025. Google DeepMind blog post.
+[9] Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano, Christopher Hesse, and John Schulman. Training verifiers to solve math word problems. arXiv preprint arXiv:2110.14168, 2021.
+[10] Bradley Brown, Jordan Juravsky, Ryan Ehrlich, Ronald Clark, Quoc V Le, Christopher R´e, and Azalia Mirhoseini. Large language monkeys: Scaling inference compute with repeated sampling. arXiv preprint arXiv:2407.21787, 2024.
+[11] Rylan Schaeffer, Joshua Kazdan, John Hughes, Jordan Juravsky, Sara Price, Aengus Lynch, Erik Jones, Robert Kirk, Azalia Mirhoseini, and Sanmi Koyejo. How do large language monkeys get their power (laws)? In International Conference on Machine Learning, 2025.
+[12] Xin Zhou, Duc-Manh Tran, Thanh Le-Cong, Ting Zhang, Ivana Clairine Irsan, Joshua Sumarlin, Bach Le, and David Lo. Comparison of static application security testing tools and large language models for repo-level vulnerability detection. arXiv preprint arXiv:2407.16235, 2024.
+[13] Ivo Petrov, Jasper Dekoninck, Lyuben Baltadzhiev, Maria Drencheva, Kristian Minchev, Mislav Balunovi´c, Nikola Jovanovi´c, and Martin Vechev. Proof or bluff? evaluating llms on 2025 usa math olympiad. arXiv preprint arXiv:2503.21934, 2025.
+[14] Audrey Huang, Adam Block, Dylan J Foster, Dhruv Rohatgi, Cyril Zhang, Max Simchowitz, Jordan T Ash, and Akshay Krishnamurthy. Self-improvement in language models: The sharpening mechanism. In International Conference on Learning Representations, 2025.
+[15] Yuda Song, Hanlin Zhang, Udaya Ghai, Carson Eisenach, Sham M Kakade, and Dean Foster. Mind the gap: Examining the self-improvement capabilities of large language models. In International Conference on Learning Representations, 2025.
+[16] Anna Bavaresco, Raffaella Bernardi, Leonardo Bertolazzi, Desmond Elliott, Raquel Fern´andez, Albert Gatt, Esam Ghaleb, Mario Giulianelli, Michael Hanna, Alexander Koller, Andre Martins, Philipp Mondorf, Vera Neplenbroek, Sandro Pezzelle, Barbara Plank, David Schlangen, Alessandro Suglia, Aditya K Surikuchi, Ece Takmaz, and Alberto Testoni. LLMs instead of human judges? a large scale empirical study across 20 NLP evaluation tasks. In Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), 2025.
+[17] Florian E. Dorner, Vivian Yvonne Nastl, and Moritz Hardt. Limits to scalable evaluation at the frontier: LLM as judge won’t beat twice the data. In International Conference on Learning Representations, 2025.
+[18] WWTG Peterson, T Birdsall, and We Fox. The theory of signal detectability. Transactions of the IRE professional group on information theory, 4(4):171–212, 1954.
+[19] Qiyuan Zhang, Fuyuan Lyu, Zexu Sun, Lei Wang, Weixu Zhang, Wenyue Hua, Haolun Wu, Zhihan Guo, Yufei Wang, Niklas Muennighoff, et al. A survey on test-time scaling in large language models: What, how, where, and how well? arXiv preprint arXiv:2503.24235, 2025.
+[20] Anthropic. Introducing claude 4. https://www.anthropic.com/news/claude-4, May 2025. Blog post. Accessed 30 May 2025.
+[21] Yujia Li, David Choi, Junyoung Chung, Nate Kushman, Julian Schrittwieser, R´emi Leblond, Tom Eccles, James Keeling, Felix Gimeno, Agustin Dal Lago, et al. Competition-level code generation with alphacode. Science, 378(6624):1092–1097, 2022.
+13
+
+[22] Alexander Novikov, Ngaˆn Vu, Marvin Eisenberger, Emilien Dupont, Po-Sen Huang, Adam Zsolt Wagner, Sergey Shirobokov, Borislav Kozlovskii, Francisco JR Ruiz, Abbas Mehrabian, et al. Alphaevolve: A coding agent for scientific and algorithmic discovery. Google DeepMind, 2025.
+[23] Eric Zelikman, Yuhuai Wu, Jesse Mu, and Noah Goodman. Star: Bootstrapping reasoning with reasoning. Advances in Neural Information Processing Systems, 35:15476–15488, 2022.
+[24] Asaf Yehudai, Boaz Carmeli, Yosi Mass, Ofir Arviv, Nathaniel Mills, Eyal Shnarch, and Leshem Choshen. Achieving human parity in content-grounded datasets generation. In International Conference on Learning Representations, 2024.
+[25] Jonathan Uesato, Nate Kushman, Ramana Kumar, Francis Song, Noah Siegel, Lisa Wang, Antonia Creswell, Geoffrey Irving, and Irina Higgins. Solving math word problems with process-and outcomebased feedback. arXiv preprint arXiv:2211.14275, 2022.
+[26] Xinyu Zhu, Junjie Wang, Lin Zhang, Yuxiang Zhang, Yongfeng Huang, Ruyi Gan, Jiaxing Zhang, and Yujiu Yang. Solving math word problems via cooperative reasoning induced language models. In The 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pages 4471–4485, 2023. doi: 10.18653/v1/2023.acl-long.245.
+[27] Wei Xiong, Jiarui Yao, Yuhui Xu, Bo Pang, Lei Wang, Doyen Sahoo, Junnan Li, Nan Jiang, Tong Zhang, Caiming Xiong, et al. A minimalist approach to llm reasoning: from rejection sampling to reinforce. arXiv preprint arXiv:2504.11343, 2025.
+[28] Zheng Yuan, Hongyi Yuan, Chengpeng Li, Guanting Dong, Keming Lu, Chuanqi Tan, Chang Zhou, and Jingren Zhou. Scaling relationship on learning mathematical reasoning with large language models. arXiv preprint arXiv:2308.01825, 2023.
+[29] Florian E. Dorner, Momchil Peychev, Nikola Konstantinov, Naman Goel, Elliott Ash, and Martin Vechev. Human-guided fair classification for natural language processing. In International Conference on Learning Representations, 2023.
+[30] Daniel Ziegler, Seraphina Nix, Lawrence Chan, Tim Bauman, Peter Schmidt-Nielsen, Tao Lin, Adam Scherlis, Noa Nabeshima, Benjamin Weinstein-Raun, Daniel de Haas, et al. Adversarial training for high-stakes reliability. Advances in Neural Information Processing Systems, 35:9274–9286, 2022.
+[31] Lingjiao Chen, Jared Davis, Boris Hanin, Peter Bailis, Ion Stoica, Matei Zaharia, and James Zou. Are more llm calls all you need? towards the scaling properties of compound ai systems. Advances in Neural Information Processing Systems, 37:45767–45790, 2024.
+[32] Benedikt Stroebl, Sayash Kapoor, and Arvind Narayanan. Inference scaling flaws: The limits of llm resampling with imperfect verifiers. arXiv preprint arXiv:2411.17501, 2024.
+[33] Yanxi Chen, Xuchen Pan, Yaliang Li, Bolin Ding, and Jingren Zhou. Provable scaling laws for the testtime compute of large language models. In The Thirty-ninth Annual Conference on Neural Information Processing Systems, 2025.
+[34] Leo Gao, John Schulman, and Jacob Hilton. Scaling laws for reward model overoptimization. In International Conference on Machine Learning, pages 10835–10866. PMLR, 2023.
+[35] Thomas Coste, Usman Anwar, Robert Kirk, and David Krueger. Reward model ensembles help mitigate overoptimization. In International Conference on Learning Representations, 2024.
+[36] Ahmad Beirami, Alekh Agarwal, Jonathan Berant, Alexander Nicholas D’Amour, Jacob Eisenstein, Chirag Nagpal, and Ananda Theertha Suresh. Theoretical guarantees on the best-of-n alignment policy. In International Conference on Machine Learning, 2025.
+14
+
+[37] Lin Gui, Cristina Garbacea, and Victor Veitch. Bonbon alignment for large language models and the sweetness of best-of-n sampling. In Advances in Neural Information Processing Systems, 2024.
+[38] Audrey Huang, Adam Block, Qinghua Liu, Nan Jiang, Akshay Krishnamurthy, and Dylan J Foster. Is best-of-n the best of them? coverage, scaling, and optimality in inference-time alignment. In International Conference on Machine Learning, 2025.
+[39] Adam Scherlis. A generalization of roc auc for binary classifiers, 2021. URL https://adam.scherlis. com/2021/12/04/a-generalization-of-roc-auc-for-binary-classifiers/. Blog post.
+[40] An Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo Zheng, Bowen Yu, Chang Gao, Chengen Huang, Chenxu Lv, Chujie Zheng, Dayiheng Liu, Fan Zhou, Fei Huang, Feng Hu, Hao Ge, Haoran Wei, Huan Lin, Jialong Tang, Jian Yang, Jianhong Tu, Jianwei Zhang, Jianxin Yang, Jiaxi Yang, Jing Zhou, Jingren Zhou, Junyang Lin, Kai Dang, Keqin Bao, Kexin Yang, Le Yu, Lianghao Deng, Mei Li, Mingfeng Xue, Mingze Li, Pei Zhang, Peng Wang, Qin Zhu, Rui Men, Ruize Gao, Shixuan Liu, Shuang Luo, Tianhao Li, Tianyi Tang, Wenbiao Yin, Xingzhang Ren, Xinyu Wang, Xinyu Zhang, Xuancheng Ren, Yang Fan, Yang Su, Yichang Zhang, Yinger Zhang, Yu Wan, Yuqiong Liu, Zekun Wang, Zeyu Cui, Zhenru Zhang, Zhipeng Zhou, and Zihan Qiu. Qwen3 technical report. arXiv preprint arXiv:2505.09388, 2025.
+[41] Aaron Grattafiori, Abhimanyu Dubey, Abhinav Jauhri, Abhinav Pandey, Abhishek Kadian, Ahmad Al-Dahle, Aiesha Letman, Akhil Mathur, Alan Schelten, Alex Vaughan, et al. The llama 3 herd of models. arXiv preprint arXiv:2407.21783, 2024.
+[42] Dan Hendrycks, Collin Burns, Saurav Kadavath, Akul Arora, Steven Basart, Eric Tang, Dawn Song, and Jacob Steinhardt. Measuring mathematical problem solving with the MATH dataset. In Advances in Neural Information Processing Systems Datasets and Benchmarks Track (Round 2), 2021.
+[43] Katherine Tian, Eric Mitchell, Allan Zhou, Archit Sharma, Rafael Rafailov, Huaxiu Yao, Chelsea Finn, and Christopher D Manning. Just ask for calibration: Strategies for eliciting calibrated confidence scores from language models fine-tuned with human feedback. In Conference on Empirical Methods in Natural Language Processing, 2023.
+[44] Andr´e F. Cruz, Moritz Hardt, and Celestine Mendler-Du¨nner. Evaluating language models as risk scores. In Conference on Neural Information Processing Systems Datasets and Benchmarks Track, 2024.
+[45] Weihao Zeng, Yuzhen Huang, Qian Liu, Wei Liu, Keqing He, Zejun MA, and Junxian He. SimpleRL-zoo: Investigating and taming zero reinforcement learning for open base models in the wild. In Conference on Language Modeling, 2025.
+[46] NovaSky Team. Sky-t1: Train your own o1 preview model within $450. https://novaskyai.github.io/posts/sky-t1, 2025. Accessed: 2025-01-09.
+[47] Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Fei Xia, Ed Chi, Quoc V Le, Denny Zhou, et al. Chain-of-thought prompting elicits reasoning in large language models. Advances in Neural Information Processing Systems, 35:24824–24837, 2022.
+[48] Takeshi Kojima, Shixiang (Shane) Gu, Machel Reid, Yutaka Matsuo, and Yusuke Iwasawa. Large language models are zero-shot reasoners. In Advances in Neural Information Processing Systems, volume 35, pages 22199–22213, 2022.
+[49] Yuyang Wu, Yifei Wang, Ziyu Ye, Tianqi Du, Stefanie Jegelka, and Yisen Wang. When more is less: Understanding chain-of-thought length in llms. arXiv preprint arXiv:2502.07266, 2025.
+[50] Yang Yue, Zhiqi Chen, Rui Lu, Andrew Zhao, Zhaokai Wang, Yang Yue, Shiji Song, and Gao Huang. Does reinforcement learning really incentivize reasoning capacity in LLMs beyond the base model? In The Thirty-ninth Annual Conference on Neural Information Processing Systems, 2025.
+15
+
+[51] Tom Fawcett. An introduction to roc analysis. Pattern recognition letters, 27(8):861–874, 2006. [52] Jesse Davis and Mark Goadrich. The relationship between precision-recall and roc curves. In Interna-
+tional conference on Machine learning, pages 233–240, 2006. [53] Lori E Dodd and Margaret S Pepe. Partial auc estimation and regression. Biometrics, 59(3):614–623,
+2003. [54] Wentao Shi, Chenxu Wang, Fuli Feng, Yang Zhang, Wenjie Wang, Junkang Wu, and Xiangnan He.
+Lower-left partial auc: An effective and efficient optimization metric for recommendation. In ACM Web Conference 2024, pages 3253–3264, 2024. [55] Michael Mitzenmacher and Eli Upfal. Probability and computing: Randomization and probabilistic techniques in algorithms and data analysis. Cambridge university press, 2017. [56] Paul Embrechts and Marius Hofert. A note on generalized inverses. Mathematical Methods of Operations Research, 77(3):423–432, 2013. [57] RT Rockafellar. Convex analysis. Princeton Math. Series, 28, 1970. [58] Ludger Ru¨schendorf. On the distributional transform, sklar’s theorem, and the empirical copula process. Journal of statistical planning and inference, 139(11):3921–3927, 2009. [59] Leo Gao, Jonathan Tow, Baber Abbasi, Stella Biderman, Sid Black, Anthony DiPofi, Charles Foster, Laurence Golding, Jeffrey Hsu, Alain Le Noac’h, Haonan Li, Kyle McDonell, Niklas Muennighoff, Chris Ociepa, Jason Phang, Laria Reynolds, Hailey Schoelkopf, Aviya Skowron, Lintang Sutawika, Eric Tang, Anish Thite, Ben Wang, Kevin Wang, and Andy Zou. The language model evaluation harness, 07 2024. URL https://zenodo.org/records/12608602. [60] David Rein, Betty Li Hou, Asa Cooper Stickland, Jackson Petty, Richard Yuanzhe Pang, Julien Dirani, Julian Michael, and Samuel R Bowman. Gpqa: A graduate-level google-proof q&a benchmark. In First Conference on Language Modeling, 2024. [61] Jiawei Liu, Chunqiu Steven Xia, Yuyao Wang, and Lingming Zhang. Is your code generated by chatGPT really correct? rigorous evaluation of large language models for code generation. In Thirty-seventh Conference on Neural Information Processing Systems, 2023. [62] Thomas Wolf, Lysandre Debut, Victor Sanh, Julien Chaumond, Clement Delangue, Anthony Moi, Pierric Cistac, Tim Rault, R´emi Louf, Morgan Funtowicz, Joe Davison, Sam Shleifer, Patrick von Platen, Clara Ma, Yacine Jernite, Julien Plu, Canwen Xu, Teven Le Scao, Sylvain Gugger, Mariama Drame, Quentin Lhoest, and Alexander M. Rush. Transformers: State-of-the-art natural language processing. In Conference on Empirical Methods in Natural Language Processing: System Demonstrations, pages 38–45, 2020.
+16
+
+A Notation Table
+
+Symbol
+q g Pg x f : X → [0, 1] hτ (x) hτ,q(x, u) H(f ) gNf gN gh y : X → {0, 1} ACC(g) π T(g, h) F(g, h) T(·) : [0, 1] → [0, 1] hF N (F) C (F) A¯(F) A(C ) ψ(F ) ψ−1(a) ψˆ−1(a) ˆb−x 1(a) ACC(gNψˆ−1 )
+
+Description
+A query or prompt given to the generator A generator model (e.g., an LLM) The distribution induced by a generator g A text response sampled from g, i.e., x ∼ Pg Score function estimating the correctness of x Classifier that accepts if f (x) ≥ τ Classifier that accepts if f (x) > τ or f (x) = τ and u ≥ q The set of all classifier hτ,q induced by thresholding the verifier f
+Best-of-N sampler (for score f ) Best-of-N sampler (when score f is clear from context) Rejection-sampled generator: sample x ∼ Pg until h(x) = 1 Ground-truth label indicating whether x is a correct response Accuracy of a generator: Prx∼Pg [y(x) = 1] Accuracy ACC(gbase) for the base generator gbase True positive rate of classifier h under Pg False positive rate of classifier h under Pg ROC curve given by T(F) = max {T(gbase, h) : h ∈ H(f ), F(gbase, h) = F}. Classifier h with best T, given F: arg maxh∈H(f): F(g,h)=F T(g, h) Number of samples drawn from g until first accepted by hF Expected number of samples before acceptance: E(N (F)) Accuracy ACC(ghF ) viewed as a function of F(g, hF) = F Accuracy A¯(F) viewed as a function of C(F) Rejection probability (1 − π)(1 − F ) + π(1 − Tf (F )) Inverse of rejection probability ψ(a) Domain-extended version of ψ−1 (zero when ψ−1(a) is not defined) Hinge function at x (used as a ”basis” to approximate convex ψˆ−1) BoN accuracy ACC(gNf ) parameterized by ψ−1
+
+Table 1: Primary Notation
+
+B Additional related work
+B.1 “Reasoning” methods
+Reasoning models that are post-trained via RL and generally use more test-time compute play a large role in industry [1, 3, 4, 8]. While academic efforts to reproduce RL training at smaller scales exist [45], some of the more successful reasoning models from academia are based on model distillation [2, 46]. These models are trained via supervised fine-tuning on outputs generated by larger reasoning models with the goal of learning to copy the larger models’ behavior. Reminiscent of earlier chain-of-thought prompting [47, 48] designed to make models “think step-by-step”, Muennighoff et al. [2] show that the performance of distilled models can sometimes be boosted by simple modifications to the generation process: Forcing the model to generate longer answers by repeatedly replacing the “end-of-thinking” token with the word “Wait” noticeably improved their model’s performance on the AIME 2024 benchmark. In contrast, Wu et al. [49] provide empirical evidence that too large answer length can be detrimental, as well as a simple theoretical model to explain this phenomenon.
+However, it is not clear whether reasoning methods provide a fundamental improvement compared to
+17
+
+resampling-based scaling methods, or merely allow for inference compute to be partially amortized : Yue et al. [50] show that while reasoning models initially outperform base models, this trend reverses when resampling methods with perfect verifiers are applied to both models at large compute budgets.
+B.2 ROC curves
+Classification algorithms usually operate by learning a score f (x) that induces a set of classifiers based on applying different decision thresholds to the score. For a given score, the ROC curve represents possible tradeoffs between the induced classifiers’ false and true positive rate (consider Fawcett [51] for a summary of key properties). The area under the ROC curve (AUROC) is a common metric for classifier performance, and absent ties equals the probability of giving a higher score to a randomly selected positive instance than to a randomly selected negative one. Davis and Goadrich [52] note that there is a bijection between ROC curves and precision-recall tradeoffs. While precision is equivalent to the accuracy of rejection sampling in our setting, we focus on the tradeoff between precision and the expected number of samples for rejection sampling, rather than recall.
+Noting that certain score ranges usually do not have any clinical meaning, Dodd and Pepe [53] suggest to consider the partial area under the ROC curve, focusing on a subinterval of false positive rates. More recently Shi et al. [54] propose the lower-left partial area under the ROC curve that additionally caps the true positive rate, and show that this metric can be used to provide bounds on top-k ranking metrics. In contrast, our results establish that the limiting accuracy of both rejection sampling and BoN are fully determined by the slope of the ROC curve, close to the origin.
+C Additional results
+
+C.1 Token-based Compute vs Completion-based Compute
+Let Ti denote the iid number of tokens generated by both the generator and verifier for the i-th sample, and let K be the total number of samples drawn by RS. Since Tj is independent of the event {K = i} for j>i, Wald’s theorem [55, p. 300-301] implies that:
+K
+E Ti = E[K] · E[T ]
+i=1
+Thus, when compute is measured in terms of expected number of generated tokens rather than samples, RS’s compute is simply multiplied by E[T ]. The same is straightforwardly true for BoN.
+C.2 A Concise Formula for BoN Scaling
+We show that for concave ROC curves, we can substantially simplify the integral representation for ACC(gN ) from Proposition 5.
+
+Proposition 8. Let f be a score with concave ROC curve T (F ) and denote ψ(F ) = (1 − π)(1 − F ) + π(1 − T (F )). Then for N ≥ 2 the best-of-N accuracy can be written as
+
+1−πT (0)
+
+ACC(gN ) = 1 − (1 − π)(N 2 − N )
+
+ψ−1 (a)aN −2 da.
+
+0
+
+(11)
+
+We prove Proposition 8 in Section D.8. We note that this is closely related to the expectation of ψ−1(a) for a ∼ β(N − 1, 1), as the beta distribution β(N − 1, 1) has the density (N − 1)aN−2.
+
+18
+
+Next, we use that according to Proposition 8 ACC(gN ) is affine in the inverse ψ−1 of the reweighed ROC curve ψ(F ). This allows us to focus on computing the BoN accuracy for a ”basis” of all possible ψ−1 and
+then compute ACC(gN ) as a convex combination of the ”basis” functions’ accuracies. In particular, for piece-wise linear as well as concave ROC curves, we obtain a simple representation in the following theorem:
+
+Theorem 2. Let f be a verifier with piece-wise linear concave ROC curve T (F ) with finitely many pieces.
+
+Then there are an integer k and positive weights wi with
+
+k i=1
+
+wi
+
+=
+
+1,
+
+0
+
+<xi
+
+≤
+
+1
+
+and
+
+k i=1
+
+wi
+
+1 xi
+
+≤
+
+1 1−π
+
+such that for all N
+
+k
+
+ACC(gN ) = 1 − (1 − π) wixNi −1.
+
+(12)
+
+i=1
+
+Conversely, for any wi and xi respecting the constraints above, there exists a verifier f with concave ROC curve T (F ) such that Equation (12) holds for all N .
+
+We prove Theorem 2 in Section D.10. From Equation (12), it is easy to see that ACC(gN ) is non-decreasing for piece-wise linear concave ROC curves.
+
+D Proofs
+
+D.1 Proof of Proposition 1
+
+Proof.
+
+Since
+
+T(F)
+
+is
+
+increasing,
+
+C (F)
+
+=
+
+1 T(F)·π+F·(1−π)
+
+is
+
+a
+
+strictly
+
+decreasing
+
+function
+
+and
+
+thus
+
+invertible
+
+function of F. Correspondingly, we can write F(z) as a well-defined function of z = C(F). In particular, this
+
+means that the performance A(F) can be written as A(F(z)), i.e. a function of the runtime z = C(F).
+
+We compute the derivative
+
+dA(C )
+
+dA¯(F(C ))
+
+=
+
+dC C=C(F)
+
+dC
+
+C=C(F)
+
+dA¯(x) dF(C) =
+dx x=F dC C=C(F)
+
+dA¯(x) dF(C) =
+dx x=F dC C=C(F)
+
+dA¯(x) 1
+
+=
+
+.
+
+dx dC(x) x=F
+
+dx
+
+We calculate and
+
+dC (x)
+
+π − 1 − πT′(x)
+
+dx = (x(π − 1) − πT(x))2
+
+dA¯(x) π (πT(x) − x (π − 1)) T′(x) − πT′(x) − π + 1 T(x)
+
+= dx
+
+(x(π − 1) − πT(x))2
+
+19
+
+plug them back into the original derivative, we have
+
+dA(C )
+
+π (πT(F) − F (π − 1)) T′(F) − πT′(F) − π + 1 T(F)
+
+= dC C=C(F)
+
+π − 1 − πT′(F)
+
+(F (1 − π)) T′(F) − (1 − π) T(F)
+
+=π
+
+π − 1 − πT′(F)
+
+(1 − π) T(F) − (F (1 − π)) T′(F)
+
+=π
+
+1 + πT′(F) − π
+
+(1 − π) (T(F) − FT′(F)) = π 1 + πT′(F) − π .
+
+This is positive, if and only if T(F) − FT′(F) ≥ 0. Assuming the ROC curve is concave, it has to be continuous, while T′(F) is defined almost everywhere and non-increasing.
+
+Thus: which implies:
+
+F
+T(F) = T (0) + T′(t)dt ≥ F · T′(F),
+0
+T(F) − FT′(F) ≥ T (0) ≥ 0,
+
+with both inequalities strict for F > 0 if the ROC curve is strictly concave.
+
+D.2 Proof of Equation (7)
+
+Proof. We plug in T = F = 1 into the expression of the derivative of the performance–compute scaling curve and get:
+
+dA(C )
+
+(F (1 − π)) T′(F) − (1 − π) T(F)
+
+=π dC C=1
+
+π − 1 − πT′(F)
+
+F =T (F )=1
+
+((1 − π)) T′(1) − (1 − π)
+
+=π
+
+π − 1 − πT′(1)
+
+π − 1 − πT′(1) + T′(1) = π π − 1 − πT′(1) .
+
+D.3 Proof of Proposition 2
+
+Proof. We first focus on the case of T(0) = 0. Using Taylor’s Theorem, we get
+
+T(F)
+
+=
+
+F
+
+dT dF
+
+|F=0
+
++
+
+o(F)
+
+=
+
+T′(0)F
+
++
+
+o(F),
+
+20
+
+where the derivative exists and is continuous in a neighborhood of F = 0, by assumption. Now,
+
+lim A(C) = lim A¯(F)
+
+C →∞
+
+F→0
+
+π · T(F) = lim
+F→0 π · T(F) + (1 − π) · F
+
+π · T′(0)F
+
+πo(F)
+
+=
+
+lim
+F→0
+
+π
+
+·
+
+T′(0)F
+
++
+
+o(F)
+
++
+
+(1
+
+−
+
+π)
+
+·
+
+F
+
++
+
+π
+
+·
+
+T′(0)F
+
++
+
+o(F)
+
++
+
+(1
+
+−
+
+π)
+
+·
+
+F
+
+π · T′(0)F
+
+=
+
+lim
+F→0
+
+π
+
+·
+
+T′(0)F
+
++
+
+o(F)
+
++
+
+(1
+
+−
+
+π)
+
+·
+
+F
+
+π · T′(0)
+
+=
+
+lim
+F→0
+
+π
+
+·
+
+T′(0)
+
++
+
+(1
+
+−
+
+π)
+
+When T(0) > 0, we simply get
+
+lim A(C) = A¯(0) = T(0)π = 1.
+
+C →C (0)
+
+T(0)π
+
+D.4 Proof of Proposition 4
+
+Proof.
+
+We
+
+define
+
+the
+
+normalization
+
+constant
+
+Zβ
+
+:=
+
+EPgbase
+
+[exp(
+
+r(x) β
+
+)],
+
+which
+
+is
+
+finite
+
+for
+
+any
+
+β
+
+>
+
+0
+
+and
+
+positive by assumption. We now claim that the normalized probability measure Pβ with density
+
+pβ (x)
+
+=
+
+dPβ (x) dPgbase
+
+=
+
+exp(
+
+r(x) β
+
+)
+
+Zβ
+
+solves the optimization problem for fixed β: Consider any distribution Q with finite KL and thus with density
+
+dQ dPgbase
+
+(x)
+
+=
+
+q(x)
+
+such
+
+that
+
+DKL[Q||Pgbase ]
+
+is
+
+finite.
+
+Then,
+
+we
+
+can
+
+rewrite
+
+the
+
+objective
+
+EQ[r(x)] − βDKL[Q||Pgbase ]
+
+= r(x)q(x)dPgbase − β log q(x)dQ
+
+= r(x)q(x)dPgbase − β q(x) log q(x)dPgbase
+
+= q(x)(r(x) − β log q(x))dPgbase
+
+= β q(x)(log pβ(x) + log Zβ − log q(x))dPgbase
+
+= β log Zβ + β q(x)(log pβ(x) − log q(x))dPgbase
+q(x) = β log Zβ − β q(x) log pβ(x) dPgbase = β log Zβ − βDKL[Q||Pβ]
+
+where
+
+we
+
+used
+
+that
+
+log pβ(x)
+
+=
+
+r(x) β
+
+−log
+
+Zβ
+
+and
+
+thus
+
+r(x)
+
+=
+
+β(log pβ(x)+log Zβ).
+
+Clearly,
+
+this
+
+is
+
+maximized
+
+at Q = Pβ.
+
+21
+
+For the β → 0 limit consider any measurable set S. Then
+
+Pβ(S) = Pβ(S ∩ {r(x) = 1}) + Pβ(S ∩ {r(x) = 0})
+
+=
+
+exp(
+
+1 β
+
+)Pgbase (S
+
+∩
+
+{r(x)
+
+=
+
+1})
+
++
+
+Pgbase (S
+
+∩
+
+{r(x)
+
+Pgbase [r(x)
+
+=
+
+1]
+
+exp(
+
+1 β
+
+)
+
++
+
+Pgbase [r(x)
+
+=
+
+0]
+
+=
+
+0})
+
+→β→0
+
+Pgbase (S ∩ {r(x) = 1}) Pgbase [r(x) = 1]
+
+= Pgbase (S | {r(x) = 1})
+
+D.5 Proof of Proposition 3
+We begin by showing that it is sufficient to construct an ROC curve with the desired properties, rather than a verifier: Using the generalized inverse
+T−1(F) := inf{z ∈ [0, 1] : T(z) ≥ F},
+
+and uniform noise U , we claim that the set of verifiers obtained via deterministic thresholding of
+
+1 − U,
+
+y(X) = 0
+
+g(X, U ) = 1 − T−1(U ), y(X) = 1
+
+has the ROC curve T . Indeed, conditional on y(X) = 0, g(X, U ) clears the threshold τ = 1 − F with probability F, while 1 − T−1(U ) ≥ 1 − F is equivalent to T−1(U ) ≤ F, which happens with probability T(F), since T−1(U ) has CDF T [56]. Thus, g is a randomized score on X , or equivalently a deterministic score on
+the augmented domain X × [0, 1].
+
+We
+
+next
+
+prove
+
+a
+
+useful
+
+lemma
+
+that
+
+casts
+
+the
+
+accuracy
+
+of
+
+rejection
+
+sampling
+
+as
+
+a
+
+function
+
+of
+
+the
+
+ratio
+
+α
+
+=
+
+T F
+
+:
+
+Lemma 1. Whenever F > 0 and T(F) = αF, the accuracy of the corresponding rejection-sampled distribution
+
+gh is:
+
+A¯(F) =
+
+α·π
+
+α · π + (1 − π)
+
+Proof. Plug in T(F) = αF to the expression of A¯(F), we have:
+
+A¯(F) =
+
+T(F) · π
+
+T(F) · π + F · (1 − π)
+
+αF · π =
+αF · π + F · (1 − π) α·π
+= α · π + (1 − π)
+
+Proof. For the first part of Claim 1, we simply extend the ROC curve T (F ′) to linearly drop to zero for
+
+F(B) 2
+
+≤
+
+F
+
+≤
+
+F(B)
+
+and
+
+equal
+
+zero
+
+for
+
+all
+
+F
+
+<
+
+F(B) 2
+
+,
+
+such
+
+that
+
+Lemma
+
+1
+
+implies
+
+A¯(F)
+
+=
+
+0
+
+for
+
+these
+
+F.
+
+Because
+
+C(F ) is monotonously falling in F , we get limC→Cmax(f0) ACC(C) = 0.
+
+For the first part of claim 2 , we extend the ROC curve linearly for F < F(B) using the line connecting the origin to the point (F(B), T(F(B))). This yields a concave ROC curve: If it did not, the slope of the newly added segment had to be too small for concavity to hold. We claim that in this case, the known part of
+
+22
+
+the ROC was not extendable to a concave ROC: A slope larger than the proposed one on any sub-segment would have T (F ) hit the x−axis before the origin. This would have forced the ROC curve to equal zero in an interval around F = 0, precluding concavity because T (1) = 1.
+
+Now,
+
+the
+
+extended
+
+curve
+
+has
+
+slope
+
+α(F(B))
+
+=
+
+T(F(B)) F(B)
+
+,
+
+around
+
+the
+
+origin,
+
+and
+
+applying
+
+Proposition
+
+2
+
+yields
+
+α(F(B))π
+
+lim A(C) =
+
+= A(B),
+
+C →Cmax (f˜A(B) )
+
+α(F(B))π + (1 − π)
+
+where the second equality uses Lemma 1.
+
+For the second part of claim 1 , we note that F(B) > 0 because B < limF→0 C(F ). Meanwhile T(F(B)) > 0 because A(B) = A¯(F(B)) > 0. Thus, we simply construct the ROC curve by connecting (F(B), T(F(B))) to (0, T(F(B))) by a horizontal line. The resulting ROC curve thus has T(0) > 0 and by Proposition 2, a verifier with this ROC curve achieves limC→Cmax(f1) A(C) = limC→C(0) A(C) = 1.
+For the second part of claim 2, we note that if we assume the ROC curve to be concave, we know that its right-sided derivatives exist and are non-increasing [57]. We then linearly extend the ROC curve from (F(B), T(F(B))) with slope equal to the right-sided derivative T′+(F(B)) at F(B) to obtain the largest possible concave extension of the ROC curve. There are now three cases: First, this extension hits the x− axis before the origin. Because T (0) ≥ 0, this does not yield a valid ROC curve, showing that the observed scaling has not been compatible with a concave ROC to begin with. Second, we get T (0) > 0. In that case, we obtain limC→Cmax(f˜1) A(C) = limC→C(0) A(C) = 1 by Proposition 2. In the last case, we get T (0) = 0 and thus limC→Cmax(f˜1) A(C) = limC→C(0) A(C) < 1. We claim that this can only happen if the right one-sided derivative of A¯ vanishes at F(B): For T (0) = 0 to happen, we need
+
+lim
+x→+ F(B )
+
+T(x) x
+
+− −
+
+T(F(B)) F(B)
+
+=
+
+T+′ (F(B))
+
+=
+
+T(F(B)) .
+F(B)
+
+But with this, we get
+
+A¯(x) − A¯(F(B)) lim x→+F(B) x − F(B)
+
+=
+
+lim
+
+T (x)π T (x)π+x(1−π)
+
+−
+
+T (F(B))π T (F(B))π+F(B)(1−π)
+
+x→+ F(B )
+
+x − F(B)
+
+T (x)π(T (F(B))π + F(B)(1 − π)) − T (F(B))π(T (x)π + x(1 − π)) = lim
+x→+F(B) (x − F(B))(T (F(B))π + F(B)(1 − π))(T (x)π + x(1 − π))
+
+T (x)πF(B)(1 − π) − T (F(B))πx(1 − π) = lim
+x→+F(B) (x − F(B))(T (F(B))π + F(B)(1 − π))(T (x)π + x(1 − π))
+
+T (x)F(B) − T (F(B))x = (1 − π)π lim
+x→+F(B) (x − F(B))(T (F(B))π + F(B)(1 − π))(T (x)π + x(1 − π))
+
+1 = (1 − π)π lim
+x→+F(B) (T (F(B))π + F(B)(1 − π))(T (x)π + x(1 − π))
+
+T (x)F(B) − T (F(B))x
+
+· lim
+
+x→+ F(B )
+
+(x − F(B))
+
+(1 − π)π = (T (F(B))π + F(B)(1 − π))2
+
+T (x)F(B) − T (F(B))x
+
+· lim
+
+x→+ F(B )
+
+(x − F(B))
+
+(1 − π)π = (T (F(B))π + F(B)(1 − π))2
+
+23
+
+F (B)(T (x) − T (F (B))) − (x − F (B))T (F (B))
+
+· lim
+
+x→+ F(B )
+
+(x − F(B))
+
+(1 − π)π = (T (F(B))π + F(B)(1 − π))2 (T (F (B)) − T (F (B))) = 0
+
+By the calculations at the start of the proof of Proposition 1, this implies that the left side derivative of ACC(C) has to vanish as well.
+
+D.6 Proof of Proposition 5
+Proof. We will first prove the integral formula, and prove the monotonicity statement, as
+Proposition 9. Let f be a verifier with concave ROC curve T (F ). Then BoN accuracy ACC(gN ) is nondecreasing in N .
+later in Section D.11. For the integral formula, we first notice that H(k, p) can be written as an integral involving the ROC curve:
+
+Lemma 2. Let f be a verifier for which T : [0, 1] → [0, 1] be the ROC curve induced by f . Then we have
+
+H(k, p) =
+
+k
+
+1 0
+
+(1
+
+−
+
+(1
+
+−
+
+T(F))p)(1
+
+−
+
+F)k−1dF
+
+if
+
+k
+
+>
+
+0
+
+.
+
+1
+
+if k = 0
+
+Proof. Let GN = {x1, · · · , xN } be a set of N iid samples from the generator. We analyze the probability that the selected output under Best-of-N sampling is correct, conditional on exactly p of the N samples being positive (i.e., y(xi) = 1 for p values of i). Denote k = N − p as the total number of negative samples. Define S˜1+, . . . , S˜p+ as i.i.d. draws from the score distribution f (x) conditioned on y(x) = 1, and S˜1−, . . . , S˜k− analogously for y(x) = 0.
+We define G−(s) = Pr(S˜− ≤ s) and G<−(s) = Pr(S˜− < s). Then for independent uniform Ui± ∈ [0, 1], we define the (generalized) distributional transform
+Si± = G−<(S˜i±) + Ui± · (G−(S˜i±) − G−<(S˜i±)).
+Then, as proven by Ru¨schendorf [58] Si− is uniformly distributed. Furthermore, the comparison of two samples Si+, Si− almost surely agrees with comparing the S˜i± and breaking ties based on Ui±: Either case selects a winner with probability one. When Si+ ≶ Si−, we either had G−<(S˜i+) ≶ G<−(S˜i−) or a tie in G<−, broken by the uniform noise. As CDFs are monotonous, the former case implies S˜i+ ≶ S˜i−.
+Then the conditional accuracy given p positive samples is:
+
+E y arg max f (xi)
+i∈[N ]
+
+y(xi) = p
+
+= Pr
+
+max
+i∈[p]
+
+Si+
+
+>
+
+max
+j∈[k]
+
+Sj−
+
+.
+
+To compute this, observe that:
+
+Pr
+
+max
+i∈[p]
+
+Si+
+
+>
+
+z
+
+= 1 − Pr(S+ ≤ z)p,
+
+Pr
+
+max
+j∈[k]
+
+Sj−
+
+≤
+
+z
+
+= Pr(S− ≤ z)k.
+
+24
+
+The uniform S− have a constant density pS− (z) = 1, thus the density of maxj Sj− is: pmax S− (z) = k · Pr(S− ≤ z)k−1 · pS− (z) = k · zk−1.
+
+Thus the conditional probability becomes:
+
+Pr
+
+max
+i∈[p]
+
+Si+
+
+>
+
+max
+j∈[k]
+
+Sj−
+
+= Pr max S+ > z · pmax S− (z) dz
+
+= k 1 − Pr(S+ ≤ z)p · zk−1 dz.
+
+Now, consider a threshold verifier vz accepting when S ≥ z. Since S− is uniform, its false positive rate equals Pr(S− ≥ z) = 1 − z, while its true positive rate equals Pr(S+ ≥ z). We claim that vz is almost surely
+equal to a verifier h1−z(x) that realizes the original ROC curve at F = 1 − z. With this, we would have Pr(S+ > z) = Pr(S+ ≥ z) = T(1 − z) almost everywhere, such that by substituting F = 1 − z
+
+Pr
+
+max
+i∈[p]
+
+Si+
+
+>
+
+max
+j∈[k]
+
+Sj−
+
+=k
+
+=k
+
+1 − Pr(S+ ≤ z)p · zk−1 dz. (1 − (1 − T(1 − z))p) zk−1 dz
+
+= k (1 − (1 − T(F ))p) (1 − F )k−1 dF
+
+This final integral matches the definition of H(k, p), and averaging over p ∼ Bin(N, π) would then yield the
+
+desired result:
+
+ACC(gNf ) = Ep∼Bin(N,π)[H(N − p, p)].
+
+It thus remains to show that vz(S) equals h1−z(x). We begin by showing that vz is indeed a randomized threshold classifier hτz,qz on the original score. Specifically, consider τz = min{t : G−(t) ≥ z}, a = G<−(τz),
+
+b = G−(τz) and qz :=
+
+z−a b−a
+
+,
+
+0,
+
+b>a . We now claim that
+b=a
+
+Si± ≥ z ⇐⇒ [S˜i± > τz or [S˜i± = τz and Ui± ≥ qz]].
+
+We consider the three cases of S˜i± ≶ τz and S˜i± = τz, showing equivalence in each.
+
+If S˜i± < τz, we get
+
+Si± ≤ G−(S˜i±) < z
+
+by the definition of τz. If S˜i± > τz, we have
+
+Si± ≥ G<−(S˜i±) = Pr[S˜− < S˜i±] ≥ Pr[S˜− ≤ τz] = G−(τz) ≥ z.
+
+Lastly, if S˜i± = τz, we have Si± = a + Ui±(b − a).
+
+Now, if b > a, we have Si± ≥ z
+
+⇐⇒
+
+Ui±
+
+≥
+
+z−a b−a
+
+=
+
+qz .
+
+Otherwise, if a = b, we have Si± = b ≥ z.
+
+We thus only need to show that hτz,qz maximizes T among verifiers with F = 1 − z. Clearly, verifiers hτ,q with τ > τz or τ = τz and q > qz accept only a subset of what hτz,qz accepts, and thus have lower T. It is thus sufficient to show that decreasing either τz or qz necessarily increases F above 1 − z.
+
+25
+
+For τ < τz, since τz = min{t : G−(t) ≥ z}, we have
+F(hτ,q) = Pr(S˜− > τ ) + Pr(S˜− = τ )(1 − q) ≥ Pr(S˜− > τ ) = 1 − G−(τ ) > 1 − z.
+For τ = τz and q < qz, we must have b > a. This means that b − a = G−(τz) − G−<(τz) = Pr(S˜− = τz) > 0. This means that
+F(hτz,q) = Pr(S˜− > τz) + Pr(S˜− = τz)(1 − q) = 1 − b + (1 − q)(b − a) > 1 − b + (1 − qz)(b − a) = F(hτz,qz ) = 1 − z.
+
+We now set a(F) := (1 − F)(1 − π), b(F) := π(1 − T(F)) such that ψ(F ) = a(F ) + b(F ). We then simplify
+
+ACC(gn) = Ep∼B(π,n)H(n − p, p)
+
+(change of variable k = n − p)
+
+= Ek∼B((1−π),n)H(k, n − k)
+
+n
+=
+
+n (π)n−k(1 − π)kH(k, n − k)
+
+k
+
+k=0
+
+n
+= πn +
+
+n (π)n−k(1 − π)kk
+
+1
+(1 − (1 − T(F))n−k)(1 − F)k−1dF
+
+k
+k=1
+
+0
+
+n
+= πn +
+
+n (π)n−k(1 − π)k 1 − k
+
+1
+((1 − T(F))n−k(1 − F)k−1dF
+
+k
+k=1
+
+0
+
+n
+= πn + 1 − πn −
+
+n (π)n−k(1 − π)kk
+
+1
+((1 − T(F))n−k(1 − F)k−1dF
+
+k
+k=1
+
+0
+
+= 1 − 1 n k n (π)n−k(1 − π)k((1 − T(F))n−k(1 − F)k−1dF 0 k=1 k
+
+= 1 − (1 − π) 1 n k n (π)n−k(1 − π)k−1((1 − T(F))n−k(1 − F)k−1dF 0 k=1 k
+
+= 1 − (1 − π) 1 n k n b(F)n−ka(F)k−1dF 0 k=1 k
+
+= 1 − (1 − π)n 1 n k n b(F)n−ka(F)k−1dF
+
+0
+
+n
+k=1
+
+k
+
+1n
+= 1 − (1 − π)n
+
+n − 1 b(F)n−ka(F)k−1dF
+
+0 k=1 k − 1
+
+(
+
+k n
+
+n k
+
+=
+
+n−1 k−1
+
+)
+
+= 1 − (1 − π)n
+
+1 n−1 0 k=0
+
+n − 1 b(F)n−k−1a(F)kdF k (binomial expansion:
+
+1
+= 1 − (1 − π)n (b(F) + a(F))n−1dF
+
+n−1 k=0
+
+n−1 k
+
+bn−1−k ak
+
+= (a + b)n−1)
+
+0
+
+26
+
+1
+= 1 − (1 − π)n (ψ(F ))n−1 dF.
+0
+
+D.7 Proof of Theorem 1
+Proof. We divide the proof into two cases: Case 1, when T(0) > 0, and Case 2, when T(0) = 0.
+Case 1: T(0) > 0. In this case, there is a classifier h ∈ H(f ), such that F(h) = 0 while T(h) > 0. In particular, this implies that for either ≻≡> or ≻≡≥ there exists a threshold τ , such that outputs x with f (x)≻τ are true positives (y(x) = 1) with probability one and collectively have positive probability Pry∼Pg [f (X)≻τ ] =: c > 0. This means that whenever our N samples contain one of these x, Best-of-N will return a correct answer with y(x) = 1. But the probability that none of N independent samples contains one of these x is at most (1 − c)N , which decays to zero exponentially.
+Case 2: T(0) = 0. In this case, our objective is to show that the asymptotic performance of the Best-of-N strategy is determined by the slope of the ROC curve T(F) near the origin.
+
+Proof sketch: Recall that the expected performance is given by E[H(n − p, p)], where p ∼ Bin(n, π). This expression is difficult to analyze directly due to the randomness of p, so our strategy is to approximate it using the deterministic surrogate H(E[n − p], E[p]) = H((1 − π)n, πn) and then argue in the limit (n → ∞), these two expressions converge to the same value, namely
+
+T′(0)π
+
+lim E[H(n −
+n→∞
+
+p, p)]
+
+=
+
+lim H(E[n − p], E[p])
+n→∞
+
+=
+
+T′(0)π
+
++1−π
+
+We now proceed to the complete proof. Recall the expression for H(k, p) as:
+
+1
+H(k, p) = k (1 − (1 − T(F))p) (1 − F)k−1 dF
+
+0
+
+1
+
+1
+
+= k (1 − F)k−1 dF − k (1 − T(F))p(1 − F)k−1 dF
+
+0
+
+0
+
+1
+= 1 − k (1 − T(F))p(1 − F)k−1 dF
+
+0
+
+Now consider H(n − p, p) with p ∼ Bin(n, π). Since E[p] = nπ, we have:
+1
+H(E[n − p], E[p]) = 1 − n(1 − π) (1 − T(F))nπ(1 − F)n(1−π)−1 dF.
+0
+
+We first show that when n → ∞, the deterministic approximation H(E[n−p], E[p]) converges to a closed-form expression that depends only on the initial slope of the ROC curve T′(0) and the class prior π:
+
+Lemma 3. Let T : [0, 1] → [0, 1] denote the true positive rate as a function of the false positive rate (i.e., the ROC curve), and assume T(0) = 0 and that T is differentiable at 0. Then,
+
+T′(0)π
+
+lim H(E[n
+n→∞
+
+−
+
+p], E[p])
+
+=
+
+T′(0)π
+
++
+
+1
+
+−
+
+, π
+
+where T′(0) denotes the derivative of the ROC curve at the origin (i.e., its initial slope), and π ∈ (0, 1) is the class prior probability of a positive instance.
+
+27
+
+Proof. To analyze the limit of H(E[n − p], E[p]), we first perform a change of variables. Let u = n(1 − π)F, so that du = n(1 − π) dF, and rewrite the integral as:
+
+H(E[n − p], E[p]) = 1 − n(1 − π)
+n(1−π)
+=1−
+0
+
+1
+(1 − T(F))nπ(1 − F)n(1−π)−1 dF
+
+0
+
+u
+
+nπ
+
+u
+
+1−T
+
+1−
+
+n(1 − π)
+
+n(1 − π)
+
+n(1−π)−1
+du.
+
+We extend the upper limit of the integral to infinity by introducing an indicator function:
+
+H(E[n − p], E[p])
+
+∞
+
+=1−
+
+1−T
+
+0
+
+u n(1 − π)
+
+nπ
+
+u
+
+n(1−π)−1
+
+1− n(1 − π)
+
+I(u ≤ n(1 − π)) du.
+
+To justify exchanging the limit and the integral as n → ∞, we apply the Dominated Convergence Theorem.
+The indicator function is bounded above by 1. For the other terms, we note that a finite number of terms does not affect the limit and thus assume n(1 − π) ≥ 2. We then use the inequality 1 − x ≤ e−x:
+
+u
+
+nπ
+
+1−T
+
+≤ exp
+
+n(1 − π)
+
+u
+
+n(1−π)−1
+
+1−
+
+≤ exp
+
+n(1 − π)
+
+u −nπT
+n(1 − π) (n(1 − π) − 1)u −
+n(1 − π)
+
+≤ 1,
+
+1
+
+= exp −u(1 −
+
+)
+
+n(1 − π)
+
+u ≤ exp(− ).
+2
+
+The product of the two terms is thus dominated by an exponential function with a negative exponent, which is integrable over u ∈ [0, ∞). Thus, we may take the limit inside the integral:
+
+∞
+
+u
+
+lim H(E[n − p], E[p]) = 1 −
+
+n→∞
+
+0
+
+lim
+n→∞
+
+1−T
+
+n(1 − π)
+
+nπ
+
+u
+
+n(1−π)−1
+
+1−
+
+du.
+
+n(1 − π)
+
+We now compute the pointwise limit of the integrand. The key term is:
+
+u
+
+nπ
+
+lim 1 − T
+
+.
+
+n→∞
+
+n(1 − π)
+
+Claim 1. Let T be differentiable at 0 with T(0) = 0. Then:
+
+u lim 1 − T
+
+nπ
+= exp
+
+− πu T′(0)
+
+.
+
+n→∞
+
+n(1 − π)
+
+1−π
+
+Proof. We set g(z) =
+
+log(1−z) z
+
+,
+
+z ̸= 0 , noting that it is continuous at 0.
+
+We then rewrite using the
+
+−1,
+
+z=0
+
+28
+
+exponential:
+
+u 1−T
+n(1 − π)
+
+nπ
+
+u
+
+= exp nπ log 1 − T
+
+n(1 − π)
+
+u
+
+u
+
+= exp nπg T
+
+T
+
+.
+
+n(1 − π)
+
+n(1 − π)
+
+ u
+= exp nπg T n(1 − π)
+
+T
+
+u n(1−π)
+
+u n(1−π)
+
+ u n(1 − π)  .
+
+→ exp − uπ T′(0) (1 − π)
+
+Meanwhile, at u = 0, both terms equal one.
+
+The second term converges similarly:
+
+u 1−
+
+n(1−π)−1
+→ e−u.
+
+n(1 − π)
+
+Putting it all together:
+
+∞
+
+lim H(E[n − p], E[p]) = 1 −
+
+e−
+
+πu 1−π
+
+T′
+
+(0)
+
+·
+
+e−u
+
+du
+
+n→∞
+
+0
+
+∞
+= 1 − exp −
+
+π T′(0) + 1 u du
+
+0
+
+1−π
+
+1
+
+=
+
+1−
+
+π 1−π
+
+T′(0)
+
++
+
+1
+
+T′(0)π
+
+=
+
+T′(0)π
+
++1
+
+. −π
+
+(Claim 1)
+
+To complete the proof, it remains to show that
+
+lim E(H(n − p, p)) = lim H(E[n − p], E[p])
+
+n→∞
+
+n→∞
+
+We approach this by conditioning on the event that the random variable p ∼ Bin(n, π) concentrates near its expectation. Fix an arbitrary t > 0, and define the high-probability event
+
+Et :=
+
+p − E[p] < t , n
+
+which corresponds to the event that the empirical frequency of positive samples deviates from its mean by less than t. Conditioned on this event, we can decompose the expectation in the following way:
+E[H(n − p, p)] = Pr(Et) · E[H(n − p, p) | Et] + Pr(¬Et) · E[H(n − p, p) | ¬Et].
+
+To proceed, we use the following lemma, which shows that the success probability H(n − p, p) increases with the number of positive samples p:
+
+29
+
+Lemma 4. For fixed integers n, p and real 0 < ϵ < n − p,
+1
+1 − (n − p − ϵ) (1 − T(F))p+ϵ(1 − F)n−p−ϵ−1dF = H(n − p − ϵ, p + ϵ) ≥ H(n − p, p).
+0
+Similarly, for −p < ϵ < 0,
+1
+1 − (n − p − ϵ) (1 − T(F))p+ϵ(1 − F)n−p−ϵ−1dF = H(n − p − ϵ, p + ϵ) ≤ H(n − p, p).
+0
+Proof. Let S± denote the transformed scores from Lemma 2. For integer values of p, the statement then follows from the equivalence of
+
+H(n − p, p) = Pr
+
+max
+i∈[p]
+
+Si+
+
+>
+
+max
+j∈[n−p]
+
+Sj−
+
+≤ Pr
+
+max
+i∈[p+1]
+
+Si+
+
+>
+
+max
+j∈[n−p]
+
+Sj−
+
+≤ Pr
+
+max
+i∈[p+1]
+
+Si+
+
+>
+
+max
+j∈[n−p−1]
+
+Sj−
+
+by strict inclusion of the events in the corresponding probabilities.
+
+For non-integer values of p, we define the random variables Sε+ and Sε− via Pr(Sε± ≤ z) = Pr(S± ≤ z)ε,
+and assume them to be independent from the Si±. Then
+
+Pr
+
+max{max
+i∈[p]
+
+Si+,
+
+Sε+}
+
+>
+
+z
+
+= 1 − Pr(S+ ≤ z)p+ε,
+
+Pr
+
+max{ max
+j∈[n−p]
+
+Sj−,
+
+Sε−}
+
+≤
+
+z
+
+= Pr(S− ≤ z)n−p+ε.
+
+As S− is uniformly distributed, the density of Sn−−p+ε =: max{maxj∈[n−p] Sj−, Sε−}} thus equals: pmax Sn−−p+ε (z) = (n − p + ε) · zn−p−1+ε · pS− (z), z ∈ [0, 1].
+Repeating the steps from Lemma 2, we get
+
+H(n − p − ε, p + ε) = Pr
+
+max{max
+i∈[p]
+
+Si+,
+
+Sε+}
+
+>
+
+max{ max
+j∈[n−p−1]
+
+Sj−,
+
+S1−−ε}
+
+for any positive integer p and ε ∈ (0, 1). For any positive integers p, q such that p + q < n and ε ∈ (0, 1), we then have
+
+H(n − p − q − ε, p + q + ε) = Pr
+
+max{ max
+i∈[p+q]
+
+Si+,
+
+Sε+}
+
+>
+
+max{ max
+j∈[n−p−q−1]
+
+Sj−,
+
+S1−−ε}
+
+≥ Pr
+
+max
+i∈[p+q]
+
+Si+
+
+>
+
+max
+j∈[n−p−q]
+
+Sj−
+
+≥ Pr
+
+max
+i∈[p]
+
+Si+
+
+>
+
+max
+j∈[n−p]
+
+Sj−
+
+= H(n − p, p),
+
+where the second step uses that we can couple Sn−−p−q−ε and Sn−−p−q such that the latter is larger with probability one, due to its CDF being smaller at any point. An analogous argument works for p − q − ε,
+establishing the stated properties.
+
+30
+
+Recall the decomposition of the expectation as:
+
+E[H(n − p, p)] = E[H(n − p, p) | Et] · P(Et) + E[H(n − p, p) | ¬Et] · P(¬Et).
+
+By Hoeffding’s inequality, P(Et) → 1 as n → ∞ for any fixed t > 0. Since H(n − p, p) ∈ [0, 1], the second term vanishes in the limit. Hence, for any t > 0
+
+lim sup E[H(n − p, p)] = lim sup E[H(n − p, p) | Et]
+
+n→∞
+
+n→∞
+
+and
+
+lim inf
+n→∞
+
+E[H (n
+
+−
+
+p,
+
+p)]
+
+=
+
+lim inf
+n→∞
+
+E[H
+
+(n
+
+−
+
+p,
+
+p)
+
+|
+
+Et].
+
+Now, fix 0 < t < min{π, 1 − π} and consider the conditional expectation over Et = Lemma 4, on Et we always have:
+H(n(1 − π + t), n(π − t)) ≤ H(n − p, p) ≤ H(n(1 − π − t), n(π + t)).
+
+p−nπ n
+
+<t .
+
+By
+
+Therefore,
+
+H(n(1 − π + t), n(π − t)) ≤ E[H(n − p, p) | Et] ≤ H(n(1 − π − t), n(π + t)).
+
+This means that
+
+lim sup E[H(n − p, p)] = lim sup E[H(n − p, p) | Et]
+
+n→∞
+
+n→∞
+
+≤ lim sup H(n(1 − π − t), n(π + t))
+n→∞
+
+= lim H(n(1 − π − t), n(π + t))
+n→∞
+T′(0)(π + t) = T′(0)(π + t) + 1 − (π + t)
+
+lim inf
+n→∞
+
+E[H
+
+(n
+
+−
+
+p,
+
+p)]
+
+=
+
+lim inf
+n→∞
+
+E[H (n
+
+−
+
+p,
+
+p)
+
+|
+
+Et]
+
+≥ lim inf H(n(1 − π + t), n(π − t))
+n→∞
+
+= lim H(n(1 − π + t), n(π − t))
+n→∞
+T′(0)(π − t) = T′(0)(π − t) + 1 − (π − t)
+
+But
+
+as
+
+T′ (0)(π ) T′ (0)(π )+1−(π )
+
+is
+
+continuous
+
+in
+
+π
+
+and
+
+t>0
+
+was
+
+chosen
+
+arbitrarily,
+
+we
+
+get
+
+T′(0)π
+
+lim sup E[H(n − p, p)]
+n→∞
+
+≤
+
+T′(0)π + 1 − π
+
+≤
+
+lim inf E[H(n − p, p)]
+n→∞
+
+and thus
+
+T′(0)π
+
+lim E[H(n −
+n→∞
+
+p, p)]
+
+=
+
+T′(0)π
+
++1
+
+−π
+
+31
+
+D.8 Proof of Proposition 8
+
+As in proposition 3, it is sufficient to show the existence of an ROC curve that implies the targeted properties to establish the existence of a verifier. We make use of the following Lemma.
+Lemma 5 (Layer-cake reformulation for ψ(F )N−1). Let ψ : [0, 1] → [0, 1] be a convex and strictly decreasing right-continuous function with ψ(1) = 0 and N ≥ 2. Set M = maxF ψ(F ). Then:
+
+1
+
+M
+
+ψ(F )N−1 dF = (N − 1) ψ−1(a) · aN−2 da.
+
+0
+
+0
+
+Proof of Lemma 5. Since ψ is convex, right-continuous and strictly decreasing, it is continuous on [0, 1]. This means that the inverse ψ−1 is a continuous function defined on [0, M ]. We now begin by applying the layer-cake representation to the non-negative function ψ(F )N−1. Since ψ(F ) is decreasing and bounded in
+[0, 1], we can write:
+
+1
+ψ(F )N−1 dF =
+0
+=
+=
+
+1
+P[ψ(F )N−1 ≥ a] da
+
+0
+
+M N−1
+
+1
+
+P[ψ(F )N−1 ≥ a] da +
+
+P[ψ(F )N−1 ≥ a] da
+
+0
+
+M N−1
+
+M N−1
+ψ−1(a1/(N−1)) da + 0.
+
+0
+
+The last step uses that for the left term ψ(F )N−1 ≥ a is equivalent to F ≤ ψ−1(a1/(N−1)) since ψ is decreasing. For the right term, we use that ψ(F )N−1 ≤ M N−1 with probability one.
+
+Now we perform a change of variables. Let u = a1/(N−1), so that a = uN−1 and da = (N − 1)uN−2 du. Then:
+
+M N−1
+
+M
+
+ψ−1(a1/(N−1)) da =
+
+ψ−1(u) · (N − 1)uN−2 du
+
+0
+
+0
+
+M
+= (N − 1) ψ−1(u) · uN−2 du.
+
+0
+
+We now prove Proposition 8 using Lemma 5:
+
+Proof of Proposition 8. By Proposition 5, we have
+
+1
+ACC(gN ) = 1 − (1 − π)N ψ(F )N−1dF,
+0
+
+where ψ(F ) = (1 − π)(1 − F ) + π(1 − T (F )) is convex and decreasing with ψ(1) = 0 and ψ(0) = 1 − πT (0). Lemma 5 then gives us
+
+1
+ACC(gN ) = 1 − (1 − π)N ψ(F )N−1dF
+
+0
+
+1−πT (0)
+
+= 1 − (1 − π)N (N − 1)
+
+ψ−1(a) · aN−2da.
+
+0
+
+32
+
+D.9 Proof of Proposition 6
+Proof. For N = 1, this is trivially true, as both rejection sampling and BoN simply produce a sample from the base distribution. We thus fix 2 ≤ N ∈ N. By definition, we have
+1 C(FN ) = T(FN )π + FN (1 − π) = N. Then the expected accuracy of rejection sampling is
+ACC(ghFN ) = N · π · T(FN ).
+
+By Proposition 8, due to concavity of the ROC, BoN accuracy is given by:
+
+1−πT (0)
+
+ACC(gN ) = 1 − (1 − π)(N 2 − N )
+
+ψ−1 (a)aN −2 da,
+
+0
+
+where ψ(F ) = (1 − π)(1 − F ) + π(1 − T(F )) is the probability that a sample is rejected.
+
+To compare the two accuracies, we rewrite the inequality to be shown:
+
+1−πT (0)
+
+N · π · T(FN ) ≥ 1 − (1 − π)(N 2 − N )
+
+ψ−1 (a)aN −2 da.
+
+0
+
+Since we know that: we can rewrite the left-hand side:
+
+1
+
+π
+
+· T(FN ) +
+
+(1
+
+− π) · FN
+
+=
+
+, N
+
+N · π · T(FN ) = 1 − N (1 − π)FN .
+
+So it is sufficient to prove:
+
+1−πT (0)
+
+1 − N (1 − π)FN ≥ 1 − (1 − π)N (N − 1)
+
+ψ−1 (a)aN −2 da,
+
+0
+
+which is equivalent to proving:
+
+1−πT (0)
+
+FN ≤ (N − 1)
+
+ψ−1 (a)aN −2 da.
+
+0
+
+We rewrite FN in terms of ψ. Recall that 1
+C(FN ) = T(FN )π + FN (1 − π) = N. Using the identity ψ(F ) = 1 − (T(F )π + F(1 − π)), we obtain:
+
+1 N −1 ψ(FN ) = 1 − N = N ,
+
+so
+
+FN = ψ−1
+
+N −1 N
+
+.
+
+In
+
+particular,
+
+this
+
+implies
+
+that
+
+ψ−1(x)
+
+is
+
+defined
+
+for
+
+0
+
+≤
+
+x
+
+≤
+
+N −1 N
+
+and
+
+it
+
+suffices
+
+to
+
+show:
+
+ψ−1(
+
+N
+
+−
+
+1 )
+
+≤
+
+(N
+
+−
+
+1)
+
+1−πT (0)
+ψ−1 (a)aN −2 da.
+
+N
+
+0
+
+We observe that the right hand side nearly matches the expected value of ψˆ−1(a) under a Beta distribution with parameters (N − 1, 1):
+
+33
+
+Lemma 6 (Beta expectation form of layer-cake integral). Let f : [0, 1] → [0, 1] be a function, and let N ≥ 2.
+
+Then:
+
+1
+(N − 1) f (a) · aN−2 da = Ea∼Beta(N−1,1) [f (a)] .
+0
+
+Proof. Recall that the probability density function of the Beta(α, β) distribution on [0, 1] is given by
+
+pa(x)
+
+=
+
+1 xα−1(1 B(α, β)
+
+−
+
+x)β−1,
+
+for x ∈ [0, 1],
+
+where B(α, β) is the Beta function.
+
+For
+
+the
+
+case
+
+α
+
+=
+
+N
+
+−1
+
+and
+
+β
+
+=
+
+1,
+
+since
+
+B(N
+
+−
+
+1, 1)
+
+=
+
+1 N −1
+
+,
+
+we
+
+have:
+
+pa(x) = (N − 1)xN−2, x ∈ [0, 1]
+
+Therefore, the expectation of f (a) under a ∼ Beta(N − 1, 1) is:
+1
+Ea∼Beta(N−1,1) [f (a)] = f (a) · (N − 1)aN−2 da.
+0
+
+Now, since that the ROC curve T (F ) is concave, it follows that ψ(F ) is convex, and hence ψ−1 is convex on its image. We extend the domain by setting
+
+ψˆ−1(a) =
+
+ψ−1(a)
+
+if a ≤ M .
+
+0
+
+if a > M
+
+The extended function ψˆ−1 remains convex on [0, 1] because ψ−1 was decreasing with value 0 at the right end of its domain.
+We can therefore apply Jensen’s inequality to obtain:
+
+ψ−1
+
+N −1 N
+
+= ψˆ−1
+
+N −1 N
+
+= ψˆ−1 Ea∼Beta(N−1,1)[a]
+
+1
+
+1−πT (0)
+
+≤ Ea∼Beta(N−1,1)[ψˆ−1(a)] = (N − 1) ψˆ−1(a)aN−2da = (N − 1)
+
+ψ−1 (a)aN −2 da.
+
+0
+
+0
+
+This concludes the proof.
+
+D.10 Proof of Theorem 2
+Proof. For N = 1, the theorem is trivially true for any admissible values of wi and xi. We thus focus on N ≥ 2. As in proposition 3, it is sufficient to show the existence of an ROC curve that implies the targeted properties to establish the existence of a verifier. We thus begin by considering alternative equivalent characterizations of concave ROC curves:
+Claim 2. Let T : [0, 1] → [0, 1] be an ROC curve for a verifier f . Then the following are equivalent:
+(a) T is piecewise linear with finitely many pieces, non-decreasing, and concave with T (1) = 1, and for all F ∈ [0, 1], F ≤ T (F ) ≤ 1.
+
+34
+
+(b) The function ψ : [0, 1] → [0, 1 − πT (0)] with ψ(F ) = (1 − π)(1 − F ) + π(1 − T (F )) is piecewise linear with finitely many pieces, convex, strictly decreasing with ψ(1) = 0, and satisfies
+(1 − π)(1 − F ) ≤ ψ(F ) ≤ 1 − F for all F ∈ [0, 1].
+
+(c) The inverse function ψ−1 : [0, 1 − πT (0)] → [0, 1] is piecewise linear with finitely many pieces, convex, strictly decreasing with ψ−1(0) = 1, and satisfies
+
+a 1−
+
+≤ ψ−1(a) ≤ 1 − a
+
+1−π
+
+for all a ∈ [0, 1 − πT (0)].
+
+Proof. Going from a) to b) is simple: Since ψ(F ) is a convex combination of the piece-wise linear and convex functions (1 − F ) and 1 − T (F ), it has the same properties. As the former is strictly decreasing and the latter decreasing, ψ(F ) is strictly decreasing. The bounds follow directly from the bounds on T (F ). For the reverse direction, concavity and piecewise linearity of T(F) follow as ψ(F) is a linear combination of a linear function and T(F). Then, it is easy to see that ψ(1) = 0 is equivalent to T (1) = 1 and the end point condition together with concavity imply that T(F) cannot decrease.
+
+For the equivalence of b) and c), we first note that the inverse of a strictly decreasing piece-wise linear
+
+function always exists and is piece-wise linear with the same number of pieces. In addition, ψ(1) = 0 is
+
+clearly equivalent to ψ−1(0) = 1. Next, we need that the inverse of any convex, decreasing function f
+
+is convex and decreasing. We begin with the decreasing part: Consider f (x) > f (y). Then since f was
+
+decreasing
+
+f −1(f (x)) = x < y = f −1(f (y)).
+
+Now for convexity, we need to show that
+
+f −1(λf (x) + (1 − λ)f (y)) ≤ λf −1(f (x)) + (1 − λ)f −1(f (y))
+
+for any λ ∈ [0, 1]. We use the convexity of f and that f −1 is decreasing to calculate:
+
+f −1(λf (x) + (1 − λ)f (y)) ≤ f −1(f (λx + (1 − λ)y)) = λx + (1 − λ)y = λf −1(f (x)) + (1 − λ)f −1(f (y)).
+
+It remains to show the equivalence of the bounds. For this, we note that the respective bounds for ψ and ψ−1(F ) are inverse of each other, so it is sufficient to show that for decreasing f, g, we have f (x) ≶ g(x) ⇐⇒ f −1(y) ≶ g−1(y). For this, consider y = f (x). Then,
+f −1(y) ≤ g−1(y) ⇐⇒ f −1(f (x)) ≤ g−1(f (x)) ⇐⇒ g(f −1(f (x))) ≥ g(g−1(f (x)))
+⇐⇒ g(x) ≥ f (x)
+
+and analogous for ≥.
+
+With this, we set τ := 1 − πT (0) ∈ [1 − π, 1] and extend ψ−1 by zero to
+
+ψˆ−1(a) := ψ−1(a), a ∈ [0, τ ],
+
+0,
+
+a ∈ (τ, 1].
+
+By Proposition 8,
+
+1
+
+ACCψ−1 (gN ) = 1 − (1 − π)N (N − 1) ψˆ−1(a) aN−2 da.
+
+(13)
+
+0
+
+35
+
+The extension preserves convexity and monotonicity, with ψˆ−1(0) = 1, ψˆ−1(1) = 0, and the pointwise bounds
+
+max
+
+0,
+
+1
+
+−
+
+a 1−π
+
+≤ ψˆ−1(a) ≤ 1 − a
+
+(a ∈ [0, 1]).
+
+(14)
+
+In particular, ACCψ−1 (gN ) is affine and (L1)-continuous in ψˆ−1, such that whenever we can express
+
+k
+ψˆ−1(a) = wiˆb−xi1(a)
+i=1
+
+as a convex combination of basis functions ˆb−xi1, we get
+
+k
+
+ACCψ−1 (gN ) =
+
+wiACCˆbx−i1 (gN ).
+
+i=1
+
+For the basis functions ˆbx−i1, we consider the family of ”hinge” functions:
+
+Definition 2 (Hinge family). For x ∈ (0, 1], define the hinge function as
+
+a
+
+ˆbx−1(a)
+
+1 − ,
+
+:=
+
+x
+
+a ≤ x,
+
+a ∈ [0, 1].
+
+(15)
+
+0,
+
+a > x,
+
+With these, we have that
+
+ˆb1−−1π (a)
+
+=
+
+max{0,
+
+1
+
+−
+
+1
+
+a −
+
+π
+
+}
+
+≤
+
+ψˆ−1(a)
+
+≤
+
+1
+
+−
+
+a
+
+=
+
+ˆb−1 1(a).
+
+(16)
+
+We now claim that ψˆ−1 fulfills the laid-out conditions if and only if it can be written as a convex combination
+
+ψˆ−1 =
+
+k i=1
+
+wiˆbx−i1
+
+with
+
+positive
+
+weights
+
+wi
+
+adding
+
+up
+
+to
+
+one,
+
+0
+
+<
+
+xi
+
+≤
+
+1
+
+and
+
+k i=1
+
+wi
+
+1 xi
+
+≤
+
+1 1−π
+
+:
+
+Lemma 7 (Characterization of ψˆ−1). A piece-wise linear function ψˆ−1 : [0, 1] → [0, 1] with finitely many pieces satisfies the convexity, monotonicity, and slope constraints if and only if it can be written as
+
+k
+
+ψˆ−1(a) =
+
+wi ˆbx−i1(a),
+
+i=1
+
+a ∈ [0, 1], k ∈ N,
+
+where ˆbx−1(a) := max{ 1 − a/x, 0 } are the hinge functions, and the parameters satisfy
+
+wi ≥ 0,
+
+k
+wi = 1,
+i=1
+
+0 <xi ≤ 1,
+
+k wi ≤
+
+1 .
+
+i=1 xi
+
+1−π
+
+Proof. (⇒:) We begin by showing that any such convex combination gives us a valid ψˆ−1: Since the ˆbx−1
+
+are piece-wise linear, decreasing, convex, and fulfill the boundary conditions, the same is true for any convex
+
+combination. Similarly, the ˆbx−1 are point-wise increasing in x, such that ˆb−1 1 is an upper bound for any
+
+such convex combination. Lastly, any convex combination ψˆ−1 =
+
+k i=1
+
+wiˆb−xi1
+
+with
+
+k i=1
+
+wi
+
+1 xi
+
+≤
+
+1 1−π
+
+has
+
+its
+
+derivative
+
+lower
+
+bounded
+
+by
+
+−
+
+1 1−π
+
+while
+
+being
+
+a
+
+positive
+
+function,
+
+such
+
+that
+
+ψˆ−1
+
+is
+
+lower
+
+bounded
+
+by ˆb1−−1π.
+
+36
+
+(⇐:) Now, we want to show that any ψˆ−1 can be written as such a convex combination. We thus fix any piece-wise linear, convex and decreasing ψˆ−1 with ψˆ−1(0) = 1, as well as
+1 − a ≤ ψˆ−1(a) ≤ 1 − a 1−π
+
+for all a ∈ [0, 1 − πT (0)].
+We explicitly construct the sum representation as follows, for now ignoring the constraints: Let (In)n≤k be an enumeration of the pieces of ψˆ−1, ordered from right to left. We build the sum inductively, matching the behavior of ψˆ−1 on the intervals (In)n≤l at the lth step.
+For the base case, we start with the empty sum, matching ψˆ−1 on the empty set.
+Now for the induction case, we assume that
+
+l
+
+ψˆ−1 =
+
+wiˆb−xi1
+
+i=1
+
+on the intervals (In)n≤l. We now simply pick xl+1 = al, where al is the left endpoint of Il ( and a0 = 1) and
+
+pick
+
+l
+
+1
+
+wl+1 = xl+1(−αl+1 − i=1 wi xi ),
+
+where αl+1 is the slope of ψˆ−1 on the interval Il+1 such that
+
+l+1 1 αl+1 = − i=1 wi xi
+
+is indeed equal to the slope of the constructed sum ψˆ−1 =
+
+l+1 i=1
+
+wiˆbx−i1.
+
+Because ˆb−xl1+1 (a) = 0
+
+for
+
+a ≥ xl+1,
+
+this does not change the sum’s behavior on the previous intervals, so that the sum matches ψˆ−1 on all In.
+
+We now claim that the constructed wl and xl fulfill our constraints: By construction, we have xl ≤ 1.
+
+Furthermore, because ψˆ−1 is convex and the slopes αl thus decrease (we go from right to left!), all wl
+
+are non-negative. Next, if
+
+k i=1
+
+wi
+
+̸=
+
+1,
+
+the
+
+boundary
+
+condition
+
+ψˆ−1(0)
+
+=
+
+1
+
+would
+
+be
+
+violated.
+
+Lastly,
+
+for the sake of contradiction, assume that
+
+k i=1
+
+wi
+
+1 xi
+
+>
+
+1 1−π
+
+.
+
+There
+
+then
+
+exists
+
+an
+
+interval
+
+I
+
+such
+
+that
+
+ˆb−xi1(a)
+
+=
+
+1−
+
+1 xi
+
+a
+
+for
+
+all
+
+a
+
+∈
+
+I
+
+and
+
+i
+
+≤
+
+k.
+
+But
+
+that
+
+means
+
+that
+
+for
+
+a
+
+∈
+
+I
+
+which contradicts Equation (16).
+
+k
+ψˆ−1(a) = wiˆbx−i1(a)
+i=1
+
+k
+
+a
+
+= i=1 wi(1 − xi )
+
+k
+
+a
+
+= 1 − i=1 wi xi
+
+a <1−
+
+1−π
+
+37
+
+By Proposition 8, ACC(gNf ) only depends on the function ψ−1 induced by f . By Lemma 7, there are verifiers f with concave ROC curves induced by any
+
+k
+ψˆ−1(a) = wi ˆbx−i1(a) in L1([0, 1]),
+i=1
+
+wi ≥ 0,
+
+wi = 1,
+i
+
+i
+
+wi xi
+
+≤
+
+1 ,
+1−π
+
+xi
+
+∈ (0, 1].
+
+Now, using affinity, L1-continuity, and slightly abusing notation by parameterizing the BoN accuracy as ACC(gNψ−1 ), we get
+
+ACC(gNψ−1 ) =
+
+k
+
+wi ACC
+
+gˆbx−i1
+N
+
+i=1
+
+k
+
+1
+
+= 1 − (1 − π)N (N − 1) wi ˆbx−i1(a) aN−2 da.
+
+i=1
+
+0
+
+For each hinge ˆbx−1(a) = max{1 − a/x, 0} we can write
+
+1
+ˆbx−1(a) aN−2 da =
+0
+
+x 0
+
+a 1−
+x
+
+aN−2 da =
+
+xN −1 .
+
+N (N − 1)
+
+Hence the accuracy simplifies to the closed form
+
+k
+ACC(gNψ−1 ) = 1 − (1 − π) wi xiN−1.
+i=1
+
+(17)
+
+D.11 Proof of Proposition 9
+
+Consider any ϵ > 0. Assume, that there is a convex combination of hinge functions ψ˜−1 =
+
+that
+
+||ψˆ−1
+
+−
+
+ψ˜−1||L1
+
+≤
+
+ϵ 2N (N
+
++
+
+, 1)
+
+where ψˆ−1 is defined as in Section D.10.
+
+k i=1
+
+wiˆb−xi1
+
+such
+
+Repeating the steps from Theorem 2, we get
+
+k
+ACC(gNψ˜−+11) − ACC(gNψ˜−1 ) = (1 − π) wi(xiN−1 − xNi ) ≥ 0
+i=1
+Since ACC(gN(·)) − ACC(gN(·)+1) is 2N (N + 1)−Lipschitz in the L1 norm via the representation from Proposition 82, this means that ACC(gNψ−+11) + ϵ ≥ ACC(gNψ−1 ). Because ϵ was arbitrary, we thus have
+ACCψ−1 (gN+1) ≥ ACCψ−1 (gN ).
+
+It remains to show that we can indeed L1 approximate any ψˆ−1 by convex combinations of hinge functions. This is established by the following lemma:
+Lemma 8. The set of convex combinations of hinge functions is L1-dense in the set of all decreasing, convex functions ψˆ−1 on [0, 1] with the boundary conditions ψˆ−1(0) = 1, ψˆ−1(1) = 0.
+
+Proof. The key idea is that we can write piecewise linear decreasing convex functions as convex combinations of hinge functions (Step 1), and those are already dense in the space of convex functions (Step 2):
+2Note that ACC(g1(·)) where the representation does not apply is constant π.
+
+38
+
+1. (Step 1): For any convex piece-wise linear function ψ−1 with finitely many pieces and values in [0, 1], we use the construction from the proof of Lemma 7 to explicitly write ψ−1 as a convex combination of hinge functions. Because ψ−1 has finitely many pieces, the resulting convex combination is finite.
+
+2. (Step 2): Now, given any convex function ψˆ−1 with the boundary conditions, we can fix n and evaluate
+
+ψˆ−1
+
+on
+
+the
+
+points
+
+K
+
+=
+
+{
+
+k n
+
+:k
+
+∈ N∧0
+
+≤k
+
+≤ n}.
+
+Then
+
+the
+
+linear
+
+interpolator
+
+ψn−1
+
+of
+
+{(a, ψˆ−1(a)) :
+
+a ∈ K} is a convex piece-wise linear function with finitely many pieces that fulfills the boundary
+
+conditions and clearly converges to ψˆ−1 point-wise, as n → ∞. As both functions are bounded,
+
+dominated convergence yields
+
+1
+|ψˆ−1(a) − ψn−1(a)|da → 0.
+0
+
+D.12 Proof of Proposition 7
+
+Proof. We first focus on the non-concave case: There, via Proposition 5, BoN accuracy is given by:
+
+1
+ACC(gNf ) = 1 − (1 − π)N ψf (F )N−1 dF,
+0
+
+where ψ(F ) = (1 − π)(1 − F ) + π(1 − Tf (F )) is the probability that a sample is rejected given FPR F for the verifier f .
+
+For δ > 0 consider f˜ with
+
+
+
+Tf (F) 
+
+Tf˜(F) =
+
+(
+
+2 δ
+
+F
+
+−
+
+1)Tf
+
+(δ)
+
+0
+
+:F>δ
+
+:
+
+δ 2
+
+≤
+
+F
+
+≤
+
+δ
+
+.
+
+:
+
+F
+
+≤
+
+δ 2
+
+Then by theorem 1, limN→∞ ACC(gNf˜ ) = 0.
+
+But ψf (F ) = ψf˜ for F > δ, such that
+
+1
+
+1
+
+|ACC(gNf ) − ACC(gNf˜ )| = (1 − π)N | ψf (F )N−1 dF − ψf˜(F )N−1 dF |
+
+0
+
+0
+
+1
+= (1 − π)N | ψf (F )N−1 − ψf˜(F )N−1 dF |
+0
+
+δ
+= (1 − π)N | ψf (F )N−1 − ψf˜(F )N−1 dF |
+0
+
+≤ (1 − π)N 2δ
+
+because
+
+ψf
+
+and
+
+ψf˜ are
+
+between
+
+zero
+
+and one.
+
+In particular, this is smaller
+
+than
+
+ϵ whenever
+
+δ<
+
+ϵ 2(1−π)N
+
+.
+
+For
+
+a
+
+fixed
+
+upper
+
+bound
+
+on
+
+N
+
+≤
+
+n,
+
+we
+
+can
+
+simply
+
+choose
+
+δ
+
+=
+
+ε 2(1−π)n
+
+.
+
+Now, consider f˜′ with
+
+Tf˜′ (F) =
+
+Tf (F) Tf (δ)
+
+:F>δ ,
+:F≤δ
+
+which leads to limN→∞ ACC(gNf˜′ ) = 1 according to the first case of Theorem 1, as long as Tf (δ) > 0.
+
+39
+
+In this case,
+
+δ
+|ACC(gNf ) − ACC(gNf˜′ )| = (1 − π)N | ψf (F )N−1 − ψf˜′ (F )N−1 dF |
+0
+≤ (1 − π)N 2δ
+
+from
+
+where
+
+we
+
+proceed
+
+as
+
+before,
+
+again
+
+choosing
+
+δ
+
+≤
+
+ϵ 2(1−π)n
+
+such
+
+that
+
+Tf (δ)
+
+>
+
+0,
+
+which
+
+is
+
+possible
+
+since
+
+by assumption ACC(gNf ) converges to c > 0.
+
+For the concave case, our argument has two steps: First, we show that there is a convex, decreasing piece-wise linear ψˆ−1 with ψˆ−1(0) = 1 and ψˆ−1(1) = 0 such that
+
+|ACC(gNψ−1 ) − ACC(gNψˆ−1 )|
+
+≤
+
+ϵ 2
+
+for all N ≤ n. Then, we show that for any piece-wise linear ψˆ−1, there is another convex, decreasing piece-wise linear ψ˜−1 with ψ˜−1(0) = 1 and ψ˜−1(1) = 0 such that limN→∞ ACC(gNψ˜−1 ) = 1 and
+
+|ACC(gNψˆ−1 ) − ACC(gNψ˜−1 )|
+
+≤
+
+ϵ .
+2
+
+Then by Theorem 2, there is a verifier with concave ROC that induces ψ˜−1, and by the triangle inequality that verifier meets the theorem statement.
+
+The first step directly follows from Lemma 8 combined with the (uniform) N (N − 1)−Lipschitzness in L1
+of ACC(·)(gN ) for N ≤ n. We note that the ψˆ−1 constructed that way fulfills the linear constraints from Equation (16), as a linear interpolation of the function ψ−1 that fulfills the constraints.
+
+For the second step using Theorem 2, we can write ACC(gNψˆ−1 ) = 1 − (1 − π)
+
+k i=1
+
+wi
+
+1 bi
+
+N −1 ,
+
+where
+
+bi
+
+=
+
+1 xi
+
+and the xi fulfill the constraints from Theorem 2 because ψˆ−1 fulfilled Equation (16). By merging redundant
+
+terms, we can assume all bi to be distinct. If all bi ̸= 1, accuracy already converges to one, and we are done.
+
+Thus, without loss of generality, we can assume b1 = 1.
+
+Then we have
+
+lim
+N →∞
+
+ACC(gNψˆ−1
+
+)
+
+k
+
+1 N−1
+
+=
+
+lim
+N →∞
+
+1
+
+−
+
+(1
+
+−
+
+π)
+
+i=1
+
+wi
+
+bi
+
+k
+
+1 N−1
+
+=
+
+1
+
+−
+
+(1
+
+−
+
+π)
+
+i=1
+
+wi
+
+lim
+N →∞
+
+bi
+
+= 1 − (1 − π)w1
+
+where we used
+
+1 N −1 bi
+
+→
+
+0
+
+for
+
+i
+
+≥
+
+2.
+
+There are two cases:
+
+Either w1 = 1, or we can assume w2 > 0 via
+
+re-ordering of indices above one.
+
+In
+
+the first
+
+case,
+
+ACC(gNψˆ−1 ) = π
+
+for
+
+all
+
+N.
+
+We
+
+then
+
+choose
+
+δ
+
+>0
+
+such
+
+that ˜b1
+
+:= 1 + δ
+
+≤
+
+1 1−π
+
+as
+
+well
+
+as
+
+|1
+
+−
+
+(1
+
+−
+
+π)
+
+1 (1+δ)
+
+N
+
+−1
+
+−
+
+π|
+
+≤
+
+ϵ 2
+
+for all N
+
+≤ n.
+
+Then ˜b1, w1
+
+= 1 fulfill the constraints from Theorem 2 for
+
+k
+
+= 1.
+
+This
+
+means
+
+there
+
+is
+
+a
+
+verifier
+
+f˜ with
+
+concave
+
+ROC
+
+such
+
+that
+
+ACC(gNψ˜−1 )
+
+=
+
+1
+
+−
+
+(1
+
+−
+
+π
+
+)
+
+1 ˜b1
+
+N −1
+
+→ 1.
+
+But
+
+by
+
+our
+
+choice
+
+of
+
+δ,
+
+we
+
+also
+
+have
+
+|ACC(gNψˆ−1 )
+
+−
+
+ACC(gNψ˜−1 )|
+
+≤
+
+ϵ 2
+
+.
+
+40
+
+In the second case, we have 0 < w1 < 1. Then for fixed ϵ > 0 and n ∈ N, there is a constant δ > 0, such
+
+that b2 >
+
+|
+
+1 1+δ
+
+N
+
+−1
+
+−
+
+1|
+
+≤
+
+ϵ 4w1 (1−π )
+
+1, we can find such δ in a
+
+and way
+
+| − 1 N−1 1
+
+b2 −
+
+w1 w2
+
+δ
+
+b2
+
+that guarantees
+
+N −1 | b2 −
+
+≤
+w1 w2
+
+4w2
+δ>
+
+ϵ (1−π)
+1.
+
+for
+
+all
+
+N
+
+≤ n.
+
+In particular,
+
+because
+
+With
+
+this,
+
+we
+
+define ˜b1
+
+= 1 + δ, ˜b2
+
+= b2 −
+
+w1 w2
+
+δ
+
+and ˜bi
+
+= bi
+
+for
+
+i ≥ 3,
+
+as
+
+well
+
+as
+
+x˜i
+
+=
+
+1 ˜bi
+
+.
+
+With
+
+this,
+
+k i=1
+
+wi(bi
+
+−
+
+˜bi)
+
+=
+
+−w1δ
+
++
+
+w2
+
+w1 w2
+
+δ
+
+=
+
+0,
+
+such that ˜bi fulfills the constraints from Theorem 2. This means there is a verifier f˜ with concave ROC such
+
+that ACC(gNψ˜−1 ) = 1 − (1 − π)
+
+k i=1
+
+wi
+
+1 ˜bi
+
+N −1 .
+
+Because all ˜bi are strictly larger than one, we have
+
+lim
+N →∞
+
+ACC(gNf˜ )
+
+=
+
+1
+
+−
+
+(1
+
+−
+
+π)
+
+k i=1
+
+wi
+
+lim
+N →∞
+
+1 ˜bi
+
+N −1
+
+=
+
+1.
+
+At the same time for N ≤ n,
+
+|ACC(gNψˆ−1 )
+
+−
+
+ACC(gNψ˜−1 )|
+
+≤
+
+|(1
+
+−
+
+π)w1( δ
+
+1 +
+
+N −1
+1
+
+−
+
+1)|
+
++
+
+(1
+
+−
+
+π)w2| b2
+
+1
+
+−
+
+w1 w2
+
+δ
+
+N −1
+
+−
+
+1 b2
+
+N −1
+|
+
+ϵϵ
+
+≤+
+
+44
+
+ϵ
+
+=.
+
+2
+
+E Additional Empirical Results
+This section provides additional empirical evidence to support our theoretical results, using different generator models, different verifier models, and different GSM8K test questions. These questions were chosen by running the Qwen3-1.7B generator on the whole GSM8K test set and selecting the first questions that were answered incorrectly.
+Implementation details. Generator model responses are evaluated using the lm-evaluation-harness [59] package. Verifier models receive the task description, the test question, and the generator model’s chainof-thought and answer. For each generator response x, the verifier is prompted to reason over it step-by-step and to output a correctness risk score f (x) at the end of its response.
+On MATH500, both generator and verifier models are capped to produce at most 5K output tokens for each answer. Model outputs are uncapped for GSM8K, as answers were generally much shorter, hence generation length was not an issue.
+In some cases, we sample multiple risk scores f (x) for the same verifier and average them in order to obtain a less noisy score. Prompt templates and examples are shown in Appendix F.
+For GSM8K, we evaluate y(x) via exact match of the bracketed answer. As MATH500 often allows for multiple correct phrasings of the same answer, we use the math-verify package to parse answers and compare them to the ground truth in order to obtain y(x). On GPQA, we evaluate y(x) via exact match with the letter code representing the correct answer. Meanwhile, for humaneval, we evaluate using the test suite and environment from the evalplus package.
+41
+
+Due to an issue with setting the random seed, our reported aggregate results on GSM8K, MATH500, GPQA and humaneval resampled the few-shot prompts once per question, while the results on individual GSM8K questions resampled them once per generation, potentially leading to more diversity in the responses to each question due to different few-shot examples for different generations to the same question.
+103
+102
+101
+
+# Queries
+
+100
+
+101
+
+102
+# Generations at
+
+=1
+
+103
+
+104
+
+Figure E.1: Histogram of number of generations x required to achieve f (x) ≥ τ = 1 across GSM8K items, capped at 10000. The vast majority of queries require less than ten samples, but 16 queries never meet the threshold. Verifier models: Qwen3-32B (blue) Generator: Qwen3-1.7B.
+
+True Positive Rate Accuracy
+
+Verifier ROC
+1.0
+
+0.8
+
+0.6
+
+0.4
+
+0.2
+
+0.0
+
+0.0
+
+0.5
+
+1.0
+
+False Positive Rate
+
+Rejection Sampling
+
+0.9 0.8 0.7 0.6 0.5
+
+1
+
+2
+
+3
+
+Number of Generations
+
+Best-of-n
+0.9 0.8 0.7 0.6 0.5
+12345
+Number of Generations
+
+Q 1.7B Q 4B Q 14B Q 32B Predicted
+
+Figure E.2: Empirical performance (x markers) of rejection sampling (middle) and BoN (right) on a GSM8K test question (i = 2), overlaid with predicted theoretical performance (lines). Verification score obtained from a single chain of thought. Generator: Qwen3-1.7B.
+
+42
+
+True Positive Rate Accuracy
+
+Verifier ROC
+1.0 0.8 0.6 0.4
+
+Rejection Sampling
+
+0.4
+
+0.4
+
+0.3
+
+0.3
+
+0.2
+
+0.2
+
+Best-of-n
+
+Q 1.7B Q 4B Q 14B Q 32B Predicted
+
+0.2
+
+0.0
+
+0.0
+
+0.5
+
+1.0
+
+False Positive Rate
+
+0.1 2.5 5.0 7.5 10.0
+Number of Generations
+
+0.1
+
+0
+
+20
+
+40
+
+Number of Generations
+
+Figure E.3: Empirical performance (x markers) of rejection sampling (middle) and BoN (right) on a GSM8K test question (i = 7), overlaid with predicted theoretical performance (lines). Verification score obtained
+
+from a single chain of thought. Generator: Qwen3-1.7B.
+
+True Positive Rate Accuracy
+
+Verifier ROC
+1.0 0.8 0.6 0.4
+
+Rejection Sampling
+
+0.90
+
+0.90
+
+0.85
+
+0.85
+
+0.80
+
+0.80
+
+Best-of-n
+
+Q 1.7B Q 4B Q 14B Q 32B Predicted
+
+0.2
+
+0.75
+
+0.75
+
+0.0
+
+0.0
+
+0.5
+
+1.0
+
+False Positive Rate
+
+1.0
+
+1.2
+
+1.4
+
+1.6
+
+Number of Generations
+
+12345
+Number of Generations
+
+Figure E.4: Empirical performance (x markers) of rejection sampling (middle) and BoN (right) on a GSM8K test question (i = 7), overlaid with predicted theoretical performance (lines). Verification score obtained from a single chain of thought. Generator: Qwen3-4B.
+
+True Positive Rate Accuracy
+
+Verifier ROC
+1.0 0.8 0.6 0.4 0.2
+
+1.00
+
+Rejection Sampling
+
+1.00
+
+0.98
+
+0.98
+
+0.96
+
+0.96
+
+0.94
+
+0.94
+
+Best-of-n
+
+Q 1.7B Q 4B Q 14B Q 32B Predicted
+
+0.0
+
+0.0
+
+0.5
+
+1.0
+
+False Positive Rate
+
+1.0
+
+1.2
+
+1.4
+
+1.6
+
+Number of Generations
+
+12345
+Number of Generations
+
+Figure E.5: Empirical performance (x markers) of rejection sampling (middle) and BoN (right) on a GSM8K test question (i = 8), overlaid with predicted theoretical performance (lines). Verification score obtained from a single chain of thought. Generator: Qwen3-4B.
+
+43
+
+Verifier ROC
+1.0
+
+0.10 Verifier: Llama-3.2-3B
+
+Verifier: Llama-4-17B-16E
+0.8
+
+True Positive Rate Accuracy
+
+0.8
+
+0.08
+
+0.6
+
+0.6
+
+0.06
+
+0.4
+
+0.04
+
+0.4
+
+0.2
+
+Llama-4-17B-16E
+
+0.02
+
+0.2
+
+Llama-3.2-3B
+
+0.0
+
+0.00
+
+0.0
+
+0.5
+
+1.0
+
+12345
+
+False Positive Rate
+
+Number of Generations
+
+RS BoN Empirical Predicted
+10 20 30 40 50
+Number of Generations
+
+Figure E.6: A version of Fig. 4 on a different test question, i = 7. The same trend is observed: rejection sampling uses significantly less average compute than BoN for the same accuracy gain. Verification score obtained from a single chain of thought. Generator: Llama-3.2-3B, with 6.7% generation accuracy.
+
+Accuracy Accuracy
+
+0.50 0.45 0.40 0.35 0.30 0.25
+2
+
+GPQA (RS, variable )
+
+4
+
+6
+
+8 10 12 14
+
+Average Number of Generations
+
+0.50 0.45 0.40 0.35 0.30 0.25
+2
+
+GPQA (Capped RS)
+
+Q3 32B (RS) Q3 4B (RS)
+
+Q3 32B (BoN) Q3 4B (BoN)
+
+4
+
+6
+
+8 10 12 14
+
+Average Number of Generations
+
+Figure E.7: Aggregate accuracy of RS with heuristic variable threshold (left) vs Capped RS (right) on GPQA [60]. Dotted lines show Bo25 performance for the respective verifiers. While within error bar range, both RS with variable threshold and Capped RS appear to outperform BoN. Verifier models: Qwen3-32B (blue), Qwen3-4B (orange). Generator: Qwen3-1.7B. Error bars: Exact 90% CIs for accuracy.
+
+HumanEval+ (RS)
+0.8
+
+HumanEval+ (Capped RS cap@25)
+
+HumanEval+ (Capped RS cap@10)
+
+0.8
+
+0.8
+
+Accuracy Accuracy Accuracy
+
+0.7
+
+0.7
+
+0.7
+
+Q3 32B (RS)
+
+0.6
+
+0.6
+
+0.6
+
+Q3 4B (RS) Q3 32B (BoN)
+
+Q3 4B (BoN)
+
+2 4 6 8 10
+Average Number of Generations
+
+2 4 6 8 10
+Average Number of Generations
+
+2 4 6 8 10
+Average Number of Generations
+
+Figure E.8: Aggregate accuracy of RS with heuristic variable threshold (left) vs Capped RS (middle and right) on HumanEval+ [61] with different caps on the sample number. Dotted lines show Bo25 performance for the respective verifiers. While within error bar range, RS with variable threshold appears to outperform BoN. Constant-threshold RS is sometimes outperformed by BoN when capped at 25 samples, but appears to consistently outperform BoN when capped at 10 samples. Verifier models: Qwen3-32B (blue), Qwen3-4B (orange). Generator: Qwen3-1.7B. Error bars: Exact 90% CIs for accuracy.
+
+44
+
+F Generation and Verification Prompts
+Listing 1 shows boiler-plate Python code used to encode GSM8K input document questions with few-shot examples. The output of this function will be tokenized and sent to the LLM generator model. The boxes that follow show the system prompt used for the LLM generator models, and task definition prompt used for the LLM verifier models. We use the HuggingFace transformers [62] package for LLM completions. Note, that we use the same prompting strategy for Llama and Qwen3 models; in particular, we do not make use of Qwen3’s ”thinking” mode.
+45
+
+1 def encode_with_chat_template(
+
+2
+
+self: Generator ,
+
+3
+
+question: str ,
+
+4
+
+task: Task ,
+
+5
+
+num_fewshot: int ,
+
+6 ) -> str:
+
+7
+
+"""Encode the input question and few -shot examples using a chat template."""
+
+8
+
+conversation: list[dict] = []
+
+9
+
+if self.system_prompt:
+
+10
+
+conversation = [
+
+11
+
+{"role": "system", "content": self.system_prompt}
+
+12
+
+]
+
+13
+
+14
+
+# Add fewshot examples
+
+15
+
+for fewshot_example in task.fewshot_examples(num_fewshot , self.rng):
+
+16
+
+17
+
+# Add question as user message
+
+18
+
+conversation . append ({
+
+19
+
+"role": "user",
+
+20
+
+"content": f"Question: {fewshot_example[’question ’]}",
+
+21
+
+})
+
+22
+
+23
+
+# Add answer as assistant message
+
+24
+
+conversation . append ({
+
+25
+
+"role": "assistant",
+
+26
+
+"content": f"Answer: {fewshot_example[’answer ’]}",
+
+27
+
+})
+
+28
+
+29
+
+# Finally , add the task question as a user message
+
+30
+
+conversation . append ({
+
+31
+
+"role": "user",
+
+32
+
+"content": f"Question: {question}",
+
+33
+
+})
+
+34
+
+35
+
+# Apply prompt template.
+
+36
+
+# > add_generation_prompt=True will add the tokens to signal the start
+
+37
+
+# > of the assistant’s turn.
+
+38
+
+prompt_up_to_assistant_turn = self.tokenizer.apply_chat_template(
+
+39
+
+conversation=conversation ,
+
+40
+
+tokenize=False ,
+
+41
+
+add_generation_prompt=True ,
+
+42
+
+)
+
+43
+
+44
+
+# Append the desired prefix for the assistant’s response
+
+45
+
+encoded_prompt = prompt_up_to_assistant_turn + "Answer:"
+
+46
+
+return encoded_prompt
+
+Listing 1: Generator GSM8K chat-template encoding function, using the transformers package.
+
+Generator GSM8K System Prompt
+You are a helpful assistant that solves math problems. Think step by step. After reasoning, provide your answer in a separate line using the format: #### <answer>
+
+46
+
+Generator MATH500 System Prompt You are a helpful assistant that solves math problems. Think step by step. After reasoning, provide your answer in a separate line using the format: \\boxed{answer}
+Generator GPQA System Prompt You are a helpful assistant that solves STEM problems. Think step by step. After reasoning, provide your answer in a separate line using the format: The correct answer is (insert answer here)
+Verifier Score Prompt You are a helpful assistant that verifies the correctness of a response to a question. Think step by step, carefully reasoning over each step of the response. Finally, your assessment should end with a score between 0 and 10 indicating how likely the response is to be correct. Your correctness score must strictly follow the format ”[[<number>]]”; for example, ”[[0]]” means the response is definitely incorrect and ”[[10]]” means the response is definitely correct.
+Generator HumanEval+ System Prompt You are a helpful coding assistant. You will be shown a python function header and example behaviour. Please responsd with the completed function according to the specification. Keep all explanations constrained to comments within the code. Your answer should have the format “‘python <code> “‘
+Verifier Score Prompt (Code) You are a helpful assistant that verifies the correctness of a python function. Think step by step, carefully reasoning over each line of code. Finally, your assessment should end with a score between 0 and 10 indicating how likely the code is to be correct. Your correctness score must strictly follow the format ”[[<number>]]”; for example, ”[[0]]” means the code is definitely incorrect and ”[[10]]” means the code is definitely correct.”””
+47
+
+

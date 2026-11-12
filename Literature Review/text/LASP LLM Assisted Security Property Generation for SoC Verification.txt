@@ -1,0 +1,394 @@
+LASP: LLM Assisted Security Property Generation for SoC Verification
+
+Avinash Ayalasomayajula
+ayalasomayajul.a@ufl.edu University of Florida
+Gainesville, Florida, USA
+
+Rui Guo
+guor@ufl.edu University of Florida Gainesville, Florida, USA
+
+Jingbo Zhou
+jingbozhou@ufl.edu University of Florida Gainesville, Florida, USA
+
+Sujan Kumar Saha
+sujansaha@ufl.edu University of Florida Gainesville, Florida, USA
+
+Farimah Farahmandi
+farimah@ece.ufl.edu University of Florida Gainesville, Florida, USA
+
+Abstract
+As the complexity of System-on-Chips (SoCs) increases, ensuring their security presents escalating challenges. Formal property verification is one of the most robust methods to model and check security behaviors using model checkers. However, the generation of these security properties is a labor-intensive endeavor. Large language models (LLMs) have been applied in multiple fields due to their excellent ability to understand natural language. Hence, this paper presents a novel framework that utilizes LLMs to automate the generation of security properties directly from Register Transfer Level (RTL) designs. By extracting critical features and security assets from both the design specifications and RTL, the framework systematically produces tailored security properties for specific hardware designs. These properties are systematically cataloged in a security property database, providing an essential resource for ongoing and future hardware verification efforts. The effectiveness of this innovative framework is validated through its application to various open-source hardware designs, confirming its ability to significantly improve SoC security verification by efficiently generating robust security properties.
+Keywords: System-on-Chip Security, Formal Property Verification, Large Language Models, Security Property Generation
+ACM Reference Format: Avinash Ayalasomayajula, Rui Guo, Jingbo Zhou, Sujan Kumar Saha, and Farimah Farahmandi. 2024. LASP: LLM Assisted Security Property Generation for SoC Verification. In 2024 ACM/IEEE International Symposium on Machine Learning for CAD (MLCAD '24), September 9­11, 2024, Salt Lake City, UT, USA. ACM, New York, NY, USA, 7 pages. https://doi.org/10.1145/3670474.3685967
+1 Introduction
+The complexity and interconnections of modern System-on-Chips (SoCs) have amplified security challenges. Undetected hardware vulnerabilities can lead to data breaches, financial losses, and system malfunctions. However, traditional verification methods, often relying on manual code inspection and simulation-based testing, struggle to keep pace with the growing complexity of designs and
+Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee provided that copies are not made or distributed for profit or commercial advantage and that copies bear this notice and the full citation on the first page. Copyrights for components of this work owned by others than the author(s) must be honored. Abstracting with credit is permitted. To copy otherwise, or republish, to post on servers or to redistribute to lists, requires prior specific permission and/or a fee. Request permissions from permissions@acm.org. MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA © 2024 Copyright held by the owner/author(s). Publication rights licensed to ACM. ACM ISBN 979-8-4007-0699-8/24/09 https://doi.org/10.1145/3670474.3685967
+
+the evolving security threats. Here, Formal Property Verification (FPV) provides a rigorous methodology for mathematically verifying hardware design correctness [6, 7]. However, the effectiveness of FPV depends on meticulously crafted security properties that accurately capture the intended secure behavior and uncover potential vulnerabilities. Unfortunately, the creation of such properties often requires substantial expertise and manual effort, creating a significant bottleneck. This is where Large Language Models (LLMs) [24] come in. LLMs, known for their proficiency in understanding and generating natural language text, can advance the process of security property generation, making it more efficient and accurate.
+Recent research has explored leveraging LLMs to automate various aspects of hardware design and verification, including the generation of properties for FPV. However, these initial attempts have often been limited by the complexity of RTL designs and the struggle to effectively incorporate diverse information sources, such as design specifications, threat models, and the intricate relationships between different design components. [10, 22].
+To address these limitations, we introduce LLM Assisted Security Property Generation (LASP), a novel framework that harnesses the power of LLMs to streamline and enhance the generation of security properties for hardware designs. LASP integrates static analysis of RTL code with the interpretive capabilities of LLMs, generating natural language properties that encapsulate desired secure behavior and identify vulnerabilities. These properties, easily convertible into formal verification languages such as System Verilog Assertions (SVAs), are a valuable resource for designers informing design modifications and mitigation strategies. The generated properties can be compiled into a database, thus facilitating future analysis, reuse, and refinement of domain-specific LLM models for security property generation. LASP significantly enhances the efficiency, accuracy, and comprehensiveness of hardware security verification while providing easily convertible natural language properties facilitating their translation into SVAs.
+2 Background
+2.1 Formal Property Verification
+FPV is a critical method in system verification, utilizing formal techniques to specify and assess system behaviors through clearly defined properties [7, 9]. This strategy is essential for security analysis for identifying potential vulnerabilities during the initial stages of SoC design development.
+The fundamental step towards FPV is identifying security-critical assets within an SoC to ensure robust hardware security. Beyond pinpointing security assets, designers must understand potential
+
+MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA
+
+Avinash Ayalasomayajula, Rui Guo, Jingbo Zhou, Sujan Kumar Saha, and Farimah Farahmandi
+
+threat models, existing vulnerabilities, and various attack vectors [7], all of which add complexity to property generation. Moreover, these properties must be crafted for translation into formal verification languages such as SVA , enabling comprehensive security verification. Achieving these goals requires extensive effort, posing a challenge in the fast-paced design industry.
+2.2 Large Language Models and Related works
+LLMs such as GPT [20] and Gemini [8] excel at generating contextually relevant text by learning from extensive text data, impacting multiple domains. With fine-tuning and prompt engineering techniques, the capabilities of LLMs can be extended to complex tasks, such as hardware design, verification, and code generation [24]. Recent research has demonstrated the significant potential of LLMs in automating and enhancing hardware security verification, particularly in the generation of SVAs. Studies like [5], [12], and [10] have explored LLM-driven SVA generation from natural language specifications or code comments, showcasing their ability to streamline Assertion-Based Verification (ABV) and detect security vulnerabilities. Furthermore, research such as [21] and [22] has extended LLM applications to bug detection and security analysis in hardware designs. Beyond SVA generation, studies like [11], [1], and [13] have investigated broader applications of LLMs in hardware design and verification, including architecture specification development and security property extraction.
+However, these promising approaches face common challenges. The effectiveness of LLM-generated properties depends on the quality and specificity of input data. Complex or ambiguous inputs can reduce performance, and generalizing across diverse hardware descriptions is difficult. Integrating LLMs into existing workflows requires careful customization and adaptation. Manual specification or prompting is labor-intensive and error-prone. Current methods struggle to integrate diverse information sources--such as design RTL, security assets, control signals, and threat models--into a cohesive framework. This underscores the need for a more automated, integrative approach to enhance the accuracy and efficiency of security property generation.
+2.3 Threat Models
+In this work, we focus on four prevalent threat models for hardware security property generation:
+Unauthorized Access: This encompasses scenarios where unauthorized entities access or modify sensitive resources like registers, memory, or configurations, potentially violating confidentiality, integrity, or availability. This threat model aligns with CWEs like CWE-284 (Improper Access Control) [14, 16].
+Illegal States and Transitions: This indicates a potential threat where an attacker enters invalid states or causes illegal transitions, disrupting operations, compromising data, or exposing vulnerabilities. It includes protocol violations, unexpected FSM transitions, or out-of-sequence control signals, aligning with CWE-338 (Insecure State Management) [17].
+Reset State Manipulation: This focuses on unauthorized manipulation of the reset functionality, allowing attackers to disrupt operations, bypass security, or leave the system vulnerable. It includes triggering resets at inappropriate times or altering the reset state, aligning with CWEs like CWE-338 and CWE-614 [17, 18].
+Information Leakage: This concerns unauthorized disclosure of sensitive information through unintended outputs, side-channel
+
+emissions, or physical access. Leaked information could include keys, passwords, user data, or proprietary algorithms, aligning with CWE-200 (Information Exposure) [15].
+These threat models form a comprehensive set of security concerns that hardware designers must address to ensure robust and resilient systems. While this work addresses these prevalent threats, the underlying methodology of LASP is adaptable and can be extended to encompass other emerging or domain-specific threat models. By providing the threat model descriptions, LASP can be readily configured to identify and generate security properties relevant to a diverse range of security threats.
+3 Overview of LASP Framework
+In this section, we present an overview of our novel framework, LASP, as depicted in Figure 1. LASP is designed to generate natural language security properties by analyzing hardware designs and extracting security assets and relevant design-specific features.
+LASP begins by pre-processing RTL design files, dividing them into submodules, and extracting concise abstract descriptions. This RTL abstraction captures relevant design data, such as I/O ports and functionality, which is then used for security property generation. LASP then identifies security assets within the design by processing the design specification, relevant threat model, and RTL abstractions using an pre-trained open-source LLMs such as Gemini [8]. This targeted identification focuses on the most critical design components that could undermine system security.
+Next, LASP uses a hybrid approach combining static analysis and LLM capabilities to identify critical hardware design features associated with the identified security assets. Static analysis of the RTL extracts features such as control and data flow, finite state transitions, etc. Simultaneously, the LLM extracts additional security-critical features, such as masking techniques or other security measures, not discernible through static analysis alone. This comprehensive feature extraction process enables LASP to track the flow of security assets while minimizing false positives from existing security measures.
+Figure 1. Overview of LASP Framework
+
+LASP: LLM Assisted Security Property Generation for SoC Verification
+
+MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA
+
+Finally, the identified security assets and extracted design features are provided to the LLM, along with a detailed threat model description. Leveraging this information, the LLM generates natural language security properties.
+3.1 Preprocessing and Prompting Technique
+Current LLMs are limited in the number of input tokens they can analyze. This makes it challenging for them to read and analyze large hardware designs with thousands of lines of RTL code. To address this, the LASP framework decomposes the design into verilog submodules to generate concise summaries. These concise summaries encompass information such as the module hierarchy and interfaces, register and memory declarations, configuration registers, and clock and reset domain intricacies. We also extract a summary of the functionality from the design specification document. These high-level abstractions reduce input complexity while retaining essential information about the design's structure and functionality. This approach enhances scalability and allows integration into the current SoC verification process. Additionally, the LASP framework uses an "information-rich and iterative" prompting technique, feeding the LLM comprehensive inputs, including RTL files, design specifications, and threat models, to generate relevant properties.
+3.2 Step 1: Security Asset Identification
+The initial phase of the LASP framework focuses on identifying security-critical assets within the hardware design. This process hinges on the specific threat model under consideration, with different threat models requiring distinctive asset protection. For instance, safeguarding user passwords stored in memory requires preventing unauthorized modification and potential leakage. We provide LASP with the design's RTL code abstraction, its specification documentation, and a generic description of the relevant threat model, as detailed in Listing 1. LASP utilizes the inputs to understand the potential security impact of each design component, focusing on those most relevant to the given threat model. By processing and analyzing these inputs, LASP gains a comprehensive understanding of the design's structure, functionality, and potential vulnerabilities. It then intelligently identifies assets--such as registers, memory locations, and FSMs--based on their significance within the context of the specified threat model. This strategic identification process forms the foundation for the subsequent steps of LASP.
+1 1. Unauthorized Access: 2 This threat model encompasses any scenario where an unauthorized
+entity (internal or external) gains access to or modifies sensitive resources within the design. This includes registers , memory locations , or configuration settings that are critical for the system 's operation or that hold confidential data.
+Listing 1. Unauthorized Access Threat Model Description for Security Asset Identification
+3.3 Step 2: Design Feature Extraction
+Once security assets are identified, the LASP framework then extracts relevant design features. Ensuring comprehensive security requires not only identifying critical assets but also analyzing their interactions with various design components [2]. Registers, control signals, finite state machines, and other elements influence how security assets are accessed, modified, and utilized. By identifying these interactions, designers can pinpoint potential vulnerabilities
+
+and formulate security properties. LASP employs a hybrid approach, leveraging both static analysis and the interpretive capabilities of LLMs for a thorough understanding of the design's security landscape.
+The first phase involves the static analysis of the RTL verilog code. The RTL is parsed and converted into its Abstract Syntax Tree (AST), a graphical structure where nodes represent signals and edges depict control and data flows. Utilizing graph algorithms, LASP traverses the AST and constructs a detailed Control and Data Flow Graph (CDFG) for the design. This CDFG provides a detailed view of the data and control pathways flowing to and from the security assets, identifying design components that can access, modify, and utilize critical assets. This structural information serves as the foundation for subsequent security analysis.
+LLMs complement the static code analysis by capturing securityrelevant information embedded within the design. By analyzing the RTL code abstraction, documentation, and comments, the LLM extracts additional insights, such as the intended behavior of security assets and the presence of any security-specific features, like masking. This nuanced understanding of the design's intended behavior and security considerations complements the structural information extracted from static analysis.
+
+3.4 Step 3: Natural Language Security Property Generation
+
+The LASP framework culminates with the generation of natural language security properties for our input hardware design and threat model. For this step, the LLM takes two key inputs generated from previous steps: a list of identified security assets and a summary of relevant design features extracted from the previous step. Additionally, compared to the threat model shown in Listing 1, a refined threat model description as shown in Listing 2 is also needed. In the refined version, we add a generic description of some of the security actions & goals specific to the threat model that the generated security properties should cover. Each threat model is defined with a set of default generic security goals, applicable across any hardware design, given as input to LASP for security property generation. Take the unauthorized access refined threat model as an example as shown in Listing 2, it adds specific yet generic security goals such as detecting unauthorized reads and writes, FSM state manipulation, and more. In that case, the generated security properties will be more tailored to the pre-defined threat model and the generated security assets.
+
+1 Threat Model 1: Unauthorized Access
+
+2 Prompt:
+
+3 This model focuses on unauthorized access and modification of
+
+security -critical registers and memory within the design. The
+
+goal is to generate security properties that:
+
+4
+
+1. Detect unauthorized read or write attempts to these assets.
+
+5
+
+2. Prevent state manipulation through unauthorized writes to
+
+control registers or memory locations.
+
+6
+
+3. Validate the integrity of inputs and outputs connected to
+
+these assets , ensuring they are not manipulated to compromise
+
+the hardware 's operation.
+
+7
+
+4. Scrutinize the behavior of control signals that directly
+
+affect the operation of these assets , ensuring they function
+
+as intended and cannot be exploited for unauthorized actions.
+
+Listing 2. Unauthorized Access Threat Model Description for Security Property Generation
+
+Additionally, designers can provide additional guidelines to LASP to consider particular vulnerabilities and attack vectors. The LASP can also consider relevant protocols and performance constraints.
+
+MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA
+
+Avinash Ayalasomayajula, Rui Guo, Jingbo Zhou, Sujan Kumar Saha, and Farimah Farahmandi
+
+This rich context facilitates transforming design data into clear, actionable, and prioritized security properties. The generated properties are in a human-readable format, allowing designers to easily convert them into SVA for FPV or other security verification methods.
+3.5 Leveraging Generated Security Properties
+The natural language security properties generated by LASP offer immense value to designers and verification engineers. For designers, these properties provide clear, actionable insights into potential security vulnerabilities, guiding design modifications, additional security measures, and prioritization of verification efforts. Verification engineers can leverage these properties to develop formal verification tests, ensuring adherence to security requirements. These properties describe secure behavior mechanisms and can be used for various security verification methods such as FPV [7, 9] and fault injection assessment [25]. Additionally, the properties can be compiled into a database for future reference, identifying recurring vulnerabilities, refining design practices, and enhancing future hardware security. This database can also fine-tune a domain-specific LLM model, improving the accuracy of security properties.
+4 Case Study
+To demonstrate LASP's efficacy, we present a case study of an RSA FSM controller module. The RSA FSM controller code snippet is shown in Listing 4. In the RSA FSM controller design, the FSM has an unused state (3'b111) due to the absence of a `default' statement. This unused state can give an attacker access to perform fault injection attacks, causing bit flips to skip various FSM states via the unused state as described in [19]. In this case study, we consider illegal states & transitions as our threat model.
+9 Illegal States and Transitions: 10 This threat model concerns the potential for a system to enter
+invalid or unintended states , or to transition between states in an unauthorized or unexpected manner. Such behavior could disrupt normal operation , compromise data integrity , or
+expose vulnerabilities that could be exploited by attackers. This includes violations of expected protocols , unexpected state transitions in finite state machines , or control signals being activated outside of their intended sequence.
+Listing 3. Illegal States Threat Model Description for Security Asset Identification for RSA FSM Controller Design
+In the preprocessing step, the RTL module is first abstracted to summarize the module hierarchy and interfaces, register and memory declarations, configuration registers, and clock and resets. The core functionality is then extracted from the design spec as follows, a finite state machine (FSM) controlling modular exponentiation for RSA cryptography. Once the RTL abstraction is extracted, it is passed along with the design specification and the threat model description as shown in Listing 3 to our LASP framework. For our considered threat model, LASP identifies the following security assets as described in Table 1. Along with the security asset, the rationale behind the selection of security assets is also provided in Table 1.
+After the security assets are identified, we then utilize Pyverilog [23] to construct the AST from the RTL design to construct the CDFG. Traversing the CDFG, we identify design features, such as the control and data flow signals for each security asset, the various FSM states, and the transitions as defined in RTL. The design
+
+features, are shown in in Table 2. Once the design features are extracted from the CDFG, LASP leverages LLM to extract the intended behavior of security assets and any security-specific features embedded in the design. For the RSA FSM controller design shown in Listing 4, the LLM identifies the behavior and roles of the security assets as follows. The finite state machine (FSM) orchestrates the sequence of steps for the RSA cryptographic calculation. The round counters (round_index, next_round_index) ensure the correct execution of the modular exponentiation process. The control signals (start, clk, finished) enable authorized initiation, indicate completion, and synchronize the operation with the clock signal. These security assets are crucial for the module's proper and secure operation.
+
+1
+
+2 always @(posedge clk) begin
+
+3
+
+if (start == 1'b0) begin
+
+4
+
+FSM <= IDLE;
+
+5
+
+round_index <= 4'h0;
+
+6
+
+finished <= 1'b0;
+
+7
+
+end else begin
+
+8
+
+case (FSM)
+
+9
+
+IDLE:
+
+10
+
+if (start == 1'b1)
+
+11
+
+INIT:
+
+12
+
+FSM <= LOAD1;
+
+13
+
+LOAD1:
+
+14
+
+FSM <= LOAD2;
+
+15
+
+LOAD2:
+
+16
+
+FSM <= MULT;
+
+17
+
+MULT:
+
+18
+
+FSM <= SQR;
+
+19
+
+SQR:
+
+20
+
+if (round_index == 4'b0010)
+
+21
+
+FSM <= RESULT;
+
+22
+
+else begin
+
+23
+
+FSM <= MULT;
+
+24
+
+round_index <= round_index + 4'b1;
+
+25
+
+end
+
+26
+
+RESULT: begin
+
+27
+
+FSM <= IDLE;
+
+28
+
+finished <= 1'b1;
+
+29
+
+end
+
+30
+
+endcase
+
+31
+
+end
+
+32 end
+
+33 endmodule
+
+Listing 4. Snippet of the RTL Verilog code for the RSA FSM Controller module.
+
+Equipped with security assets, design features, and a refined threat model for illegal states and transitions, LASP generates security properties for the RSA FSM controller design. Table 3 lists these properties, targeting various aspects of the threat model. Properties P1 and P6 address the existence of illegal states or values for registers. Properties P2, P3, P4, P5, and P7 describe authorized FSM transitions to prevent illegal transitions. Each property is mapped to a specific aspect of the threat model, ensuring comprehensive coverage and addressing potential vulnerabilities. These results demonstrate LASP's ability to generate tailored security properties for the given hardware design and threat model.
+We test the security properties generated by LASP to identify vulnerabilities in our RSA FSM controller design using the presilicon fault injection analysis method from [25]. Each property shown in Table 3 is manually converted into its equivalent SVA. We then leverage fault simulation analysis [4] to identify if any injected faults cause security property violations. This analysis is conducted individually for each property.
+
+LASP: LLM Assisted Security Property Generation for SoC Verification
+
+Table 1. Security Asset List for RSA FSM Controller
+
+Asset FSM
+round_index and next_round_ index start Input
+clk Input
+
+Description and Rationale Controls RSA operation flow. Manipulation could bypass steps, alter sequences, or force errors, disrupting operations or extracting information. Control rounds in modular exponentiation. Tampering could lead to incorrect results, weakening encryption and easing attack.
+Controlling this input could prematurely trigger or halt RSA, causing denial of service or interrupting processes. Manipulating the clock could induce timing errors, leading to incorrect calculations and weakened security.
+
+Table 2. Design Features for RSA FSM Controller
+
+Feature Assets FSM
+next_FSM round_index, next_round_ index. I/O clk start finished Control start, FSM, round_index FSM States
+Transitions
+
+Details
+Controls RSA sequence; Values: IDLE, INIT, LOAD1, LOAD2, MULT, SQR, RESULT Stores next FSM state Track/store exponentiation round
+Input; Clock Inpu; Initiates RSA Output (reg); Indicates completion
+Initiate, sequence, loop control respectively
+IDLE, INIT, LOAD1, LOAD2, MULT, SQR, RESULT
+  
+IDLE ---- INIT, INIT  LOAD1, LOAD1  LOAD2, LOAD2  MULT, MULT 
+  _ ==4 0010
+SQR, SQR -------------------- RESULT,
+  _ !=4 0010
+SQR ------------------- MULT, RESULT  IDLE
+
+During our fault simulation analysis, we inject faults into the bits of `FSM' to check for any property violations. We observe that property P1, which ensures that the security asset `FSM' can only enter valid finite states, can be violated. Specifically, when the `FSM' is in the `LOAD1 (3'b011)' state, injecting a fault at the MSB transitions it to the unused `3'b111' state, violating the property that `FSM' should remain within valid states. Further, injecting another fault at the LSB while in the `3'b111' state transitions it to the `SQR (3'b110)' state, subsequently allowing access to the final `RESULT (3'b000)' state. This can potentially expose intermediate encryption results, which an attacker could reverse-engineer to obtain the encryption key or plaintext [3]. While properties like
+
+MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA
+
+P2, P3, and P6 may seem redundant if P1 is satisfied, they are essential for thoroughly checking various threat model aspects. They also simplify the translation into SVAs, reducing complexity and workload for verification engineers. Thus, the LASP framework not only generates security properties that are easily translatable to SVAs but also helps uncover potential vulnerabilities within these designs.
+
+Table 3. LASP Generated Security Properties for RSA FSM Controller
+
+Property P1
+P2 P3
+P4 P5 P6 P7
+
+Description
+FSM shall only enter valid states: IDLE (3'b001), INIT (3'b010), LOAD1 (3'b011), LOAD2 (3'b100), MULT (3'b101), SQR (3'b110), RESULT (3'b000). Any other state is illegal. In IDLE (3'b001), FSM remains in IDLE until 'start' signal transitions from low to high. Transitions to LOAD1, LOAD2, MULT, SQR, or RESULT states shall occur only from their immediate preceding state as defined. Any other transition is unauthorized. FSM remains in SQR state for the number of rounds specified by the RSA algorithm, controlled by 'round_index' register. FSM transitions from RESULT to IDLE only after 'finished' signal is asserted high, indicating RSA operation completion. FSM's state register shall never hold a value outside the defined states (3'b000 to 3'b110). Any such value is illegal. Complete RSA operation state sequence: IDLE (3'b001)  INIT (3'b010)  LOAD1 (3'b011)  LOAD2 (3'b100)  MULT (3'b101)  SQR (3'b110)  RESULT (3'b000)  IDLE (3'b001).
+
+Threat Model Aspect Illegal States.
+Unauthorized Access. Illegal States.
+Execution Integrity.
+Execution Integrity.
+Illegal States.
+Execution Integrity.
+
+5 Experimental Results
+We conducted a comprehensive evaluation of our LASP framework across a diverse set of open-source benchmarks, encompassing an RSA FSM controller, DES, SHA512, AES, and Ibex core. Our analysis utilizes Google's Gemini [8] as the underlying LLM. For our analysis, we analyze the various benchmarks using LASP to identify the number of security assets and the total number of security properties generated across all threat models described in Section 2.3. These generated security properties can be utilized for various security verification procedures as described in Section 3.5.
+
+MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA
+
+Avinash Ayalasomayajula, Rui Guo, Jingbo Zhou, Sujan Kumar Saha, and Farimah Farahmandi
+
+To showcase the effectiveness of LASP in generating easy-tounderstand natural properties for FPV, we manually analyze the generated security properties for conversion to SVAs. While many properties were readily translatable into SVAs, some posed challenges for direct conversion. The ease of converting natural language properties into SVAs depends on the property's nature. For example consider two properties generated by LASP for the AES module, as shown in Table 4.
+Property P1, stating that the key input should only be modified under specific conditions, easily translates into SVA. This is due to its focus on digital signals (key_we, init, and the FSM state key_me_ctrl_reg) and a clearly defined trigger condition ($rose(key_we)). The logical condition for authorization is also easily expressed in SVA, ensuring a direct and seamless conversion into an SVA as shown in Listing 5.
+
+1
+
+2 property p_key_write_auth;
+
+3
+
+@(posedge clk) disable iff (!reset_n)
+
+4
+
+$rose(key_we) |-> (key_mem_ctrl_reg == CTRL_IDLE) &&
+
+init;
+
+5
+
+endproperty
+
+6
+
+7
+
+assert property (p_key_write_auth);
+
+Listing 5. SVA equivalent for property P1 for AES
+
+However, property P2, aimed at preventing side-channel information leakage, proves challenging for direct SVA conversion. This property addresses the need to scramble or mask signals when not in use, a concept rooted in physical implementation details rather than digital signal values that SVA typically handles. Addressing such vulnerabilities necessitates a combination of various other security verification methods, such as hardware/software co-design, specialized power analysis tools, etc.
+
+AES Properties Property:P1: The key input signal shall only be modified when the key_mem_ctrl_reg FSM is in the CTRL_IDLE state and init is asserted. Property:P2: The signals round_key, enc_sboxw, and keymem_sboxw shall be scrambled or masked when not in use.
+Table 4. Properties Generated by LASP for AES Design
+The results from LASP, depicted in Figure 2, compare the framework's performance across several hardware benchmarks using three metrics: the number of assets (blue), the total number of security properties generated (orange), and the number of properties convertible to SVAs (green). For our analysis, we consider a property convertible to SVA if it can be fully expressed in one or more SVAs. Across the benchmarks, the proposed framework consistently identified a substantial number of security-critical assets and security properties under different threat models. On average, 80% of the generated properties were readily translatable into SVAs and tested using formal tools, highlighting the framework's practical utility for formal verification. While we currently focus on block-level designs, future work will extend to full SoC evaluations.
+This high conversion rate into SVAs highlights the accuracy and relevance of the properties generated by LASP and attests to the framework's seamless integration with existing hardware verification workflows. By automating the generation of high-quality, SVA-ready properties, LASP significantly reduces the manual effort and specialized expertise required for formal verification, expediting the overall security verification process.
+
+Figure 2. Results of applying LASP Framework for different benchmarks
+6 Conclusion
+In conclusion, the LASP framework represents a significant advancement in the field of automated hardware security verification. By combining the precision of static analysis with the interpretive power of LLMs, LASP efficiently generates comprehensive and contextually relevant security properties. These properties are tailored to the specific needs of each hardware design, ensuring that critical security concerns are addressed at a granular level. The case study on the RSA FSM controller demonstrates the practicality and effectiveness of LASP, highlighting its capability to identify numerous security assets and generate high-quality security properties aligned with specific threat models. Furthermore, our analysis of open-source benchmarks revealed that 80% of the security properties generated by LASP are directly translatable into SVAs, underscoring the framework's utility in formal verification processes.
+Future work will focus on expanding LASP's applicability to a broader range of design domains and threat models, making it a versatile tool for various hardware security challenges. We plan to evaluate our framework using well-established hardware security assessment datasets, such as Hack@DAC, to further validate its effectiveness in real-world scenarios. Additionally, we will explore advanced automation techniques for LLM-based property translation to SVAs, aiming to streamline the verification process even further. Incorporating objective coverage metrics will also be a priority, ensuring that the generated properties provide comprehensive security coverage. Finally, we aim to develop a reusable security property database that can be leveraged for future hardware verification efforts, enhancing the overall efficiency and accuracy of the security verification process.
+References
+[1] Mohammad Akyash and Hadi Mardani Kamali. 2024. Evolutionary Large Language Models for Hardware Security: A Comparative Survey. arXiv:2404.16651 [cs.CR]
+[2] Avinash Ayalasomayajula, Nusrat Farzana, Mark Tehranipoor, and Farimah Farahmandi. 2024. Automatic Asset Identification for Assertion-Based SoC Security Verification. IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems (2024), 1­1. https://doi.org/10.1109/TCAD.2024.3387875
+[3] Alessandro Barenghi, Luca Breveglieri, Israel Koren, and David Naccache. 2012. Fault Injection Attacks on Cryptographic Devices. Proc. IEEE 100 (11 2012), 3056­3076. https://doi.org/10.1109/JPROC.2012.2188769
+[4] Cadence. [n. d.]. Z01X Functional Safety Assurance. https://www.synopsys. com/verification/simulation/z01x-functional-safety.html Accessed: 2023-05-23.
+[5] Wenji Fang, Mengming Li, Min Li, Zhiyuan Yan, Shang Liu, Hongce Zhang, and Zhiyao Xie. 2024. AssertLLM: Generating and Evaluating Hardware Verification Assertions from Design Specifications via Multi-LLMs. arXiv:2402.00386 [cs.AR]
+
+LASP: LLM Assisted Security Property Generation for SoC Verification
+[6] Farimah Farahmandi, Yuanwen Huang, and Prabhat Mishra. 2018. Formal approaches to hardware trust verification. The Hardware Trojan War: Attacks, Myths, and Defenses (2018), 183­202.
+[7] Nusrat Farzana, Fahim Rahman, Mark Tehranipoor, and Farimah Farahmandi. 2019. SoC Security Verification using Property Checking. In 2019 IEEE International Test Conference (ITC). 1­10.
+[8] Google. 2024. Google Gemini. https://blog.google/technology/ai/google-geminiai/. Accessed: 2024-05-21.
+[9] Wei Hu, Alric Althoff, Armaiti Ardeshiricham, and Ryan Kastner. 2016. Towards Property Driven Hardware Security. In 2016 17th International Workshop on Microprocessor and SOC Test and Verification (MTV). 51­56.
+[10] Rahul Kande, Hammond Pearce, Benjamin Tan, Brendan Dolan-Gavitt, Shailja Thakur, Ramesh Karri, and Jeyavijayan Rajendran. 2023. LLM-assisted Generation of Hardware Assertions. arXiv e-prints, Article arXiv:2306.14027 (June 2023), arXiv:2306.14027 pages. https://doi.org/10.48550/arXiv.2306.14027 arXiv:2306.14027 [cs.CR]
+[11] Mengming Li, Wenji Fang, Qijun Zhang, and Zhiyao Xie. 2024. SpecLLM: Exploring Generation and Review of VLSI Design Specification with Large Language Model. arXiv:2401.13266 [cs.AR]
+[12] Bhabesh Mali, Karthik Maddala, Sweeya Reddy, Vatsal Gupta, Chandan Karfa, and Ramesh Karri. 2024. ChIRAAG: ChatGPT Informed Rapid and Automated Assertion Generation. arXiv:2402.00093 [cs.SE]
+[13] Xingyu Meng, Amisha Srivastava, Ayush Arunachalam, Avik Ray, Pedro Henrique Silva, Rafail Psiakis, Yiorgos Makris, and Kanad Basu. 2023. Unlocking Hardware Security Assurance: The Potential of LLMs. arXiv:2308.11042 [cs.CR]
+[14] MITRE. 2024. Common Weakness Enumeration (CWE). https://cwe.mitre.org/. Accessed: 2024-05-21.
+[15] MITRE. 2024. CWE-200: Information Exposure. https://cwe.mitre.org/data/ definitions/200.html. Accessed: 2024-05-21.
+
+MLCAD '24, September 9­11, 2024, Salt Lake City, UT, USA
+[16] MITRE. 2024. CWE-284: Improper Access Control. https://cwe.mitre.org/data/ definitions/284.html. Accessed: 2024-05-21.
+[17] MITRE. 2024. CWE-338: Insecure State Management. https://cwe.mitre.org/data/ definitions/338.html. Accessed: 2024-05-21.
+[18] MITRE. 2024. CWE-614: Sensitive Cookie in HTTPS Session Without 'Secure' Attribute. https://cwe.mitre.org/data/definitions/614.html. Accessed: 2024-05-21.
+[19] Adib Nahiyan, Kan Xiao, Kun Yang, Yier Jin, Domenic Forte, and Mark Tehranipoor. 2016. AVFSM: A framework for identifying and mitigating vulnerabilities in FSMs. In 2016 53nd ACM/EDAC/IEEE Design Automation Conference (DAC). 1­6. https://doi.org/10.1145/2897937.2897992
+[20] OpenAI. 2024. ChatGPT. https://chat.openai.com. May 21 version. [21] Marcelo Orenes-Vera, Margaret Martonosi, and David Wentzlaff. 2023. Using
+LLMs to Facilitate Formal Verification of RTL. arXiv:2309.09437 [cs.AR] [22] Sudipta Paria, Aritra Dasgupta, and Swarup Bhunia. 2023. DIVAS: An LLM-based
+End-to-End Framework for SoC Security Analysis and Policy-based Protection. arXiv:2308.06932 [cs.CR] [23] Shinya Takamaeda-Yamazaki. 2015. Pyverilog: A Python-Based Hardware Design Processing Toolkit for Verilog HDL. In International Workshop on Applied Reconfigurable Computing. [24] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, L ukasz Kaiser, and Illia Polosukhin. 2017. Attention is All you Need. In Advances in Neural Information Processing Systems, I. Guyon, U. Von Luxburg, S. Bengio, H. Wallach, R. Fergus, S. Vishwanathan, and R. Garnett (Eds.), Vol. 30. Curran Associates, Inc. [25] Huanyu Wang, Henian Li, Fahim Rahman, Mark M. Tehranipoor, and Farimah Farahmandi. 2022. SoFI: Security Property-Driven Vulnerability Assessments of ICs Against Fault-Injection Attacks. IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems 41, 3 (2022), 452­465. https://doi.org/10.1109/ TCAD.2021.3063998
+
+

@@ -1,0 +1,22 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1260/5",
+ "bench": "secrtl",
+ "case": "CWE-1260/5",
+ "cwe": "CWE-1260",
+ "depth": 20,
+ "obligation_nl": "When protected ranges overlap, Region 0 policy must take strict precedence; unmatched addresses are denied.",
+ "checks": [
+  {
+   "name": "overlap_precedence",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/CWE-1260_5__overlap_precedence.v"
+  },
+  {
+   "name": "precedence_and_default_deny",
+   "strength": "broad",
+   "template": "custom",
+   "harness": "custom/CWE-1260_5__precedence_and_default_deny.v"
+  }
+ ]
+}

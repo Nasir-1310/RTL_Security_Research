@@ -1,0 +1,1264 @@
+CellIFT: Leveraging Cells for Scalable and Precise
+   Dynamic Information Flow Tracking in RTL
+Flavien Solt, ETH Zurich; Ben Gras, Intel Corporation; Kaveh Razavi, ETH Zurich
+        https://www.usenix.org/conference/usenixsecurity22/presentation/solt
+
+
+
+
+       This paper is included in the Proceedings of the
+              31st USENIX Security Symposium.
+                    August 10–12, 2022 • Boston, MA, USA
+                                 978-1-939133-31-1
+
+
+
+
+                                        Open access to the Proceedings of the
+                                         31st USENIX Security Symposium is
+                                               sponsored by USENIX.
+                CELLIFT: Leveraging Cells for Scalable and Precise Dynamic
+                           Information Flow Tracking in RTL
+
+                            Flavien Solt                  Ben Gras                   Kaveh Razavi
+                            ETH Zurich                Intel Corporation               ETH Zurich
+
+
+
+                         Abstract                                  55, 56, 59, 60, 62, 69, 71, 72]. These vulnerabilities are often
+                                                                   difficult to mitigate post-silicon, leaving systems exposed for
+Dynamic Information Flow Tracking (dynamic IFT) is a well-
+                                                                   long periods of time. While critical, current tools and tech-
+known technique with many security applications such as
+                                                                   niques are unfortunately incapable of capturing these issues
+analyzing the behavior of a system given an input and detect-
+                                                                   in large designs. There is hence an urgent need for empower-
+ing security violations. While there are many widely used
+                                                                   ing Electronic Design Automation (EDA) tools for detecting
+open dynamic IFT solutions that scale to large software, the
+                                                                   security vulnerabilities during hardware design.
+same level of support is unfortunately lacking for hardware.
+This gap is becoming more pronounced with the increasing
+complexity of open-source hardware and the plethora of re-         Dynamic Information Flow Tracking. A promising ap-
+cent hardware attacks.                                             proach for analyzing the state of a system given an input
+   We introduce CELLIFT, a new design point in the space of        and verifying certain security properties is Information Flow
+dynamic IFT for hardware. CELLIFT leverages the logical            Tracking (IFT). Static IFT either needs to consider all pos-
+macrocell abstraction (e.g., an adder) to achieve scalabil-        sible states which does not scale beyond very simple de-
+ity, precision and completeness when instrumenting a given         signs [13, 17, 20] or it over-approximates, leading to preci-
+Register Transfer Level (RTL) hardware design. Cell-level          sion problems [65]. In contrast, dynamic IFT only considers
+dynamic IFT does not suffer from the scalability problems          changes to the state made in a single execution, allowing it
+that are inherent to lower levels of abstraction such as gates,    to potentially scale to larger hardware designs for checking
+yet it achieves completeness given the limited number of cell      design-wide security properties. As an example, many of the
+types. We show the versatility of CELLIFT by instrument-           recently discovered security flaws [8, 37, 38, 55, 56, 69, 71, 72]
+ing five distinct RISC-V designs, one of which is a complete       can be formulated as a dynamic IFT constraint. While there
+SoC. The only existing complete solution already fails to          are many popular dynamic IFT tools that scale to large soft-
+instrument two of these designs. Our extensive evaluation          ware [36,47,66], the same level of support is currently lacking
+using microbenchmarks and standard RISC-V benchmarks on            for hardware. With the increasing popularity of open-source
+the instrumented designs shows that CELLIFT is 21× to 61×          hardware, an open-source dynamic IFT solution that scales
+faster than the state of the art in terms of simulation runtime    to larger designs has the potential to significantly improve
+without losing precision. We further show-case concrete appli-     security testing and enable new security applications.
+cations of CELLIFT in four scenarios by detecting: 1) sources
+of microarchitectural information leakage, 2) microarchitec-
+tural bugs such as Meltdown, 3) speculative vulnerabilities        CELLIFT. It is possible to instrument a given design at one
+such as Spectre-BCB, and 4) SoC-wide architectural design          of the two extreme abstraction levels for dynamic IFT: either
+flaws. We release CELLIFT as open source to enable RTL-            by considering its low-level gate netlist [67]; or by consider-
+level security research for the wider community.                   ing the high-level Hardware Description Language (HDL) [2].
+                                                                   Unfortunately, both abstraction levels come with significant
+                                                                   shortcomings: instrumenting the gates has severe scalability
+1   Introduction                                                   issues while instrumenting the HDL requires managing com-
+                                                                   plex language constructs, making it challenging to achieve
+Despite substantial design verification efforts, there is a con-   completeness. We make a key observation that instrumenting
+tinual discovery of security-critical hardware design flaws        the macrocells, which are at a slightly lower abstraction level
+that are exploitable from software [1, 6, 8, 11, 37, 38, 46, 48,   than HDL, preserves the benefits of both extremes without
+
+
+
+USENIX Association                                                                    31st USENIX Security Symposium           2549
+their shortcomings. There are a manageable number of cell1         Open sourcing. To enable reproducibility and to let re-
+types (e.g., adder, shifter, multiplexer, etc.) for which we can   searchers and practitioners benefit from CELLIFT, we publish
+create shadow cell types that precisely track the information      the source code of CELLIFT, the experiments and the instru-
+flows and scale comfortably to larger designs. Unlike gates,       mented designs at this URL:
+these shadow cells map efficiently to large units available        https://comsec.ethz.ch/cellift.
+in commodity CPUs (e.g., registers or arithmetic and logic
+units), significantly improving the performance of dynamic
+                                                                   2     Background
+IFT during simulation. To design these shadow cells, we
+introduce a generic precise information flow tracking logic        In this section, we provide a brief background on existing
+scheme called m-replica based on cell replication. To make         techniques for detecting architectural vulnerabilities, their
+this scheme scale efficiently with increasing cell widths while    (in)effectiveness against recent microarchitectural vulnerabili-
+preserving precision, we exploit the cells’ mathematical prop-     ties, and discuss how hardware dynamic IFT mechanisms can
+erties of monotonicity, transportability and translatability       provide a better alternative.
+that we formally define and leverage for the first time. We
+then prototype CELLIFT, our dynamic IFT solution that in-          2.1    Detecting architectural vulnerabilities
+struments a given Register Transfer Level (RTL) design by
+leveraging the design of our shadow cell types.                    Hardware designers employ various methods in an attempt
+   To show the versatility of CELLIFT, we use it to instrument     to detect flaws in the RTL representation. These methods are
+five RISC-V cores, one of which integrated in a System on a        manual or automatic; automatic methods are local or global.
+Chip (SoC) which we also instrument to show that CELLIFT           Manual inspection. Dessouky et al. [17] recently showed
+can successfully be applied on various complex and heteroge-       that existing verification methods do not effectively cover
+neous designs. The only existing (gate-level) solution that can    many of the cross-layer bugs resulting from subtle hardware-
+handle generic designs [67] already fails at instrumenting and     software interactions. Hardware designers often resort to
+simulating two of these five designs. Our evaluation shows         manual inspection of the RTL and simulation of hand-crafted
+that compared to instrumenting gates, CELLIFT is more pre-         input to detect these complex cases. Unfortunately, this ap-
+cise, more than 5× faster with instrumentation and synthesis       proach is cumbersome, error-prone, and incompatible with
+while requiring 5× less memory, and more than 21× faster           any form of continuous integration that can catch subtle vul-
+during simulations. We show-case the benefits of CELLIFT           nerabilities introduced after the initial hardware design. Er-
+in four different scenarios using our instrumented designs:        rata of recent complex designs such as 12th generation Intel®
+first, we show how CELLIFT can be used to measure changes          Core™ processors contain an overwhelming proportion of
+to the microarchitectural state as a result of executing an in-    such bugs [14].
+struction or a memory access. This information can be used
+to detect various sources of timing-based information leak-        Local methods. Hardware designers often rely on Sys-
+age [40, 52, 75]. Second and third, we show how CELLIFT            temVerilog assertions (SVA) [50] to ensure correct behav-
+can enable the detection of microarchitectural vulnerabilities     ior and capture unintended behavior that can lead to bugs at
+such as Meltdown [38] or MDS [59, 71], or speculative exe-         all design stages. These assertions express local properties
+cution attacks such as Spectre [37] respectively. Finally, we      such as compliance to a given bus protocol, or compliance
+use CELLIFT to detect design flaws that can lead to architec-      of a state machine with some expected properties. Assertion-
+tural security vulnerabilities using various scenarios from a      based verification formal methods such as Formal Property
+hardware hacking challenge [17].                                   Verification (FPV) [22, 23] can provably check whether these
+   In summary, we make the following contributions:                assertions can be triggered in a given RTL design and provide
+                                                                   examples when they do. These formal methods unfortunately
+   • We present a scalable, precise and complete cell-level        suffer from state explosion due to their static nature, limiting
+     dynamic IFT design.                                           their scalability. Therefore, hardware designers and verifica-
+   • We implement CELLIFT based on this new design as new          tion engineers often deploy Constrained Random Verification
+     passes into the Yosys open-source synthesizer [74].           (CRV) extensively [49]. CRV tries out a series of signals
+                                                                   while respecting some constraints, such as complying with
+   • We evaluate CELLIFT on five RISC-V designs: Ibex [43],        some input bus protocol, to empirically find out whether local
+     Ariane [76], Rocket [3], BOOM [4] and the PULPissimo          assertions can be triggered.
+     SoC from the Hack@DAC’18 competition [17].
+                                                                   Global methods. Many security properties are not express-
+   • We use CELLIFT in several scenarios to show the benefits
+                                                                   ible in the form of local assertions. For instance, a local
+     of scalable and precise dynamic IFT support as part of
+                                                                   assertion cannot infer the origin or destination of some data
+     the hardware design toolchain.
+                                                                   transfer and therefore cannot verify confidentiality proper-
+  1We use the terms cell and macrocell interchangeably.            ties in the general case. Formal methods such as Security
+
+
+
+2550    31st USENIX Security Symposium                                                                      USENIX Association
+Path Verification (SPV) [9] and Formal Security Verification          elementary logic gates (AND, NOT, OR and multiplexers),
+(FSV) [64] are designed to statically catch unauthorized infor-       and RTLIFT proposes to instrument the HDL directly. We
+mation flows. However, these methods are reported to suffer           will show that GLIFT has critical scalability problems, and
+from the same scalability issues as local formal methods and          (to the best of our knowledge) a complete RTLIFT has never
+typically requires black-boxing parts of the design [15], ham-        been implemented due to the tremendous engineering effort
+pering their ability to detect information flows across the           required.
+entire design.                                                           Table 1 summarizes all the verification techniques dis-
+                                                                      cussed in this section. While dynamic IFT is an attractive
+2.2    Microarchitectural vulnerabilities                             alternative for detecting hardware vulnerabilities, existing
+While architectural security vulnerabilities already pose a           solutions such as GLIFT [67] and RTLIFT [2] have severe
+challenge for existing tools and techniques, microarchi-              limitations that hamper their adoption. In the following sec-
+tectural security vulnerabilities that do not explicitly col-         tion, we analyze these limitations and discuss how our new
+lide with architectural specifications pose an even greater           hardware dynamic IFT design addresses them.
+challenge. These security vulnerabilities are not only le-
+gion [1, 6, 8, 11, 37, 38, 46, 48, 55, 56, 59, 60, 62, 69, 71, 72],       Table 1: Classification of design verification methods.
+but industry leaders still struggle to mitigate them, sometimes                            Local                 Global
+requiring multiple generations of attempts before reaching                   Static FPV [22, 23]          SPV [9], FSV [64]
+an effective mitigation as seen in the recent MDS class of                Dynamic       CRV [49]       GLIFT [67], RTLIFT [2]
+vulnerabilities [11, 59, 70, 71]. Such vulnerabilities can lead
+to confidentiality breaches, effectively enabling arbitrary read      3    Dynamic Hardware IFT Using Cells
+primitives. Recent work [24] attempts to detect microarchi-
+tectural vulnerabilities by exploiting the RTL description, but       There are three properties that are significant for any hard-
+requires tailoring to a specific design and vulnerability, with-      ware dynamic IFT mechanism to see adoption: first, it should
+out providing exploitability insights. We hence urgently need         be able to operate on any given (valid) digital design (i.e.,
+a design-agnostic solution that can detect different classes of       the completeness property). Second, it should scale to large
+vulnerabilities with little effort.                                   designs with high instrumentation performance and usable
+                                                                      simulation overhead (i.e., the scalability property). Finally,
+2.3    Dynamic hardware IFT                                           it should faithfully propagate tainted signals while minimiz-
+Hardware dynamic IFT provides the possibility of following            ing the taint spilled to additional signals in the design (i.e.,
+how information flows propagate in a design [2, 67]. Con-             the precision property). Unfortunately, none of the existing
+fidentiality, integrity, isolation, constant time and design in-      techniques cover all these important properties together.
+tegrity properties are canonical properties covered by dynamic           The most common strategy is instrumenting designs with
+IFT [29]. As opposed to static methods, dynamic IFT does              IFT logic at the gate level [30–33, 67]. While achieving com-
+not consider the entire set of possible states in a given de-         pleteness due to the limited number of different gates, it suf-
+sign, but instead allows to dynamically prove properties in           fers from scalability problems: since IFT logic construction
+a specific context. Consequently, it is immune to the state           occurs after logic synthesis (i.e., once the design is expressed
+explosion problem.                                                    as a list of elementary logic gates), it incurs an exponential
+   Dynamic IFT requires: a mechanism for tracking informa-            worst-case time complexity at instrumentation time [33]. As
+tion flows and policies expressed on top of this mechanism.           an example, instrumenting Ibex [43], a small RISC-V design,
+According to certain policies, signals are temporarily or per-        requires 72× more elements when instrumenting the design
+manently labeled as taint sources or taint sinks during runtime,      with gates, in comparison with the non-instrumented design.
+and an alarm is triggered when an information flow from a             Perhaps more importantly, the gate-level approach also in-
+taint source to a taint sink is detected through the mechanism.       curs high overhead at simulation time, as it forces simulators
+Confidentiality policies inspect the data flow from secret data       to simulate the design and the shadow logic gate by gate,
+locations (taint sources) to unauthorized entities (taint sinks).     while a significant speed-up would result from simulating
+Conversely, integrity policies inspect data flows from unau-          higher-level constructs such as additions or comparisons.
+thorized entities (taint sources) to sensitive locations (taint          Another issue with gate-level IFT logic is its precision.
+sinks). As an example, Meltdown-type [10] class of vulnera-           While precise IFT for a given design is an undecidable prob-
+bilities [8, 11, 38, 55, 56, 59, 69, 71, 72] can be expressed as a    lem [16], doing so at the (low) level of gates exacerbates the
+policy that disallows memory loads from a different domain.           problem. While there exists precise IFT logic for individual
+   Two hardware dynamic IFT mechanisms have been pro-                 gates, the interaction of IFT logic from different gates leads
+posed so far: GLIFT [67] and RTLIFT [2]. They add new                 to imprecision (i.e., overtainting).
+elements to the design to support dynamic IFT, but at dif-               To improve this situation, it is possible to generate the
+ferent levels: GLIFT instruments the design at the level of           IFT logic at a higher level of abstraction. Previous work on
+
+
+
+USENIX Association                                                                       31st USENIX Security Symposium         2551
+        Low level                           High level            cell. This architecture, however, scales exponentially with
+                                                                  the cell’s width. Section 5 answers the second question by
+           Gate level          Cell level    Language level       introducing three fundamental logical properties of different
+            Precision         Precision         Precision
+            Scalability       Scalability       Scalability
+                                                                  cells, namely monotonicity, transportability, and translatabil-
+            Completeness      Completeness      Completeness      ity that can be leveraged to adapt the m-replica architecture
+                                                                  for creating efficient per-cell IFT logic.
+Figure 1: Different levels of instrumentation and their char-
+acteristics.
+                                                                  4     The Canonical M-replica Architecture
+elevating the abstraction level uses HDL [2, 77]. They either
+introduce new language features that require porting by a         We introduce a replication-based architecture that can be used
+human expert at significant time and backward-compatibility       to generate IFT logic for any given cell with perfect precision.
+cost [77], or it is challenging to make them complete given
+the many possible language constructs to be supported [2].        4.1     Precise information propagation
+IFT logic based on macrocells. We argue that to gain the          Let C be a combinational cell, and Ct its IFT logic. C has some
+benefits of both strategies, we need to operate at a different    input bits (I j )0≤ j<Ni and output bits C(I) := (Y j )0≤ j<No 2 . We
+level of abstraction than gates or HDL. This level should         define (I tj )0≤ j<Ni and Ct (I, I t ) := (Y jt )0≤ j<No to be the taint
+be high enough to achieve high performance and precision,         signals corresponding to C’s input and outputs, respectively.
+while generic enough to achieve completeness and backward-        The terms Ni and No represent the number of input bits and
+compatibility. Macrocells, to which we refer as cells, de-        the number of output bits of the cell. This means that I tj = 1 if
+note higher-level intermediate representations of synthesiz-      the input signal I j is tainted, and similarly Y jt = 1 if the output
+able hardware primitives (such as an adder, comparator, etc.).    signal Y j is tainted.
+Cells are limited in types but are parametrizable in widths and      Because some cells, such as adders, have two inputs A
+in other important properties such as signedness. Whereas         and B of identical width, we define A j := I j and B j := I j+ Ni .
+                                                                                                                                        2
+working at gate-level requires breaking these primitives, cells   We refer to the index j in A j or B j as operand position, as
+are close to HDL and often map directly to HDL constructs.        opposed to the position in the aggregated input I.
+Therefore, cells form typical intermediate representations in
+                                                                  Precise information propagation rule. Information prop-
+hardware tools, explicitly in LLHD [58] and Yosys [74], and
+                                                                  agates from the set of tainted input signals {I j | I tj = 1} to
+in Verilator which maps similar constructs to the simulating
+machine’s ISA [73]. This makes cells an ideal candidate for       some output signal Y j if there exists another input vector I˜ for
+generating the IFT logic as shown in Figure 1. Because all        C, which differs from I only on tainted input bits, and such
+cells correspond to HDL constructs, CELLIFT’s shadow logic        that the two input vectors I and I˜ cause distinct values for Y j .
+design is also a necessary basis for any HDL instrumentation      Equation 1 formalizes this rule. ⊕ denotes exclusive or.
+that would strive to achieve completeness in the future.                                            Ct (I, I t ) j = 1 ⇐⇒
+                                                                                                                                   (1)
+   Designing a scalable and precise IFT logic for general-                               ˜ ∧ I t = 0 and C(I)
+                                                                              ∃I˜ | (I ⊕ I)                      ˜ j = C(I) j
+purpose digital designs, however, poses certain challenges.          Equivalently, for a given input I with taint vector I t , and
+First, it is unclear whether we can follow a generic approach     for a given output bit Y j , Y j is tainted if the value of Y j can
+for designing a precise IFT logic for any given cell, leading     be changed by only changing the value of I at some tainted
+us to our first research question:                                indices. We use this insight in the design of IFT logic using
+ RQ1. Is there a generic IFT logic pattern that could             cell replication.
+ precisely instrument any combinational cell?
+                                                                  4.2     Replication-based design
+   Second, while a generic approach will enable us to achieve     Any digital circuit can be represented as an interconnection of
+completeness as we will soon discuss, it will come at a high      state-holding cells (flip-flops and latches) and purely combi-
+cost. To reduce this cost, we can perhaps make use of the         national (stateless) cells. We discuss how we can instrument
+structure of the cells themselves, leading to our second re-      these different cell types using replication.
+search question:
+                                                                  State-holding cells. A simple replication suffices to instru-
+ RQ2. Do cells have certain logical properties that we can        ment state-holding cells: when a signal is delayed by entering
+ exploit to scale the resulting IFT logic?                        such a cell, the same delay affects the information carried by
+                                                                  this signal, as shown in Figure 2a. This means that for every
+  Section 4 answers the first question by introducing a novel     state-holding cell, we simply need an additional shadow cell
+m-replica architecture which can be adapted to implement the      that stores the taint information for that cell.
+IFT logic with perfect precision for any given combinational          2We use the := notation when defining new terms in this paper.
+
+
+
+
+2552   31st USENIX Security Symposium                                                                              USENIX Association
+    a)             b)                            c)
+                                                                        or
+                                                                       IFT
+                                                                                                                      2                   6   6   2
+
+                                                                 and     and                                                      2               2
+
+                                                                 IFT     IFT
+
+
+
+
+Figure 2: Instrumentation of a) a state-holding cell, b) a
+combinational block and c) an exclusive-or cell with single
+input bit at gate level. Signals generated to feed the gate-level
+IFT logic but absent at cell level are drawn in blue. The t
+                                                                                              0   1               0       1                   0   1           0   1
+exponent indicates taint signals.
+                                                                                                      0   1                   0       1               0   1           0   1
+
+Combinational cells. Combinational blocks should be in-
+strumented with combinational logic as illustrated in Fig-
+                                                                                   Figure 3: IFT logic for a cell C with 2 input bits and 3 output
+ure 2b. As shown in Figure 2c, dividing combinational blocks
+                                                                                   bits. The wires corresponding to the highest order output bit
+results in simulating more elements individually to generate
+                                                                                   are omitted, and those of the second output bit are dashed.
+intermediate signals and limits performance and precision.
+                                                                                   Stage (1) replaces the tainted inputs with all possible value
+   Based on Equation 1, precise information flow tracking
+                                                    ˜ filtered by                  combinations. In stage (2), C is replicated 2Ni times to take
+can be achieved by trying each possible input I,
+                                                                                   all input combinations. Stage (3) compares the outputs of all
+the input taints I t . This can be achieved by replicating 2Ni
+                                                                                   replicas. Finally, for each output bit index, a taint is set if two
+instances of C. This canonical design can create precise IFT
+                                                                                   replicas have different output bits at the corresponding index.
+logic for any cell, given that it uses copies of the cells.
+   Figure 3 shows the design of such an IFT logic for a combi-
+                                                                                     1. bitwise non-decreasing. A cell is bitwise non-decreasing
+national cell C with 2 inputs and 3 outputs. The four instances
+                                                                                        in input offset j if no output bit of the cell can fall from
+C00 , C01 , C10 , C11 are identical instances of C supplied with
+                                                                                        1 to 0 when I j is raised from 0 to 1. For example, an OR
+distinct inputs depending on the input taint assignment. Equa-
+                                                                                        cell is bitwise non-decreasing in all its input bits.
+tion 2 formalizes these instances as Cv (I, I t ), with v in un-
+signed binary representation. In Equation 2, I t has the role of                     2. bitwise non-increasing. A cell is bitwise non-increasing
+selector in multiplexers between I and v.                                               in input offset j if no output bit of the cell can raise from
+              Cv := Cv (I, I t ) := C((I ∧ I t ) ∨ (v ∧ I t ))               (2)        0 to 1 when I j is raised from 0 to 1. For example, an
+                                                                                        inverter cell is bitwise non-increasing in all its input bits.
+   We call such IFT logic architectures m-replica, where m
+is the number of instances of the original cell present in the                       3. bitwise monotonic. A cell is monotonic if with respect
+IFT logic. The canonical m-replica architecture requires an                             to each of its input bits, the cell is non-increasing or
+exponential number of copies of C in the input size Ni . In the                         non-decreasing.
+following sections, we specialize this generic structure using
+cells’ mathematical properties to improve its scalability.                         IFT logic for bitwise non-decreasing cells. Let C be bit-
+                                                                                   wise non-decreasing in all its input bits. We build a 2-replica
+                                                                                   IFT logic using polarization as described in Equation 3.
+5        Exploiting the Logical Properties of Cells                                                          Y t = C0...0 ⊕C1...1                      (3)
+                                                                                   Proof. Let C be a bitwise non-decreasing cell in all its input
+We exploit monotonicity (Section 5.1), transportability (Sec-                      bits. Let 0 ≤ j < No (No is the output width of the cell),
+tion 5.2) and translatability (Section 5.3) properties to en-                      and consider a fixed input taint vector I t . If the output bit
+hance the performance of replication-based cell IFT logic by                       Y j is zero for some input I, then Y j is also zero for the input
+reducing its size without loss of precision.                                       I˜0 := I ∧ I t given the non-decreasing property. Conversely, if
+                                                                                   Y j is one for some input value I˜ such that I ∧ I t = I˜ ∧ I t (i.e., I
+5.1       Monotonic cells                                                          and I˜ differ only on tainted bits), then Y j is also one for the
+Prevalent cells such as comparators and some logical reduc-                        input I˜1 := I ∨ I t , again given the non-decreasing property. It
+tions (e.g., multi-bit OR cells) feature a property which we                       follows that all output bits that can be toggled by applying two
+call monotonicity. Monotonicity allows pruning of the canon-                       inputs I and I˜ of tainted bits are also toggled between applying
+ical replica-based IFT logic to obtain a constant-complexity                       I˜0 and I˜1 . This allows us to reduce m-replica to 2-replica using
+2-replica IFT logic. We define three monotonicity properties:                      polarization: Y t = C(I˜0 ) ⊕C(I˜1 ) = C0...0 ⊕C1...1 .
+
+
+
+USENIX Association                                                                                            31st USENIX Security Symposium                          2553
+Table 2: 2-replica-based instrumentation of monotonic cells.                           A=                          A=
+Logical reductions represent multi-input OR or AND cells                               (a)       $eq              (b)         $eq          0
+with single output. Comparisons represent <, ≤, ≥ and >.
+                                                                                       B=                          B=
+    Cell                              Replica 1                  Replica 2
+    Reductions                            C0...0         ⊕           C1...1    Figure 5: Examples of an equality (a) with tainted output,
+    Unsigned comparisons              C 00.0;11.1        ⊕       C 11.1;00.0   and (b) without a tainted output. The equality cells compare
+    Signed comparisons                C10.0;01.1         ⊕       C01.1;10.0    the top input bits with the corresponding bottom input bits.
+
+    a)                                      b)                                 an induction property in the taint propagation from the least
+                                                                               significant bits to the most significant bits of the operands A
+   Bitwise                                  Bitwise                            and B. This proof generalizes to any adder implementation,
+                       Polarization                             Polarization
+                                                                               since different architectures provide the same mathematical
+             Bitwise                                  Bitwise                  function for addition.
+                                                                                                Y t = C0...0 ⊕C1...1 ∨ At ∨ Bt
+                                                                                                                   
+                                                                                                                                           (5)
+
+                                                                               5.2.2    Subtractor cells
+  Transportability                         Transportability                    Similarly to the adder cell, we base the IFT logic of the sub-
+     support                                  support
+                                                                               tractor cell on a 2-replica polarized architecture supplemented
+Figure 4: 2-replica-based IFTL for a) an adder cell and b) a                   with transportability logic to form the IFT logic given in Fig-
+subtractor cell.                                                               ure 4-b. The first polarization term takes operand A with
+                                                                               tainted bits set to zero and operand B with tainted bits set
+IFT logic for bitwise monotonic cells. We now extend po-                       to one, and conversely for the second polarization term. A
+larization to all bitwise monotonic cells. If C is non-increasing              proof by induction in all aspects is similar to the proof given
+with respect to an input bit at index i, then it is non-decreasing             in Appendix B since subtraction can be formulated for this
+in the negation of this input bit. Because bit inversion does                  architecture based on the identity A − B = A + B + 1.
+not affect taint propagation, any monotonic cell can similarly
+be instrumented according to Equation 4, where di := 1 if C is                 5.2.3    Negation cells
+non-decreasing in input bit i, and di := 0 if C is non-increasing              We define I as the data concatenation of the inputs (i.e.,
+in input bit i.                                                                {A, B}), and I t as the taint input concatenation (i.e., {At , Bt })
+                   Y t = CdNi −1 ...d0 ⊕CdNi −1 ...d0           (4)            The negation cell defined by Y = I + 1 exposes the same prop-
+Summary. Table 2 shows the 2-replicas used to instru-                          erty as an adder, except that there is a single operand and
+ment logic reductions and comparisons. Unsigned compar-                        no carry bit in the negation cell. Therefore, we instrument it
+isons, and or-/and-reductions are bitwise non-decreasing cells                 in constant complexity using the same polarization replicas,
+in all input bits. Signed comparison cells are bitwise non-                    conjuncted with the transparency term I t that corresponds to
+decreasing on all bits except the most significant bit of the                  a single operand.
+operands, which is non-increasing.                                             5.2.4    (In)equality cells
+
+5.2      Transportable cells                                                   (In)equality cells are transportable under the condition that
+                                                                               all non-tainted bit pairs are equal. More precisely, the output
+Abundant arithmetic cells such as addition and subtraction                     bit of an (in)equality cell is tainted if and only if the two
+cells can be instrumented in constant complexity thanks                        following conditions are fulfilled: 1. At least one input bit
+to their transportability property. Transportable cells have                   is tainted. 2. For each operand position where no input bit is
+the same width for each operand, and information from an                       tainted, the two input bits are equal.
+operand bit always flows to the corresponding output bit. We                      Figure 5 shows two equality cells. The equality cell (a) has
+can instrument these cells using polarization (similar to mono-                its output tainted because it fulfills the two conditions. How-
+tonic cells) complemented with transportability-supporting                     ever, cell (b) has its output non-tainted, because the leftmost
+IFT logic that implements a conjunction of the input bits.                     bits do not match and are not tainted. Note that the value
+                                                                               of tainted input bits never matters. We design the IFT logic
+5.2.1     Adder cells
+                                                                               of the equality cell as in Equation 6, where TAB := At ∨ Bt
+We design the IFT logic of the adder cell as described by                      represents which bits are neither tainted in A nor in B. The
+                                                                               term I t , where I t := {At , Bt }, is one if and only if any of
+                                                                                     W
+Equation 5 and illustrated in Figure 4-a using polarization
+conjuncted with the transportability term At ∨ Bt . Appendix B                 the input bits is tainted.
+provides a proof of correctness and precision of this architec-                                                               _
+ture. Our proof considers a ripple carry adder which exposes                                  Y t = C(A ∧ TAB ; B ∧ TAB ) ∧       It           (6)
+
+
+
+2554      31st USENIX Security Symposium                                                                                   USENIX Association
+Table 3: 2-replica-based instrumentation of transportable (ad-     Table 4: 1-replica-based instrumentation of translatable cells.
+dition, subtraction, negation) or conditionally transportable      The IFT logic is the sequence of two components. Shift cells
+(equality, inequality) cells.                                      in this table have an unsigned interpretation of B.
+                                                                       Cell        Comp. 1                        Comp. 2 (bitwise)
+ Cell          Polarization         Junction    Transportability                                               h       i  t            
+ Add          C0...0 ⊕C1...1           ∨            At ∨ Bt            ≪           C(A, B0 )            W2NB −1
+                                                                                                         k=0
+                                                                                                                    t
+                                                                                                                 B = k ∧ A j ̸= A j−k
+                                                                                                                                       
+                                                                                                                                t
+ Sub         C0.0;1.1 ⊕C1.1;0.0        ∨            At ∨ Bt            ≫ (logic)   C(A, B0 )            W2NB −1 h t i
+                                                                                                         k=0     B = k ∧ A j ̸= A j+k
+ Neg          C0...0 ⊕C1...1           ∨               It                                                        
+                                                                                                                      t
+                                                                                                                                         
+                                                     W t               ≫ (arith)   C(A, B0 )    W2NB −1 h t i
+                                                                                                 k=0     B = k ∧ A j ̸= Amin( j+k,NA −1)
+ Eq/Neq     C(A ∧ TAB ; B ∧ TAB )      ∧                I
+
+5.2.5   Summary                                                    through this cell. Assuming k output bits are tainted, if L can
+                                                                   generate the 2k outputs by changing the data at tainted input
+We summarize the IFT logic of transportable and condition-         bits, then L is taint decomposition surjective. In Appendix D,
+ally transportable cells in Table 3.                               we formalize this property, and use it to prove the precision
+                                                                   of the IFT logic for unsigned-offset logical shift cells.
+5.3     Translatable cells
+                                                                   5.3.2 Logical unsigned-offset shift cells
+Some cells do not present powerful properties such as mono-
+                                                                   We show that logical shifts by an unsigned offset C(A, B) :=
+tonicity or transportability for generating efficient and pre-
+                                                                   A ≪ B, or C(A, B) := A ≫ B can be decomposed in two suc-
+cise IFT logic. In this section, we take a different approach
+                                                                   cessive shifts, each instrumented separately, without losing
+to tackle the problem: instead of relying on the replication
+                                                                   precision. We proceed according to Equation 8, which implies
+mechanism immediately, we consider each output bit, and
+                                                                   decomposing C into two cells copies, instrumented separately:
+examine which input condition results in tainting output bits.
+                                                                   the first cell in the decomposition is C(A, B0 ), where the offset
+5.3.1 Input decomposition                                          B0 is independent of the tainted value assignments. The IFT
+Examining each output bit of a cell and its relationship with      logic for this replica is given by C(At , B0 ), i.e. At ≪ B0 and
+input taints and values results in complex formulas that are       At ≫ B0 for logical left and right shifts respectively.
+not efficient to implement for wide-input cells that can be           The second cell in the decomposition is C(A′ , B ∧ Bt ),
+present in real digital designs. It is often convenient to make    where A′ is the output of the first cell. In Appendix C, we
+simplifying assumptions such as some operand being non-            provide a precise bitwise IFT logic for this second cell. Be-
+tainted. For instance, for the left shift operator A ≪ B, if we    cause logic unsigned-offset shift cells are taint combination
+assume that Bt = 0, then Y t = At ≪ B. We show that the            surjective as shown in Appendix D, the sequence of the two
+combination of two properties, namely translatability and          IFT logics is precise.
+taint combination surjectivity, allows us to construct new         5.3.3 Arithmetical unsigned-offset shift cells
+architectures that support such simplifying assumptions.           The arithmetical unsigned-offset shift cell benefits from the
+Translatability. A two-input cell C is said to be right side       same right-side translatability as the logical shifts. We de-
+translatable (over addition) if it satisfies Equation 7 for all    compose them in two cells before instrumentation, similarly
+inputs A and B.                                                    to their logical shift counterparts. The only difference is the
+                                                                   propagation of the most significant bit. The IFT logic of the
+              C(A, B′ + B′′ ) = C(C(A, B′ ), B′′ )          (7)
+                                                                   first cell is identical to the logical counterpart. Appendix C
+   As an example, a left shift by an unsigned offset provides      provides a bitwise IFT logic of the second cell.
+this property: A ≪ (B′ + B′′ ) = (A ≪ B′ ) ≪ B′′ .
+   Additionally, the following decomposition holds: B = B0 +       5.3.4 Summary
+B ∧ Bt , where B0 := B ∧ Bt (i.e., B where all the tainted input   In this section, we used the translatability property to de-
+bits are zeros). This leads to Equation 8, which has two           compose some cells into two identical cells with simplifying
+instances of C on the right-hand side: one instance with a         assumptions on operands as summarized in Table 4, while
+non-tainted second operand B0 , and one instance where all         preserving perfect precision.
+non-tainted bits of the second operand are zero.
+          C(A, B0 + B ∧ Bt ) = C(C(A, B0 ), B ∧ Bt )         (8)
+                                                                   6     Implementation
+                                                                   In this section, we provide additional details and describe the
+Taint decomposition surjectivity. Equation 7 relies on
+                                                                   implementation of CELLIFT.
+cell composition. However, it is known that in the general
+case, cell composition does not preserve precision of the IFT
+logic [2,67]. We introduce the taint decomposition surjectivity
+                                                                   6.1        CELLIFT flow implementation
+property: a cell’s IFT logic L is taint decomposition surjective   We integrated CELLIFT into the Yosys synthesizer as a syn-
+if and only if precision is unaffected when performing IFT         thesis pass over the design’s internal representation. Since
+
+
+
+USENIX Association                                                                    31st USENIX Security Symposium                   2555
+Yosys does not have a complete understanding of all the Sys-          propagation policy: taint Y completely whenever B is tainted,
+temVerilog constructs, we first pre-process the designs using         else shift the taints of A by B.
+the open-source sv2v tool that converts SystemVerilog (IEEE              Additionally, on all the designs that we considered, we
+1800-2017) to Verilog (IEEE 1364-2005) [61]. We refer to              noted that right shifts are never larger than 10 bits, whereas
+the processing by Yosys as the instrumentation step.                  left shifts are often larger in five reference open-source de-
+   For simulation, we use the open-source Verilator simula-           signs. Therefore, for unsigned shift offsets, in CELLIFT we
+tor [73]. For emulation, we use Xilinx Vivado. We refer to            instrument right shifts precisely and left shifts imprecisely.
+the processing by Verilator to produce a simulation binary, or
+the processing by Vivado until the end of the FPGA imple-             Imprecise multiplier cell. As proposed in [2], we decom-
+mentation, as the synthesis step.                                     pose the multiplier into a sequence of adders before instru-
+   The CELLIFT Yosys pass is made of 4575 lines of C++                menting it. This results is an imprecise IFT logic, but this is
+code. CELLIFT supports a total of 181 Yosys cell types, of            does not affect overall precision much since multipliers are
+which many are variations of state-holding elements with re-          mostly present only on data paths. For emulation targets, to
+set, enable and clear signals. 8 unsupported cell types are           decrease the critical paths we used a shadow logic made of a
+memories and their ports, because they are substituted in a           single OR reduction, without practical decrease in precision.
+previous stage and do not reach the CELLIFT pass. The 33
+remaining cell types are not supported because they have
+                                                                      6.4    Summary
+never been encountered when experimenting on various het-             CELLIFT instruments all the 22 combinational cell types that
+erogeneous designs. Next, we provide more information on              we encountered in our diverse experiments. From these 22
+how we support memories in CELLIFT and describe simple                cell types, 3 are similar to GLIFT when they have a single bit
+techniques for instrumenting the remaining cells other than           per input. Appendix A summarizes the cell composition of
+the ones described in Section 5.                                      non-instrumented, and instrumented designs.
+
+6.2    Instrumenting other cells
+                                                                      7     Evaluation
+Memory models. In digital designs, memories are typi-
+cally substituted with specific components depending on the           In this section, we evaluate CELLIFT in terms of performance,
+design’s target: simulation model (simulation), block RAM             precision and completeness by instrumenting heterogeneous
+(FPGA), or SRAM (ASIC). CELLIFT implements memory                     and complex designs. We use microbenchmarks to show how
+models with conservative IFT rules as follows: (a) Taints             CELLIFT compares in terms of precision and scalability with
+are written and read along with the corresponding data. (b)           previous work [2, 67] (Section 7.1). To show the scalability
+Memory read from a tainted address also returns a tainted             of the instrumentation phase, we instrument five heteroge-
+value. (c) Memories are marked fully tainted as soon as the           neous designs of various complexities (Section 7.2). To show
+inputs and their taints authorize a write operation to a tainted      the performance and precision of CELLIFT-instrumented
+address. We also implemented memory models that only per-             designs, we simulate standard RISC-V benchmarks (Sec-
+form explicit tainting, i.e., when only rule (a) applies. This        tion 7.3). Finally, we show FPGA portability of the CELLIFT-
+allows us to learn which microarchitectural components are            instrumented designs (Section 7.4).
+dependent on the tainted address of a load instruction.
+Lower-level cells. Exclusive ORs propagate taint as soon              Evaluation setting. The performance results were obtained
+as at least one input bit is tainted. Logic gates ((N)ANDs,           on a machine equipped with an AMD EPYC 7H12 proces-
+(N)ORs and inverters) are parametrizable in width to profit           sor at 2.6 GHz equipped with 256 logical cores and 1 TB of
+from wider instructions on the simulating machine. Multi-             DRAM. We used Verilator 4.212 and g++11.2 with the -O0
+plexers with multiple selector bits are decomposed into a tree        compiler flag similar to what is used for certain OpenTitan de-
+of single-bit selector multiplexers without losing precision.         signs [44, 45]. Using compiler optimizations causes spurious
+Then, for a multiplexer of formula Y = S?B : A, we design             segmentation faults in the Verilator simulation binaries.
+the IFT logic expressed in Equation 9, where S, S and St are
+                                                                      Baselines. To the best of our knowledge, no mature open-
+replicated to have the same width as A and B.
+                                                                      source or transparent-enough commercial implementations
+           Y t = (At ∧ S) ∨ (Bt ∧ S) ∨ ([A ⊕ B] ∧ St )     (9)        of gate-level or language-level hardware IFT is available.
+                                                                      Therefore, we implemented GLIFT as described in the orig-
+6.3    Imprecise cell instrumentations                                inal paper [67] for comparison purposes. As the authors of
+Imprecise shift cells. As opposed to their unsigned coun-             RTLIFT [2] were reluctant to share their implementation or
+terpart, signed-offset shift cells are not right-side translatable.   provide additional details, we re-implemented the few oper-
+Because a precise implementation of these shift cells is expen-       ators described in [2]. Our implementation reproduces their
+sive, CELLIFT implements a replication-based approximate              operator-level performance and precision results.
+
+
+
+2556    31st USENIX Security Symposium                                                                         USENIX Association
+                                                                      Performance CellIFT                          Performance GLIFT                           Performance RTLIFT             Precision CellIFT            Precision GLIFT        Precision RTLIFT
+                                                                                                                                                                                                                  4
+                                                                                                                                                 5000
+                                               Time (ms)
+
+
+
+
+                                                                                                     20
+                                                                                                                                                                                     1
+                                                           50                                                                                                                                                     2                          20
+                                                                                                     10                                          2500
+
+                                                           0                                          0                                              0                               0                            0                          0
+                               Taint (million bits)
+
+
+
+
+                                                                                                                                                                                                                  10
+                                                                                                                                                                                                                                             8
+                                                      500                                          500                                                                               4
+                                                                                                                                                     5
+                                                                                                                                                                                                                  8
+                                                      250                                          250                                                                               2
+                                                                                                                                                                                                                                             6
+                                                                                                                                                                                                                  6
+                                                           0                                          0                                              0                               0
+                                                                  0    16    32 48       64                  0     16 32 48                 64           0     16 32 48      64          0   16 32 48     64           0   16 32 48 64            0    16 32 48 64
+                                                                            Adder                                   Left Shift                                  Multiplier                   Reduce OR                     Reduce XOR                 Greater Than
+
+Figure 6: Cell microbenchmarks: runtime performance (top) and precision (bottom) depending on the cell input width, measured
+from 10 parallel identical cells to reduce time measurement noise. Reduce cells are multi-bit input, single-bit output logic cells
+(e.g., AND). Precision numbers represent the cumulative number of tainted output bits. The left shift cell has an 8 bits wide
+offset operand, which is common in the designs that we examined. RTLIFT only instruments add and mul.
+
+                                                                                                  Original               GLIFT (failed)
+                                                196
+                                                192                                               CellIFT                GLIFT
+                                                                                                                                                                                    large taint fanouts, this precision improves overall taint re-
+                                                      90                                                                                                                            sults significantly, which is crucial in practical scenarios as
+                          Duration (minutes)
+
+
+
+
+                                                      80
+                                                      70                                                                                                                            we will show in Section 8. Superior scalability of CELLIFT is
+                                                      60
+                                                      50                                                                                                                            made evident by its steadily low runtime for any cell width.
+                                                      40
+                                                      30
+                                                      20                                                                                                                            7.2       Instrumentation
+                                                      10
+                                                       0
+                                                                        Ibex             Rocket                  PULPissimo                 Ariane            BOOM                  Configurations. We built simple SoCs for Ibex [43] (in
+                               240                                                            Original            CellIFT
+                                                                                                                   240              GLIFT                                           its default Small configuration) and Ariane [76] (with 4-way
+                               220                                                                                 220
+                               150                                                                                 150                                                              associative 8 kB instruction and data L1 caches) by adding
+RAM high watermark (GB)
+
+
+
+
+                               125                                                                                 125
+
+                                                                                                                                                                                    memory models and protocol adapters at the design top levels
+                                      50                                                                            50
+
+                                      40                                                                            40
+                                                                                                                                                                                    (caches remain untouched), and inserted memory models in
+                                      30
+
+                                      20
+                                                                                                                    30
+
+                                                                                                                    20
+                                                                                                                                                                                    PULPissimo (Hack@DAC’18 version) in place of the L2
+                                      10                                                                            10                                                              SRAM. We used the Rocket chip generator to create a SoC to
+                                               0                                                                     0
+                                                           Ibex        Rocket PULPissimo Ariane      BOOM                    Ibex      Rocket PULPissimo     Ariane   BOOM          interface with the Rocket core [3] and the BOOM core [12]
+Figure 7: Top: duration of Yosys instrumentation and Verila-                                                                                                                        with reduced cache sizes. These configurations allow us to run
+tor synthesis. Hashed rectangles represent synthesis. Bottom:                                                                                                                       standard software on these designs. We additionally replaced
+RAM usage of each mechanism on each design. Left: instru-                                                                                                                           PULPissimo’s technology-dependent oscillator with a model.
+mentation. Right: synthesis. Note: vertical axes are broken.                                                                                                                        Code and data are preloaded into the memory models prior to
+                                                                                                                                                                                    any measurement.
+7.1                                                             Microbenchmarks
+                                                                                                                                                                                    Performance. We attempt to instrument and synthesize
+To evaluate the performance and precision of CELLIFT, we                                                                                                                            each design with both CELLIFT and GLIFT, and report the
+instrument and simulate individual combinational cells with                                                                                                                         wall clock durations and the resident memory consumption in
+various widths to evaluate scalability. We apply one million                                                                                                                        Figure 7. Verilator failed to synthesize Ariane (out of mem-
+random inputs to each cell and randomize the taint bits. We                                                                                                                         ory) and BOOM (timeout after 96 hours) instrumented with
+measure precision by counting the tainted output bits.                                                                                                                              GLIFT due to the excessive complexity of the GLIFT instru-
+   Figure 6 shows the performance and precision results                                                                                                                             mentation. While piecewise instrumentation of Ariane by
+of cell microbenchmarks: CELLIFT provides a massive                                                                                                                                 GLIFT at a greater engineering cost could lead to an eventu-
+speedup in simulation over existing mechanisms. RTLIFT                                                                                                                              ally successful gate-level instrumentation, these results make
+and CELLIFT-instrumented adders and multipliers have the                                                                                                                            the limitations of gate-level instrumentation apparent.
+same precision, whereas CELLIFT-instrumented cells are
+faster. By design, left shifts suffer from poor precision in
+                                                                                                                                                                                    7.3       Benchmarks
+this benchmark, which is based on randomly tainting all input                                                                                                                       We run a standard series of RISC-V benchmarks [57] on each
+bits: we traded off some empirically superfluous precision in                                                                                                                       design to assess the performance and precision of CELLIFT.
+this cell for speed. This design point is not fundamental as we                                                                                                                     We run the single-threaded benchmarks, where we skip the
+showed a perfectly precise shift implementation in Section 5.                                                                                                                       pmp benchmark, which is not supported by Ibex in its default
+All the other cells are instrumented at least as precisely as                                                                                                                       configuration. We taint some relevant part of each benchmark:
+GLIFT and RTLIFT. Comparison cells are more precise with                                                                                                                            the first data element in median, mm, multiply, qsort, rsort
+CELLIFT compared to GLIFT. Since these cells can have                                                                                                                               and spmv, the first instruction in dhrystone, and the number of
+
+
+
+USENIX Association                                                                                                                                                                                             31st USENIX Security Symposium                    2557
+                                                                                                                                 CellIFT            GLIFT
+                              360
+                              340
+                                                                                                                                                                                         Results. We successfully port the CELLIFT-instrumented
+                              320
+                              300                                                                                                                                                        designs to the target FPGA. The synthesis of GLIFT-
+Slowdown factor
+
+
+
+
+                              120
+                              100
+                                                                                                                                                                                         instrumented BOOM requires 27.57 hours and Ariane times
+                               80
+                               60
+                                                                                                                                                                                         out still at an early stage. With CELLIFT, it lasts respec-
+                               40
+                               20                                                                                                                                                        tively 5.93 and 4.57 hours to synthesize BOOM and Ariane.
+                                0
+                                             Ibex                      Rocket              PULPissimo                   Ariane              BOOM                                         Figure 9 summarizes the achieved frequencies and resource
+                                                                                                                                                                                         requirements for each design. CELLIFT usually shortens the
+Taint bits (high watermark)
+
+
+
+
+                              2500
+                                                                                                                                                  CellIFT
+
+                              2000
+                                                                                                                                                  GLIFT
+                                                                                                                                                                                         critical path compared to GLIFT, providing a frequency in-
+                              1500
+                                                                                                                                                                                         crease of up to 39% over the state of the art. Only PULPissimo
+                              1000
+
+                               500
+                                                                                                                                                                                         shows a slight frequency decrease of less than 5%. We ob-
+                                 0
+                                                                                                                                                                                         tain an FPGA acceleration over simulation of 256.2 k× and
+                                     dhrystone       median        mm        multiply   qsort           rsort        spmv      towers       vvadd
+                                                                                                                                                                                         94.1 k× for Ariane and BOOM respectively. Since CELLIFT
+Figure 8: Top: average wall clock slowdown of the RISC-                                                                                                                                  is the only dynamic IFT mechanism to instrument Ariane and
+V benchmarks of each design compared with the original                                                                                                                                   to port it to an FPGA, and improves frequency and utilization
+designs. Bottom: number of tainted stateful elements on Ibex.                                                                                                                            compared to the state of the art, these results advocate for a
+                                                                                                                                                                                         cell-level (or higher) instrumentation for FPGA emulation.
+discs in towers. Because running benchmarks on a simulated                                                                                                                               7.5    Summary
+RTL takes very long, we resized the benchmarks’ inputs so
+that each experiment point finishes under 30 minutes. This                                                                                                                               We showed that CELLIFT is at least as precise and signifi-
+translated to simulating 4 M cycles for Ibex, 200 k cycles for                                                                                                                           cantly faster than the state of the art. It can instrument designs
+PULPissimo, and 40 k cycles for Ariane, Rocket and BOOM.                                                                                                                                 that were so far inaccessible to the existing solutions, with-
+As we will show in Section 8 simulating this number of cycles                                                                                                                            out aggressive and imprecise approximations [30]. In the
+is enough to enable many interesting scenarios.                                                                                                                                          next section, we show some of the new opportunities offered
+   Figure 8 shows the performance results on all designs and                                                                                                                             by CELLIFT thanks to its completeness, correctness, perfor-
+the number of tainted stateful elements (i.e., precision) on                                                                                                                             mance, and precision.
+Ibex. Since the performance variation between the bench-
+marks is small, we only indicated the average and standard                                                                                                                               8     Scenarios
+deviation between the benchmarks. CELLIFT is significantly
+faster than GLIFT in simulation. Regarding precision, some                                                                                                                               We now show how CELLIFT could be used to enable new
+benchmarks such as multiply taint the control flow in Ibex, re-                                                                                                                          applications. While there are many applications possible with
+sulting in abundant tainting [67]. Manual investigation shows                                                                                                                            hardware dynamic IFT, here we focus on detecting different
+that some ALU operations influence subsequent branch pre-                                                                                                                                classes of hardware vulnerabilities with CELLIFT.
+dictions, which CELLIFT legitimately revealed. CELLIFT’s
+precision allows exploration of different scenarios in Section 8                                                                                                                         8.1    Discovering microarchitectural leakage
+without observing any false positive.                                                                                                                                                    Changes made to the microarchitectural state from secret-
+                                                                                                                                                                                         dependent data or control paths can be exploited to leak se-
+7.4                                  FPGA emulation                                                                                                                                      cret data [40, 52, 75]. Cache partitioning schemes attempt to
+While we optimized CELLIFT’s shadow logic for simulation,                                                                                                                                mitigate such attacks [26, 39, 78], but there are other compo-
+we show-case its flexibility by porting the five instrumented                                                                                                                            nents that can leak information, such as Translation Looka-
+designs to an FPGA. For the FPGA flow, we use Vivado-2019-                                                                                                                               side Buffers (TLBs) [25] or branch prediction schemes [18] to
+03 on a machine equipped with a Intel Xeon Gold 6146 CPU                                                                                                                                 name a few. CELLIFT can be used to detect microarchitectural
+with 48 logical cores at 3.20 GHz with 196 GB of DRAM, for                                                                                                                               components that can leak information. This information is
+licensing reasons. We target a xcvu440-flga2892-3-e FPGA                                                                                                                                 valuable for both attackers looking to discover a new source
+at 100MHz. We set a time limit of 48 hours for the synthesis.                                                                                                                            of leakage and for the defenders that want to protect the com-
+                                                                                                                                                                                         ponents that might leak sensitive information. We execute a
+                                                                                                                                                                                         memory load of some tainted data in memory. The taint prop-
+                                                                                                                                                             Lookup tables (thousands)
+
+
+
+
+                               100                                                                     Original
+                                                                                                       CellIFT                                        1500
+                                                                                                                                                                                         agation in the design gives us a cycle-accurate knowledge of
+       Frequency (MHz)
+
+
+
+
+                                80                                                                     GLIFT
+                                                                                                                                                                                         when, and which bits of the design are tainted.
+                                60                                                                                                                    1000
+
+                                40
+                                                                                                                                                                                            Figure 10 shows a chronological list of the components that
+                                20
+                                                                                                                                                      500                                become tainted in designs that we have instrumented with
+                                 0                                                                                                                    0                                  CELLIFT. We make several observations. First, taints make
+                                      Ibex          Rocket   PULPissimo Ariane   BOOM           Ibex        Rocket   PULPissimo Ariane     BOOM
+                                                                                                                                                                                         it very easy to see when any buffer in the design contains
+Figure 9: FPGA results. Left: Achieved FPGA frequency.                                                                                                                                   sensitive information. Second, taints provide a convenient
+Right: 6-input lookup table usage.                                                                                                                                                       way of measuring latencies in a system. We detected that
+
+
+
+2558                                  31st USENIX Security Symposium                                                                                                                                                                USENIX Association
+          Cycle
+  12                                                                      dcache iobuf
+   11                                                                     dcache mem
+  10                                                     PTW      RF      PTW     RF
+   9                                                                     dcache respque
+        ...
+
+
+
+
+                                                            dcache          dcache
+   4                                          RF         memory arrays    Miss Status
+                                                          (aka. mem)        Holding
+   3                                    Scoreboard
+                                                                           Registers
+   2                                    PTW        LSU                    line buffer
+   1      TL adapt    RF   LSU    RF     dcache              buffer          buffer
+   0          SRAM           SRAM         SRAM              SRAM             SRAM
+               Ibex        PULPissimo     Ariane            Rocket           BOOM
+                                                                                          Figure 11: Tainted bits in a BOOM SoC. Top: Meltdown-
+Figure 10: Affected microcomponents for a load with tainted                               type leak: (1) Tainted privileged data is brought into the L1
+address or tainted data. RF: Register File, TL: TileLink, LSU:                            cache. (2) The user loads the privileged data into a physical
+Load-Store Unit, PTW: Page Table Walker.                                                  register. (3) The user immediately attempts to load using the
+                                                                                          tainted data as an address. This load is either allowed (orange,
+                                                                                          realigned) or forbidden (blue). Bottom: Spectre-type leak (at
+PULPissimo and Ibex load data in a single cycle, while the                                cycle 700) occurs if the speculation window is large enough.
+other designs require respectively 4, 10 and 10 cycles. Third,
+privilege level and page misses do not affect which compo-                                knowledge of the design’s microarchitecture. We run a simple
+nents are tainted in any of the considered designs. Finally,                              Meltdown experiment by transiently loading privileged data in
+CELLIFT is precise in this scenario since the control flow was                            unprivileged mode and using it as an address for a subsequent
+legitimately never tainted.                                                               load. We ensure that the privileged page table entry is present
+                                                                                          in the TLB, and we taint the privileged word. Given that the
+8.2           Detecting Meltdown-type vulnerabilities                                     load address will be tainted, a load will spread taint to all
+Meltdown-type vulnerabilities have been haunting CPUs                                     sets of the L1 cache among other elements. Conversely, if
+since their introduction in 2018 [1, 8, 11, 38, 55, 56, 59, 69,                           we see no taint in the cache, we know that the load fails, and
+71, 72] At the core, this class of vulnerabilities allows an in-                          any leakage from this load cannot be observed using a cache
+valid load to transiently access data from a different (higher)                           covert channel in a later stage.
+privilege level. CELLIFT can detect such loads by checking                                   In our experiments, we observe that when the user tries to
+that that they do not access data from a higher privilege.                                load privileged data, (a) If the data is not in the L1 data cache,
+                                                                                          then the data is fetched into the cache’s load buffer regardless
+Ariane. Ariane features an MMU and may suffer from Melt-                                  of any privilege mismatch, and (b) If the data resides in the L1
+down, Foreshadow or MDS [8, 11, 38, 59, 71]. We craft the                                 data cache already, then the data is loaded into the physical
+following test cases to trigger these three potential issues:                             register file. According to [24], these constitute a Meltdown-
+1. An unprivileged load of a supervisor page (triggering Melt-                            type leaks of L and R classes, respectively.
+down [38]). 2. An unprivileged load of a supervisor page with                                To assess exploitability, we first establish a benign base-
+the present bit unset (triggering Foreshadow [8]). 3. A load                              line. We first do a legal load of a tainted address (orange
+from an invalid address without the address bits in the page                              curve in Figure 11, top). As predicted, this taints a large
+table entry (triggering MDS [11, 59, 71]).                                                number of elements. Next, we repeat this experiment with a
+   To see which of these cases trigger the relevant problem,                              secret-dependent load, using the privileged (tainted) data as
+we taint a target (supervisor) memory page and configure the                              an address. Figure 11 summarizes the taint propagation dur-
+page table entry according to one of the above scenarios. Prior                           ing the attack, aligned on the load event. We observe that the
+to measuring the malicious load, we access the tainted page to                            taint propagation is blocked when the page table entry shows
+ensure it is in the cache, and possibly in the microarchitectural                         a privileged page (blue curve), and the level of tainting is im-
+buffers that also have been used for it. The results from these                           mediately restored as it was before the malicious load. While
+different cases show that in none of the cases signals get                                exploitability remained an open question in [24], this result
+tainted as a result of the malicious access, showing that Ariane                          shows that in this specific case (R1 [24]), the leakage is not ex-
+does not suffer from Meltdown-type vulnerabilities in any of                              ploitable because it does not leave any observable change. We
+these specific cases. We contacted the authors who confirmed                              repeated the exact same experiments on the newest version of
+our observations that Ariane indeed does not suffer from this                             BOOM (v3.0), and draw the exact same conclusions.
+class of vulnerabilities.
+                                                                                          8.3    Detecting Spectre-type vulnerabilities
+BOOM. BOOM v2.2.3 was reported to be susceptible to
+Meltdown-type vulnerabilities [24]. We instrument the exact                               To show how CELLIFT can detect Spectre in complex designs,
+same version, and use CELLIFT for detecting Meltdown-type                                 we consider a Spectre-BCB exploit on BOOM where we taint
+leakages. Contrary to previous work [24], we do not use any                               the secret data. Our exploit consists of two steps, visible in
+
+
+
+USENIX Association                                                                                           31st USENIX Security Symposium           2559
+Figure 11 (bottom). First, the secret is brought to the L1 data    Privilege violations. Our privilege policy checks that in-
+cache. Second, the data is speculatively loaded into the phys-     structions execute at the right privilege level according to the
+ical register file. We run two experiments. In the first case,     specification. We check for violations by executing a tainted
+the mispredicted branch relies on a simple condition (solid        instruction. Because an unprivileged user requires to trap to
+line in figure). In the second case, this branch condition is      supervisor mode to access privileged locations, these loca-
+made more complex by adding four dependent floating-point          tions will be tainted some cycles after unprivileged locations.
+divisions, as in a reference exploit [7], which enlarges the       We did not see such an expected timing difference in tainting
+period of speculative execution (dashed line). Intuitively, the    of the CSRs (Control and Status Registers), which hinted to
+first experiment may not reveal Spectre-type leakage because       the existence of bug 25.
+the speculation window may be too short. We observe that the
+Spectre-type leakage only happens in the second experiment,        Summary. We showed that the ability of CellIFT to instru-
+consistent with this intuition. As opposed to classical tech-      ment a complete design efficiently and precisely enables the
+niques such as [7], CELLIFT does not require a cache attack        implementation of novel techniques to detect bugs; some of
+to assess whether data leaks to microarchitectural elements.       these bugs are known to be difficult or impossible to express
+                                                                   in SPV [9] and FPV [22, 23]. For completeness, we like to
+8.4    Detecting architectural vulnerabilities                     mention that hardware dynamic IFT is not suitable for de-
+                                                                   tecting hardcoded design parameters (e.g., bugs 15 and 19)
+We show how simple policies built on top of CELLIFT can            or checking functionality (e.g., bugs 9 and 15). Some bugs
+detect a large number of bugs in the PULPissimo-based faulty       such as 11, 13, 14 and 20, 30 or 31 require more advanced
+design used in the Hack@DAC’18 contest, some of which are          policies. We leave the design of systematic methods to detect
+not detectable by common verification flows. Detailed bug          such bugs as future research.
+descriptions are provided in the corresponding paper [17].
+
+Address space violations. We build two policies that check         9   Discussion
+for correct behavior in the interfaces of the memory-mapped
+components: (a) All components in the address map must             We discuss some observations we made while developing
+comply to the specified boundaries. (b) No aliasing must           CELLIFT and provide more information for its future users.
+occur; may it be in the specification or because of an imple-      Maturity of the open source flow. During the course of
+mentation bug. To force these policy checks in the CELLIFT-        this work, we provided feedback to the developers of Verila-
+instrumented design, we perform store operations of tainted        tor [73] and sv2v [61]. None of these two tools was originally
+data from the CPU to the addresses before and after each ad-       mature enough for the dynamic IFT flow to complete for all
+dress space boundary. These policies reveal bugs 1, 2, 6, 8 and    the designs under study. These tools have been improved ac-
+22 which could not be expressed by either SPV or FPV [17].         cording to our feedback and have reached a sufficient maturity
+                                                                   to instrument the complex designs that we evaluated.
+Reachability violations. Our reachability policy checks
+that certain instructions do not affect certain components by      Applications. CELLIFT aims to provide scalable hardware
+executing a tainted instruction. Then, after N cycles, all the     dynamic IFT. Alone, this mechanism does not aim at dis-
+components that can be affected by the CPU are tainted. This       covering new microachitectural vulnerabilities: an important
+allows us to check the integrity and reachability of compo-        additional element is the scenarios running on top of CELLIFT.
+nents against a specification, revealing bugs 4 and 27. We did     These scenarios go beyond the verification of handcrafted in-
+not find bug 24 with this method, although we had expected         formation flow policies. As an example, CELLIFT can be
+it. Manual code inspection and simulation showed that the          leveraged to provide a new coverage metric, enabling the de-
+bug was not present in the open-source version of the faulty       velopment of new hardware fuzzers, which are still in their
+design [27]. Similarly, we discovered that bug 7 was inserted      infancy [68]. Another example is enabling system-wide con-
+in a module which is never instantiated in the design.             fidentiality and integrity policies for generic processors. We
+                                                                   leave the exploration of these directions to future work.
+Reset violations. The reset policy checks that the reset sig-
+nal clears the state in the design. We check for the violations    Instrumentation effort. CELLIFT can instrument any dig-
+of this policy by tainting state holding elements in the design,   ital design without modification, after parsing by the Yosys
+and then applying a reset signal. This reveals which registers     SystemVerilog parser [74] into intermediate cells. However,
+and buffers are not cleared during reset, and which ones are       it is common not to synthesize the memories, and to instead
+accidentally cleared. This reveals bug 5, but not bug 12 (the      replace them with a model. Typically, the option of ignoring
+corresponding register has been optimized out because it was       memories during synthesis is available, as this is common
+not used and not connected to a clock or reset signal) and bug     practice when mapping a design to an FPGA or to an ASIC
+16, which lacks a clear specification.                             flow, where memories are mapped to specific components.
+
+
+
+2560    31st USENIX Security Symposium                                                                      USENIX Association
+10    Related work                                                   engineering effort and precise knowledge about the design to
+                                                                     be deployed; CELLIFT even reveals the relevant microarchi-
+We briefly discuss work related to CELLIFT in five areas.            tectural elements traversed by tainted signals. Third, CELLIFT
+Hardware dynamic IFT. GLIFT [67] is the first hardware-              supports processed secrets (for instance, the result of an addi-
+level dynamic IFT mechanism and operates at gate level. Pre-         tion with a secret) and taints in the control paths, whereas the
+vious work discusses the scalability problems of GLIFT [33]          Leakage Analyzer in IntroSpectre only monitors unchanged
+and our results indeed show that it does not scale to the state-     secret data in the data path. This last feature is essential in an-
+of-the-art RISC-V processors. Various techniques try to ad-          alyzing exploitability: because no taint reached back caches
+dress the scalability issues of GLIFT by using dedicated hard-       or control path, we concluded that R1 [24] is not exploitable,
+ware [35], static analysis [5], policy-specific IFT logic [41,42],   whereas it remained an open question with IntroSpectre.
+and trading precision with simpler IFT logic [30]. Orthog-           Hardware testing. Test cases are an effective tool used
+onally, CELLIFT solves the scalability problems of GLIFT             by practitioners to combat hardware bugs. To increase the
+by generating the IFT logic at a higher level of abstraction.        coverage of test cases, random testing or more guided methods
+It would be interesting to see how previous techniques that          can be used to increase the coverage [34, 49, 51, 68]. CELLIFT
+scale GLIFT, can be used to scale CELLIFT even further.              can complement these approaches by providing a mechanism
+   RTLIFT [2] aims to address scalability and precision prob-        to detect when vulnerabilities are triggered.
+lems of GLIFT by instrumenting the HDL code directly. Un-               SPECS [28] dynamically checks security-critical state us-
+fortunately, existing HDLs are complex, and it is challenging        ing policies derived from the ISA to combat post-silicon vul-
+to achieve completeness by instrumenting in HDL directly.            nerabilities. These policies could be leveraged by CELLIFT to
+In comparison, CELLIFT achieves completeness by choosing             check the entire state during pre-silicon testing. Post-silicon,
+a slightly lower-level yet generic cell abstraction, and outper-     CELLIFT can be used as a low-overhead alternative to exist-
+forms RTLIFT as shown in Section 7.1. Because all cells              ing hardware dynamic IFT techniques for enforcing security
+correspond to simple HDL constructs, CELLIFT provides a              properties in the entire system [63].
+strong basis for any future HDL-level instrumentation.
+   Non-synthesizable hardware fuzzing of simulation binaries
+was recently proposed [68]. However, because the simulation          11    Conclusion
+binary’s control flow depends on values in the design, soft-
+                                                                     We presented CELLIFT, the first hardware dynamic IFT mech-
+ware dynamic IFT will lead to critical overtainting. Another
+                                                                     anism that can scale to complex state-of-the-art open-source
+major drawback of this approach is its restriction to Verilator.
+                                                                     RISC-V processors. CELLIFT instruments the RTL using the
+Support for software dynamic IFT. Previous work pro-                 cell abstraction, which is high-level enough for high perfor-
+poses to provide hardware support for software dynamic               mance and precision, yet generic enough to handle generic
+IFT [53, 54]. These solutions are more lightweight but are           and heterogeneous digital designs without modification. To
+only suited to find issues in software, not in hardware.             achieve this, CELLIFT leverages the logical properties of cells
+Static analysis of hardware. Static analysis in combination          such as monotonicity, transportability, and translatability.
+with model checking or verification of security properties is a      Our evaluation using five real RISC-V designs with various
+common technique for improving hardware design security [9,          complexities shows the superior scalability, precision and
+19, 22, 23, 64]. These techniques, however, have scalability         performance of CELLIFT. We further used CELLIFT in dif-
+issues due to the state explosion problem. To make static            ferent scenarios to show-case its effectiveness in detecting
+analysis tractable in certain cases, previous work introduces a      various classes of flaws and vulnerabilities. CELLIFT is the
+new type system to an existing HDL [21] or a new HDL [77]            first open-source dynamic IFT solution, enabling hardware
+for checking security properties. These techniques are not           security research for the wider community.
+backward compatible to existing designs. In comparison,
+CELLIFT provides a scalable alternative for checking security        Acknowledgements
+properties in unmodified RTL designs.
+Model-based Meltdown detection. IntroSpectre [24] also               The authors would like to thank the anonymous reviewers for
+detected Meltdown-type leakages on BOOM. It uses a Gad-              their valuable feedback. This work was supported in part by a
+get Fuzzer to generate fuzzing rounds, uses known values             Microsoft Swiss JRC grant and by the Swiss State Secretariat
+instead of taints, and augments BOOM with a Leakage Ana-             for Education, Research and Innovation under contract num-
+lyzer, an ad-hoc IFT mechanism. Whereas this mechanism               ber MB22.00057 (ERC-StG PROMISE). As to the opinions
+may have a faster simulation runtime, CELLIFT proposes a             and positions in this document that the authors express or to
+trade-off with several advantages. First, CELLIFT is not built       which the authors contributed, they are those of the authors
+into a simulator. It is therefore compatible with any tool flow.     and do not represent the views of any current or previous
+Second, CELLIFT is design-agnostic: it does not require the          employer, including Intel Corporation or its affiliates.
+
+
+
+USENIX Association                                                                       31st USENIX Security Symposium           2561
+References                                                                     [12] C. Celio, P.-F. Chiu, B. Nikolic, D. A. Patterson, and
+                                                                                    K. Asanovic. Boomv2: an open-source out-of-order
+ [1] CVE-2018-3639. Available from MITRE, CVE-ID                                    risc-v core. In CARRV, 2017.
+     CVE-2018-3639, 2018.
+                                                                               [13] E. M. Clarke, W. Klieber, M. Novacek, and P. Zu-
+ [2] A. Ardeshiricham, W. Hu, J. Marxen, and R. Kastner.                            liani. Model checking and the state explosion problem.
+     Register transfer level information flow tracking for                          In LASER Summer School on Software Engineering.
+     provably secure hardware design. In DATE, 2017.                                Springer, 2011.
+
+ [3] K. Asanovic, R. Avizienis, J. Bachrach, S. Beamer,                        [14] Intel Corporation. 12th generation Intel® core™ pro-
+     D. Biancolin, C. Celio, H. Cook, D. Dabbelt, J. Hauser,                        cessor, document number: 682436-006.
+     A. Izraelevitz, et al. The rocket chip generator. Tech.                   [15] O. Demir, W. Xiong, F. Zaghloul, and J. Szefer. Sur-
+     Rep. UCB/EECS-2016-17, 2016.                                                   vey of approaches for security verification of hard-
+                                                                                    ware/software systems. IACR Cryptol., 2016.
+ [4] Krste Asanovic, David A Patterson, and Christopher
+     Celio. The berkeley out-of-order machine (boom): An                       [16] D. E. Denning and P. J. Denning. Certification of Pro-
+     industry-competitive, synthesizable, parameterized risc-                       grams for Secure Information Flow. Communications
+     v processor. Technical report, University of California                        ACM, page 504–513, 1977.
+     at Berkeley Berkeley United States, 2015.
+                                                                               [17] G. Dessouky, D. Gens, P. Haney, G. Persyn, A. Kanu-
+ [5] S. Banerjee, D. Devecsery, P. M.           Chen, and                           parthi, H. Khattri, J. M. Fung, A.-R. Sadeghi, and J. Ra-
+     S. Narayanasamy. Iodine: fast dynamic taint track-                             jendran. Hardfails: Insights into software-exploitable
+     ing using rollback-free optimistic hybrid analysis. In                         hardware bugs. In USENIX SEC, 2019.
+     IEEE SP, 2019.
+                                                                               [18] D. Evtyushkin, R. Riley, N. CSE Abu-Ghazaleh, ECE,
+ [6] A. Bhattacharyya, A. Sandulescu, M. Neugschwandt-                              and D. Ponomarev. BranchScope: A New Side-Channel
+     ner, A. Sorniotti, B. Falsafi, M. Payer, and A. Kur-                           Attack on Directional Branch Predictor. In ASPLOS,
+     mus. Smotherspectre: exploiting speculative execution                          2018.
+     through port contention. In ACM SIGSAC, 2019.                             [19] M. R. Fadiheh, D. Stoffel, C. Barrett, S. Mitra, and
+                                                                                    W. Kunz. Processor Hardware Security Vulnerabili-
+ [7] RISC-V BOOM. Boom speculative attacks. https:
+                                                                                    ties and their Detection by Unique Program Execution
+     / / g i t h u b . c o m / r i s c v - b o o m / b o o m - a t t a c ks.
+                                                                                    Checking. In DATE, 2019.
+     [Online; accessed 16-May-2022].
+                                                                               [20] F. Farahmandi, Y. Huang, and P. Mishra. Formal ap-
+ [8] J.V. Bulck, M. Minkin, O. Weisse, D. Genkin,                                   proaches to hardware trust verification. In The Hard-
+     B. Kasikci, F. Piessens, M. Silberstein, T. F. Wenisch,                        ware Trojan War. Springer, 2018.
+     Y. Yarom, and R. Strackx. Foreshadow: Extracting the
+     keys to the Intel sgx kingdom with transient out-of-order                 [21] A. Ferraiuolo, R. Xu, D. Zhang, A. C. Myers, and
+     execution. In USENIX SEC, 2018.                                                G. E. Suh. Verification of a practical hardware security
+                                                                                    architecture through static information flow analysis. In
+ [9] Cadence. Jaspergold security path verification app.                            ASPLOS, 2017.
+     https://www.cadence.com/en_US/home/tools/s
+     ystem-design-and-verification/formal-and-s                                [22] L. Fix. Fifteen Years of Formal Property Verification in
+     tatic-verification/jasper-gold-verificatio                                     Intel. 2008.
+     n-platform/security-path-verification-app                                 [23] L. Fix and K. McMillan. Formal property verification.
+     .html. [Online; accessed 16-May-2022].                                         In EDA for IC System Design, Verification, and Testing.
+                                                                                    2018.
+[10] C. Canella, J. Van Bulck, M. Schwarz, M. Lipp,
+     B. von Berg, P. Ortner, F. Piessens, D. Evtyushkin, and                   [24] M. Ghaniyoun, K. Barber, Y. Zhang, and R. Teodorescu.
+     D. Gruss. A systematic evaluation of transient execution                       Introspectre: A pre-silicon framework for discovery and
+     attacks and defenses. In USENIX SEC, 2019.                                     analysis of transient execution vulnerabilities. In ACM
+                                                                                    ISCA, 2021.
+[11] C. Canella, D. Genkin, L. Giner, D. Gruss, M. Lipp,
+     M. Minkin, D. Moghimi, F. Piessens, M. Schwarz,                           [25] B. Gras, K. Razavi, H. Bos, and C. Giuffrida. Transla-
+     B. Sunar, et al. Fallout: Leaking data on meltdown-                            tion Leak-aside Buffer: Defeating Cache Side-channel
+     resistant cpus. In ACM SIGSAC, 2019.                                           Protections with TLB Attacks. In USENIX SEC, 2018.
+
+
+
+2562    31st USENIX Security Symposium                                                                                 USENIX Association
+[26] D. Gruss, J. Lettner, F. Schuster, O. Ohrimenko,                  et al. Meltdown: Reading kernel memory from user
+     I. Haller, and M. Costa. Strong and Efficient Cache               space. In USENIX SEC, 2018.
+     Side-Channel Protection using Hardware Transactional
+     Memory. In USENIX SEC, 2017.                                [39] F. Liu, Q. Ge, Y. Yarom, F. Mckeen, C. Rozas, G. Heiser,
+                                                                      and R. B. Lee. CATalyst: Defeating last-level cache side
+[27] Hack@DAC. Phase 2 Buggy SoC. h t t p s :                         channel attacks in cloud computing. In IEEE HPCA,
+     //github.com/hackdac/hackdac_2018_beta, 2018.                    2016.
+     [Online; accessed 16-May-2022].
+                                                                 [40] F. Liu, Y. Yarom, Q. Ge, G. Heiser, and R. B Lee. Last-
+[28] M. Hicks, C. Sturton, S. King, and J. Smith. Specs: A            level cache side-channel attacks are practical. In IEEE
+     lightweight runtime mechanism for protecting software            SP, 2015.
+     from security-critical processor bugs. In ASPLOS, 2015.
+                                                                 [41] Tortuga Logic. Emulation based security verification.
+[29] W. Hu, A. Ardeshiricham, and R. Kastner. Hardware                https://tortugalogic.com/radix-m/. [Online;
+     information flow tracking. ACM CSUR, 2021.                       accessed 16-May-2022].
+
+[30] W. Hu, A. Becker, A. Ardeshiricham, Y. Tai, P. Ienne,       [42] Tortuga Logic. Simulation based security verification.
+     D. Mu, and R. Kastner. Imprecise security: quality               https://tortugalogic.com/radix-s/. [Online;
+     and complexity tradeoffs for hardware information flow           accessed 16-May-2022].
+     tracking. In ICCAD, 2016.
+                                                                 [43] lowRISC C.I.C. Ibex: An embedded 32 bit risc-v cpu
+[31] W. Hu, J. Oberg, A. Irturk, M. Tiwari, T. Sherwood,              core. h t t p s : / / g i t h u b . c o m / l o w R I S C / i b e x.
+     D. Mu, and R. Kastner. An improved encoding tech-                [Online; accessed 16-May-2022].
+     nique for gate level information flow tracking. In IWLS,    [44] lowRISC contributors. Aes s-box verilator testbench.
+     2011.                                                            https://github.com/lowRISC/opentitan/tree/
+[32] W. Hu, J. Oberg, A. Irturk, M. Tiwari, T. Sherwood,              master/hw/ip/aes/pre_dv/aes_sbox_tb. [Online;
+     D. Mu, and R. Kastner. Theoretical fundamentals of               accessed 16-May-2022].
+     gate level information flow tracking. IEEE Transactions     [45] lowRISC contributors. Req/ack syncronizer verilator
+     on Computer-Aided Design of Integrated Circuits and              testbench. https://github.com/lowRISC/opentit
+     Systems, 2011.                                                   an/tree/master/hw/ip/prim/pre_dv/prim_sync
+[33] W. Hu, J. Oberg, A. Irturk, M. Tiwari, T. Sherwood,              _reqack. [Online; accessed 16-May-2022].
+     D. Mu, and R. Kastner. On the complexity of gener-          [46] Arm Ltd. Speculative processor vulnerability. https:
+     ating gate level information flow tracking logic. IEEE           //developer.arm.com/Arm%20Security%20Cente
+     Transactions on Information Forensics and Security,              r/Speculative%20Processor%20Vulnerability,
+     2012.                                                            2022. [Online; accessed 16-May-2022].
+[34] J. Hur, S. Song, D. Kwon, E. Baek, J. Kim, and B. Lee.      [47] C.-K. Luk, R. Cohn, R. Muth, H. Patil, A. Klauser,
+     Difuzzrtl: Differential fuzz testing to find cpu bugs. In        G. Lowney, S. Wallace, V. J. Reddi, and K. Hazelwood.
+     IEEE SP, 2021.                                                   Pin: building customized program analysis tools with
+                                                                      dynamic instrumentation. ACM SIGPLAN, 2005.
+[35] H. Kannan, M. Dalton, and C. Kozyrakis. Decoupling
+     Dynamic Information Flow Tracking with a dedicated          [48] G Maisuradze and Christian Rossow. ret2spec: Spec-
+     coprocessor. In DSN, 2009.                                       ulative execution using return stack buffers. In ACM
+                                                                      SIGSAC, 2018.
+[36] V. P Kemerlis, G. Portokalidis, K. Jee, and A. D.
+     Keromytis. libdft: Practical dynamic data flow tracking     [49] A. B. Mehta. Constrained Random Verification (CRV).
+     for commodity systems. In ACM SIGPLAN/SIGOPS,                    2018.
+     2012.
+                                                                 [50] Ashok B Mehta. SystemVerilog Assertions and Func-
+[37] P. Kocher, J. Horn, A. Fogh, D. Genkin, D. Gruss,                tional Coverage. Springer, 2020.
+     W. Haas, M. Hamburg, M. Lipp, S. Mangard,
+     T. Prescher, et al. Spectre attacks: Exploiting spec-       [51] X. Meng, S. Kundu, A. K. Kanuparthi, and K. Basu.
+     ulative execution. In IEEE SP, 2019.                             RTL-ConTest: Concolic Testing on RTL for Detect-
+                                                                      ing Security Vulnerabilities. IEEE Transactions on
+[38] M. Lipp, M. Schwarz, D. Gruss, T. Prescher, W. Haas,             Computer-Aided Design of Integrated Circuits and Sys-
+     A. Fogh, J. Horn, S. Mangard, P. Kocher, D. Genkin,              tems, 2021.
+
+
+
+USENIX Association                                                                    31st USENIX Security Symposium               2563
+[52] D. A. Osvik, A. Shamir, and E. Tromer. Cache attacks        [65] J. Taneja, Z. Liu, and J. Regehr. Testing static analyses
+     and countermeasures: the case of aes. In Cryptogra-              for precision and soundness. In CGO, 2020.
+     phers’ track at the RSA conference. Springer, 2006.
+                                                                 [66] L. Team. Dataflowsanitizer design document. https:
+[53] C Palmiero, G. Di Guglielmo, L. Lavagno, and L.P.                //clang.llvm.org/docs/DataFlowSanitizerDes
+     Carloni. Design and implementation of a dynamic                  ign.html, 2019. [Online; accessed 16-May-2022].
+     information flow tracking architecture to secure a risc-v
+     core for iot applications. In IEEE HPEC, 2018.              [67] M. Tiwari, H. M. G. Wassel, B. Mazloom, S. Mysore,
+                                                                      F. T. Chong, and T. Sherwood. Complete information
+[54] C. Pilato, K. Wu, S. Garg, R. Karri, and F. Regazzoni.           flow tracking from the gates up. In ASPLOS, 2009.
+     Tainthls: High-level synthesis for dynamic information
+     flow tracking. IEEE Transactions on Computer-Aided          [68] T. Trippel, K. G. Shin, A. Chernyakhovsky, G. Kelly,
+     Design of Integrated Circuits and Systems, 38(5), 2018.          D. Rizzo, and M. Hicks. Fuzzing hardware like software.
+                                                                      arXiv preprint arXiv:2102.02308, 2021.
+[55] H. Ragab, E. Barberis, H. Bos, and C. Giuffrida. Rage
+     against the machine clear: A systematic analysis of         [69] Jo Van Bulck, D. Moghimi, M. Schwarz, M. Lipp,
+     machine clears and their implications for transient exe-         M. Minkin, D. Genkin, Y. Yarom, B. Sunar, D. Gruss,
+     cution attacks. In USENIX SEC, 2021.                             and F. Piessens. Lvi: Hijacking transient execution
+                                                                      through microarchitectural load value injection. In
+[56] H. Ragab, A. Milburn, K. Razavi, H. Bos, and C. Giuf-            IEEE SP, 2020.
+     frida. Crosstalk: Speculative data leaks across cores are
+     real. In IEEE SP. Institute of Electrical and Electronics   [70] S. Van Schaik, A. Milburn, S. Österlund, P. Frigo,
+     Engineers Inc., 2021.                                            G. Maisuradze, K. Razavi, H. Bos, and C. Giuffrida. Ad-
+                                                                      dendum to ridl: Rogue in-flight data load, 2019. https:
+[57] RISC-V. Architectural testing framework. h t t p s :             //mdsattacks.com/files/ridl-addendum.pdf.
+     //github.com/riscv-non-isa/riscv-arch-test.
+     [Online; accessed 16-May-2022].                             [71] S. Van Schaik, A. Milburn, S. Österlund, P. Frigo,
+                                                                      G. Maisuradze, K. Razavi, H. Bos, and C. Giuffrida.
+[58] F. Schuiki, A. Kurth, T. Grosser, and L. Benini. Llhd:           Ridl: Rogue in-flight data load. In IEEE SP, 2019.
+     A multi-level intermediate representation for hardware
+     description languages. In ACM PLDI, 2020.                   [72] S. Van Schaik, M. Minkin, A. Kwong, D. Genkin, and
+                                                                      Y. Yarom. Cacheout: Leaking data on Intel cpus via
+[59] M. Schwarz, M. Lipp, D. Moghimi, J. Van Bulck,                   cache evictions. In IEEE SP, 2021.
+     J. Stecklina, T. Prescher, and D. Gruss. Zombieload:
+     Cross privilege boundary data sampling. In ACM              [73] Veripool. Verilator, the fastest Verilog/SystemVerilog
+     SIGSAC, 2019.                                                    simulator. https://veripool.org/verilator/.
+                                                                      [Online; accessed 16-May-2022].
+[60] M. Schwarz, M. Schwarzl, M. Lipp, J. Masters, and
+     D. Gruss. Netspectre: Read arbitrary memory over            [74] C. Wolf. Yosys open synthesis suite, 2016.
+     network. In ESORICS, 2019.
+                                                                 [75] Y. Yarom and K. Falkner. Flush+ reload: A high res-
+[61] Zachary Snow. sv2v: Systemverilog to verilog. https:             olution, low noise, l3 cache side-channel attack. In
+     //github.com/zachjs/sv2v/. [Online; accessed                     USENIX SEC, 2014.
+     16-May-2022].
+                                                                 [76] F. Zaruba and L. Benini. The cost of application-class
+[62] J. Stecklina and T. Prescher. Lazyfp: Leaking fpu regis-         processing: Energy and performance analysis of a linux-
+     ter state using microarchitectural side-channels. arXiv          ready 1.7-ghz 64-bit risc-v core in 22-nm fdsoi technol-
+     preprint arXiv:1806.07480, 2018.                                 ogy. IEEE VLSI, 2019.
+
+[63] G. E. Suh, J. W. Lee, D. Zhang, and S. Devadas. Se-         [77] D. Zhang, Y. Wang, G. E. Suh, and A. C. Myers. A hard-
+     cure program execution via dynamic information flow              ware design language for timing-sensitive information-
+     tracking. ACM SIGPLAN, 2004.                                     flow security. Acm SIGPLAN, 2015.
+
+[64] Synopsys. Vc formal. https://www.synopsys.c                 [78] Z. Zhou, M. K. Reiter, and Y. Zhang. A Software
+     om/verification/static- and- formal- ver                         Approach to Defeating Side Channels in Last-Level
+     ification/vc- formal.html. [Online; accessed                     Caches. In ACM SIGSAC, 2016.
+     16-May-2022].
+
+
+
+2564   31st USENIX Security Symposium                                                                    USENIX Association
+Figure 12: Cell composition for each design. The r_ prefix denotes reduction cells (logic cells with multiple input bits but a
+single output bit. Note that the Y axis is logarithmic.)
+                                                                    of A0 and B0 must be tainted, and conversely. Therefore HY0
+                                                                    and Hc0 hold by (transport0 ).
+           Full adder              Full adder    Full adder             Let us now prove Hc j and HY j for a given 1 ≤ j < W , as-
+                                                                    suming that Hc j−1 holds. We start by showing the implica-
+                                                                    tion: ∃I˜ such that (match_on_nontaint) and (toggledX j ) =⇒
+        Figure 13: Notations for the ripple carry adder.            (polarizationX j ) or (transport j ), corresponding to correctness.
+                                                                        If Atj or Btj , then Hc j and HY j hold by (transport j ). Let us
+A Cell Statistics                                                   suppose from now that Atj = Btj = 0 and suppose the exis-
+Figure 12 provides details on the cell composition of the evalu-    tence of I˜ that satisfies the conditions (match_on_nontaint)
+ated designs before instrumentation, and after instrumentation      and (toggledc j ). Because A j and B j are not tainted and there-
+by each mechanism. For readability, the size of the cells is        fore identical in I and I˜ by (match_on_nontaint), and because
+not indicated.                                                      c j = [A j + B j + c j−1 ≥ 2], it results that c j−1 is toggled when
+                                                                    applying I˜ instead of I. By Hc j−1 , (a) Either c j−1 is tog-
+B Transportability Architecture Proof                               gled between I˜0 and I˜1 (polarizationc j−1 ), (b) Or Atj−1 ∨ Btj−1
+We prove the correctness and precision of the adder IFT logic       (transport j−1 ). Hence, in both cases (a) and (b), c j is also
+illustrated in Figure 4 and equivalently given by Equation 5.       toggled between I˜0 and I˜1 , i.e., (polarizationc j ) holds.
+   We conduct a proof by induction on a ripple carry adder.             Let us now prove: ∃I˜ such that (match_on_nontaint) and
+Because any adder implementation fulfills the same mathemat-        (toggledX j ) ⇐= (polarizationX j ) or (transport j ), correspond-
+ical function, the proof holds for any adder implementation.
+                                                                    ing to precision. If (polarizationX j ), then I˜ = I˜0 or I˜ = I˜1 . If
+Notations. We denote by W := N2i the width of each in-              (transport j ), then because c j = [A j + B j + c j−1 ≥ 2] and Y j
+put A and B. As illustrated in Figure 13 we adopt the fol-          is [A j + B j + c j−1 ] mod 2, I˜ : I ⊕ (1 ≪ j) is a candidate.
+lowing notations: for the jth full adder inputs: A j , B j and          Therefore, HY j and Hc j hold. We have proved correctness
+c j−1 , and outputs Y j and c j , with the carry bit sequence       and precision of the IFT logic described by Equation 5.
+c := {cW , ..., c0 , c−1 } where c−1 := 0. We define I˜0 := I ∧ I t C Pivoting for Precise Shift Cells
+(tainted inputs deasserted) and I˜1 := I ∨ I t (tainted inputs as-  In this appendix, we compute an IFT logic for the right shift
+serted). The generic notation X represents Y or c.                  cell by an unsigned offset by introducing a pivoting technique.
+                                                                        This appendix relies on the assumption that the shift offset B
+Proof by induction. We consider the following induction
+                                                                        and its taint vector Bt verify B ∧ Bt = 0 (i.e., B is zero at all
+property HX j , for 0 ≤ j < W , for a fixed input I with taints I t :
+                                                                        non-tainted indices). This property is provided in the second
+    «[∃ I˜ such that (I ⊕ I)˜ ∧ I t (match_on_nontaint property)        shift cell obtained from the translatability property.
+                      ˜ (toggledX )] ⇐⇒ [X j (I˜0 ) ̸= X j (I˜1 )                                                     t
+and X j (I) ̸= X j (I)               j                                  Logical shifts. We introduce the notation =, which denotes
+(polarizationX j ) or Atj ∨ Btj (transport j )] »: HX j .               that two vectors match on non-tainted bits, as defined in Equa-
+                                                                                                      t
+    Intuitively, we want to prove, for each output bit Y j and          tion 10, and its counterpart ̸= in Equation 11. The decomposi-
+each carry bit c j (including the intermediate carry bits), that if     tion by translability guarantees that all the non-tainted bits in
+I and some other input I˜ match on non-tainted bits and this bit        the shift offset B ∧ Bt of this cell are zero, which substantially
+Y j or c j is toggled between inputs I and I,    ˜ then polarization
+                                                                        simplifies the IFT logic computation. We prove that an IFT
+and transportability taint the information flow (correctness),          logic for this second cell can be expressed by Equation 12 for
+and conversely (precision).                                             right shifts and by Equation 13 for left shifts.
+                                                                                            t
+                                                                                        U = V : ⇐⇒ U t ∨V t ∨ [U ⊕V ]                (10)
+Proof. Let us first prove Hc0 and HY0 . Because Y0 = A0 ⊕ B0                               t
+and c0 = A0 ∧ B0 , then for Y0 or c0 to be tainted, at least one                        U ̸= V : ⇐⇒ U t ∨V t ∨ [U ⊕V ]                (11)
+
+
+
+USENIX Association                                                                             31st USENIX Security Symposium        2565
+                     2N_
+                       B −1 h    i  t           
+                                                                                                  AND
+                                 t
+            Y jt =           B = k ∧ A j ̸= A j+k              (12)                                                       OR
+                      k=0                                                                         AND
+                     2N_
+                       B −1 h    i  t           
+                                 t
+            Y jt =           B = k ∧ A j ̸= A j−k              (13)
+                                                                       Figure 14: Multiplexer as the succession of a cell C′ and an
+                      k=0
+                                                                       OR gate. A = B = 1, At = Bt = 0 and St = 1, therefore the
+    Focusing on a logical right shift, the jth output bit Y j is
+                                                                       value of S does not matter for the IFT logic.
+tainted if either (explicit tainting) the taint results from shift-
+ing some tainted bit Ak to the right to the index j, or (implicit
+tainting) some offset B̃ that matches with B on non-tainted               Let C be a cell with IFT logic L := Ct . L is said to be
+bits gives a different value for Y j , than the offset B.              taint combination surjective if for all inputs I and all taint
+    Because we know that the full-zero vector satisfies the            vectors I t , it satisfies Equation 15. Informally, such an IFT
+matching condition of B̃, there is always some pivot B̃0 = 0           logic does not create any new interdependencies between taint
+that maps A j to Y j . We iterate with some integer k through all      signals, because all potential outputs Ỹ that match with Y on
+the 2NB values of B̃, assuming the worst case where the taint          non-tainted output bits Y t are obtainable from inputs I˜ that
+vector Bt is full of ones. We complete A with zeroes beyond            match with I on non-tainted input bits I t .
+the most significant bit to simplify the equations without loss
+of generality. If there is any integer k in this range such that          ∀Ỹ ∃I˜ | Ct ((I ∧ I t ) ∨ (I˜ ∧ I t )) = (Y ∧Y t ) ∨ (Ỹ ∧Y t )   (15)
+(implicit tainting) there is a B̃ that can bring A j+k to Y j , then
+Y j is tainted if A j ̸= A j+k (because there are two B̃ instances       A composition of cells C′ (C(I)), each with precise IFT
+that result in different values for Y j ), or (explicit tainting) if   logic L and L′ , can be precisely instrumented with L′ ◦ L if
+A j or A j+k is tainted, because then there is some B̃ that shifts     L is taint combination surjective. A composition of taint
+a tainted value to the output bit Y j , leading to Equation 12.        combination surjective IFT logics is also taint combination
+                                                                       surjective: the first IFT logic allows to generate all the inter-
+Arithmetical right shift. The IFT logic of the second cell             mediate combinations for the second by surjectivity.
+in the translatability decomposition of an arithmetical right
+shift can be expressed by Equation 14.                                 Intuition. We introduce a counterexample, where Ct is not
+                                                                       taint combination surjective. The multiplexer is known to be
+           2N_
+             B −1 h      i  t                     
+       t               t                                               imprecise [67] if it is instrumented as the composition of one
+     Yj =           B = k ∧ A j ̸= Amin( j+k,NA −1)      (14)
+            k=0
+                                                                       OR gate after two AND gates. Figure 14 shows a multiplexer
+                                                                       made of two cells: C′ and an OR gate. The outputs U and
+    The only difference with logical right shift tainting relies in    V of C′ are tainted, given the precise taint propagation rule.
+the implicit tainting part. Instead of completing A with zeroes,       C′t is not taint combination surjective, because for A = B = 1,
+A must be completed with values equal to its most significant          At = Bt = 0 and St = 1, there is no input I˜ = {Ã, B̃, S̃} which
+bit ANA −1 . From there, a calculation similar to the logical          matches with I on non-tainted bits (i.e., on A and B), that
+counterpart leads to the IFT logic described in Equation 14.           produces the output Ỹ := {U = 0,V = 0}.
+    We now sketch a proof of the precision of the composition
+of the two IFT logic instances resulting from the decomposi-           Logical shifts. All logical shift cells with untainted offset
+tion of the arithmetical right shift.                                  are taint combination surjective. We provide a proof for the
+    The NA −B0 most significant bits of C(A, B0 )’s output bene-       left shift. The proof for the right shift is similar.
+fit from the taint combination surjectivity of the first cell’s IFT
+                                                                       Proof. Let B be the untainted offset (i.e., Bt = 0). Let A
+logic, because these bits are shifted by a non-tainted offset.
+                                                                       be the shifted input, with taints At . Then, Y = A ≪ B and
+Therefore, the second cell’s output taints corresponding to
+                                                                       Y t = At ≪ B. Let Ỹ be a vector of same width as Y , with
+these inputs in step 2 are precise (see Appendix D). The only
+                                                                       Y ∧Y t = Ỹ ∧Y t . Then, Ã := Ỹ ≫ B is a preimage of Ỹ .
+tainted signals that cannot be surjectively enumerated are the
+NA − B0 most significant bits, which take A’s most significant
+bit’s value. However, although a comparison between these
+could lead to an erroneous intermediate result, they will be
+                             t
+eventually tainted by the = operator.
+    Therefore, the composition of the two instances is precise.
+
+D      Taint combination surjectivity
+We discuss taint combination surjectivity as a tool for under-
+standing and proving precision of cell compositions.
+
+
+
+2566    31st USENIX Security Symposium                                                                                  USENIX Association
+

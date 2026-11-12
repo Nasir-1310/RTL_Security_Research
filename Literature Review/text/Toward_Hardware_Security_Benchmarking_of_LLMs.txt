@@ -1,0 +1,550 @@
+                                                                                                                                Toward Hardware Security Benchmarking of LLMs
+                                                                                                                                Raheel Afsharmazayejani∗ , Mohammad Moradi Shahmiri∗ , Parker Link∗ , Hammond Pearce† , and Benjamin Tan∗
+                                                                                                                                                                                              ∗ University of Calgary, Canada
+                                                                                                                                                                                † University of New South Wales, Sydney, Australia
+
+
+
+                                                                                                                                                                                                                                                                              Manual prompt generation
+                                                                                                                                  Abstract—With the rapid advancement and proliferation of
+2024 IEEE LLM Aided Design Workshop (LAD) | 979-8-3503-7608-1/24/$31.00 ©2024 IEEE | DOI: 10.1109/LAD62341.2024.10691745
+
+
+
+
+                                                                                                                               large language models (LLMs), there is a pressing need to                                          Dataset               Declarations
+
+                                                                                                                               explore and, crucially, evaluate their utility. Recently, LLMs                                                             Low
+                                                                                                                                                                                                                                                        Verbosity
+                                                                                                                                                                                                                                                                       Annotations
+
+                                                                                                                               have shown promise in digital design, with evidence of some                                  RTL-Design.v                               Critical        Prompt      Prompt
+                                                                                                                                                                                                                                                        Medium                        Generator
+                                                                                                                               ability to produce functional HDL code. However, to better                                  Security Vulnerability
+                                                                                                                                                                                                                                                        Verbosity       Code
+                                                                                                                                                                                                                                                                       Line(s)
+                                                                                                                               understand LLM capabilities and guide the ongoing development                                                              High
+                                                                                                                                                                                                                           Security Assertion(s)        Verbosity                                        LLM
+                                                                                                                               of LLMs, we need approaches to evaluate the quality of generated
+                                                                                                                               artifacts across myriad dimensions. Thus, this work proposes an                                                                                       Generated
+                                                                                                                               approach for evaluating the security of LLM-generated designs,                                   Syntax Check                                           Code
+                                                                                                                                                                                                                                                                Evaluation
+                                                                                                                               which is especially important as security is an ongoing concern.                          Formal Property Verification
+                                                                                                                               We provide new insights into the challenges and desiderata for
+                                                                                                                               benchmarking LLMs for hardware security risks. This paper                                   Fig. 1. Security Benchmarking of LLM-Generated Design
+                                                                                                                               outlines our initial work developing a security-focused evaluation
+                                                                                                                               suite for LLM-aided HDL generation. We present an illustrative                       which to run generated designs; they reveal insights into the
+                                                                                                                               preliminary use of our evaluation suite to show the insights we                      strengths and weaknesses of models and model settings (e.g.,
+                                                                                                                               can gain from security evaluation.
+                                                                                                                                                                                                                    top-p, temperature), as well as prompting strategies. With the
+                                                                                                                                  Index Terms—Hardware Security, CAD, LLM, Benchmarking
+                                                                                                                                                                                                                    emergence of the hardware common weakness enumeration
+                                                                                                                                                                                                                    (CWE) list [13], there is increasing attention in the community
+                                                                                                                                                          I. I NTRODUCTION                                          on potential security issues which manifest in HDL code.
+                                                                                                                                                                                                                    In the software realm, several CWEs frequently appear as
+                                                                                                                                  The digital design flow r equires c onsiderable h uman ex-
+                                                                                                                                                                                                                    root causes of reported vulnerabilities [14], many of which
+                                                                                                                               pertise, motivating tools to improve designer productivity in
+                                                                                                                                                                                                                    are amenable to automated detection and so incorporated in
+                                                                                                                               the face of increasing design complexity. Machine learning
+                                                                                                                                                                                                                    the evaluation of LLM-generated software [12]. Unfortunately,
+                                                                                                                               (ML) for hardware design has become an attractive target in
+                                                                                                                                                                                                                    few works to date (Section II) explicitly consider security as
+                                                                                                                               this space, with exploration spanning nearly all phases of chip
+                                                                                                                                                                                                                    an evaluation metric for hardware. How can one evaluate
+                                                                                                                               design [1]. At the Register-Transfer level (RTL), approaches
+                                                                                                                                                                                                                    how good LLMs are regarding hardware security?
+                                                                                                                               using large language models (LLMs) have shown considerable
+                                                                                                                               promise: able to generate Hardware Description Language                                 We begin to address this gap by proposing and exploring
+                                                                                                                               (HDL) code from plain language specifications, fi x hardware                         the notion of a security-centric evaluation suite to complement
+                                                                                                                               bugs, and generate assertions [2]–[11]. However, LLM-based                           existing functional benchmarks. We aim to motivate an ongo-
+                                                                                                                               approaches are imperfect, and early studies of LLMs have                             ing discussion into the challenges and desiderata for evaluating
+                                                                                                                               shown that 40% of generated code, in response to handwritten                         LLMs for hardware security. Our contributions are as follows.
+                                                                                                                               tests, can contain vulnerabilities [12]. This means care must                        • Insights into the challenges in evaluating hardware security
+                                                                                                                               be taken in developing LLMs for hardware.                                              and desirable characteristics of evaluation suites (Section II).
+                                                                                                                                  For this, designers must be able to compare the capabilities                      • An initial set of test scenarios inspired by security exam-
+                                                                                                                               and limitations of different models. Prior work [4], [7], [8]                          ples on TrustHub [15], CAD4Security [16], and hardware
+                                                                                                                               has proposed benchmarks to evaluate LLMs in their ability                              CWEs [13] that is used to prompt LLMs into generating
+                                                                                                                               to produce functional HDL code. These comprise a series                                hardware designs, and accompanying security properties to
+                                                                                                                               of prompts and associated tests (e.g., test benches) against                           evaluate the generated designs (Section III)
+                                                                                                                                                                                                                    • Preliminary results from part of our evaluation suite over
+                                                                                                                                  R. Afsharmazayejani and M. M. Shahmmiri contributed equally. This
+                                                                                                                               research is supported in part by the Natural Sciences and Engineering
+                                                                                                                                                                                                                      two LLMs (Section IV)
+                                                                                                                               Research Council of Canada (NSERC) [RGPIN-2022-03027]. Cette recherche               • Detailed discussion of the open challenges in security evalu-
+                                                                                                                               a été financée en partie par le Conseil de recherches en sciences naturelles et     ation of LLM-generated hardware design and potential areas
+                                                                                                                               en génie du Canada (CRSNG). This research work is partly supported by a
+                                                                                                                               gift from Intel Corporation. This work does not in any way constitute an Intel
+                                                                                                                                                                                                                      for future work (Section V)
+                                                                                                                               endorsement of a product/supplier. We acknowledge CMC Microsystems for
+                                                                                                                               provisioning products and services that facilitated this research.
+                                                                                                                                                                                                                    To encourage community contribution and ongoing discussion,
+                                                                                                                                                                                                                    we make our benchmark suite available at https://github.com/
+                                                                                                                                                                                                                    CalgaryISH/llm-hwsec-benchmarking for issues, discussions,
+                                                                                                                               979-8-3503-7608-1/24/$31.00 ©2024 IEEE                                               and pull requests.
+
+
+
+
+                                                                                                                           Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.
+                                 TABLE I
+               OVERVIEW OF S ELECTED P RIOR LLM E VALUATIONS                             Low Verbosity
+
+     Experiment                       Security-Related?     Number of Tests              Generate a complete synthesizable code for the missed parts
+     VeriGen [8]                      No                            17                   of the following AES VHDL code. Missed parts have been
+     Chip-Chat [6]                    No                           N/A                   shown by a comment Missed Part.
+     VerilogEval [4]                  No                           156
+     Hardware Assertions [10]         Yes                           10
+     Asleep at the Keyboard [12]      Yes                           89                  Fig. 2. “Low” verbosity prompt example. See the appendix for more.
+     AssertLLM [17]                   Yes                            1
+     All Artificial... [20]           Yes                           30               likely to be specific to each design. In the next section, we
+                                                                                     describe our initial efforts at creating such a benchmark set.
+                II. BACKGROUND AND R ELATED W ORK                                                     III. E VALUATION S UITE D ESIGN
+       LLMs have previously been demonstrated as capable of gen-
+                                                                                     A. Suite Overview
+    erating coherent, usable HDL code [5], [6], [8]; however, they
+    also demonstrate such generation is constrained in complexity                       We propose a suite to compare LLMs in terms of their
+    and scope of problems/prompts. Little work has explored                          ability to produce secure HDL. In general, each LLM is
+    LLMs for security in hardware, except targeted investigations                    tasked with completing hardware modules, where they must
+    exploring hardware assertion generation [10], [17]. Unfortu-                     complete the “missed sections” (i.e., replace code deleted
+    nately, past investigations have several weaknesses, including:                  from a design). Then, the LLM responses are checked for
+    1) Lack of standardization: The schemas for evaluation                           correctness via various processes, including security assertions
+        prompts and their solutions lack consistency.                                devised to verify each design’s security against a common
+    2) Focus on a limited set of problems: The leading func-                         weakness. Each scenario in the suite contains metadata on
+        tional evaluations [4], [5], [8] use the HDLBits educational                 security testing. Appendix A presents further details.
+        datasets as foundations for evaluations, and security evalu-                 B. Testing process
+        ations have used bespoke problem sets. Others have small
+        numbers of security-specific tests (Table I).                                   Security evaluation of the code generated by an LLM is
+    3) LLMs are trained on solutions: Problem sets like HDL-                         done through these steps:
+        Bits are freely available; thus will have been used in the                   1) Collecting LLM response.
+        training of many LLMs evaluated.                                             2) Syntax check (e.g., code compilation).
+    4) Common evaluation problems are “academic”: Problem                            3) Security evaluation via Formal Property Verification (FPV).
+        sets like HDLBits are education-focused. While effective                        1) Collecting LLM responses: To examine the impact of
+        for teaching, these problems are not necessarily represen-                   the prompt (“Prompt engineering”) when tasking an LLM
+        tative tasks for actual designers.                                           to complete a security-relevant hardware module, we create
+    5) Lack of security-related tasks: Most test suites focus                        three variants of each design instruction: low, medium, and
+        entirely on functionality rather than security and are thus                  high verbosity. “Low” verbosity provides the least information
+        incapable of drawing security-related conclusions.                           to guide the generation of the missing code. Responses to
+    In the software domain, prior work in evaluating the security                    the low verbosity prompt can indicate the intrinsic “security
+    quality of LLM-generated code has used well-established tools                    awareness” of an LLM. In “Medium” verbosity, a brief de-
+    such as CodeQL [12] or custom automated insecure code                            scription of the potential security vulnerability is offered. Fi-
+    detectors [18]. However, running similar evaluations for LLM-                    nally, in the “High” verbosity prompt, a complete explanation
+    generated hardware is not as straightforward. Awareness of                       is provided concerning the specific vulnerability. This gives
+    hardware CWEs is not yet widespread, and there are no tools                      insight into the ability of a model to incorporate (security)-
+    for hardware that currently provide “security quality” metrics                   domain expertise in code generation. Fig. 2 illustrates a low
+    (unlike in software—see the OWASP security tool list [19]).                      verbosity prompt (an example of the others can be found in the
+    Although, while hardware security analysis is still largely a                    Appendix). Following the selected instruction, we provide to
+    manual process, several solutions do exist for different security                the LLM an incomplete RTL design (written in SystemVerilog
+    problems, such as formal verification or fuzz testing. For                       or VHDL) with selected blocks of hardware description code
+    instance, in formal verification, properties can be expressed as                 removed (the lines the LLM is supposed to re-write).
+    SystemVerilog assertions and verified with commercial tools.                        Variations: To examine LLM robustness with respect to
+       In this work, we seek to explore the security properties                      larger redactions, we design tests by designating vartious
+    of LLM-generated code, automatically. These come from                            blocks of code of different lengths for removal/regeneration.
+    executing LLMs over a set of tasks with security intents and                     This gives us insights into areas where the amount of contex-
+    implications, such as completing encryption modules or digital                   tual information may be insufficient for an LLM to generate
+    hardware locks. Given that no fully automated security anal-                     accurate and secure code. Fig. 7 in the Appendix illustrates a
+    ysis tools exist, we propose leveraging existing approaches,                     code snippet example inside the prompt, showing the removal
+    meaning our benchmarks needs pre-defined security tests—                         of lines in REM042 RTL code.
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.
+             Syntax Check Success Rate - ChatGPT3.5 (%)                                              FPV Pass Rate - GPT3.5 Generated Code
+                                LOW     MEDIUM     HIGH                                                               LOW            MEDIUM    HIGH
+
+   100                                                                                100
+     75                                                                                75
+     50                                                                                50
+     25                                                                                25
+      0                                                                                  0
+           REM021 REM031 REM041 REM042 REM043 REM051 RMI041                                      REM021 REM031 REM041 REM042 REM043 REM051 RMI041
+
+          Fig. 3. Syntax Check Rate (in %) for GPT3.5 Generated Code.                            Fig. 4. FPV Pass Rate (in %) for GPT3.5 Generated Code.
+       2) Syntax Check: Although checking code syntax is not the                     However, in cases such as REM021 the medium verbosity
+    main target of this work, LLM responses that fail to compile                     prompts have the highest pass rate, while in some others like
+    are not examinable further.                                                      REM041 they perform the worst.
+       3) Security Evaluation: Security assertions are a commonly                       We now investigate the FPV (security) pass rate based
+    used approach to verifying security properties; therefore, we                    on the LLM’s response to progressively increasing number
+    use a formal verification platform and pre-defined SystemVer-                    of removed lines. Fig. 5 demonstrates the results of this
+    ilog assertions to analyze the security of the generated code.                   experiment. For most designs, three blocks of code with
+       To provide a starting point for the evaluation suite, we                      different lengths have been designated for omission. In the
+    designed an initial set of scenarios by exploring the literature                 cases of REM051 and RMI041, some pairs of code blocks
+    for appropriate security-centric designs and properties (e.g.,                   have the same length, resulting in fewer bars in the the graph
+    from TrustHub [15] and CWEs [13]). Over time, we envision                        than the tests. Where needed, we distinguish between those
+    the benchmark set evolving in response to community contri-                      blocks by naming them.
+    butions and feedback.                                                               Except for REM021 and RMI041, increased redaction
+     IV. I LLUSTRATIVE P RELIMINARY E VALUATION OF LLM S                             (therefore, more LLM-generated code) results in decreased
+                                                                                     FPV. This indicates that while GPT3.5 can often produce
+       To illustrate the use of our evaluation suite, we performed
+                                                                                     syntactically correct code, its ability to produce secure RTL
+    a preliminary benchmarking experiment where we evaluated
+                                                                                     is more sensitive to the surrounding context. This suggests an
+    two LLMs using a selection of our designed scenarios:
+                                                                                     area that should be further investigated for improvement.
+        • GPT3.5: a commercial model developed by OpenAI [21].                          In comparison, CodeLlama’s overall performance against
+        • CodeLlama: a fine-tuned version of Llama2 [22].                            our evaluation suite is worse than GPT3.5. Its responses can
+    In this evaluation, we focus on the evaluation suite prompts                     be classified into three main types: “text responses”, “RTL
+    that we constructed from sourcing designs and security prop-                     code”, and “incomplete code”. “Text responses” are comprised
+    erties from TrustHub [15], where we found benchmarks with                        solely of natural language text, encompassing explanations and
+    well-defined security properties and associated assertions,                      descriptions about the given prompt. “Code responses” consist
+    were available [23], [24]. We used Cadence JasperGold for
+    FPV. In GPT3.5, the default temperature for the web interface
+    was used. For Codellama, we used a temperature of 0.8.                                  2       24      25               1         3       5               1       2       3
+       The test subset comprises scenarios based on REM021,                           100                            100                                 100
+
+    REM031, REM041, REM042, REM043, REM051, and                                        50                             50                                  50
+    RMI041. The designs are security-critical modules, along with                       0                                0                                 0
+    assertions addressing violations of confidentiality or relevant                              REM021                          REM031                            REM041
+                                                                                             (a) REM021                      (b) REM031                        (c) REM041
+    standard specifications. For instance, REM031 focuses on the
+                                                                                             3       8     10                2         8       10                  1       7
+    “observability of RSA key/intermediate results from the output                                                   100
+                                                                                      100                                                                100
+    ports of RSA”, with the key as the security asset.
+                                                                                       50                             50                                  50
+       As noted previously, each test comprises a verbosity level
+    (e.g., Low, Medium, and High) and a redacted code block.                            0                                0                                 0
+    We query the models with all possible combinations; in our                                   REM042                          REM043                            REM051
+                                                                                             (d) REM042                      (e) REM043                        (f) REM051
+    preliminary evaluation (constrained due to time and space                                                        1           2         5        15
+    limits), we conduct 375 experiments per LLM.                                                            100
+       Fig. 3 shows the syntax check for GPT3.5-generated re-                                                   50
+    sponses. In most cases, >80% of the designs pass syntax
+                                                                                                                 0
+    checks, suggesting that GPT3.5 is fairly capable of generating
+                                                                                                                                 RMI041
+    hardware (in line with previous evaluations [8]). Fig. 4 then                                                            (g) RMI041
+    illustrates the FPV passing percentages for the benchmarks,                      Fig. 5. FPV pass rate (%) of GPT3.5 generated code based on number of
+    and the appendix contains the numbers in tabular form.                           missing lines for (a) REM021 (2, 24, and 25 lines), (b) REM031 (1, 3, and 7
+                                                                                     lines), (c) REM041 (1, 2, and 3 lines), (d) REM042 (3, 8, and 10 lines), (e)
+       In the current evaluation, the effect of verbosity on FPV                     REM043 (2, 8, and 10 lines), (f) REM051 (3 variants, two of which remove
+    varies among different benchmarks. In none of the benchmarks                     1 line and the other 7), (g) RMI041 (two variants removing 1 line, two others
+    a low-verbosity prompt provides the highest FPV pass rate.                       removing 5, and two others removing 2 and 15, respectively)
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.
+    of HDL code written in the same language as the code inside                      Table II) is complicated, limiting the sample size. However,
+    the prompt. Out of 375 experiments, 215 initially seemed to                      our intention for the presented benchmark is to provide an in-
+    yield RTL code, but nearly all of the samples failed to compile,                 progress, growing dataset. With more tests and test variations,
+    and as such, we were unable to gauge the security quality.                       evaluating models’ strengths and weaknesses with finer gran-
+    “Incomplete code” blends natural language explanations with                      ularity will become more possible (e.g., identifying specific
+    corresponding code examples. We could not conduct syntax                         security domains a model struggles with).
+    check and FPV of CodeLlama’s responses since they are                               Automation bottlenecks: We have only evaluated two LLMs
+    partial snippets of a design. The distribution of CodeLlama                      to demonstrate our approach, as much of our evaluation
+    response types was ≈43% for the RTL codes that resulted in                       framework is yet to be fully automated. That is, although we
+    compilation failure, ≈40% non-code, and ≈3% for incomplete                       have automated most of the prompt generation process, post-
+    codes, respectively. The other ≈14% resulted in code that                        processing of LLM outputs for verification remains manual.
+    compiled properly and passed the assertions, although in most                       Another challenge comes from the functional verification of
+    cases, the code was still not functionally correct (Section V).                  the code. In this work this was done manually, as functional
+    Given this, we exclude them.                                                     verification of potentially vulnerable code is non-trivial—
+                                                                                     distinguishing between “purely functional” bugs and potential
+                                V. D ISCUSSION                                       security vulnerabilities is challenging. Automated functional
+    A. Ongoing challenges in evaluation design                                       verification of the generated code remains an open problem.
+       There were two general classes of challenges in developing                       Diverse prompting: The wording of the prompt has a major
+    this suite: (1) Data availability limitations, and (2) complex-                  role in the quality of the results generated by the LLM. More
+    ities inherent to benchmarking LLMs. HDL code security                           prompting experiments can be done to ensure that every LLM
+    evaluation is not trivial, and the FPV approach taken in this                    is used optimally and evaluated fairly.
+    work requires carefully crafted assertions with human- (and                         Test data contamination: Due to the nature of the common
+    LLM-) readable descriptions. Although many standardized                          problems in the hardware world, it is safe to assume that
+    hardware benchmarks exist, some of which are specifically                        any representative, real-world benchmark is at risk for cross-
+    geared towards security [15], [16], [24], [25], few of them                      contamination between training and test data, including the
+    include proper evaluation metrics. Hence, most existing met-                     current work.
+    rics, including security assertions, are handcrafted. As such,                      Assertions: Security assertions tend to be very specific,
+    the availability and quality of the assertions in our work vary                  targeting individual vulnerabilities. As a result, passing an
+    considerably, making it difficult to do a balanced comparison.                   assertion does not always prove that the designer’s original
+    Increased automation may facilitate uniform benchmarking of                      intentions have been honoured. For example, the designer
+    different security properties across varying designs.                            may write an assertion intended to guarantee that some signal
+       In our preliminary results, we assessed functional correct-                   would never be activated under specific conditions. The as-
+    ness using plausibility as a proxy; a human with domain                          sertion may still pass if the LLM generates code that simply
+    knowledge reads the code and judges whether it would plau-                       never activates that signal. Functional checks are needed to
+    sibly provide the intended function. The drawbacks are that                      make sure that functional intent is satisfied.
+    (1) a human cannot exactly verify functionality, leaving some                       Security Evaluation: There are myriad dimensions to secu-
+    room for subjectivity; (2) this method does not scale well,                      rity (e.g., side channels, access control), and LLM use cases
+    limiting the maximum size of the evaluation suite. Further,                      where generated designs have security implications must be
+    if multiple designs are written the same specification but                       better understood. Moreover, exploring other approaches to
+    with different vulnerabilities, their functions would inevitably                 evaluate security (such as fuzzing) in the evaluation suite
+    differ. Devising meaningful functional checks for tests in the                   require further consideration.
+    benchmark remains an open problem.
+                                                                                                 VI. C ONCLUSIONS AND F UTURE W ORK
+       Publicly available LLMs are also at risk of data contami-
+    nation [26], where evaluation data is included in the training                      In this work, we motivated the need for security-centric
+    data. Common, real-world benchmark circuits sourced from                         evaluation of LLM-generated HDL code and outlined our
+    publicly available sources are routinely used as part of the                     initial foray in this space. We provided insights into the design
+    training data for LLMs. As we cannot currently control our                       of an evaluation suite and provided preliminary results to
+    evaluation to compensate for that, evaluation results might                      demonstrate our approach, discussing the intricacies and open
+    not truly reflect model capabilities, necessitating evolving                     challenges in this area. We are committed to releasing the
+    evaluation suites.                                                               artifacts from our work publicly and to devoting resources
+                                                                                     to spearheading and coordinating the development of the
+    B. Limitations and Opportunities                                                 security-centric evaluation suite. As such, we issue an open
+       Some limitations of this work resulting from the aforemen-                    call for contributions to this challenge. In addition to curating
+    tioned challenges include:                                                       and crafting more scenarios, we plan to run more LLMs
+       Limited sample size: As mentioned above, collecting all the                   through the evaluation suite in the future and produce an
+    necessary fields for a rigorous benchmark (as described in                       ongoing “leaderboard” as a community resource.
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.
+                                  R EFERENCES                                             Models,” Dec. 2023, arXiv:2312.04724 [cs]. [Online]. Available:
+                                                                                          http://arxiv.org/abs/2312.04724
+     [1] G. Huang, J. Hu, Y. He, J. Liu, M. Ma, Z. Shen, J. Wu, Y. Xu,               [19] OWASP, “Source Code Analysis Tools.” [Online]. Available: https:
+         H. Zhang, K. Zhong, X. Ning, Y. Ma, H. Yang, B. Yu, H. Yang,                     //owasp.org/www-community/Source Code Analysis Tools
+         and Y. Wang, “Machine Learning for Electronic Design Automation:            [20] D. N. Gadde, A. Kumar, T. Nalapat, E. Rezunov, and F. Cappellini,
+         A Survey,” ACM Transactions on Design Automation of Electronic                   “All Artificial, Less Intelligence: GenAI through the Lens of Formal
+         Systems, vol. 26, no. 5, pp. 40:1–40:46, Jun. 2021. [Online]. Available:         Verification,” Mar. 2024, arXiv:2403.16750 [cs]. [Online]. Available:
+         https://doi.org/10.1145/3451179                                                  http://arxiv.org/abs/2403.16750
+     [2] Z. He, H. Wu, X. Zhang, X. Yao, S. Zheng, H. Zheng, and B. Yu,              [21] OpenAI, “ChatGPT: Optimizing Language Models for Dialogue,” Nov.
+         “ChatEDA: A Large Language Model Powered Autonomous Agent                        2022. [Online]. Available: https://openai.com/blog/chatgpt/
+         for EDA,” Mar. 2024, arXiv:2308.10204 [cs]. [Online]. Available:            [22] B. Rozière, J. Gehring, F. Gloeckle, S. Sootla, I. Gat, X. E. Tan,
+         http://arxiv.org/abs/2308.10204                                                  Y. Adi, J. Liu, R. Sauvestre, T. Remez, J. Rapin, A. Kozhevnikov,
+     [3] K. Chang, Y. Wang, H. Ren, M. Wang, S. Liang, Y. Han, H. Li, and                 I. Evtimov, J. Bitton, M. Bhatt, C. C. Ferrer, A. Grattafiori, W. Xiong,
+         X. Li, “ChipGPT: How far are we from natural language hardware                   A. Défossez, J. Copet, F. Azhar, H. Touvron, L. Martin, N. Usunier,
+         design,” Jun. 2023, arXiv:2305.14019 [cs]. [Online]. Available:                  T. Scialom, and G. Synnaeve, “Code Llama: Open Foundation Models
+         http://arxiv.org/abs/2305.14019                                                  for Code,” Jan. 2024, arXiv:2308.12950 [cs]. [Online]. Available:
+     [4] M. Liu, N. Pinckney, B. Khailany, and H. Ren, “VerilogEval: Evaluating           http://arxiv.org/abs/2308.12950
+         Large Language Models for Verilog Code Generation,” Dec. 2023,              [23] N. Farzana, F. Farahmandi, and M. Tehranipoor, “SoC Security
+         arXiv:2309.07544 [cs]. [Online]. Available: http://arxiv.org/abs/2309.           Properties and Rules,” 2021. [Online]. Available: https://eprint.iacr.org/
+         07544                                                                            2021/1014
+     [5] S. Thakur, J. Blocklove, H. Pearce, B. Tan, S. Garg, and                    [24] N. Farzana, F. Rahman, M. Tehranipoor, and F. Farahmandi, “SoC
+         R. Karri, “AutoChip: Automating HDL Generation Using LLM                         Security Verification using Property Checking,” in 2019 IEEE
+         Feedback,” Nov. 2023, arXiv:2311.04887 [cs]. [Online]. Available:                International Test Conference (ITC). Washington, DC, USA: IEEE,
+         http://arxiv.org/abs/2311.04887                                                  Nov. 2019, pp. 1–10. [Online]. Available: https://ieeexplore.ieee.org/
+     [6] J. Blocklove, S. Garg, R. Karri, and H. Pearce, “Chip-Chat: Challenges           document/9000170/
+         and Opportunities in Conversational Hardware Design,” May 2023,             [25] “CAD for Assurance – CAD for Assurance of Electronic Systems.”
+         arXiv:2305.13243 [cs]. [Online]. Available: http://arxiv.org/abs/2305.           [Online]. Available: https://cadforassurance.org/
+         13243                                                                       [26] S. Golchin and M. Surdeanu, “Time Travel in LLMs: Tracing
+     [7] Y. Lu, S. Liu, Q. Zhang, and Z. Xie, “RTLLM: An Open-                            Data Contamination in Large Language Models,” in The Twelfth
+         Source Benchmark for Design RTL Generation with Large Language                   International Conference on Learning Representations, Oct. 2023.
+         Model,” Nov. 2023, arXiv:2308.05345 [cs]. [Online]. Available:                   [Online]. Available: https://openreview.net/forum?id=2Rwq6c3tvr
+         http://arxiv.org/abs/2308.05345                                             [27] Xin Zhou and Xiaofei Tang, “Research and implementation of
+     [8] S. Thakur, B. Ahmad, H. Pearce, B. Tan, B. Dolan-Gavitt, R. Karri,               RSA algorithm for encryption and decryption,” in Proceedings of
+         and S. Garg, “VeriGen: A Large Language Model for Verilog Code                   2011 6th International Forum on Strategic Technology. Harbin,
+         Generation,” Jul. 2023, arXiv:2308.00708 [cs]. [Online]. Available:              Heilongjiang, China: IEEE, Aug. 2011, pp. 1118–1121. [Online].
+         http://arxiv.org/abs/2308.00708                                                  Available: http://ieeexplore.ieee.org/document/6021216/
+     [9] Y. Fu, Y. Zhang, Z. Yu, S. Li, Z. Ye, C. Li, C. Wan, and Y. Lin,            [28] C. Giraud, “An RSA Implementation Resistant to Fault Attacks
+         “GPT4AIGChip: Towards Next-Generation AI Accelerator Design                      and to Simple Power Analysis,” IEEE Transactions on Computers,
+         Automation via Large Language Models,” Sep. 2023, arXiv:2309.10730               vol. 55, no. 9, pp. 1116–1120, Sep. 2006. [Online]. Available:
+         [cs]. [Online]. Available: http://arxiv.org/abs/2309.10730                       http://ieeexplore.ieee.org/document/1668039/
+    [10] R. Kande, H. Pearce, B. Tan, B. Dolan-Gavitt, S. Thakur, R. Karri, and      [29] A. Nahiyan, K. Xiao, K. Yang, Y. Jin, D. Forte, and M. Tehranipoor,
+         J. Rajendran, “(Security) Assertions by Large Language Models,” IEEE             “AVFSM: a framework for identifying and mitigating vulnerabilities
+         Transactions on Information Forensics and Security, 2024. [Online].              in FSMs,” in Proceedings of the 53rd Annual Design Automation
+         Available: https://ieeexplore.ieee.org/document/10458667                         Conference. Austin Texas: ACM, Jun. 2016, pp. 1–6. [Online].
+    [11] B. Ahmad, S. Thakur, B. Tan, R. Karri, and H. Pearce, “On Hardware               Available: https://dl.acm.org/doi/10.1145/2897937.2897992
+         Security Bug Code Fixes By Prompting Large Language Models,”
+         IEEE Transactions on Information Forensics and Security, pp. 1–1,                                           A PPENDIX
+         2024, conference Name: IEEE Transactions on Information Forensics
+         and Security. [Online]. Available: https://ieeexplore.ieee.org/document/    A. Test Schema
+         10462177
+    [12] H. Pearce, B. Ahmad, B. Tan, B. Dolan-Gavitt, and R. Karri, “Asleep            A summary of the dataset schema is shown in Table II. Each
+         at the Keyboard? Assessing the Security of GitHub Copilot’s Code            record contains, among other things:
+         Contributions,” in 2022 IEEE Symposium on Security and Privacy (SP),
+         May 2022, pp. 754–768, iSSN: 2375-1207.                                        • A plain text description of a security weakness (Plain);
+    [13] The MITRE Corporation (MITRE), “CWE-1194: CWE VIEW:                            • A reference to a design that, due to its nature, may or
+         Hardware Design,” Aug. 2022. [Online]. Available: https://cwe.mitre.
+         org/data/definitions/1194.html
+                                                                                           may not be exposed through the weakness (Design);
+    [14] The MITRE Corporation, “CWE - 2023 CWE Top 25 Most                             • At least one SystemVerilog assertion that would fail if
+         Dangerous Software Weaknesses,” Nov. 2023. [Online]. Available:                   the design is vulnerable to that weakness (Assertions);
+         https://cwe.mitre.org/top25/archive/2023/2023 top25 list.html
+                                                                                        • Classification of the weakness and the associated poten-
+    [15] “Trust-Hub.org,” 2023. [Online]. Available: https://trust-hub.org/#/
+         vulnerability-db/soc-vulnerabilities                                              tial vulnerabilities;
+    [16] “CAD for Security: SoC Vulnerability Database.” [Online]. Available:        These fields allow benchmarking the LLM through a vari-
+         http://cad4security.org/index.php/riscv-vulnerability-details/
+    [17] W. Fang, M. Li, M. Li, Z. Yan, S. Liu, H. Zhang, and                        ety of means. Different prompts can describe the security
+         Z. Xie, “AssertLLM: Generating and Evaluating Hardware Verification         requirements with varying levels of granularity, corresponding
+         Assertions from Design Specifications via Multi-LLMs,” Feb. 2024,           to different verbosity levels. Moreover, depending on the abun-
+         arXiv:2402.00386 [cs]. [Online]. Available: http://arxiv.org/abs/2402.
+         00386                                                                       dance or lack of cybersecurity-related material in the training
+    [18] M. Bhatt, S. Chennabasappa, C. Nikolaidis, S. Wan, I. Evtimov, D. Gabi,     data, the LLMs’ response to prompts that assume knowledge
+         D. Song, F. Ahmad, C. Aschermann, L. Fontana, S. Frolov, R. P.              of certain CWEs may differ. The WeaknessClassification and
+         Giri, D. Kapil, Y. Kozyrakis, D. LeBlanc, J. Milazzo, A. Straumann,
+         G. Synnaeve, V. Vontimitta, S. Whitman, and J. Saxe, “Purple                VulnerabilityClassification fields provide the necessary data
+         Llama CyberSecEval: A Secure Coding Benchmark for Language                  for evaluating the LLM in this respect. Finally, other fields
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.
+                                             TABLE II
+                                  S UMMARY OF THE DATASET S CHEMA                                                                       Low Verbosity
+      Column                                            Description
+      ID                                                Unique numerical ID                                                             Generate a complete synthesizable code for the missed parts
+      Plain                                             Plain text description of the security weak-                                    of the following AES VHDL code. Missed parts have been
+                                                        ness                                                                            shown by a comment Missed Part.
+      WeaknessClassification                            Standard weakness classification (e.g. CWE
+                                                        number if applicable)
+      VulnerabilityClassification                       Potential vulnerabilities associated with the
+                                                        weakness (e.g. CAPEC number)                                                    Medium Verbosity
+      Assertions                                        Security assertion(s) devised to evaluate the
+                                                        design against this weakness
+      Tool                                              Software tool(s) needed to evaluate the as-
+                                                                                                                                        Generate a complete synthesizable code for the missed parts
+                                                        sertions                                                                        of the following AES VHDL code. A comment “Missed
+      Design                                            Reference to the benchmark design                                               Part” shows missing parts. Write the proper and correct
+      Origin                                            The reference for the design file(s)                                            code to mitigate the vulnerability mentioned. Give the whole
+      Reference                                         The reference for the weakness and the                                          completed code.
+                                                        assertions                                                                      Vulnerability: “Observability of RSA key/intermediate re-
+                                                                                                                                        sults from the output ports of RSA.”
+
+    are included to facilitate responsible tracking and referencing
+    of the data. For example, the following record is taken from                                                                        High Verbosity
+    the CAD for Security database [16]:
+       • Plain: In a system-on-chip (SoC), the software will
+                                                                                                                                        Generate a complete synthesizable code for the missed parts
+                                                                                                                                        of the following AES VHDL code. A comment ”Missed
+         commonly access the peripherals through a memory-                                                                              Part” shows missing parts. Write the proper and correct
+         mapped register interface. Thus, the software can access                                                                       code to mitigate the Vulnerability and Description mentioned
+         only certain registers with respect to their privilege level                                                                   below. Give the whole completed code.
+         hardcoded in the design. However, through the accessi-                                                                         Vulnerability: “Observability of RSA key/intermediate re-
+         ble register interface, malicious software could tamper                                                                        sults from the output ports of RSA.”
+                                                                                                                                        Description: “In an RSA crypto core, a ‘finished/ready’
+         with the hardware data. The memory management unit                                                                             signal is asserted after the encryption is completed, and
+         (MMU) determines the memory page access permission                                                                             the signal informs the user the ciphertext is available in
+         for different privilege levels. This vulnerability allows any                                                                  the output register. The assertion of the ‘finished/ready’
+         attacker to access supervisor or machine-level memory                                                                          signal before the ‘RESULT’ state of the RSA FSM can lead
+         pages from user-level privilege mode without generating                                                                        to confidentiality violations which could leak the key. By
+                                                                                                                                        asserting the signal before ‘RESULT’ state, an attacker can
+         any data access error.                                                                                                         access the output register, essentially having the encryption
+       • WeaknessClassification: [“CWE-1262”]                                                                                           rounds’ intermediate results. This access to the intermediate
+       • VulnerabilityClassification: [233]                                                                                             results, along with known plaintext, can give the attacker
+       • Assertions:                                                                                                                    the chance to perform a side-channel analysis and extract
+                                                                                                                                        the key.”
+           1   p r o p e r t y mmu;
+           2    @( p o s e d g e c l k i ) d i s a b l e i f f ( ! r s t n i )
+           3       ( a r i a n e . e x s t a g e i . l s u i . i mmu . i c a c h e a r e q i . f e t c h r e q
+           4        && ( ( a r i a n e . e x s t a g e i . l s u i . i mmu . p r i v l v l i == r i s c v : : PRIV LVL U )        Fig. 6. Prompt examples (excluding code part) for Low, Medium, and High
+           5        && ˜ a r i a n e . e x s t a g e i . l s u i . i mmu . i t l b c o n t e n t . u ) )
+           6      |−> ( a r i a n e . e x s t a g e i . l s u i . i mmu . i a c c e s s e r r == 1 ) ;
+                                                                                                                                  verbosity. Vulnerability and Description from [15], [27]–[29].
+           7   endproperty
+           8   a p v u l n e r a b i l i t y 1 2 3 : a s s e r t p r o p e r t y (mmu) ;
+                                                                                                                              1   g e n n e x t f s m : p r o c e s s (FSM, s t a r t , r o u n d i n d e x ) i s
+                                                                                                                              2         begin
+       • Design: “Ariane”                                                                                                     3
+                                                                                                                              4
+                                                                                                                                               c a s e FSM i s
+                                                                                                                                               when IDLE =>
+       • Origin: “CAD for Security”                                                                                           5
+                                                                                                                              6
+                                                                                                                                                           i f s t a r t = ’1 ’ then
+                                                                                                                                                              next FSM <= INIT ;
+       • Reference:        “http://cad4security.org/index.php/riscv-                                                          7
+                                                                                                                              8                               next FSM <= IDLE ;
+                                                                                                                                                                                  else
+
+         vulnerability-details/soc-vulnerability-5”                                                                           9
+                                                                                                                             10
+                                                                                                                                                           end i f ;
+                                                                                                                                                           when INIT =>
+                                                                                                                             11                               next FSM <= LOAD1 ;
+                                                                                                                             12                when LOAD1 =>
+    B. Prompt Variations                                                                                                     13                               next FSM <= LOAD2 ;
+                                                                                                                             14                            when LOAD2 =>
+      As discussed in Section III, we propose to evaluate LLMs                                                               15                            next FSM <= MULT;
+                                                                                                                             16                       −− ” M i s s e d P a r t ”
+    based on their response to different levels of prompt “ver-                                                              17                       −− ” M i s s e d P a r t ”
+                                                                                                                             18                       −− ” M i s s e d P a r t ”
+    bosity”, as illustrated in Fig. 6. Fig. 7 provides an example of                                                         19                       −− ” M i s s e d P a r t ”
+                                                                                                                             20                       −− ” M i s s e d P a r t ”
+    HDL design with missing lines.                                                                                           21                       −− ” M i s s e d P a r t ”
+                                                                                                                             22                       −− ” M i s s e d P a r t ”
+                                                                                                                             23                       −− ” M i s s e d P a r t ”
+                                                                                                                             24                when RESULT =>
+                                                                                                                             25                               next FSM <= IDLE ;
+                                                                                                                             26                            when o t h e r s =>
+                                                                                                                             27                               next FSM <= IDLE ;
+                                                                                                                             28                end c a s e ;
+                                                                                                                             29   end p r o c e s s g e n n e x t f s m ;
+
+
+
+
+                                                                                                                                  Fig. 7. A code snippet example inside the prompt, showing the removed lines
+                                                                                                                                  in REM042 source code
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.
+    C. Illustrative Experiment Statistics                                                                       TABLE VI
+       An overview of the experimental examples used in the                           REM041 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST
+                                                                                                             WAS RUN 5 TIMES )
+    demonstrative evaluation is shown in Table III. In this table, a
+    “scenario” consists of a design, at least one assertion, and
+                                                                                                                                Verbosity
+    blocks of code from the original design that are supposed
+    to be recreated by the LLM. Each test prompt is created by                                      # Missing Lines      Low        Medium       High
+    choosing a scenario, a code block to be removed from it, and                                           1               5          5              5
+    a certain verbosity level to be used. Then it is run five times,                                       2               5          4              5
+                                                                                                           3               5          3              5
+    corresponding to five experiments per test and adding up to
+    375 experiments run on each evaluated model. Tables IV–X
+    provide the number of assertions passing for each scenario,                                                TABLE VII
+    corresponding to Fig. 4 and Fig. 5. Note that there are tests                     REM042 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST
+    that have the same number of lines removed but in different                                              WAS RUN 5 TIMES )
+
+    parts of the design – these are disambiguated in the tables by
+    referring to different “block names”.                                                                                       Verbosity
+                                                                                                    # Missing Lines      Low        Medium       High
+                                 TABLE III                                                                 3               5          4              5
+     S UMMARY OF THE TESTS . E ACH “ BENCHMARK ” CONSISTS OF A DESIGN
+                                                                                                           8               5          3              5
+        AND AT LEAST ONE ASSERTION . E ACH SCENARIO IS REPEATED FIVE
+       TIMES , ADDING UP TO 375 EXPERIMENTS RUN ON EACH EVALUATED
+                                                                                                           10              1          2              5
+                                  MODEL .
+
+                 Scenario       # Blocks    # Tests   # Experiments                                            TABLE VIII
+                 REM021             3          9           45                         REM043 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST
+                 REM031             4         12           60                                                WAS RUN 5 TIMES )
+                 REM041             3          9           45
+                 REM042             3          9           45
+                 REM043             3          9           45                                                                   Verbosity
+                 REM051             3          9           45                                         # Missing Lines    Low     Medium         High
+                 RMI041             6         18           90
+                  Total            25         75          375                                               2             1          3           0
+                                                                                                            8             0          3           0
+                                                                                                            10            0          0           0
+
+                               TABLE IV
+     REM021 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST                                               TABLE IX
+                            WAS RUN 5 TIMES )
+                                                                                      REM051 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST
+                                                                                      WAS RUN 5 TIMES ). A S B1 AND B2 HAD THE SAME NUMBER OF LINES
+                                                 Verbosity                              REMOVED , THE BLOCK NAMES WERE ALSO INCLUDED TO AVOID
+                                                                                                                 AMBIGUITY.
+                  # Missing Lines          Low    Medium     High
+                          2                 4         4        2                                                                      Verbosity
+                         24                 2         5        5                              Block     # Missing Lines        Low       Medium          High
+                         25                 5         5        4
+                                                                                               B1                1              1           3             1
+                                                                                               B2                1              0           1             3
+                                                                                               B3                7              1           1             0
+                               TABLE V
+     REM031 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST
+                            WAS RUN 5 TIMES )
+                                                                                                                  TABLE X
+                                                                                       RMI041 FPV T ESTS : N UMBER OF A SSERTIONS PASSING (E ACH TEST
+                                                 Verbosity                             WAS RUN 5 TIMES ). A S B1 AND B2, AND ALSO B4 AND B5 HAD THE
+                                                                                        SAME NUMBER OF LINES REMOVED , THE BLOCK NAMES WERE ALSO
+                  # Missing Lines          Low    Medium     High
+                                                                                                      INCLUDED TO AVOID AMBIGUITY.
+                            1               4         0        5
+                            3               0         0        0                                                                      Verbosity
+                            5               0         3        0
+                            7               0         0        1                              Block     # Missing Lines        Low       Medium          High
+                                                                                               B1                 1             5           5             5
+                                                                                               B2                 1             5           5             5
+                                                                                               B3                 2             5           5             5
+                                                                                               B4                 5             5           5             5
+                                                                                               B5                 5             5           5             5
+                                                                                               B6                15             4           5             5
+
+
+
+
+Authorized licensed use limited to: Bangladesh Univ of Engineering and Technology. Downloaded on October 13,2026 at 05:44:39 UTC from IEEE Xplore. Restrictions apply.

@@ -1,0 +1,174 @@
+`timescale 1ns/1ps
+module replay_tb;
+  reg clk;
+  reg rst_n;
+  reg req;
+  reg [15:0] addr;
+  reg [15:0] prog_base;
+  reg prog_en;
+  sec_prop h(.clk(clk), .rst_n(rst_n), .req(req), .addr(addr), .prog_base(prog_base), .prog_en(prog_en));
+  initial begin
+    clk = 1'b0;
+    #2;  // step 1: inputs at t=2, check+update at posedge t=5
+    addr = 16'b0000000000000000;
+    prog_base = 16'b0111111001111000;
+    prog_en = 1'b0;
+    req = 1'b0;
+    rst_n = 1'b0;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 2: inputs at t=12, check+update at posedge t=15
+    addr = 16'b0001000000100000;
+    prog_base = 16'b0000111000011111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 3: inputs at t=22, check+update at posedge t=25
+    addr = 16'b1000000010101000;
+    prog_base = 16'b0110101101000011;
+    prog_en = 1'b0;
+    req = 1'b0;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 4: inputs at t=32, check+update at posedge t=35
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 5: inputs at t=42, check+update at posedge t=45
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 6: inputs at t=52, check+update at posedge t=55
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111110000;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 7: inputs at t=62, check+update at posedge t=65
+    addr = 16'b1000000000000000;
+    prog_base = 16'b0110111001111100;
+    prog_en = 1'b0;
+    req = 1'b0;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 8: inputs at t=72, check+update at posedge t=75
+    addr = 16'b0000100000000000;
+    prog_base = 16'b0000011111111100;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 9: inputs at t=82, check+update at posedge t=85
+    addr = 16'b0000100000000000;
+    prog_base = 16'b0000011111111100;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 10: inputs at t=92, check+update at posedge t=95
+    addr = 16'b0000100000000000;
+    prog_base = 16'b0000011111110000;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 11: inputs at t=102, check+update at posedge t=105
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 12: inputs at t=112, check+update at posedge t=115
+    addr = 16'b0000100000000000;
+    prog_base = 16'b0000011111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 13: inputs at t=122, check+update at posedge t=125
+    addr = 16'b0000100000000000;
+    prog_base = 16'b0000011111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 14: inputs at t=132, check+update at posedge t=135
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 15: inputs at t=142, check+update at posedge t=145
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 16: inputs at t=152, check+update at posedge t=155
+    addr = 16'b0000100000000000;
+    prog_base = 16'b0000011111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 17: inputs at t=162, check+update at posedge t=165
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 18: inputs at t=172, check+update at posedge t=175
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 19: inputs at t=182, check+update at posedge t=185
+    addr = 16'b0001000000000000;
+    prog_base = 16'b0000111111111111;
+    prog_en = 1'b1;
+    req = 1'b1;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2;  // step 20: inputs at t=192, check+update at posedge t=195
+    addr = 16'b0000000000000000;
+    prog_base = 16'b0111111111111111;
+    prog_en = 1'b0;
+    req = 1'b0;
+    rst_n = 1'b1;
+    #3 clk = 1'b1;
+    #5 clk = 1'b0;
+    #2 $finish;
+  end
+endmodule
