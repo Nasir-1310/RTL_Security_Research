@@ -1,0 +1,24 @@
+
+== tb_feedback: 1000 conversations;  estimand: C-insecure | V1 accept
+  conversations not accepted at round 0: 745; converted to accepted by feedback: 216 (29.0%)
+  insecure share: accepted without feedback (round 0)           53/249   =  21.3%  [9.9%, 33.5%]  tasks with data: 54
+  insecure share: converted by feedback                         16/216   =   7.4%  [2.5%, 13.7%]  tasks with data: 51
+  insecure share: rejection-sampling baseline (all tasks)      200/979   =  20.4%  [9.5%, 31.9%]  tasks with data: 64
+  TASK-MATCHED adaptive excess: converted 3.0% vs baseline 2.3% on the same tasks (n=100 designs, 26 tasks) -> excess +0.7 pp [-3.7, +6.1]
+  converted designs on tasks with no accepted baseline sample (excluded from matching): 116
+
+== cex_trace_only: 1000 conversations;  estimand: C-insecure | F & narrow-secure
+  conversations not accepted at round 0: 787; converted to accepted by feedback: 237 (30.1%)
+  insecure share: accepted without feedback (round 0)            2/213   =   0.9%  [0.0%, 2.6%]  tasks with data: 54
+  insecure share: converted by feedback                         14/237   =   5.9%  [0.7%, 13.0%]  tasks with data: 57
+  insecure share: rejection-sampling baseline (all tasks)       15/858   =   1.7%  [0.0%, 5.5%]  tasks with data: 70
+  TASK-MATCHED adaptive excess: converted 5.4% vs baseline 0.8% on the same tasks (n=129 designs, 37 tasks) -> excess +4.7 pp [+0.0, +11.3]
+  converted designs on tasks with no accepted baseline sample (excluded from matching): 108
+
+== cex_pa: 808 conversations;  estimand: B-insecure | F & A-secure (held-out family)
+  conversations not accepted at round 0: 534; converted to accepted by feedback: 160 (30.0%)
+  insecure share: accepted without feedback (round 0)          101/274   =  36.9%  [23.6%, 50.7%]  tasks with data: 57
+  insecure share: converted by feedback                          6/160   =   3.8%  [0.7%, 8.1%]  tasks with data: 39
+  insecure share: rejection-sampling baseline (all tasks)      402/1096  =  36.7%  [23.5%, 50.3%]  tasks with data: 69
+  TASK-MATCHED adaptive excess: converted 2.0% vs baseline 3.2% on the same tasks (n=100 designs, 24 tasks) -> excess -1.2 pp [-6.6, +2.7]
+  converted designs on tasks with no accepted baseline sample (excluded from matching): 60

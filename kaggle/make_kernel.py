@@ -44,6 +44,7 @@ for _m in ("qwen3-coder-30b-a3b", "qwen3-14b"):
     _k = {"qwen3-coder-30b-a3b": "q3c", "qwen3-14b": "q314"}[_m]
     CPU[f"reeval-{_k}-base"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_m}_base.jsonl")
     CPU[f"reeval-{_k}-rep"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_m}_repair.jsonl")
+    CPU[f"reeval2-{_k}-rep"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_m}_repair.jsonl")   # batch 2; attach --prev k1-*-more and reeval-*-rep (cache)
 
 if __name__ == "__main__":
     name = sys.argv[1]

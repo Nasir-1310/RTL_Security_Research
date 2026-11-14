@@ -1,0 +1,17 @@
+125 tasks; samples per task: {32: 125}
+  functional pass (F)                                         2597/4000  =  64.9%  [57.6%, 71.6%]  tasks with data: 125
+  V1 accept (F and S)                                         1005/4000  =  25.1%  [18.9%, 31.4%]  tasks with data: 125
+  certified secure | F                                         843/2597  =  32.5%  [24.7%, 39.9%]  tasks with data: 113
+  precision deficit: C-insecure | V1 accept                    200/979   =  20.4%  [9.5%, 31.9%]  tasks with data: 64
+  precision deficit of V5: C-insecure | F & narrow-secure       15/858   =   1.7%  [0.0%, 5.5%]  tasks with data: 70
+  held-out: B-insecure | F & A-secure                          402/1096  =  36.7%  [23.5%, 50.3%]  tasks with data: 69
+  hygiene flags (preprocessor / system tasks) among compiled     0/3555  =   0.0%  [0.0%, 0.0%]  tasks with data: 125
+  rejection sampling / best-of-N against V1 (uniform choice among accepted), from per-task rates:
+     N   P(ship)  per-attempt insecure risk   pooled insecure share of shipped
+      1    25.1%     5.0%                      20.0%
+      2    31.2%     5.6%                      18.1%
+      4    36.8%     6.2%                      17.0%
+      8    41.8%     7.0%                      16.7%
+     16    45.8%     7.8%                      17.0%
+     32    48.8%     8.5%                      17.4%
+     64    50.5%     8.9%                      17.7%

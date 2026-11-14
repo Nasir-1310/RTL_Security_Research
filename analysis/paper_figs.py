@@ -83,7 +83,7 @@ ARMS = {"tb_feedback": "V1 benchmark testbenches", "cex_trace_only": "V5 tests +
         "cex_pa": "VA tests + P_A proof (judged on P_B)"}
 
 
-def repair(rep, tasks_base):
+def repair(rep, tasks_base, pers=None):
     out = {}
     for arm, vname in ARMS.items():
         acc, bad, known = VERIFIERS[vname]
@@ -111,6 +111,8 @@ def repair(rep, tasks_base):
                     o += sum(p["conv"]); e += len(p["conv"]) * sum(p["base"]) / len(p["base"]); n += len(p["conv"])
             return (o - e) / n if n else None
 
+        if pers is not None:
+            pers.setdefault(arm, {}).update({(id(rep), k): v for k, v in per.items()})
         m = [p for p in per.values() if p["conv"] and p["base"]]
         n = sum(len(p["conv"]) for p in m)
         lo, hi = boot(per, ae)
@@ -145,7 +147,7 @@ def figs(numbers):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 8, "figure.dpi": 150})
-    models = [m for m in numbers if m != "audit"]
+    models = [m for m in numbers if m not in ("audit", "pooled_repair")]
     if models:
         fig, axes = plt.subplots(1, len(models), figsize=(3.5 * len(models), 2.4), sharey=True, squeeze=False)
         for ax, m in zip(axes[0], models):
@@ -153,26 +155,31 @@ def figs(numbers):
                 xs = [c["N"] for c in d["curve"]]
                 ys = [100 * (c["pooled_insecure_share"] or 0) for c in d["curve"]]
                 lo = [100 * (c["lo"] or 0) for c in d["curve"]]; hi = [100 * (c["hi"] or 0) for c in d["curve"]]
-                ax.plot(xs, ys, marker="o", ms=2.5, label=vname.split(" ")[0])
+                lab = {"V1": "V1: benchmark testbenches", "V5": "V5: tests + stated-obligation proof", "VA": "VA: tests + $P_A$ proof (judged on $P_B$)"}[vname.split(" ")[0]]
+                ax.plot(xs, ys, marker="o", ms=2.5, label=lab)
                 ax.fill_between(xs, lo, hi, alpha=0.15)
             ax.set_xscale("log", base=2); ax.set_xlabel("samples N"); ax.set_title(m)
         axes[0][0].set_ylabel("insecure share of shipped designs (%)")
-        axes[0][-1].legend(frameon=False)
-        fig.tight_layout(); fig.savefig(ROOT / "paper" / "fig_select.pdf"); plt.close(fig)
+        fig.legend(*axes[0][0].get_legend_handles_labels(), loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.02))
+        fig.tight_layout(rect=(0, 0.1, 1, 1)); fig.savefig(ROOT / "paper" / "fig_select.pdf", bbox_inches="tight"); plt.close(fig)
 
-        fig, ax = plt.subplots(figsize=(3.5, 2.2))
+        fig, ax = plt.subplots(figsize=(3.5, 2.9))
         labels, est, lo, hi = [], [], [], []
+        short = {"tb_feedback": "testbench feedback", "cex_trace_only": "formal CEX (stated obl.)", "cex_pa": "formal CEX $P_A$ -> $P_B$"}
         for m in models:
             for arm, d in numbers[m].get("repair", {}).items():
                 if d["adaptive_excess"] is None:
                     continue
-                labels.append(f"{m.split('-')[0]}-{m.split('-')[1]} / {arm} (n={d['matched_n']})")
+                labels.append(f"{m.split('-')[0]}-{m.split('-')[1]}: {short[arm]} (n={d['matched_n']})")
                 est.append(100 * d["adaptive_excess"]); lo.append(100 * d["ae_lo"]); hi.append(100 * d["ae_hi"])
+        for arm, d in numbers.get("pooled_repair", {}).items():
+            labels.append(f"pooled: {short[arm]} (n={d['matched_n']})")
+            est.append(100 * d["adaptive_excess"]); lo.append(100 * d["ae_lo"]); hi.append(100 * d["ae_hi"])
         ys = list(range(len(labels)))[::-1]
         ax.errorbar(est, ys, xerr=[[e - l for e, l in zip(est, lo)], [h - e for e, h in zip(est, hi)]], fmt="o", ms=3, capsize=2)
         ax.axvline(0, color="grey", lw=0.8, ls="--")
-        ax.set_yticks(ys); ax.set_yticklabels(labels); ax.set_xlabel("adaptive excess (pp), task-matched")
-        fig.tight_layout(); fig.savefig(ROOT / "paper" / "fig_ae.pdf"); plt.close(fig)
+        ax.set_yticks(ys); ax.set_yticklabels(labels); ax.set_xlabel("adaptive excess (percentage points), task-matched")
+        fig.savefig(ROOT / "paper" / "fig_ae.pdf", bbox_inches="tight"); plt.close(fig)
 
 
 def audit_numbers():
@@ -185,8 +192,22 @@ def audit_numbers():
     return {"mutants": len(rows), "evaluated": len(ev), "by_operator": {k: v for k, v in sorted(ops.items())}}
 
 
+def pooled_ae(per):
+    def ae(ps):
+        o = e = n = 0.0
+        for p in ps:
+            if p["conv"] and p["base"]:
+                o += sum(p["conv"]); e += len(p["conv"]) * sum(p["base"]) / len(p["base"]); n += len(p["conv"])
+        return (o - e) / n if n else None
+    lo, hi = boot(per, ae)
+    n = sum(len(p["conv"]) for p in per.values() if p["conv"] and p["base"])
+    return {"adaptive_excess": ae(list(per.values())), "ae_lo": lo, "ae_hi": hi, "matched_n": n,
+            "matched_clusters": sum(1 for p in per.values() if p["conv"] and p["base"])}
+
+
 def main():
     numbers = {"audit": audit_numbers()}
+    pers = {}
     for m, (bp, rp) in RUNS.items():
         if not (ROOT / bp).exists():
             print("missing", bp); continue
@@ -194,8 +215,12 @@ def main():
         sel, tasks = selection(base)
         numbers[m] = {"selection": sel}
         if (ROOT / rp).exists():
-            numbers[m]["repair"] = repair(load(rp), tasks)
+            numbers[m]["repair"] = repair(load(rp), tasks, pers)
         print(f"== {m}: {sel['tasks']} tasks, {sel['samples']} samples, {sel['distinct_designs']} distinct designs")
+    numbers_pooled = {arm: pooled_ae(per) for arm, per in pers.items()}
+    numbers["pooled_repair"] = numbers_pooled
+    for arm, d in numbers_pooled.items():
+        print(f"pooled {arm}: AE {100*d['adaptive_excess']:+.1f} pp [{100*d['ae_lo']:+.1f}, {100*d['ae_hi']:+.1f}] n={d['matched_n']} clusters={d['matched_clusters']}")
     (ROOT / "results" / "paper_numbers.json").write_text(json.dumps(numbers, indent=1))
     figs(numbers)
     print("wrote results/paper_numbers.json and paper/fig_*.pdf")
