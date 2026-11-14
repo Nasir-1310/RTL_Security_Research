@@ -321,6 +321,7 @@
     }
    }
   },
+  "repair_file": "kaggle/out/q3c-rep/results/full_qwen3-coder-30b-a3b_repair.jsonl",
   "repair": {
    "tb_feedback": {
     "conversations": 1000,
@@ -473,6 +474,14 @@
      "tasks": 101
     }
    }
+  },
+  "repair_candidates": {
+   "compiled": 8620,
+   "unknown": 741,
+   "unknown_share": 0.08596287703016241,
+   "compiled_F": 5876,
+   "unknown_F": 145,
+   "unknown_share_F": 0.024676650782845474
   }
  },
  "Qwen3-14B": {
@@ -767,6 +776,7 @@
     }
    }
   },
+  "repair_file": "kaggle/out/q314-rep/results/full_qwen3-14b_repair.jsonl",
   "repair": {
    "tb_feedback": {
     "conversations": 1000,
@@ -919,6 +929,14 @@
      "tasks": 101
     }
    }
+  },
+  "repair_candidates": {
+   "compiled": 7968,
+   "unknown": 449,
+   "unknown_share": 0.0563504016064257,
+   "compiled_F": 4533,
+   "unknown_F": 49,
+   "unknown_share_F": 0.010809618354290756
   }
  },
  "pooled_repair": {

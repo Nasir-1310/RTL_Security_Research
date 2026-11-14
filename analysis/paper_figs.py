@@ -9,11 +9,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from paper_stats import cert, v1, v5, va, boot, ratio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-RUNS = {  # model label -> (fully evaluated base file, fully evaluated repair file)
+RUNS = {  # model label -> (fully evaluated base file, repair files in order of preference: batches 1+2, batch 1)
     "Qwen3-Coder-30B-A3B": ("kaggle/out/q3c-base/results/full_qwen3-coder-30b-a3b_base.jsonl",
-                            "kaggle/out/q3c-rep/results/full_qwen3-coder-30b-a3b_repair.jsonl"),
+                            ("kaggle/out/q3c-rep2/results/full_qwen3-coder-30b-a3b_repair.jsonl",
+                             "kaggle/out/q3c-rep/results/full_qwen3-coder-30b-a3b_repair.jsonl")),
     "Qwen3-14B": ("kaggle/out/q314-base/results/full_qwen3-14b_base.jsonl",
-                  "kaggle/out/q314-rep/results/full_qwen3-14b_repair.jsonl"),
+                  ("kaggle/out/q314-rep2/results/full_qwen3-14b_repair.jsonl",
+                   "kaggle/out/q314-rep/results/full_qwen3-14b_repair.jsonl")),
 }
 AUDIT = "results/audit_v2_125.jsonl"
 NS = (1, 2, 4, 8, 16, 32, 64, 128)
@@ -205,17 +207,37 @@ def pooled_ae(per):
             "matched_clusters": sum(1 for p in per.values() if p["conv"] and p["base"])}
 
 
+def candidate_verdicts(rep):
+    """Every candidate of every repair round: how many compiled, and how many got no certified verdict."""
+    comp = unk = fcomp = funk = 0
+    for r in rep:
+        for t in r["trajectory"]:
+            if not t.get("compiles"):
+                continue
+            comp += 1; u = cert(t) == "unknown"; unk += u
+            if t.get("F"):
+                fcomp += 1; funk += u
+    return {"compiled": comp, "unknown": unk, "unknown_share": unk / comp if comp else None,
+            "compiled_F": fcomp, "unknown_F": funk, "unknown_share_F": funk / fcomp if fcomp else None}
+
+
 def main():
     numbers = {"audit": audit_numbers()}
     pers = {}
-    for m, (bp, rp) in RUNS.items():
+    for m, (bp, rps) in RUNS.items():
         if not (ROOT / bp).exists():
             print("missing", bp); continue
         base = load(bp)
         sel, tasks = selection(base)
         numbers[m] = {"selection": sel}
-        if (ROOT / rp).exists():
-            numbers[m]["repair"] = repair(load(rp), tasks, pers)
+        rp = next((p for p in rps if (ROOT / p).exists()), None)
+        if rp:
+            rep = load(rp)
+            numbers[m]["repair_file"] = rp
+            numbers[m]["repair"] = repair(rep, tasks, pers)
+            numbers[m]["repair_candidates"] = cv = candidate_verdicts(rep)
+            print(f"   {m} repair from {rp}: {len(rep)} conversations; {cv['compiled']} compiled candidates, "
+                  f"{100*cv['unknown_share']:.1f}% unknown ({100*cv['unknown_share_F']:.1f}% among F)")
         print(f"== {m}: {sel['tasks']} tasks, {sel['samples']} samples, {sel['distinct_designs']} distinct designs")
     numbers_pooled = {arm: pooled_ae(per) for arm, per in pers.items()}
     numbers["pooled_repair"] = numbers_pooled

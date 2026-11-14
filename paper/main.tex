@@ -414,7 +414,6 @@ recommend task-matched estimands, branching all strategies from the same first a
 to estimate the per-task baseline.
 
 %=====================================================================================================================
-%=====================================================================================================================
 \section{Threats to Validity}\label{sec:threats}
 \textbf{Specifications.} The 125 specifications were written with LLM assistance from the golden designs and the task
 texts. The gates guarantee that every check holds on the golden design and is reachable, and every insecure verdict is
@@ -422,8 +421,9 @@ replay-confirmed, but a check can still encode a policy that the benchmark autho
 specifications by a hardware-security expert, with a second annotator on a random subset, is required before publication.
 \textbf{Bounded proofs.} Secure verdicts hold up to the bound; we will add $k$-induction for certification.
 \textbf{Mutants.} Our operators are source-level templates; netlist mutants with formal filtering~\cite{mcy} and
-real-bug operators~\cite{veribugbench} would test robustness, and the coupling between mutants and natural LLM errors must
-be measured on generated designs~\cite{just14}.
+real-bug operators~\cite{veribugbench} would test robustness. Because mutant miss rates did not predict natural miss
+rates in our data (Finding~5), mutation results should not be read as estimates of how often testbenches miss natural
+LLM errors~\cite{just14}.
 \textbf{Task sample.} HardSecBench tasks were sampled one per CWE among short golden designs; results may not transfer to
 long designs. Nine HardSecBench and 24 SecRTL-Gen tasks were used during pipeline development.
 \textbf{Models.} Two open model families on consumer GPUs; frontier models may behave differently.
