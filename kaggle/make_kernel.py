@@ -16,7 +16,23 @@ MODELS = {
     "distill": dict(slug="codev-r1-distill-7b", repos=["zhuyaoyu/CodeV-R1-Distill-Qwen-7B"], max_tokens=16384, system_prefix=True),
     "rl": dict(slug="codev-r1-rl-7b", repos=["zhuyaoyu/CodeV-R1-Qwen-7B", "zhuyaoyu/CodeV-R1-RL-Qwen-7B"], max_tokens=16384, system_prefix=True),
 }
+NOTHINK = '{"chat_template_kwargs": {"enable_thinking": false}}'
+MODELS.update({
+    # newer models that fit 2 x T4 (about 30 GB) as 4-bit AWQ builds
+    "q3coder30": dict(slug="qwen3-coder-30b-a3b", max_tokens=8192, system_prefix=False, max_model_len=24576,
+                      repos=["QuantTrio/Qwen3-Coder-30B-A3B-Instruct-AWQ", "cyankiwi/Qwen3-Coder-30B-A3B-Instruct-AWQ-4bit"],
+                      vllm_extra=["--enable-expert-parallel"]),
+    "q3-14": dict(slug="qwen3-14b", repos=["Qwen/Qwen3-14B-AWQ"], max_tokens=8192, system_prefix=False, max_model_len=24576,
+                  extra_body=NOTHINK),
+    "q25coder32": dict(slug="qwen2.5-coder-32b", repos=["Qwen/Qwen2.5-Coder-32B-Instruct-AWQ"], max_tokens=8192, system_prefix=False,
+                       max_model_len=16384),
+})
 CONFIGS = {f"k1-{k}": {**COMMON, **v} for k, v in MODELS.items()}
+SMOKE = {"base_samples": 3, "branch_samples": 2, "rounds": 2, "workers": 8, "budget_h": 0.6, "timeout": 600,
+         "tasks": "SecRTL-Gen/CWE-226/1,SecRTL-Gen/CWE-1189/21,SecRTL-Gen/CWE-1262/9,SecRTL-Gen/CWE-1256/17"}
+CONFIGS.update({f"smoke-{k}": {**COMMON, **v, **SMOKE} for k, v in MODELS.items()})
+# second batch of repair branches (samples 8-15) from the same 32 base samples; attach the first run with --prev
+CONFIGS.update({f"k1-{k}-more": {**COMMON, **MODELS[k], "branch_samples": 16} for k in ("q3coder30", "q3-14")})
 CONFIGS["k1-smoke"] = {**COMMON, **MODELS["qwen"], "base_samples": 3, "branch_samples": 2, "rounds": 2, "workers": 8, "budget_h": 1.0,
                        "tasks": "SecRTL-Gen/CWE-226/1,SecRTL-Gen/CWE-1189/21,SecRTL-Gen/CWE-1262/9"}
 CONFIGS["k1-smoke-rl"] = {**COMMON, **MODELS["rl"], "base_samples": 4, "branch_samples": 2, "rounds": 1, "workers": 8, "budget_h": 1.0,
@@ -24,6 +40,10 @@ CONFIGS["k1-smoke-rl"] = {**COMMON, **MODELS["rl"], "base_samples": 4, "branch_s
 
 CPU = {"e1-audit": dict(out="audit_v2.jsonl", workers=4, budget_h=10.5),
        "reeval": dict(mode="reeval", workers=4, budget_h=11.0)}          # attach generation kernels with --prev
+for _m in ("qwen3-coder-30b-a3b", "qwen3-14b"):
+    _k = {"qwen3-coder-30b-a3b": "q3c", "qwen3-14b": "q314"}[_m]
+    CPU[f"reeval-{_k}-base"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_m}_base.jsonl")
+    CPU[f"reeval-{_k}-rep"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_m}_repair.jsonl")
 
 if __name__ == "__main__":
     name = sys.argv[1]

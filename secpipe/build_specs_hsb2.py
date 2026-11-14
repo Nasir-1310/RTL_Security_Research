@@ -109,11 +109,7 @@ add("cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf", alw("", "1'b1", "(shadow_ve
 add("cwe-1253/25e2a6c4-976c-4b77-924d-1bd12541c216", nxt("", "fuse_val", "!write_allowed_status"),
     [nxt("path_blown_status", "fuse_val", "!write_allowed_status"), nxt("path_blown_write_enable", "fuse_val && cmd_we", "!flash_we")],
     broad={"template": "next_implies", "if": "fuse_val", "then": "!write_allowed_status && !flash_we"})
-add("cwe-1256/e0f1eeed-420c-47b0-81e3-bf0a811e62c3", unchanged("", ["fuse_out"], "production_mode"),
-    [unchanged("path_production_write", ["fuse_out"], "production_mode && sw_we"),
-     unchanged("path_production_idle", ["fuse_out"], "production_mode && !sw_we"),
-     unchanged("path_production_read_port", ["reg_read_data"], "production_mode")],
-    broad={"template": "integrity", "protected": ["fuse_out"], "allowed": "!production_mode && sw_we"})
+# cwe-1256/e0f1eeed: skipped (a path check times out), see specs/skipped_v2.json
 add("cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
     {"template": "shadow", "comb_read": True, "write": "secure_access && cs && we && ((addr == 8'h10) || (addr == 8'h90))",
      "wdata": "wdata", "read": "cs && ((addr == 8'h10) || (addr == 8'h90))", "rdata": "rdata", "init": "8'h00"})

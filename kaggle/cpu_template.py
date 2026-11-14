@@ -18,9 +18,10 @@ def sh(cmd, check=True, **kw):
 
 
 proj = None
-for z in glob.glob("/kaggle/input/**/secaudit_lab_bundle.zip", recursive=True):
+for z in glob.glob("/kaggle/input/**/secaudit_bundle.bin", recursive=True) + glob.glob("/kaggle/input/**/secaudit_lab_bundle.zip", recursive=True):   # .bin = zip that Kaggle does not unpack
     zipfile.ZipFile(z).extractall(TMP)
     proj = f"{TMP}/RTL_SecAudit"
+    break
 if proj is None:
     for d in glob.glob("/kaggle/input/**/secpipe", recursive=True):
         shutil.copytree(os.path.dirname(d), f"{TMP}/RTL_SecAudit", dirs_exist_ok=True)

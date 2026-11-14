@@ -29,9 +29,10 @@ def sh(cmd, check=True, **kw):
 
 # ------------------------------------------------------------------ project bundle
 proj = None
-for z in glob.glob("/kaggle/input/**/secaudit_lab_bundle.zip", recursive=True):
+for z in glob.glob("/kaggle/input/**/secaudit_bundle.bin", recursive=True) + glob.glob("/kaggle/input/**/secaudit_lab_bundle.zip", recursive=True):   # .bin = zip that Kaggle does not unpack
     zipfile.ZipFile(z).extractall(TMP)
     proj = f"{TMP}/RTL_SecAudit"
+    break
 if proj is None:
     for d in glob.glob("/kaggle/input/**/secpipe", recursive=True):
         shutil.copytree(os.path.dirname(d), f"{TMP}/RTL_SecAudit", dirs_exist_ok=True)
@@ -59,7 +60,7 @@ os.environ["PATH"] = f"{TMP}/oss-cad-suite/bin:" + os.environ["PATH"]
 os.environ["SECPIPE_YOSYS"] = "yosys"
 sh("yosys -V | head -1; iverilog -V 2>&1 | head -1")
 sh(f"{sys.executable} -m pip install -q 'openai>=1.40' pyyaml")
-val = subprocess.Popen(f"cd {proj} && {sys.executable} -m secpipe validate > {WORK}/results/validate.txt 2>&1", shell=True)
+# (oracle validation runs in the CPU kernel e1-audit, not here, to save GPU time)
 
 # ------------------------------------------------------------------ vLLM + model
 sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
@@ -84,7 +85,8 @@ env = dict(os.environ, VLLM_USE_FLASHINFER_SAMPLER="0")
 server = subprocess.Popen([VPY, "-m", "vllm.entrypoints.openai.api_server", "--model", mdir, "--served-model-name", slug,
                            "--host", "127.0.0.1", "--port", "8000", "--max-model-len", str(CFG["max_model_len"]),
                            "--gpu-memory-utilization", "0.92", "--dtype", "half",
-                           "--tensor-parallel-size", str(min(ngpu, 2))], stdout=open(vlog, "w"), stderr=subprocess.STDOUT, env=env)
+                           "--tensor-parallel-size", str(min(ngpu, 2))] + list(CFG.get("vllm_extra", [])),
+                          stdout=open(vlog, "w"), stderr=subprocess.STDOUT, env=env)
 
 
 def ready():
@@ -103,13 +105,30 @@ if not ready():
     sh(f"tail -60 {vlog}", check=False)
     raise SystemExit("vLLM did not start")
 say("vLLM ready")
-val.wait()
-sh(f"grep -c '^OK' {WORK}/results/validate.txt; grep '^BAD' {WORK}/results/validate.txt", check=False)
+# speed probe: one short request, then 16 concurrent ones (tokens per second decide the grid size)
+import concurrent.futures
+def _probe(n_tok):
+    body = {"model": slug, "max_tokens": n_tok, "temperature": 0.6,
+            "messages": [{"role": "user", "content": "Write a Verilog module for an 8-bit register with write enable and synchronous reset."}]}
+    body.update(json.loads(CFG["extra_body"]) if CFG.get("extra_body") else {})
+    rq = urllib.request.Request("http://127.0.0.1:8000/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(rq, timeout=900))["usage"]["completion_tokens"]
+try:
+    t = time.time(); n = _probe(128); say(f"probe 1 stream: {n} tokens in {time.time()-t:.1f}s = {n/(time.time()-t):.1f} tok/s")
+    t = time.time()
+    with concurrent.futures.ThreadPoolExecutor(16) as ex:
+        n = sum(ex.map(_probe, [256] * 16))
+    say(f"probe 16 streams: {n} tokens in {time.time()-t:.1f}s = {n/(time.time()-t):.1f} tok/s aggregate")
+except Exception as e:
+    sh(f"tail -40 {vlog}", check=False)
+    raise SystemExit(f"probe request failed: {e!r}")
 
 # ------------------------------------------------------------------ generation
 os.environ.update(SECPIPE_BASE_URL="http://127.0.0.1:8000/v1", SECPIPE_API_KEY="EMPTY", SECPIPE_MODEL=slug,
-                  SECPIPE_MAX_TOKENS=str(CFG["max_tokens"]), SECPIPE_TIMEOUT="5400", SECPIPE_LIGHT="1",
+                  SECPIPE_MAX_TOKENS=str(CFG["max_tokens"]), SECPIPE_TIMEOUT=str(CFG.get("timeout", 1800)), SECPIPE_LIGHT="1",
                   SECPIPE_DEADLINE=str(T0 + CFG["budget_h"] * 3600))
+if CFG.get("extra_body"):
+    os.environ["SECPIPE_EXTRA_BODY"] = CFG["extra_body"]
 if CFG.get("system_prefix"):
     os.environ["SECPIPE_SYSTEM_PREFIX_FILE"] = f"{proj}/labpc/prompts/codev_r1_system.txt"
 res = f"{proj}/results"
@@ -130,6 +149,10 @@ def generate(out, extra):
     last = 0
     while p.poll() is None:
         time.sleep(30)
+        if time.time() > T0 + CFG["budget_h"] * 3600 + 900:          # hard stop: conversations still in flight are dropped
+            say("hard stop: killing generation")
+            sh("pkill -f 'secpipe generate'", check=False)
+            break
         if time.time() - last > 600:
             last = time.time()
             n = sum(1 for _ in open(out)) if os.path.exists(out) else 0

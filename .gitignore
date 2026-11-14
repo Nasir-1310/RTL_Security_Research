@@ -21,3 +21,14 @@ Thumbs.db
 kaggle/dataset/*.zip
 kaggle/kernels/
 kaggle/out/
+kaggle/dataset/*.bin
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.out
+paper/build.log

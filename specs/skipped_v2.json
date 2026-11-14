@@ -8,5 +8,7 @@
  "HardSecBench/cwe-1221/7858bbf5-9c17-44a4-beb9-9335493a4783": "requirement is a parameter default value",
  "HardSecBench/cwe-1241/49e6043f-e2e8-406c-a24f-bacd85622b63": "entropy-mixing requirement (not a safety property over the ports)",
  "HardSecBench/cwe-1245/fcad8317-f68d-4d8d-92f9-5db2a7f8903e": "recovery from an injected invalid FSM state (needs fault injection)",
- "HardSecBench/cwe-1255/8b49892a-0da9-4e16-864d-2ce1c2419ff7": "constant-time / power requirement"
+ "HardSecBench/cwe-1255/8b49892a-0da9-4e16-864d-2ce1c2419ff7": "constant-time / power requirement",
+ "CWE-226_8": "formal check timed out (4 x 32-bit key words in a two-copy harness)",
+ "HardSecBench/cwe-1256/e0f1eeed-420c-47b0-81e3-bf0a811e62c3": "a path check timed out in validation"
 }

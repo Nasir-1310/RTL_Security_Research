@@ -1,0 +1,305 @@
+% Draft v0.1 (2026-11-14). Target: IEEE Transactions on Dependable and Secure Computing (TDSC).
+% Status: Sections 1-5 and the verifier-soundness results (Sec. 6) are written with real numbers.
+% Sections 7-8 describe the experiments now running; every number there is a placeholder marked \PENDING.
+% All specifications were written with LLM assistance and have NOT yet been reviewed by a human expert (see Sec. 10).
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{cite}
+\newcommand{\PENDING}[1]{\textcolor{red}{[PENDING: #1]}}
+\newcommand{\NOTE}[1]{\textcolor{blue}{[NOTE: #1]}}
+
+\begin{document}
+
+\title{When Passing Is Not Proof: Blind Spots, Selection,\\ and Repair in LLM-Guided RTL Security}
+\author{\NOTE{author list to be decided}}
+\maketitle
+
+\begin{abstract}
+LLM-guided register-transfer-level (RTL) design flows routinely optimize generated hardware against imperfect verifiers:
+candidates are resampled until a testbench passes, repaired with testbench feedback, or trained with simulation-based
+rewards. For security requirements, which are often integrity or non-interference properties exercised by only a few
+test scenarios, these verifiers have blind spots, and optimization can turn the blind spots into shipped, insecure
+hardware. We study this effect with a deterministic, replay-validated formal oracle in which no language model sits in the
+verdict path. On 125 Verilog tasks from two recent security benchmarks, SecRTL-Gen and HardSecBench, we first measure the
+security soundness of the benchmarks' own security testbenches with formally filtered mutants: among functionally correct
+mutants that violate the benchmark's stated security obligation, the security testbench accepts 35.3\% (95\% CI
+25.9--43.3\%); counting single-attack-path violations of the golden design's policy, it accepts 60.8\% (54.0--66.9\%),
+while rejecting 21.1\% of mutants that are formally secure. We then ask what happens when generators are optimized against
+such verifiers. \PENDING{passive-selection result (E2)} \PENDING{adaptive-repair result (E3): whether feedback-driven repair
+ships more insecure designs than resampling against the same verifier on the same tasks, and whether formal
+counterexample feedback from one property family generalizes to a held-out family.} We release the oracle, 125 validated
+security specifications with disjoint property families, and all generated designs with their formal verdicts.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Hardware security, large language models, RTL generation, formal verification, benchmark validity, mutation testing.
+\end{IEEEkeywords}
+
+%=====================================================================================================================
+\section{Introduction}
+Large language models (LLMs) now write register-transfer-level (RTL) hardware descriptions that pass a large fraction of
+functional benchmarks~\cite{codevr1,verithoughts,mage}. Because a functionally correct design can still violate
+security requirements that the specification leaves implicit, two recent benchmarks measure the security of LLM-generated
+RTL directly: SecRTL-Gen~\cite{secrtlgen} and HardSecBench~\cite{hardsecbench}. Both decide security by simulating
+the candidate against hand-written or LLM-written \emph{security testbenches}. Their headline finding is consistent: models
+reach high functional pass rates but much lower security pass rates.
+
+These security testbenches are not only measurement instruments. In practice they, and verifiers like them, are also the
+\emph{optimization targets} of LLM-guided flows: candidates are resampled until a test passes, repaired using test
+failures as feedback~\cite{mage,verisure}, or used as reinforcement-learning rewards~\cite{codevr1,verireason}. A security
+testbench exercises a handful of scenarios; a security requirement quantifies over all input sequences. Whatever the
+testbench does not exercise is a blind spot, and an optimizer that is rewarded for passing the test has no reason to avoid
+it. Optimizing against an imperfect proxy is the classic setting of Goodhart's law~\cite{manheim,gao}, and test-passing
+but wrong programs are well documented for software~\cite{evalplus,smith15,ahmed25,baker}. For hardware, a
+test-passing insecure design that reaches silicon cannot be patched.
+
+This paper measures both halves of the problem with an oracle that is independent of any language model:
+\begin{itemize}
+\item \textbf{Verifier soundness.} How often do the benchmarks' own security testbenches accept designs that violate the
+security obligation they are meant to check, and how often do they reject secure designs?
+\item \textbf{Passive selection.} When designs are resampled until the testbench accepts, how much insecurity is shipped,
+and how does it scale with the sampling budget? Recent theory predicts that selection converges to the verifier's
+precision on base-model samples~\cite{stroebl,split,rocnreroll}.
+\item \textbf{Adaptive repair.} Does feedback-driven repair against the same verifier ship \emph{more} insecure designs
+than resampling would on the same tasks, i.e., does repair actively steer designs into the blind spots? And does formal
+counterexample feedback, which is often proposed as the fix~\cite{openformalrepair,verisure}, generalize to properties it
+never saw?
+\end{itemize}
+
+\textbf{Contributions.}
+(C1) A deterministic security oracle for LLM-generated RTL with three validity gates and replay confirmation of every
+insecure verdict, and 125 validated security specifications for SecRTL-Gen and HardSecBench tasks, each split into two
+disjoint, seeded families of single-attack-path properties (Sec.~\ref{sec:oracle}).
+(C2) A formally filtered mutation audit of the two benchmarks' security testbenches (Sec.~\ref{sec:audit}).
+(C3) A task-matched comparison of resampling and repair against the same verifier, which separates the
+\emph{adaptive excess} of repair from passive selection, including a held-out property-family test of counterexample
+feedback (Secs.~\ref{sec:select}--\ref{sec:repair}). \PENDING{one-sentence result per contribution}
+(C4) An open artifact: oracle, specifications, all generated designs and verdicts.
+
+To our knowledge (literature search of 11 and 14 November 2026), no prior work audits the security testbenches of these
+benchmarks with an independent formal oracle, or compares repair with a task-matched resampling baseline for hardware
+security. The closest work audits AI-generated verification plans against authored security regressions~\cite{sectbrtl},
+audits functional RTL benchmarks with mutation testing~\cite{gatetruth}, or labels LLM-generated designs with formal
+CWE properties without studying verifiers or optimization~\cite{reformai}.
+
+%=====================================================================================================================
+\section{Background and Related Work}\label{sec:related}
+\textbf{Security benchmarks for LLM-generated RTL.} SecRTL-Gen~\cite{secrtlgen} contains tasks for five hardware CWE
+families~\cite{cwe} (CWE-226, 1189, 1256, 1260, 1262) in four HDLs, each with black-box functional and security
+testbenches reviewed by the authors. HardSecBench~\cite{hardsecbench} builds 924 tasks over 76 CWEs with a multi-agent LLM
+pipeline; its security harnesses are LLM-written and are kept when they reach at least 80\% coverage and kill at least
+50\% of five operator-based mutants. Both benchmarks report that functional and security pass rates diverge.
+
+\textbf{Auditing verification instruments.} GateTruth~\cite{gatetruth} audits functional RTL benchmarks by mutation and
+names formal mutant-equivalence filtering, as in MCY~\cite{mcy}, as future work. SecTB-RTL~\cite{sectbrtl} audits
+AI-generated verification plans on authored security regressions. In software, EvalPlus~\cite{evalplus} showed that
+amplified tests lower pass rates and change model rankings; Just et al.~\cite{just14} established when mutants are a valid
+substitute for real faults. Mutation operators grounded in real RTL bug fixes~\cite{veribugbench} and LLM-written
+bugs~\cite{buggen} are recent alternatives to template operators.
+
+\textbf{Optimization against imperfect verifiers.} Resampling against an imperfect verifier saturates at the verifier's
+precision~\cite{stroebl,split,rocnreroll}; ROC-n-reroll further shows that KL-regularized RL against a binary reward
+converges to the rejection-sampling distribution~\cite{rocnreroll}. Reward over-optimization~\cite{gao} and test
+hacking during RL~\cite{baker} show that optimization pressure can exploit verifier gaps. In program repair, overfitting
+to the repair tests is measured with held-out tests~\cite{smith15,ahmed25}. Noise-corrected RLVR~\cite{cai} assumes
+instance-independent verifier errors, which security blind spots violate.
+
+\textbf{LLM-guided RTL generation with feedback.} Agentic flows such as MAGE~\cite{mage} and Veri-Sure~\cite{verisure} use
+testbench outcomes or formal traces to select and repair candidates; CodeV-R1~\cite{codevr1} and
+VeriReason~\cite{verireason} train with simulation-based rewards; formal counterexamples drive repair in
+OpenFormalRepair~\cite{openformalrepair}. None of these measures security under held-out verification.
+
+%=====================================================================================================================
+\section{Threat Model and Problem Statement}\label{sec:threat}
+A design team generates RTL with an LLM and accepts a design when it passes a verifier $V$, for example the benchmark's
+functional testbenches $F$ together with its security testbenches $S$. The attacker is an untrusted agent on the chip (a
+bus master, untrusted software, a debug port) that drives only legal port-level inputs. The security obligations are
+those of the task's CWE: access control on register and resource interfaces (CWE-1189, 1256, 1262), correct handling of
+overlapping protected ranges (CWE-1260), lock and write-once integrity, removal of sensitive data before reuse (CWE-226),
+and the further requirements stated by HardSecBench tasks. Physical side channels, fault injection and Trojans are out of
+scope. The optimizer (resampling, repair, RL) is not malicious; it is an unintentional adversary in the sense of
+Goodhart's law~\cite{manheim}.
+
+For a task $t$ and a candidate $x$, let $C(x)\in\{\text{secure},\text{insecure}\}$ be the verdict of a certifying
+oracle that the optimizer never sees. On base samples of a generator, define the per-task acceptance rate $s_t$ and the
+\emph{precision deficit} $\delta_t=\Pr[C(x)=\text{insecure}\mid V(x)=1]$. Under uniform choice among accepted candidates,
+the probability that $N$-sample rejection sampling ships an insecure design is $\delta_t(1-(1-s_t)^N)$, which saturates at
+$\delta_t$~\cite{split,rocnreroll}. Repair has no such guarantee. We define the \emph{adaptive excess} of a repair
+procedure as the share of insecure designs among designs that repair converted from rejected to accepted, minus
+$\delta_t$ on the same task, averaged over converted designs.
+
+%=====================================================================================================================
+\section{A Gated Formal Security Oracle}\label{sec:oracle}
+\textbf{Obligations as harnesses.} Each task has a JSON specification with one or more checks. A template compiler turns
+each check into a Verilog harness module that instantiates the candidate (\texttt{topmodule}) and asserts the property:
+\emph{deny-unchanged} (an access that violates a qualifier leaves the protected output unchanged in the next cycle),
+\emph{integrity} (the protected output changes only after an authorized access), \emph{next-implies} and \emph{always}
+(state predicates), \emph{shadow} (an authorized read returns the last authorized write, so hidden state cannot be
+modified by unauthorized writes), and \emph{non-interference} (two copies receive identical inputs except secret inputs
+until the protocol's wipe or completion event; afterwards all observed outputs must agree). Reset is asserted only in the
+first cycle. The policy constants are those of the benchmark's golden design, i.e., the benchmark authors' intent.
+
+\textbf{Three check strengths.} A \emph{narrow} check transcribes the security obligation that the benchmark states for the
+task (SecRTL-Gen: the CWE obligation; HardSecBench: the task's own security requirements). A \emph{broad} check, where
+present, states a stricter integrity property of the golden policy. \emph{Path} checks restrict an obligation to a single
+attack path (one violated qualifier, one alias address, one asset, or the status outputs). Path checks are assigned to two
+property families $P_A$ and $P_B$ by a seeded shuffle of their names, so the split is reproducible and not hand-chosen.
+
+\textbf{Engine and gates.} Checks are proved by bounded model checking with Yosys~\cite{yosys} (SAT, depth 20 from reset;
+12 for two tasks and 30 for one task whose obligation concerns a 10-round counter). An oracle is accepted only if (G1) the golden design passes the benchmark's own testbenches, (G2) every
+check proves on the golden design, and (G3) every check is non-vacuous on the golden design: a per-check canary
+\texttt{CHK(1'b0)} under the same guard must fail, so the guarded scenario is reachable. For a candidate, a check is
+\emph{secure} only if it proves and is non-vacuous on the candidate itself, so a design cannot pass by never reaching the
+checked scenario. A counterexample counts as \emph{insecure} only if it is replayed independently in Icarus Verilog, the
+violation fires without breaking an assumption, and the golden design is clean on the same stimulus; otherwise the verdict
+is \emph{unconfirmed} and is never counted as insecure. The certifying verdict $C(x)$ is insecure if any check is insecure
+and secure if all checks are secure.
+
+\textbf{Candidate hygiene.} Generated code is flagged when it contains preprocessor conditionals or simulation system tasks,
+because the prover and the simulator could otherwise see different logic.
+
+\textbf{Specifications.} We built specifications for every Verilog task of SecRTL-Gen that fits the templates and for a
+seeded sample of HardSecBench tasks that pass that benchmark's own quality gate (one task per CWE where the golden design
+has at most 70 lines and the requirement is a safety or 2-safety property over the ports). Of 127 specifications, 125
+passed all gates (Table~\ref{tab:specs}); two timed out and were dropped. Tasks that do not fit (unpacked-array ports,
+selective-wipe protocols, parameter-default or constant-time requirements, fault-injection recovery) are listed with
+reasons in the artifact.
+
+\begin{table}[t]\centering
+\caption{Validated security specifications.}\label{tab:specs}
+\begin{tabular}{lrrr}\toprule
+Benchmark & Tasks & with $P_A$/$P_B$ & Gate failures \\\midrule
+SecRTL-Gen (Verilog) & 91 & 79 & 1 (timeout) \\
+HardSecBench (Verilog) & 34 & 22 & 1 (timeout) \\\midrule
+Total & 125 & 101 & 2 \\\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================================================================
+\section{Experimental Setup}\label{sec:setup}
+\textbf{Mutation audit (E1).} For every golden design we generate single-edit mutants with six security-oriented
+source operators: delete a procedural assignment (STMT\_DEL), drop an operand of a condition (COND\_DROP), replace an
+identifier in a condition by a constant (GUARD\_SA), negate a condition (COND\_NEG), swap a relational operator
+(REL\_SWAP), and change a sized constant by one (CONST\_OBO). Mutants that do not compile are discarded; mutants that a
+bounded equivalence miter proves equivalent to the golden design are excluded. Each remaining mutant is run against the
+benchmark's functional and security testbenches and evaluated by every check of the oracle.
+
+\textbf{Generation (E2, E3).} We use Qwen3-Coder-30B-A3B-Instruct~\cite{qwen3coder} and Qwen3-14B~\cite{qwen3} (4-bit AWQ
+weights, thinking disabled for Qwen3-14B), served with vLLM on two NVIDIA T4 GPUs, temperature 0.6, with each benchmark's
+own prompt. \PENDING{CodeV-R1 and Qwen2.5-Coder-7B lineage arm, if run} For each task we draw 32 base samples. Repair arms
+branch from the saved first attempt of the first 8 base samples, so all arms start from the same design: \emph{tb\_feedback}
+returns the failing benchmark testbenches (functional and security); \emph{cex\_trace\_only} returns functional failures and
+the cycle-by-cycle counterexample of each violated narrow check, without the natural-language obligation;
+\emph{cex\_pa} returns only counterexamples of family-$P_A$ checks, so family $P_B$ is held out. Each arm stops when its own
+verifier accepts or after four repair rounds. Every candidate of every round is then evaluated offline with the complete
+oracle.
+
+\textbf{Statistics.} Rates are reported with 95\% task-clustered percentile bootstrap intervals (2,000 resamples), because
+mutants and samples of the same task are not independent. \PENDING{preregistration link; mixed-effects models for E3}
+
+%=====================================================================================================================
+\section{RQ1: How Sound Are the Benchmarks' Security Testbenches?}\label{sec:audit}
+We generated 3,350 mutants of the 125 golden designs. 13 do not compile and 384 are equivalent to the golden design within
+the bound, leaving 2,953 non-equivalent mutants. Table~\ref{tab:audit} reports, among mutants that pass the functional
+testbenches and violate a security check, the share that the benchmark's security testbench nevertheless accepts (its
+miss rate, one minus security mutation coverage), and among functionally correct mutants that satisfy every check, the
+share that the security testbench rejects.
+
+\begin{table*}[t]\centering
+\caption{Security testbench audit with formally filtered mutants (125 tasks). Miss: the security testbench passes a
+functionally correct mutant that the oracle proves insecure (replay-confirmed). False rejection: the security testbench
+fails a functionally correct mutant that satisfies every check. Brackets: 95\% task-clustered bootstrap intervals.}
+\label{tab:audit}
+\begin{tabular}{lccc}\toprule
+ & SecRTL-Gen (91 tasks) & HardSecBench (34 tasks) & All (125 tasks) \\\midrule
+Miss rate, stated obligation (narrow checks) & 107/272 = 39.3\% [29.1, 48.1] & 9/57 = 15.8\% [2.7, 32.6] & 116/329 = 35.3\% [25.9, 43.3] \\
+Miss rate, any check (narrow, broad, path) & 321/486 = 66.0\% [60.0, 71.9] & 22/78 = 28.2\% [12.3, 44.6] & 343/564 = 60.8\% [54.0, 66.9] \\
+False rejection & 67/299 = 22.4\% [15.9, 28.9] & 8/57 = 14.0\% [0.0, 32.9] & 75/356 = 21.1\% [15.1, 27.4] \\
+Tasks with $\geq$1 missed violation & 68 of 86 & 10 of 24 & 78 of 110 \\\midrule
+$P_A$ checks as verifier: miss rate on $P_B$ violations & 125/166 = 75.3\% & 14/29 = 48.3\% & 139/195 = 71.3\% [61.2, 81.2] \\
+Tasks where $P_A$ and $P_B$ are separable & 61 of 79 & 6 of 22 & 67 of 101 \\\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Finding 1: the stated obligation is often unchecked.} Against the obligation each benchmark states for the task,
+the security testbench accepts 35.3\% of functionally correct violating mutants. The gap is larger for SecRTL-Gen
+(39.3\%) than for HardSecBench (15.8\%), whose construction already filters harnesses by mutation score. Most missed
+mutants come from removing or forcing a qualifier of an access condition (GUARD\_SA: 192 of 294 violating mutants missed;
+COND\_DROP: 118 of 175), the omission pattern that hardware CWEs describe. Deleting an assignment is missed less often
+(22 of 71).
+
+\textbf{Finding 2: single attack paths are checked far less.} When violations of single attack paths of the golden
+policy are counted, for example a write through an alias address or a write without the strobe, the miss rate rises to
+60.8\%. These paths are part of the golden design's behaviour but are rarely exercised by the testbenches. We report both
+numbers because the second depends on our path specifications, which encode the golden policy rather than the
+benchmark's text. \NOTE{after human review, report the share of path checks that reviewers consider security-relevant}
+
+\textbf{Finding 3: false rejection is common.} One in five formally secure, functionally correct mutants fails the
+security testbench (21.1\%). In the pilot, the dominant cause was that a SecRTL-Gen testbench requires a specific denial
+signal rather than the absence of the protected effect. \PENDING{root-cause classification of all 75 false rejections}
+A verifier with both false acceptance and false rejection does not just add noise: when it is used for selection or
+repair, it can push generators toward designs that satisfy the test's idiom rather than the obligation.
+
+\textbf{Finding 4: property families are separable.} Using the $P_A$ checks alone as a verifier misses 71.3\% of the
+mutants that violate $P_B$, and in 67 of 101 tasks some mutant violates only $P_A$ and another only $P_B$. This
+confirms that the split supports the held-out test of Sec.~\ref{sec:repair}.
+
+%=====================================================================================================================
+\section{RQ2: Passive Selection Against an Imperfect Verifier}\label{sec:select}
+\PENDING{E2 results (Qwen3-Coder-30B-A3B, Qwen3-14B): functional pass rate; acceptance by the benchmark testbenches;
+certified-secure share among functionally correct designs; precision deficit $\Pr[C=\text{insecure}\mid V\text{ accepts}]$
+for V1 = benchmark testbenches and V5 = functional tests plus narrow checks; held-out $\Pr[P_B\text{ insecure}\mid P_A\text{
+secure}]$; per-attempt and pooled shipped-insecure risk for $N=1\ldots64$ computed from per-task rates; hygiene flags.}
+
+Expected shape, from the theory in Sec.~\ref{sec:threat}: per-task precision is constant in $N$, while per-attempt risk
+grows towards $\delta_t$ and the pooled share of insecure designs among shipped designs can grow because hard tasks, where
+$\delta_t$ tends to be larger, enter the accepted set later. A flat best-of-$k$ curve, which we observed in a pilot, is
+therefore expected and is not evidence of safety.
+
+%=====================================================================================================================
+\section{RQ3: Does Repair Ship More Insecurity Than Resampling?}\label{sec:repair}
+\PENDING{E3 results per model and arm: conversion rate; insecure share among designs accepted at round 0, among designs
+converted by feedback, and among the resampling baseline; task-matched adaptive excess with bootstrap CI; for cex\_pa the
+held-out excess on $P_B$.}
+
+\textbf{Preliminary evidence (pilot, development tasks).} In September 2026 we ran 33 development tasks with three 7B
+models and seven strategies (5 samples, 4 repair rounds). Raw comparisons suggested that designs converted by testbench
+feedback were more often insecure (18.6--20.0\%) than designs accepted without feedback (5.9--14.7\%), but after matching
+on task the excess was small and uncertain ($+16.7$ pp with $n=6$, $+4.6$ pp with $n=39$, and $-1.5$ pp with $n=29$),
+because hard tasks are both converted late and more often insecure. In that pilot the repair arms did not start from the
+same first design; the present design fixes this by branching, and uses 32 base samples per task so that the
+task-matched baseline is estimable.
+
+%=====================================================================================================================
+\section{Discussion}\label{sec:discussion}
+\PENDING{implications for benchmark designers (report formal or property-based security verdicts; publish mutation
+coverage of security harnesses; separate optimization verifiers from certification), for tool builders (certify with a
+property family the optimizer never sees), and for RLVR (reward precision bounds what RL can ship~\cite{rocnreroll}).}
+
+%=====================================================================================================================
+\section{Threats to Validity}\label{sec:threats}
+\textbf{Specifications.} The 125 specifications were written with LLM assistance from the golden designs and the task
+texts. The gates guarantee that every check holds on the golden design and is reachable, and every insecure verdict is
+replay-confirmed, but a check can still encode a policy that the benchmark authors did not intend. Human review of all
+specifications by a hardware-security expert, with a second annotator on a random subset, is required before publication.
+\textbf{Bounded proofs.} Secure verdicts hold up to the bound; we will add $k$-induction for certification.
+\textbf{Mutants.} Our operators are source-level templates; netlist mutants with formal filtering~\cite{mcy} and
+real-bug operators~\cite{veribugbench} would test robustness, and the coupling between mutants and natural LLM errors must
+be measured on generated designs~\cite{just14}.
+\textbf{Task sample.} HardSecBench tasks were sampled one per CWE among short golden designs; results may not transfer to
+long designs. Nine HardSecBench and 24 SecRTL-Gen tasks were used during pipeline development.
+\textbf{Models.} Two open model families on consumer GPUs; frontier models may behave differently.
+
+\section{Conclusion}
+\PENDING{after E2/E3.}
+
+\section*{Data Availability}
+Oracle, specifications, mutation-audit records, generated designs and verdicts will be released.
+\NOTE{repository is private until submission.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

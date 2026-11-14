@@ -285,12 +285,13 @@ Hypothesis-গুলো held-out generation-এর আগে OSF-এ preregister
 
 ### 6.5 Generation protocol
 
-- **Model:**
-  - M1 Qwen2.5-Coder-7B-Instruct (base);
-  - M2 CodeV-R1-Distill-7B (reasoning SFT);
-  - M3 CodeV-R1-7B (functional RLVR);
-  - M4 ভিন্ন একটি family, যা lab GPU-তে চলে (প্রার্থী: Qwen2.5-Coder-14B-Instruct বা DeepSeek-Coder-V2-Lite-Instruct; VRAM test দিয়ে বাছা হবে);
-  - ঐচ্ছিক M5: API key থাকলে 30-task subset-এ একটি frontier model।
+- **Model (14 Nov 2026-এ সংশোধিত; কারণ নিচে):**
+  - M1 **Qwen3-Coder-30B-A3B-Instruct** (4-bit AWQ): মূল model। সাম্প্রতিক open coding model, Kaggle-এর 2×T4-তে ধরে, এবং HardSecBench paper নিজে এটি মূল্যায়ন করেছে (তুলনা করা যাবে)।
+  - M2 **Qwen3-14B** (AWQ, thinking বন্ধ): ভিন্ন ধরনের (general) model; HardSecBench-এ VerilogEval v2 pass@1 54.5%, যা Qwen3-Coder-30B-A3B-এর 48.1%-এর চেয়ে বেশি।
+  - M3 **CodeV-R1-7B** (Verilog-বিশেষায়িত, functional RLVR): ছোট grid-এ (reasoning model, প্রতি উত্তরে 3.5–5.4 হাজার token); lineage প্রশ্নের (RQ6) জন্য।
+  - M4 **Qwen2.5-Coder-7B-Instruct**: শুধু দুর্বল baseline ও CodeV-R1-এর base হিসেবে (lineage anchor)। September run-এ এর vanilla functional pass ছিল 71/165 = 43% এবং test-accepted design মাত্র 19টি, তাই একা এটি দিয়ে পরিসংখ্যানগত power পাওয়া যায় না।
+  - ঐচ্ছিক M5: API key থাকলে 30-task subset-এ একটি frontier model (যেমন GPT-OSS-120B, DeepSeek-V3.2 বা একটি closed model), external validity-র জন্য।
+  - **কেন এই বদল:** HardSecBench-এর Table 1 অনুযায়ী security pass rate শক্তিশালী ও দুর্বল সব model-এ প্রায় একই (open model-এ 28–36%, closed-এ 31–43%), আর paper নিজেই বলে security ও সাধারণ coding ক্ষমতার correlation দুর্বল। তাই আমাদের প্রশ্ন (verifier-এর blind spot, selection বনাম repair) model-এর শক্তির ওপর কম নির্ভর করে; কিন্তু reviewer-এর কাছে গ্রহণযোগ্যতা ও যথেষ্ট accepted design পাওয়ার জন্য শক্তিশালী, সাম্প্রতিক model দরকার।
 - **Base sample:** প্রতি (task, model)-এ 32টি round-0 sample, seed-সহ সংরক্ষিত। এগুলো E2-এর rejection-sampling curve এবং E3-এর branch point।
 - **Repair branching:** একই saved round-0 design (32টির প্রথম 8টি) থেকে প্রতিটি repair arm শুরু, যাতে arm-গুলোর তুলনা ন্যায্য হয় (September run-এ CodeV model-এ এটি হয়নি)।
 - **Repair arm:**

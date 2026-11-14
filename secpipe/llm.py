@@ -26,7 +26,9 @@ class OpenAIBackend(Backend):
         self.client = OpenAI(base_url=base_url or os.environ.get("SECPIPE_BASE_URL"),
                              api_key=api_key or os.environ.get("SECPIPE_API_KEY", "EMPTY"),
                              timeout=float(os.environ.get("SECPIPE_TIMEOUT", "600")), max_retries=0)
-        self.extra_body = extra_body
+        # optional JSON passed through to the server, e.g. {"chat_template_kwargs": {"enable_thinking": false}}
+        self.extra_body = extra_body or (__import__("json").loads(os.environ["SECPIPE_EXTRA_BODY"])
+                                         if os.environ.get("SECPIPE_EXTRA_BODY") else None)
 
     def chat(self, messages, temperature=0.6, max_tokens=8192, seed=None):
         kw = dict(model=self.model, messages=messages, temperature=temperature, max_tokens=max_tokens)

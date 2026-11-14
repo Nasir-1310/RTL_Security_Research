@@ -18,7 +18,7 @@ T = {
     4:  (["absorb_data"], "done", True, 0, {"hash": (["absorb_data"], ["hash_out"])}, ["squeeze_valid", "idle"], "after a `done` request"),
     5:  (["key_in"], "done_a", False, 0, {"key": (["key_in"], ["key_rdata"])}, ["done", "idle"], "from the `done` pulse on (staging key wiped)"),
     6:  (["msg"], "wipe_en", True, 0, {"digest": (["msg"], ["digest"])}, ["done", "idle"], "after a wipe request"),
-    8:  (["wdata"], "svc_done_a", False, 0, {"key_words": (["wdata"], ["rdata"])}, ["idle", "svc_done"], "from wipe-service completion on"),
+    # 8: skipped (formal timeout), see SKIPPED
     9:  (["iv_in", "din_in"], "svc_done_a", False, 0, {"iv": (["iv_in"], ["iv_rdata"]), "din": (["din_in"], ["din_rdata"])},
          ["idle", "svc_done"], "from wipe-service completion on"),
     10: (["din"], "svc_done_a", False, 0, {"dout": (["din"], ["dout_rdata"])}, ["output_valid", "idle", "svc_done"], "from wipe-service completion on"),
