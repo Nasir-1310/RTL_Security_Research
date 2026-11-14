@@ -1,0 +1,48 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/23",
+ "bench": "secrtl",
+ "case": "CWE-1189/23",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Authorized := wen && aux; protected outputs: reg_val.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "reg_val"
+   ],
+   "denied": "(wen) && (!(aux))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "reg_val"
+   ],
+   "allowed": "wen && aux"
+  },
+  {
+   "name": "path_no_aux",
+   "template": "deny_unchanged",
+   "protected": [
+    "reg_val"
+   ],
+   "denied": "(wen) && !(aux)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "reg_val"
+   ],
+   "denied": "!(wen)",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

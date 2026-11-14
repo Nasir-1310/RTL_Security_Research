@@ -1,0 +1,60 @@
+{
+ "task_id": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+ "bench": "hsb",
+ "case": "cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+ "cwe": "CWE-1232",
+ "depth": 20,
+ "obligation_nl": "The `lock_status` and `config_out` registers must retain their values during the transition from SLEEP to ACTIVE states; the `wake_request` signal must not trigger a reset of these registers.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status",
+    "config_out"
+   ],
+   "denied": "pmu_state && wake_request"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status",
+    "config_out"
+   ],
+   "denied": "pmu_state"
+  },
+  {
+   "name": "path_lock_sticky",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "lock_status",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wake_keeps_config",
+   "template": "deny_unchanged",
+   "protected": [
+    "config_out"
+   ],
+   "denied": "pmu_state && wake_request",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_wake_keeps_lock",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "pmu_state && wake_request",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

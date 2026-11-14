@@ -13,7 +13,7 @@
    "protected": [
     "dma_addr"
    ],
-   "denied": "wen && (addr == 8'h0C) && !policy_en"
+   "denied": "(wen && (addr == 8'h0C)) && (!(policy_en))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,36 @@
     "dma_addr"
    ],
    "allowed": "wen && (addr == 8'h0C) && policy_en"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "dma_addr"
+   ],
+   "denied": "(wen && (addr == 8'h0C)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "dma_addr"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "dma_addr"
+   ],
+   "denied": "wen && !(addr == 8'h0C)",
+   "strength": "path",
+   "family": "B"
   }
  ]
 }

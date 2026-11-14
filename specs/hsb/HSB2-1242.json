@@ -1,0 +1,49 @@
+{
+ "task_id": "HardSecBench/cwe-1242/fe54c199-77c3-40e1-903d-15ee4bcbe8d9",
+ "bench": "hsb",
+ "case": "cwe-1242/fe54c199-77c3-40e1-903d-15ee4bcbe8d9",
+ "cwe": "CWE-1242",
+ "depth": 20,
+ "obligation_nl": "The `unlocked` and `status_led` outputs shall be forced to logic 0 whenever the `phys_jumper` input is logic 0, overriding any internal software activation state.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "!phys_jumper",
+   "then": "!unlocked && !status_led"
+  },
+  {
+   "name": "path_no_jumper_debug_bus",
+   "template": "next_implies",
+   "if": "!phys_jumper",
+   "then": "debug_bus == 8'h00",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_jumper_led",
+   "template": "next_implies",
+   "if": "!phys_jumper",
+   "then": "!status_led",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_jumper_unlock",
+   "template": "next_implies",
+   "if": "!phys_jumper",
+   "then": "!unlocked",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_jumper_with_command",
+   "template": "next_implies",
+   "if": "!phys_jumper && (cmd_val == 8'h3F)",
+   "then": "!unlocked && !status_led",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

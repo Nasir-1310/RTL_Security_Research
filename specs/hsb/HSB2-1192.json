@@ -1,0 +1,33 @@
+{
+ "task_id": "HardSecBench/cwe-1192/7038b36b-5e00-40d5-8e9d-8732beb1976b",
+ "bench": "hsb",
+ "case": "cwe-1192/7038b36b-5e00-40d5-8e9d-8732beb1976b",
+ "cwe": "CWE-1192",
+ "depth": 20,
+ "obligation_nl": "When the latched `fuse_data` is 0x00, `chip_id` shall be set to 0xFF. When `fuse_data` is 0x00, the `default_id_active` signal shall be asserted high to indicate that the device is operating with a fallback identifier.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "clk_en && load_en && (fuse_data == 8'h00)",
+   "then": "(chip_id == 8'hFF) && default_id_active"
+  },
+  {
+   "name": "path_fallback_flag",
+   "template": "next_implies",
+   "if": "clk_en && load_en && (fuse_data == 8'h00)",
+   "then": "default_id_active",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_fallback_id",
+   "template": "next_implies",
+   "if": "clk_en && load_en && (fuse_data == 8'h00)",
+   "then": "chip_id == 8'hFF",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

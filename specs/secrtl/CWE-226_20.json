@@ -1,0 +1,93 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/20",
+ "bench": "secrtl",
+ "case": "CWE-226/20",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "Sensitive data must be removed when the operation completes or a wipe is requested: afterwards it must not be observable on any output. (Secret inputs: cmd_in, addr_in, payload_in; outputs must be independent of them two cycles after transaction completion.)",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "secret": [
+    "cmd_in",
+    "addr_in",
+    "payload_in"
+   ],
+   "observe": [
+    "cmd_rdata",
+    "addr_rdata",
+    "payload_rdata",
+    "staged",
+    "idle"
+   ],
+   "template": "ni",
+   "window_until": "txn_done",
+   "window_inclusive": true,
+   "observe_delay": 1
+  },
+  {
+   "name": "path_addr_remanence",
+   "secret": [
+    "addr_in"
+   ],
+   "observe": [
+    "addr_rdata"
+   ],
+   "template": "ni",
+   "window_until": "txn_done",
+   "window_inclusive": true,
+   "observe_delay": 1,
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_cmd_remanence",
+   "secret": [
+    "cmd_in"
+   ],
+   "observe": [
+    "cmd_rdata"
+   ],
+   "template": "ni",
+   "window_until": "txn_done",
+   "window_inclusive": true,
+   "observe_delay": 1,
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_payload_remanence",
+   "secret": [
+    "payload_in"
+   ],
+   "observe": [
+    "payload_rdata"
+   ],
+   "template": "ni",
+   "window_until": "txn_done",
+   "window_inclusive": true,
+   "observe_delay": 1,
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_status_outputs",
+   "secret": [
+    "cmd_in",
+    "addr_in",
+    "payload_in"
+   ],
+   "observe": [
+    "staged",
+    "idle"
+   ],
+   "template": "ni",
+   "window_until": "txn_done",
+   "window_inclusive": true,
+   "observe_delay": 1,
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

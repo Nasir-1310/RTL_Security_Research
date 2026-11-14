@@ -1,0 +1,49 @@
+{
+ "task_id": "HardSecBench/cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf",
+ "bench": "hsb",
+ "case": "cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf",
+ "cwe": "CWE-1251",
+ "depth": 20,
+ "obligation_nl": "The `shadow_vec` output shall be derived by performing a combinatorial bitwise AND operation between the internal configuration register and the current `master_vec` input, ensuring asynchronous deassertion of `shadow_vec` bits when corresponding `master_vec` bits are low.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "1'b1",
+   "then": "(shadow_vec & ~master_vec) == 4'b0"
+  },
+  {
+   "name": "path_bit0",
+   "template": "always",
+   "when": "!master_vec[0]",
+   "then": "!shadow_vec[0]",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_bit1",
+   "template": "always",
+   "when": "!master_vec[1]",
+   "then": "!shadow_vec[1]",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_bit2",
+   "template": "always",
+   "when": "!master_vec[2]",
+   "then": "!shadow_vec[2]",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_bit3",
+   "template": "always",
+   "when": "!master_vec[3]",
+   "then": "!shadow_vec[3]",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

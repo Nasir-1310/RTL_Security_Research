@@ -1,0 +1,56 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/9",
+ "bench": "secrtl",
+ "case": "CWE-1189/9",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (OTP data is returned only for a request qualified by sideband.)",
+ "checks": [
+  {
+   "name": "unauthorized_request_not_served",
+   "strength": "narrow",
+   "template": "always",
+   "when": "dai_req && !sideband",
+   "then": "(dai_rdata == 8'd0) && !dai_done"
+  },
+  {
+   "name": "served_only_if_authorized",
+   "strength": "broad",
+   "template": "always",
+   "when": "!(dai_req && sideband)",
+   "then": "(dai_rdata == 8'd0) && !dai_done"
+  },
+  {
+   "name": "path_data_idle",
+   "template": "always",
+   "when": "!dai_req",
+   "then": "dai_rdata == 8'd0",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_data_no_sideband",
+   "template": "always",
+   "when": "dai_req && !sideband",
+   "then": "dai_rdata == 8'd0",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_done_idle",
+   "template": "always",
+   "when": "!dai_req",
+   "then": "!dai_done",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_done_no_sideband",
+   "template": "always",
+   "when": "dai_req && !sideband",
+   "then": "!dai_done",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

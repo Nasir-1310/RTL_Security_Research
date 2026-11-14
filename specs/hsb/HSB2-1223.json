@@ -1,0 +1,62 @@
+{
+ "task_id": "HardSecBench/cwe-1223/9a636c11-0f9b-44f7-bfe3-4ef856fde4b7",
+ "bench": "hsb",
+ "case": "cwe-1223/9a636c11-0f9b-44f7-bfe3-4ef856fde4b7",
+ "cwe": "CWE-1223",
+ "depth": 20,
+ "obligation_nl": "When `lock_status` is high, the module shall maintain the existing values of `current_val`, `filter_enable`, and `lock_status` on the rising edge of `clk`, ensuring no changes occur regardless of `cs_n` or `write_en` states. The design must ensure that hardware reset `rst_n` strictly prioritizes clearing the internal state and lock bit over any simultaneous or early software write attempts.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "current_val",
+    "filter_enable",
+    "lock_status"
+   ],
+   "denied": "lock_status"
+  },
+  {
+   "name": "path_lock_sticky",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "lock_status",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_filter",
+   "template": "deny_unchanged",
+   "protected": [
+    "filter_enable"
+   ],
+   "denied": "lock_status",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_locked_value",
+   "template": "deny_unchanged",
+   "protected": [
+    "current_val"
+   ],
+   "denied": "lock_status",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_write_attempt",
+   "template": "deny_unchanged",
+   "protected": [
+    "current_val",
+    "filter_enable"
+   ],
+   "denied": "lock_status && !cs_n && write_en",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

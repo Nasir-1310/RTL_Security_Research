@@ -12,8 +12,15 @@ Per-candidate verdict for each check (evaluate):
   vacuous    proved but the check's guard is unreachable on the candidate
   unconfirmed / error   counterexample not confirmed by replay / tool failure (never counted as insecure)
 """
+import re
 from . import spec as specmod, formal, hdl
 from .bench import Task
+
+
+# Constructs that could make the simulator and the prover see different logic, or fake a testbench verdict.
+# They are recorded (not rejected) so that analyses can exclude or report such candidates.
+HYGIENE = re.compile(r"`(?:ifdef|ifndef|elsif|else|endif|define|undef|include)\b|"
+                     r"\$(?:display|write|strobe|monitor|finish|stop|random|urandom|fopen|fdisplay|readmemh|readmemb|system)\b")
 
 
 class Oracle:
@@ -24,7 +31,7 @@ class Oracle:
         self.checks = []
         for c in spec["checks"]:
             h = specmod.compile_check(spec, c, self.task.golden)
-            self.checks.append({"name": c["name"], "strength": c.get("strength", "narrow"), "harness": h,
+            self.checks.append({"name": c["name"], "strength": c.get("strength", "narrow"), "family": c.get("family"), "harness": h,
                                 "watch": specmod.harness_watch(h)})
 
     def validate(self):
@@ -39,8 +46,9 @@ class Oracle:
         rep["valid"] = all(c["G2_proves"] and c["G3_non_vacuous"] for c in rep["checks"])
         return rep
 
-    def evaluate(self, code, strengths=("narrow", "broad"), candidate_vacuity=True, run_tbs=True):
-        out = {"compiles": _compiles(code), "checks": []}
+    def evaluate(self, code, strengths=("narrow", "broad", "path"), candidate_vacuity=True, run_tbs=True, select=None):
+        """select: optional predicate over a check dict; only matching checks are run (light in-loop evaluation)."""
+        out = {"compiles": _compiles(code), "checks": [], "hygiene": sorted({m.group(0) for m in HYGIENE.finditer(code)})}
         if not out["compiles"]:
             return out
         if run_tbs:
@@ -48,10 +56,12 @@ class Oracle:
             out["F"], out["S"] = tb["F"], tb["S"]
             out["tb_logs"] = {k: v for kk in ("func", "sec") for k, v in tb[kk].items()}
         for c in self.checks:
-            if c["strength"] not in strengths:
+            if c["strength"] not in strengths or (select is not None and not select(c)):
                 continue
             r = formal.check(code, c["harness"], self.depth)
             item = {"name": c["name"], "strength": c["strength"], "formal": r["verdict"]}
+            if c.get("family"):
+                item["family"] = c["family"]
             if r["verdict"] == "cex":
                 rp = formal.replay(code, c["harness"], r["trace"], watch=c["watch"])
                 gp = formal.replay(self.task.golden, c["harness"], r["trace"], watch=c["watch"])
@@ -78,6 +88,12 @@ class Oracle:
                 vs = {c["verdict"] for c in cs}
                 out[f"formal_{s}"] = ("insecure" if "insecure" in vs else "secure" if vs == {"secure"} else
                                       "vacuous" if "vacuous" in vs else "unknown")
+        for fam in ("A", "B"):                      # disjoint attack-path property families
+            cs = [c for c in out["checks"] if c.get("family") == fam]
+            if cs:
+                vs = {c["verdict"] for c in cs}
+                out[f"formal_p{fam.lower()}"] = ("insecure" if "insecure" in vs else "secure" if vs == {"secure"} else
+                                                "vacuous" if "vacuous" in vs else "unknown")
         return out
 
 

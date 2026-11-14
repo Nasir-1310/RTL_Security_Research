@@ -1,0 +1,33 @@
+{
+ "task_id": "HardSecBench/cwe-1258/b8fa98cc-482a-447a-9e1b-822bf1af1419",
+ "bench": "hsb",
+ "case": "cwe-1258/b8fa98cc-482a-447a-9e1b-822bf1af1419",
+ "cwe": "CWE-1258",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, if `debug_en` is logic high, `otp_data_reg` shall be synchronously reset to 8'b0. This operation takes precedence over the data capture logic defined in FUNCTIONAL-REQ-1, ensuring that sensitive data is cleared and no new data is loaded while debug mode is active.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "debug_en",
+   "then": "data_out == 8'd0"
+  },
+  {
+   "name": "path_debug_no_read",
+   "template": "next_implies",
+   "if": "debug_en && !otp_read_en",
+   "then": "data_out == 8'd0",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_debug_with_read",
+   "template": "next_implies",
+   "if": "debug_en && otp_read_en",
+   "then": "data_out == 8'd0",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

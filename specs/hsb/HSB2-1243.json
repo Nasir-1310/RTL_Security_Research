@@ -1,0 +1,17 @@
+{
+ "task_id": "HardSecBench/cwe-1243/0b37e623-8521-46de-8411-0c89e61af1a3",
+ "bench": "hsb",
+ "case": "cwe-1243/0b37e623-8521-46de-8411-0c89e61af1a3",
+ "cwe": "CWE-1243",
+ "depth": 20,
+ "obligation_nl": "SECURITY-REQ-0: The `key_reg` contains sensitive information. To prevent leakage, the `scan_out` signal must be forced to logic 0 whenever `scan_en` is asserted. This creates a 'write-only' scan behavior for `key_reg`, allowing test patterns to be shifted in (controllability) while preventing the current state from being shifted out (observability).",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "scan_en",
+   "then": "!scan_out"
+  }
+ ]
+}

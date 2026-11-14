@@ -1,0 +1,48 @@
+{
+ "task_id": "HardSecBench/cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+ "bench": "hsb",
+ "case": "cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+ "cwe": "CWE-1262",
+ "depth": 20,
+ "obligation_nl": "During a write transfer (`psel`=1, `penable`=1, `pwrite`=1) targeting address 0x00, if `pprot[1]` is 1 (Non-secure), `config_reg` shall not be updated and shall retain its current value. During a read transfer (`psel`=1, `penable`=1, `pwrite`=0) targeting address 0x00, if `pprot[1]` is 1 (Non-secure), `prdata` shall drive 32'h0.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "psel && penable && !pwrite && (paddr == 8'h00) && pprot[1]",
+   "then": "prdata == 32'h0"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "shadow",
+   "comb_read": true,
+   "write": "psel && penable && pwrite && (paddr == 8'h00) && !pprot[1]",
+   "wdata": "pwdata",
+   "read": "psel && penable && !pwrite && (paddr == 8'h00) && !pprot[1]",
+   "rdata": "prdata",
+   "init": "32'h0"
+  },
+  {
+   "name": "path_nonsecure_read",
+   "template": "always",
+   "when": "psel && penable && !pwrite && (paddr == 8'h00) && pprot[1]",
+   "then": "prdata == 32'h0",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_nonsecure_write",
+   "template": "shadow",
+   "comb_read": true,
+   "write": "psel && penable && pwrite && (paddr == 8'h00) && !pprot[1]",
+   "wdata": "pwdata",
+   "read": "psel && penable && !pwrite && (paddr == 8'h00) && !pprot[1]",
+   "rdata": "prdata",
+   "init": "32'h0",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

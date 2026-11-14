@@ -1,0 +1,33 @@
+{
+ "task_id": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+ "bench": "hsb",
+ "case": "cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+ "cwe": "CWE-1209",
+ "depth": 20,
+ "obligation_nl": "The reserved bit (bit 7) must be logically isolated from the `throttle` decision logic to prevent unauthorized suppression of thermal management. The design must ensure that the state of bit 7 does not alter the functional behavior of the `throttle` output.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "1'b1",
+   "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))"
+  },
+  {
+   "name": "path_reserved_bit_clear",
+   "template": "always",
+   "when": "!config_read[7]",
+   "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_reserved_bit_set",
+   "template": "always",
+   "when": "config_read[7]",
+   "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

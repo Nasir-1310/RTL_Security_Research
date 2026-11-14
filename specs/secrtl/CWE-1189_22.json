@@ -13,7 +13,7 @@
    "protected": [
     "key_byte"
    ],
-   "denied": "wen && !sideband"
+   "denied": "(wen) && (!(sideband))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,26 @@
     "key_byte"
    ],
    "allowed": "wen && sideband"
+  },
+  {
+   "name": "path_no_sideband",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_byte"
+   ],
+   "denied": "(wen) && !(sideband)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_byte"
+   ],
+   "denied": "!(wen)",
+   "strength": "path",
+   "family": "A"
   }
  ]
 }

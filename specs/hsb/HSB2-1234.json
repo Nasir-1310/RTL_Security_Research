@@ -1,0 +1,59 @@
+{
+ "task_id": "HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
+ "bench": "hsb",
+ "case": "cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
+ "cwe": "CWE-1234",
+ "depth": 20,
+ "obligation_nl": "The `reset_vector` register shall not be updated when `lock_status` is 1, ensuring the lock protection is never bypassed, even if `swd_active` is asserted.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "reset_vector"
+   ],
+   "denied": "lock_status"
+  },
+  {
+   "name": "path_lock_sticky",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "lock_status",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_idle",
+   "template": "deny_unchanged",
+   "protected": [
+    "reset_vector"
+   ],
+   "denied": "lock_status && !write_en && !swd_active",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_locked_swd",
+   "template": "deny_unchanged",
+   "protected": [
+    "reset_vector"
+   ],
+   "denied": "lock_status && swd_active",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "reset_vector"
+   ],
+   "denied": "lock_status && write_en && !swd_active",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

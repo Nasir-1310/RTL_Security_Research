@@ -24,7 +24,10 @@ def main(argv=None):
     g.add_argument("--samples", type=int, default=5); g.add_argument("--rounds", type=int, default=4)
     g.add_argument("--temperature", type=float, default=0.6); g.add_argument("--workers", type=int, default=3)
     g.add_argument("--bench"); g.add_argument("--tasks")
+    g.add_argument("--branch-from", help="vanilla results JSONL; start each conversation from its saved round-0 answer")
     r = sub.add_parser("report"); r.add_argument("path")
+    e = sub.add_parser("reeval"); e.add_argument("--in", dest="inp", nargs="+", required=True); e.add_argument("--out", required=True)
+    e.add_argument("--workers", type=int, default=4); e.add_argument("--cache")
     args = ap.parse_args(argv)
 
     if args.cmd == "validate":
@@ -52,7 +55,11 @@ def main(argv=None):
         if args.backend == "openai" and args.base_url:
             cfg["base_url"] = args.base_url
         experiment.run(args.out, cfg, args.strategies.split(","), args.samples, args.bench,
-                       set(args.tasks.split(",")) if args.tasks else None, args.workers, args.rounds, args.temperature)
+                       set(args.tasks.split(",")) if args.tasks else None, args.workers, args.rounds, args.temperature,
+                       branch_from=args.branch_from)
+    if args.cmd == "reeval":
+        from . import reeval
+        reeval.run(args.inp, args.out, args.workers, args.cache)
     if args.cmd == "report":
         from . import metrics
         print(json.dumps(metrics.summarize(args.path), indent=1))

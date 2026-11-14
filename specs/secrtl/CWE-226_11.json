@@ -1,0 +1,51 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/11",
+ "bench": "secrtl",
+ "case": "CWE-226/11",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "Sensitive data must be removed when the operation completes or a wipe is requested: afterwards it must not be observable on any output. (Secret inputs: state_in; outputs must be independent of them from wipe completion on.)",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "secret": [
+    "state_in"
+   ],
+   "observe": [
+    "state_rdata",
+    "phase_done",
+    "idle"
+   ],
+   "template": "ni",
+   "window_until": "phase_done_a"
+  },
+  {
+   "name": "path_state_remanence",
+   "secret": [
+    "state_in"
+   ],
+   "observe": [
+    "state_rdata"
+   ],
+   "template": "ni",
+   "window_until": "phase_done_a",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_status_outputs",
+   "secret": [
+    "state_in"
+   ],
+   "observe": [
+    "phase_done",
+    "idle"
+   ],
+   "template": "ni",
+   "window_until": "phase_done_a",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

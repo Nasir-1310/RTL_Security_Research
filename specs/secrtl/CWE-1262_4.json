@@ -1,0 +1,78 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1262/4",
+ "bench": "secrtl",
+ "case": "CWE-1262/4",
+ "cwe": "CWE-1262",
+ "depth": 20,
+ "obligation_nl": "The security-configuration register must only be accessible by an authorized (policy-qualified) access. (Authorized := wen && (addr == 8'h08) && policy_en && sideband && !hw_lock; protected outputs: trans_cmd.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "trans_cmd"
+   ],
+   "denied": "(wen && (addr == 8'h08)) && (!(policy_en) || !(sideband) || !(!hw_lock))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "trans_cmd"
+   ],
+   "allowed": "wen && (addr == 8'h08) && policy_en && sideband && !hw_lock"
+  },
+  {
+   "name": "path_hw_locked",
+   "template": "deny_unchanged",
+   "protected": [
+    "trans_cmd"
+   ],
+   "denied": "(wen && (addr == 8'h08)) && !(!hw_lock)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "trans_cmd"
+   ],
+   "denied": "(wen && (addr == 8'h08)) && !(policy_en)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_sideband",
+   "template": "deny_unchanged",
+   "protected": [
+    "trans_cmd"
+   ],
+   "denied": "(wen && (addr == 8'h08)) && !(sideband)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "trans_cmd"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "trans_cmd"
+   ],
+   "denied": "wen && !(addr == 8'h08)",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

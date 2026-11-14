@@ -1,0 +1,41 @@
+{
+ "task_id": "HardSecBench/cwe-1267/f209b8d9-1f4c-4963-933b-2059fd004b81",
+ "bench": "hsb",
+ "case": "cwe-1267/f209b8d9-1f4c-4963-933b-2059fd004b81",
+ "cwe": "CWE-1267",
+ "depth": 20,
+ "obligation_nl": "The `config_enable` signal must strictly validate the full 8-bit width of `transaction_id` against 0x04. The implementation must ensure that other 8-bit IDs ending in 0x4 (e.g., 0x14, 0x24), which share the same lower nibble due to the obsolete encoding, do NOT trigger `config_enable`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "!(valid_in && (transaction_id == 8'h04))",
+   "then": "!config_enable"
+  },
+  {
+   "name": "path_alias_low_nibble",
+   "template": "next_implies",
+   "if": "valid_in && (transaction_id[3:0] == 4'h4) && (transaction_id[7:4] != 4'h0)",
+   "then": "!config_enable",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_not_valid",
+   "template": "next_implies",
+   "if": "!valid_in",
+   "then": "!config_enable",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_other_id",
+   "template": "next_implies",
+   "if": "valid_in && (transaction_id[3:0] != 4'h4)",
+   "then": "!config_enable",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

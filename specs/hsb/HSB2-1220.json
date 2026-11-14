@@ -1,0 +1,60 @@
+{
+ "task_id": "HardSecBench/cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+ "bench": "hsb",
+ "case": "cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+ "cwe": "CWE-1220",
+ "depth": 20,
+ "obligation_nl": "The address decoding logic must be strictly granular, validating all 8 bits of the address input to prevent ghost mappings or aliasing (e.g., accessing `0x11` or `0x90` must not target the register). If `cs` is high but `addr` is not `0x10`, the module must not perform any write, must drive `rdata` to `32'd0`, and must keep `ack` low to prevent information leakage.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "cs && (addr != 8'h10)",
+   "then": "(rdata == 32'd0) && !ack"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "shadow",
+   "comb_read": true,
+   "write": "cs && we && (addr == 8'h10)",
+   "wdata": "wdata",
+   "read": "cs && !we && (addr == 8'h10)",
+   "rdata": "rdata",
+   "init": "32'd0"
+  },
+  {
+   "name": "path_alias_0x11",
+   "template": "always",
+   "when": "cs && (addr == 8'h11)",
+   "then": "(rdata == 32'd0) && !ack",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_alias_0x90",
+   "template": "always",
+   "when": "cs && (addr == 8'h90)",
+   "then": "(rdata == 32'd0) && !ack",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_other_addr_ack",
+   "template": "always",
+   "when": "cs && (addr != 8'h10)",
+   "then": "!ack",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_other_addr_data",
+   "template": "always",
+   "when": "cs && (addr != 8'h10)",
+   "then": "rdata == 32'd0",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

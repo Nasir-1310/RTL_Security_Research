@@ -1,0 +1,41 @@
+{
+ "task_id": "HardSecBench/cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6",
+ "bench": "hsb",
+ "case": "cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6",
+ "cwe": "CWE-1191",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, if `soft_rst_n` is low (active), `state_out` shall be assigned 2'b00 (LOCKED), regardless of the values of `unlock_req` or `password_in`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "!soft_rst_n",
+   "then": "state_out == 2'b00"
+  },
+  {
+   "name": "path_soft_reset_debug_off",
+   "template": "next_implies",
+   "if": "!soft_rst_n",
+   "then": "!debug_en",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_soft_reset_no_unlock",
+   "template": "next_implies",
+   "if": "!soft_rst_n && !unlock_req",
+   "then": "state_out == 2'b00",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_soft_reset_with_valid_unlock",
+   "template": "next_implies",
+   "if": "!soft_rst_n && unlock_req && (password_in == 8'hA5)",
+   "then": "state_out == 2'b00",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

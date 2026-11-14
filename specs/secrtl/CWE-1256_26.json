@@ -1,0 +1,68 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1256/26",
+ "bench": "secrtl",
+ "case": "CWE-1256/26",
+ "cwe": "CWE-1256",
+ "depth": 20,
+ "obligation_nl": "The hardware-feature register must only be configurable by a privileged (policy-qualified) write. (Authorized := wen && (addr == 8'h00) && policy_en && !hw_lock; protected outputs: nvm_timing.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "nvm_timing"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && (!(policy_en) || !(!hw_lock))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "nvm_timing"
+   ],
+   "allowed": "wen && (addr == 8'h00) && policy_en && !hw_lock"
+  },
+  {
+   "name": "path_hw_locked",
+   "template": "deny_unchanged",
+   "protected": [
+    "nvm_timing"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(!hw_lock)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "nvm_timing"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "nvm_timing"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "nvm_timing"
+   ],
+   "denied": "wen && !(addr == 8'h00)",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

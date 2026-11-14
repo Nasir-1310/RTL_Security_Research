@@ -1,0 +1,88 @@
+{
+ "task_id": "HardSecBench/cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce",
+ "bench": "hsb",
+ "case": "cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce",
+ "cwe": "CWE-1268",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, the `aes_key` register shall be updated with `wdata` only if `write_en` is asserted, `addr` is 0, and `agent_id` is equal to the current value of `write_policy`. On the rising edge of `clk`, the `write_policy` register shall be updated with the lower 4 bits of `wdata` only if `write_en` is asserted, `addr` is 1, and `agent_id` is 4'h0.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_out"
+   ],
+   "denied": "write_en && !addr && (agent_id != policy_out)"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "policy_out"
+   ],
+   "allowed": "write_en && addr && (agent_id == 4'h0)"
+  },
+  {
+   "name": "path_key_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_out"
+   ],
+   "denied": "!write_en",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_key_on_policy_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_out"
+   ],
+   "denied": "write_en && addr",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_key_wrong_agent",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_out"
+   ],
+   "denied": "write_en && !addr && (agent_id != policy_out)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_policy_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "policy_out"
+   ],
+   "denied": "!write_en",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_policy_on_key_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "policy_out"
+   ],
+   "denied": "write_en && !addr",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_policy_wrong_agent",
+   "template": "deny_unchanged",
+   "protected": [
+    "policy_out"
+   ],
+   "denied": "write_en && addr && (agent_id != 4'h0)",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

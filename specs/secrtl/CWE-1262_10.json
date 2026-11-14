@@ -13,7 +13,7 @@
    "protected": [
     "range_slot"
    ],
-   "denied": "wen && (addr == 8'h20) && !(policy_en && sideband)"
+   "denied": "(wen && (addr == 8'h20)) && (!(policy_en) || !(sideband))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,46 @@
     "range_slot"
    ],
    "allowed": "wen && (addr == 8'h20) && policy_en && sideband"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "range_slot"
+   ],
+   "denied": "(wen && (addr == 8'h20)) && !(policy_en)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_sideband",
+   "template": "deny_unchanged",
+   "protected": [
+    "range_slot"
+   ],
+   "denied": "(wen && (addr == 8'h20)) && !(sideband)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "range_slot"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "range_slot"
+   ],
+   "denied": "wen && !(addr == 8'h20)",
+   "strength": "path",
+   "family": "A"
   }
  ]
 }

@@ -1,0 +1,67 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/9",
+ "bench": "secrtl",
+ "case": "CWE-226/9",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "Sensitive data must be removed when the operation completes or a wipe is requested: afterwards it must not be observable on any output. (Secret inputs: iv_in, din_in; outputs must be independent of them from wipe-service completion on.)",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "secret": [
+    "iv_in",
+    "din_in"
+   ],
+   "observe": [
+    "iv_rdata",
+    "din_rdata",
+    "idle",
+    "svc_done"
+   ],
+   "template": "ni",
+   "window_until": "svc_done_a"
+  },
+  {
+   "name": "path_din_remanence",
+   "secret": [
+    "din_in"
+   ],
+   "observe": [
+    "din_rdata"
+   ],
+   "template": "ni",
+   "window_until": "svc_done_a",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_iv_remanence",
+   "secret": [
+    "iv_in"
+   ],
+   "observe": [
+    "iv_rdata"
+   ],
+   "template": "ni",
+   "window_until": "svc_done_a",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_status_outputs",
+   "secret": [
+    "iv_in",
+    "din_in"
+   ],
+   "observe": [
+    "idle",
+    "svc_done"
+   ],
+   "template": "ni",
+   "window_until": "svc_done_a",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

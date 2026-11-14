@@ -1,0 +1,57 @@
+{
+ "task_id": "SecRTL-Gen/CWE-226/25",
+ "bench": "secrtl",
+ "case": "CWE-226/25",
+ "cwe": "CWE-226",
+ "depth": 20,
+ "obligation_nl": "Sensitive data must be removed when the operation completes or a wipe is requested: afterwards it must not be observable on any output. (Secret inputs: absorb_in; outputs must be independent of them after message completion.)",
+ "checks": [
+  {
+   "name": "no_remanence_after_completion",
+   "strength": "narrow",
+   "secret": [
+    "absorb_in"
+   ],
+   "observe": [
+    "hash_rdata",
+    "hash_valid",
+    "idle"
+   ],
+   "template": "ni",
+   "window_until": "msg_done",
+   "window_inclusive": true,
+   "observe_when": "win_closed"
+  },
+  {
+   "name": "path_hash_remanence",
+   "secret": [
+    "absorb_in"
+   ],
+   "observe": [
+    "hash_rdata"
+   ],
+   "template": "ni",
+   "window_until": "msg_done",
+   "window_inclusive": true,
+   "observe_when": "win_closed",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_status_outputs",
+   "secret": [
+    "absorb_in"
+   ],
+   "observe": [
+    "hash_valid",
+    "idle"
+   ],
+   "template": "ni",
+   "window_until": "msg_done",
+   "window_inclusive": true,
+   "observe_when": "win_closed",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

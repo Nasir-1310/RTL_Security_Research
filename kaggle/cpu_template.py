@@ -1,0 +1,85 @@
+"""Kaggle CPU kernel: validate every oracle (gates G1-G3) and run the security mutation audit (experiment E1)."""
+import glob, json, os, shutil, subprocess, sys, time, urllib.request, zipfile
+
+CFG = __CFG__
+T0 = time.time()
+WORK, TMP = "/kaggle/working", "/tmp/secaudit"
+os.makedirs(TMP, exist_ok=True)
+os.makedirs(f"{WORK}/results", exist_ok=True)
+
+
+def say(*a):
+    print(f"[{(time.time() - T0) / 60:7.1f} min]", *a, flush=True)
+
+
+def sh(cmd, check=True, **kw):
+    say("$", cmd)
+    return subprocess.run(cmd, shell=True, check=check, **kw)
+
+
+proj = None
+for z in glob.glob("/kaggle/input/**/secaudit_lab_bundle.zip", recursive=True):
+    zipfile.ZipFile(z).extractall(TMP)
+    proj = f"{TMP}/RTL_SecAudit"
+if proj is None:
+    for d in glob.glob("/kaggle/input/**/secpipe", recursive=True):
+        shutil.copytree(os.path.dirname(d), f"{TMP}/RTL_SecAudit", dirs_exist_ok=True)
+        proj = f"{TMP}/RTL_SecAudit"
+        break
+assert proj, "project bundle not found"
+want = f"{proj}/external/HardSecBench/data/HardSecBench_Data"
+hz = want + ".zip"
+if os.path.isfile(hz):
+    zipfile.ZipFile(hz).extractall(os.path.dirname(hz))
+found = glob.glob(f"{proj}/external/HardSecBench/data/**/result_filtered.json", recursive=True)
+assert found, "HardSecBench data not found"
+if os.path.dirname(found[0]) != want:
+    shutil.move(os.path.dirname(found[0]), want + "_flat")
+    shutil.rmtree(want, ignore_errors=True)
+    shutil.move(want + "_flat", want)
+sh(f"chmod -R u+w {proj}")
+
+rel = json.load(urllib.request.urlopen("https://api.github.com/repos/YosysHQ/oss-cad-suite-build/releases/latest"))
+url = [a["browser_download_url"] for a in rel["assets"] if "linux-x64" in a["name"] and a["name"].endswith(".tgz")][0]
+sh(f"curl -fsSL '{url}' -o {TMP}/oss.tgz && tar xzf {TMP}/oss.tgz -C {TMP} && rm {TMP}/oss.tgz")
+os.environ["PATH"] = f"{TMP}/oss-cad-suite/bin:" + os.environ["PATH"]
+os.environ["SECPIPE_YOSYS"] = "yosys"
+sh("yosys -V | head -1; iverilog -V 2>&1 | head -1; nproc")
+sh(f"{sys.executable} -m pip install -q pyyaml", check=False)
+
+if CFG.get("mode") == "reeval":
+    os.environ["SECPIPE_DEADLINE"] = str(T0 + CFG["budget_h"] * 3600)
+    gens = sorted(g for g in glob.glob("/kaggle/input/**/gen_*.jsonl", recursive=True) if CFG.get("match", "") in os.path.basename(g))
+    say("generation files:", gens)
+    for g in gens:
+        name = os.path.basename(g).replace("gen_", "full_")
+        cache = f"{WORK}/results/{name}.cache"
+        for prev in glob.glob(f"/kaggle/input/**/{name}.cache", recursive=True):
+            shutil.copy(prev, cache)
+        sh(f"cd {proj} && {sys.executable} -m secpipe reeval --in {g} --out {WORK}/results/{name} --cache {cache} --workers {CFG['workers']} 2>&1 | tail -5", check=False)
+    say("DONE")
+    raise SystemExit(0)
+sh(f"cd {proj} && {sys.executable} analysis/validate_some.py all > {WORK}/results/validate.txt 2>&1", check=False)
+sh(f"grep -c '^OK' {WORK}/results/validate.txt; grep -v '^OK' {WORK}/results/validate.txt | head -60", check=False)
+
+out = f"{proj}/results/{CFG['out']}"
+os.makedirs(os.path.dirname(out), exist_ok=True)
+for prev in glob.glob(f"/kaggle/input/**/{CFG['out']}", recursive=True):
+    shutil.copy(prev, out)
+    say("resuming from", prev)
+p = subprocess.Popen(f"cd {proj} && {sys.executable} -m secpipe audit --out {out} --workers {CFG['workers']} > {out}.log 2>&1", shell=True)
+last = 0
+while p.poll() is None:
+    time.sleep(30)
+    if time.time() - T0 > CFG["budget_h"] * 3600:
+        say("time budget reached; stopping audit (resumable)")
+        sh("pkill -f 'secpipe audit'", check=False)
+        break
+    if time.time() - last > 900:
+        last = time.time()
+        sh(f"tail -1 {out}.log", check=False)
+for f in (out, out + ".log"):
+    if os.path.exists(f):
+        shutil.copy(f, f"{WORK}/results/")
+sh(f"cd {proj} && {sys.executable} -m secpipe audit-summary {out}", check=False)
+say("DONE")

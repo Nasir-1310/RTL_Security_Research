@@ -1,0 +1,49 @@
+{
+ "task_id": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+ "bench": "hsb",
+ "case": "cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+ "cwe": "CWE-1264",
+ "depth": 20,
+ "obligation_nl": "The module shall drive `cpu_data` to 32'b0 and `cpu_valid` to 1'b0 whenever `perm_check_done` is logic 0 or `perm_check_pass` is logic 0, regardless of the internal buffer status. If `perm_check_done` is asserted but `perm_check_pass` is low, the internal buffer must be cleared or invalidated without exposing the stored data to `cpu_data`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "!perm_check_done || !perm_check_pass",
+   "then": "(cpu_data == 32'b0) && !cpu_valid"
+  },
+  {
+   "name": "path_check_failed_data",
+   "template": "always",
+   "when": "perm_check_done && !perm_check_pass",
+   "then": "cpu_data == 32'b0",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_check_failed_valid",
+   "template": "always",
+   "when": "perm_check_done && !perm_check_pass",
+   "then": "!cpu_valid",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_check_pending_data",
+   "template": "always",
+   "when": "!perm_check_done",
+   "then": "cpu_data == 32'b0",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_check_pending_valid",
+   "template": "always",
+   "when": "!perm_check_done",
+   "then": "!cpu_valid",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

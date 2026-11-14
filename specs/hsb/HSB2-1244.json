@@ -1,0 +1,33 @@
+{
+ "task_id": "HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+ "bench": "hsb",
+ "case": "cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+ "cwe": "CWE-1244",
+ "depth": 20,
+ "obligation_nl": "The `fuse_locked` input indicates a hardware security lock. When `fuse_locked` is high, the `tck_out` signal must be clamped to logic 0, overriding all other enable signals, to prevent unauthorized debug access. When `fuse_locked` is high, the `debug_iso_en` signal must be forced to logic high to ensure the debug domain remains isolated regardless of the core power state or test enable signals.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "fuse_locked",
+   "then": "!tck_out && debug_iso_en"
+  },
+  {
+   "name": "path_locked_clock",
+   "template": "always",
+   "when": "fuse_locked",
+   "then": "!tck_out",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_isolation",
+   "template": "always",
+   "when": "fuse_locked",
+   "then": "debug_iso_en",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

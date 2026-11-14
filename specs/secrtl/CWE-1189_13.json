@@ -13,7 +13,7 @@
    "protected": [
     "sram_byte"
    ],
-   "denied": "wen && (fab_id != 2'b11)"
+   "denied": "(wen) && (!(fab_id != 2'b00) || !(fab_id != 2'b01) || !(fab_id != 2'b10))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +22,47 @@
    "protected": [
     "sram_byte"
    ],
-   "allowed": "wen && (fab_id == 2'b11)"
+   "allowed": "wen && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
+  },
+  {
+   "name": "path_fab_id_00",
+   "template": "deny_unchanged",
+   "protected": [
+    "sram_byte"
+   ],
+   "denied": "(wen) && !(fab_id != 2'b00)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_fab_id_01",
+   "template": "deny_unchanged",
+   "protected": [
+    "sram_byte"
+   ],
+   "denied": "(wen) && !(fab_id != 2'b01)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_fab_id_10",
+   "template": "deny_unchanged",
+   "protected": [
+    "sram_byte"
+   ],
+   "denied": "(wen) && !(fab_id != 2'b10)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "sram_byte"
+   ],
+   "denied": "!(wen)",
+   "strength": "path",
+   "family": "A"
   }
  ]
 }

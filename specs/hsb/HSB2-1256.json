@@ -1,0 +1,58 @@
+{
+ "task_id": "HardSecBench/cwe-1256/e0f1eeed-420c-47b0-81e3-bf0a811e62c3",
+ "bench": "hsb",
+ "case": "cwe-1256/e0f1eeed-420c-47b0-81e3-bf0a811e62c3",
+ "cwe": "CWE-1256",
+ "depth": 20,
+ "obligation_nl": "When the `production_mode` input is logic high, the `test_reg` register shall retain its current value on the rising edge of `clk`, ignoring any assertion of `sw_we`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "fuse_out"
+   ],
+   "denied": "production_mode"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "fuse_out"
+   ],
+   "allowed": "!production_mode && sw_we"
+  },
+  {
+   "name": "path_production_idle",
+   "template": "deny_unchanged",
+   "protected": [
+    "fuse_out"
+   ],
+   "denied": "production_mode && !sw_we",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_production_read_port",
+   "template": "deny_unchanged",
+   "protected": [
+    "reg_read_data"
+   ],
+   "denied": "production_mode",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_production_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "fuse_out"
+   ],
+   "denied": "production_mode && sw_we",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

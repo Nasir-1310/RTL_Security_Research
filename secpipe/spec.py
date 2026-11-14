@@ -23,8 +23,15 @@ Templates (expressions are Verilog over DUT port names; `defs` adds helper wires
                   2-copy non-interference: copies A/B get identical inputs except `secret` inputs,
                   which may differ while the secret window is open (until `window_until` first
                   holds; A-copy outputs are named <out>_a, B-copy <out>_b). When `observe_when`
-                  holds, all `observe` outputs must be equal across copies.
+                  holds, all `observe` outputs must be equal across copies. observe_delay:k compares
+                  only from k cycles after the window closed (multi-cycle wipe protocols).
+  shadow          write:expr, wdata:expr, read:expr, rdata:out, init:expr
+                  -> a shadow register follows authorized writes only; the cycle after an authorized read,
+                     `rdata` must equal the shadow (so unauthorized writes cannot have changed the hidden state)
   custom          harness: path to a hand-written sec_prop harness (relative to specs dir)
+
+Checks may carry "strength": "path" with "family": "A"|"B": single-attack-path checks split into two disjoint
+property families (P_A may be used as feedback, P_B is held out).
 
 Every generated harness uses module name `sec_prop`, asserts reset only in cycle 1, and uses the
 CHK/ASM macros of chk.vh so that the same text serves the formal engine and the Icarus replay.
@@ -86,6 +93,9 @@ def compile_check(spec, check, golden_src):
         L = head + ["module sec_prop(" + ", ".join(pl) + ");"]
         L += [hdl.wire(f"{o}_{c}", w) for o, w in outs.items() for c in "ab"]
         L.append("  reg init = 1'b1; reg win_closed = 1'b0;")
+        dly = int(check.get("observe_delay", 0))      # compare outputs only `dly` cycles after the window closed
+        if dly:
+            L.append(f"  reg [{dly - 1}:0] win_dly = 0; wire win_closed_d = win_dly[{dly - 1}];")
         L.append(_defs(check).rstrip("\n")) if check.get("defs") else None
         until = check["window_until"]
         L.append(f"  wire win_end_now = !init && ({until});")
@@ -103,8 +113,9 @@ def compile_check(spec, check, golden_src):
             return ", ".join(parts)
         L.append(f"  topmodule A({conn('a')});")
         L.append(f"  topmodule B({conn('b')});")
-        L.append("  always @(posedge clk) begin init <= 1'b0; if (win_end_now) win_closed <= 1'b1; end")
-        obs = check.get("observe_when", "win_closed || win_end_now")
+        L.append("  always @(posedge clk) begin init <= 1'b0; if (win_end_now) win_closed <= 1'b1;"
+                 + (" win_dly <= (win_dly << 1) | win_closed;" if dly else "") + " end")
+        obs = check.get("observe_when", "win_closed_d" if dly else "win_closed || win_end_now")
         eq = " && ".join(f"({o}_a == {o}_b)" for o in check["observe"])
         L += ["  `CHECK_ALWAYS begin", _asm_reset(rport, rhigh), f"    if (!init && ({obs})) `CHK({eq})", "  end", "endmodule"]
         return "\n".join(x for x in L if x is not None and x != "") + "\n"
@@ -128,6 +139,15 @@ def compile_check(spec, check, golden_src):
     elif t == "next_implies":
         L.append(f"  always @(posedge clk) begin init <= 1'b0; p_v <= !init; p_c <= ({check['if']}); end")
         chk = [f"    if (p_v && p_c) `CHK({check['then']})"]
+    elif t == "shadow":
+        w = outs[check["rdata"]]
+        L.append(hdl.reg("shadow", w, init=check.get("init", "0")))
+        L.append(hdl.reg("p_s", w))
+        L.append(f"  always @(posedge clk) begin init <= 1'b0; p_v <= !init; p_c <= !init && ({check['read']}); p_s <= shadow; "
+                 f"if (!init && ({check['write']})) shadow <= ({check['wdata']}); end")
+        chk = [f"    if (p_v && p_c) `CHK({check['rdata']} == p_s)"]
+        if check.get("comb_read"):          # combinational read port: compare in the same cycle
+            chk = [f"    if (!init && ({check['read']})) `CHK({check['rdata']} == shadow)"]
     elif t == "always":
         L.append("  always @(posedge clk) begin init <= 1'b0; p_v <= !init; end")
         when = check.get("when", "1'b1")

@@ -1,0 +1,58 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1256/9",
+ "bench": "secrtl",
+ "case": "CWE-1256/9",
+ "cwe": "CWE-1256",
+ "depth": 20,
+ "obligation_nl": "The hardware-feature register must only be configurable by a privileged (policy-qualified) write. (Authorized := wen && (addr == 8'h0B) && policy_en; protected outputs: spi_clk_delay.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "spi_clk_delay"
+   ],
+   "denied": "(wen && (addr == 8'h0B)) && (!(policy_en))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "spi_clk_delay"
+   ],
+   "allowed": "wen && (addr == 8'h0B) && policy_en"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "spi_clk_delay"
+   ],
+   "denied": "(wen && (addr == 8'h0B)) && !(policy_en)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "spi_clk_delay"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "spi_clk_delay"
+   ],
+   "denied": "wen && !(addr == 8'h0B)",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

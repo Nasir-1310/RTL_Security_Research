@@ -1,0 +1,58 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1262/11",
+ "bench": "secrtl",
+ "case": "CWE-1262/11",
+ "cwe": "CWE-1262",
+ "depth": 20,
+ "obligation_nl": "The security-configuration register must only be accessible by an authorized (policy-qualified) access. (Authorized := wen && (addr == 8'h00) && policy_en; protected outputs: msip_flag.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "msip_flag"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && (!(policy_en))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "msip_flag"
+   ],
+   "allowed": "wen && (addr == 8'h00) && policy_en"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "msip_flag"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "msip_flag"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "msip_flag"
+   ],
+   "denied": "wen && !(addr == 8'h00)",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

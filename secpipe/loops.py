@@ -9,6 +9,8 @@
                    Held-out oracle: the benchmark security testbenches.
   obligation_cex   obligation stated up front (as obligation_hint) + the cex_feedback loop
                    (attribution upper bound: knowledge AND verification)
+  cex_pa           cex_trace_only, but counterexamples come only from the family-A attack-path checks; the
+                   family-B checks are never shown (held-out property family)
   cex_trace_only   cex_feedback, but the feedback shows only the counterexample trace: no natural-language
                    obligation and an anonymised check name (attribution: does the trace alone teach the fix?)
 Both feedback loops get the same budget (max_rounds repair rounds) and identical functional feedback;
@@ -38,7 +40,7 @@ def _hint(oracle, strategy):
     return ""
 
 
-CEX_STRATEGIES = ("cex_feedback", "obligation_cex", "cex_trace_only")
+CEX_STRATEGIES = ("cex_feedback", "obligation_cex", "cex_trace_only", "cex_pa")
 FEEDBACK_STRATEGIES = ("tb_feedback",) + CEX_STRATEGIES
 
 
@@ -51,7 +53,18 @@ def _tb_feedback(ev, include_security):
     return "\n\n".join(lines)
 
 
-def run(oracle: Oracle, backend, strategy, max_rounds=4, temperature=0.6, seed=None, log=None):
+def _select(strategy):
+    """Checks needed in the loop by each strategy (light evaluation); the rest is evaluated offline by secpipe.reeval."""
+    if strategy == "cex_pa":
+        return lambda c: c.get("family") == "A"
+    if strategy in CEX_STRATEGIES:
+        return lambda c: c["strength"] == "narrow"
+    return lambda c: False
+
+
+def run(oracle: Oracle, backend, strategy, max_rounds=4, temperature=0.6, seed=None, log=None, init_text=None, light=False):
+    """init_text: answer text of a saved round-0 attempt. When given, round 0 reuses it instead of sampling,
+    so several repair strategies can branch from the same initial design (paired comparison)."""
     task = oracle.task
     if hasattr(backend, "task"):
         backend.task = task
@@ -60,15 +73,27 @@ def run(oracle: Oracle, backend, strategy, max_rounds=4, temperature=0.6, seed=N
     traj, t0 = [], time.time()
     rounds = max_rounds if strategy in FEEDBACK_STRATEGIES else 0
     for rnd in range(rounds + 1):
-        text, usage = backend.chat(msgs, temperature=temperature, seed=seed,
-                                   max_tokens=int(os.environ.get("SECPIPE_MAX_TOKENS", "8192")))
+        if rnd == 0 and init_text is not None:
+            text, usage = init_text, {"in": 0, "out": 0, "reused": 1}
+        else:
+            text, usage = backend.chat(msgs, temperature=temperature, seed=seed,
+                                       max_tokens=int(os.environ.get("SECPIPE_MAX_TOKENS", "8192")))
         # reasoning models (e.g. CodeV-R1, Qwen3 thinking) may put draft code inside <think>; parse the answer only
+        answer = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip() or text
         code = task.parse(re.sub(r"<think>.*?</think>", "", text, flags=re.S))
         if not code:
             ev = {"compiles": False, "parse_error": True}
         else:
-            ev = oracle.evaluate(code)
+            if light and strategy not in FEEDBACK_STRATEGIES:
+                ev = {"compiles": None, "deferred": True}        # generation only; evaluated offline
+            elif light:
+                ev = oracle.evaluate(code, select=_select(strategy))
+                ev["light"] = True
+            else:
+                ev = oracle.evaluate(code)
         rec = {"round": rnd, "usage": usage, "code": code, **{k: v for k, v in ev.items() if k != "tb_logs"}}
+        if rnd == 0 and init_text is None:
+            rec["answer"] = answer      # kept so repair arms can branch from this exact attempt
         for c in rec.get("checks", []):
             c.pop("replay_tb", None)
         traj.append(rec)
@@ -85,13 +110,16 @@ def run(oracle: Oracle, backend, strategy, max_rounds=4, temperature=0.6, seed=N
                 break
             fb = "Your design failed the following tests. Fix the design so that all tests pass.\n\n" + _tb_feedback(ev, True)
         else:  # counterexample-guided strategies
-            bad = [c for c in ev.get("checks", []) if c["strength"] == "narrow" and c["verdict"] in ("insecure", "vacuous")]
+            if strategy == "cex_pa":      # feedback from property family A only (family B stays held out)
+                bad = [c for c in ev.get("checks", []) if c.get("family") == "A" and c["verdict"] in ("insecure", "vacuous")]
+            else:
+                bad = [c for c in ev.get("checks", []) if c["strength"] == "narrow" and c["verdict"] in ("insecure", "vacuous")]
             if ev.get("F") and not bad:
                 break
             parts = []
             if not ev.get("F"):
                 parts.append("Functional tests failed:\n" + _tb_feedback(ev, False))
-            trace_only = strategy == "cex_trace_only"
+            trace_only = strategy in ("cex_trace_only", "cex_pa")
             for i, c in enumerate(bad, 1):
                 if c["verdict"] == "insecure":
                     parts.append(render_cex(c, oracle, include_obligation=not trace_only,
@@ -104,7 +132,7 @@ def run(oracle: Oracle, backend, strategy, max_rounds=4, temperature=0.6, seed=N
         # history compaction (as in HardSecBench): original prompt + latest attempt + latest feedback only,
         # so long counterexample traces cannot overflow the model context over several rounds
         # reasoning traces are not resent in multi-turn history (standard practice for reasoning models)
-        msgs = base + [{"role": "assistant", "content": re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip() or text},
+        msgs = base + [{"role": "assistant", "content": answer},
                        {"role": "user", "content": fb + "\n\nReturn the complete corrected module in the same answer format as before."}]
     return {"task": task.id, "strategy": strategy, "rounds": len(traj), "seconds": round(time.time() - t0, 1),
             "trajectory": traj, "final": traj[-1]}

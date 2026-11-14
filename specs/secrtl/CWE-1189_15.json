@@ -13,7 +13,7 @@
    "protected": [
     "key_conf"
    ],
-   "denied": "wen && addr && !cfg_regwen"
+   "denied": "(wen && addr) && (!(cfg_regwen))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,36 @@
     "key_conf"
    ],
    "allowed": "wen && addr && cfg_regwen"
+  },
+  {
+   "name": "path_no_regwen",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_conf"
+   ],
+   "denied": "(wen && addr) && !(cfg_regwen)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_conf"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "key_conf"
+   ],
+   "denied": "wen && !addr",
+   "strength": "path",
+   "family": "A"
   }
  ]
 }

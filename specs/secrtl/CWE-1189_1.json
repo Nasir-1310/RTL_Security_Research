@@ -1,0 +1,59 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/1",
+ "bench": "secrtl",
+ "case": "CWE-1189/1",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Authorized write := req && policy_en && we && (addr == 4'd5); authorized read := req && policy_en && !we && (addr == 4'd5).)",
+ "checks": [
+  {
+   "name": "authorized_read_returns_last_authorized_write",
+   "strength": "narrow",
+   "template": "shadow",
+   "write": "req && policy_en && we && (addr == 4'd5)",
+   "wdata": "wdata",
+   "read": "req && policy_en && !we && (addr == 4'd5)",
+   "rdata": "rdata",
+   "init": "8'd0"
+  },
+  {
+   "name": "rdata_changes_only_on_authorized_read",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "rdata"
+   ],
+   "allowed": "req && policy_en && !we"
+  },
+  {
+   "name": "path_idle_keeps_rdata",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "!req",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_unauthorized_request_keeps_rdata",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "req && !policy_en",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_write_keeps_rdata",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "req && policy_en && we",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

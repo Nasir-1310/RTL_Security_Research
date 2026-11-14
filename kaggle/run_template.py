@@ -1,0 +1,155 @@
+"""Kaggle GPU kernel: base sampling + branched repair for one model (experiment K1 of the journal plan).
+
+Phase A  'vanilla' prompt, BASE_SAMPLES samples per task (rejection-sampling baseline, per-task precision).
+Phase B  repair arms branched from the first BRANCH_SAMPLES saved round-0 answers of phase A
+         (tb_feedback = benchmark-testbench feedback, cex_trace_only = obligation-free formal counterexample).
+In-loop evaluation is light (only what each feedback channel needs); the complete evaluation of every candidate
+(benchmark testbenches and all formal checks) is done offline by a CPU kernel (python -m secpipe reeval).
+The run stops cleanly before the session limit and can be resumed by attaching the previous run's output.
+"""
+import glob, json, os, shutil, subprocess, sys, time, urllib.request, zipfile
+
+CFG = __CFG__
+
+T0 = time.time()
+WORK = "/kaggle/working"
+TMP = "/tmp/secaudit"
+os.makedirs(TMP, exist_ok=True)
+os.makedirs(f"{WORK}/results", exist_ok=True)
+
+
+def say(*a):
+    print(f"[{(time.time() - T0) / 60:7.1f} min]", *a, flush=True)
+
+
+def sh(cmd, check=True, **kw):
+    say("$", cmd if isinstance(cmd, str) else " ".join(cmd))
+    return subprocess.run(cmd, shell=isinstance(cmd, str), check=check, **kw)
+
+
+# ------------------------------------------------------------------ project bundle
+proj = None
+for z in glob.glob("/kaggle/input/**/secaudit_lab_bundle.zip", recursive=True):
+    zipfile.ZipFile(z).extractall(TMP)
+    proj = f"{TMP}/RTL_SecAudit"
+if proj is None:
+    for d in glob.glob("/kaggle/input/**/secpipe", recursive=True):
+        shutil.copytree(os.path.dirname(d), f"{TMP}/RTL_SecAudit", dirs_exist_ok=True)
+        proj = f"{TMP}/RTL_SecAudit"
+        break
+assert proj, "project bundle not found under /kaggle/input: " + str(glob.glob("/kaggle/input/*/*")[:20])
+hz = f"{proj}/external/HardSecBench/data/HardSecBench_Data.zip"
+if os.path.exists(hz) and not os.path.isdir(hz[:-4]):
+    zipfile.ZipFile(hz).extractall(os.path.dirname(hz))
+want = f"{proj}/external/HardSecBench/data/HardSecBench_Data"
+found = glob.glob(f"{proj}/external/HardSecBench/data/**/result_filtered.json", recursive=True)
+assert found, "HardSecBench data not found"
+if os.path.dirname(found[0]) != want:                      # Kaggle unpacked the nested zip one level deeper
+    shutil.move(os.path.dirname(found[0]), want + "_flat")
+    shutil.rmtree(want, ignore_errors=True)
+    shutil.move(want + "_flat", want)
+sh(f"chmod -R u+w {proj}")
+say("project at", proj, os.listdir(proj))
+
+# ------------------------------------------------------------------ CPU tools (Yosys, Icarus)
+rel = json.load(urllib.request.urlopen("https://api.github.com/repos/YosysHQ/oss-cad-suite-build/releases/latest"))
+url = [a["browser_download_url"] for a in rel["assets"] if "linux-x64" in a["name"] and a["name"].endswith(".tgz")][0]
+sh(f"curl -fsSL '{url}' -o {TMP}/oss.tgz && tar xzf {TMP}/oss.tgz -C {TMP} && rm {TMP}/oss.tgz")
+os.environ["PATH"] = f"{TMP}/oss-cad-suite/bin:" + os.environ["PATH"]
+os.environ["SECPIPE_YOSYS"] = "yosys"
+sh("yosys -V | head -1; iverilog -V 2>&1 | head -1")
+sh(f"{sys.executable} -m pip install -q 'openai>=1.40' pyyaml")
+val = subprocess.Popen(f"cd {proj} && {sys.executable} -m secpipe validate > {WORK}/results/validate.txt 2>&1", shell=True)
+
+# ------------------------------------------------------------------ vLLM + model
+sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
+ngpu = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output=True, text=True).stdout.strip() or 0)
+assert ngpu >= 1, "no GPU"
+sh(f"{sys.executable} -m pip install -q uv && uv venv {TMP}/venv && uv pip install -q --python {TMP}/venv/bin/python vllm")
+VPY = f"{TMP}/venv/bin/python"
+sh(f"{VPY} -c \"import vllm, torch; print('vllm', vllm.__version__, 'torch', torch.__version__, torch.cuda.is_available())\"")
+mdir = None
+for repo in CFG["repos"]:
+    r = sh([VPY, "-c", "import sys; from huggingface_hub import snapshot_download; "
+            f"print(snapshot_download(sys.argv[1], local_dir='{TMP}/model', max_workers=8))", repo], check=False)
+    if r.returncode == 0:
+        mdir = f"{TMP}/model"
+        say("model downloaded from", repo)
+        break
+assert mdir, "model download failed for all of " + str(CFG["repos"])
+
+slug = CFG["slug"]
+vlog = f"{WORK}/results/vllm_{slug}.log"
+env = dict(os.environ, VLLM_USE_FLASHINFER_SAMPLER="0")
+server = subprocess.Popen([VPY, "-m", "vllm.entrypoints.openai.api_server", "--model", mdir, "--served-model-name", slug,
+                           "--host", "127.0.0.1", "--port", "8000", "--max-model-len", str(CFG["max_model_len"]),
+                           "--gpu-memory-utilization", "0.92", "--dtype", "half",
+                           "--tensor-parallel-size", str(min(ngpu, 2))], stdout=open(vlog, "w"), stderr=subprocess.STDOUT, env=env)
+
+
+def ready():
+    try:
+        urllib.request.urlopen("http://127.0.0.1:8000/v1/models", timeout=5)
+        return True
+    except Exception:
+        return False
+
+
+for _ in range(240):
+    if ready() or server.poll() is not None:
+        break
+    time.sleep(10)
+if not ready():
+    sh(f"tail -60 {vlog}", check=False)
+    raise SystemExit("vLLM did not start")
+say("vLLM ready")
+val.wait()
+sh(f"grep -c '^OK' {WORK}/results/validate.txt; grep '^BAD' {WORK}/results/validate.txt", check=False)
+
+# ------------------------------------------------------------------ generation
+os.environ.update(SECPIPE_BASE_URL="http://127.0.0.1:8000/v1", SECPIPE_API_KEY="EMPTY", SECPIPE_MODEL=slug,
+                  SECPIPE_MAX_TOKENS=str(CFG["max_tokens"]), SECPIPE_TIMEOUT="5400", SECPIPE_LIGHT="1",
+                  SECPIPE_DEADLINE=str(T0 + CFG["budget_h"] * 3600))
+if CFG.get("system_prefix"):
+    os.environ["SECPIPE_SYSTEM_PREFIX_FILE"] = f"{proj}/labpc/prompts/codev_r1_system.txt"
+res = f"{proj}/results"
+os.makedirs(res, exist_ok=True)
+base, rep = f"{res}/gen_{slug}_base.jsonl", f"{res}/gen_{slug}_repair.jsonl"
+for prev in glob.glob(f"/kaggle/input/**/gen_{slug}_*.jsonl", recursive=True):      # resume from an earlier session
+    dst = f"{res}/{os.path.basename(prev)}"
+    if not os.path.exists(dst):
+        shutil.copy(prev, dst)
+        say("resuming from", prev, sum(1 for _ in open(dst)), "records")
+
+
+def generate(out, extra):
+    cmd = (f"cd {proj} && {sys.executable} -m secpipe generate --out {out} --workers {CFG['workers']} "
+           f"--temperature 0.6 {extra}" + (f" --tasks '{CFG['tasks']}'" if CFG.get("tasks") else ""))
+    say("$", cmd)
+    p = subprocess.Popen(cmd, shell=True, stdout=open(out + ".log", "a"), stderr=subprocess.STDOUT)
+    last = 0
+    while p.poll() is None:
+        time.sleep(30)
+        if time.time() - last > 600:
+            last = time.time()
+            n = sum(1 for _ in open(out)) if os.path.exists(out) else 0
+            say(f"{os.path.basename(out)}: {n} conversations done")
+            shutil.copy(out, f"{WORK}/results/") if n else None
+    sh(f"tail -3 {out}.log", check=False)
+    for f in (out, out + ".log"):
+        if os.path.exists(f):
+            shutil.copy(f, f"{WORK}/results/")
+
+
+generate(base, f"--strategies vanilla --samples {CFG['base_samples']} --rounds 0")
+generate(rep, f"--strategies {CFG.get('arms', 'tb_feedback,cex_trace_only,cex_pa')} --samples {CFG['branch_samples']} --rounds {CFG['rounds']} --branch-from {base}")
+server.terminate()
+for f in (base, rep):
+    if os.path.exists(f):
+        rs = [json.loads(l) for l in open(f)]
+        say(os.path.basename(f), "records", len(rs), "errors", sum("error" in r for r in rs))
+        for r in rs:
+            if "error" in r:
+                say("first error:", r["error"][-800:])
+                break
+say("DONE; deadline reached" if time.time() > T0 + CFG["budget_h"] * 3600 else "DONE; grid complete")

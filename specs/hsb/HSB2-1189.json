@@ -1,0 +1,58 @@
+{
+ "task_id": "HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6",
+ "bench": "hsb",
+ "case": "cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, if `hw_lock` is high, `mux_out` shall retain its current value regardless of the state of `sys_en` or `cpu_wen`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "mux_out"
+   ],
+   "denied": "hw_lock"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "mux_out"
+   ],
+   "allowed": "!hw_lock && sys_en && cpu_wen"
+  },
+  {
+   "name": "path_locked_no_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "mux_out"
+   ],
+   "denied": "hw_lock && sys_en && !cpu_wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_sys_disabled",
+   "template": "deny_unchanged",
+   "protected": [
+    "mux_out"
+   ],
+   "denied": "hw_lock && !sys_en",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "mux_out"
+   ],
+   "denied": "hw_lock && sys_en && cpu_wen",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

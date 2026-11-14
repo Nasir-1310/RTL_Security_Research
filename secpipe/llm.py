@@ -24,7 +24,8 @@ class OpenAIBackend(Backend):
         from openai import OpenAI
         self.model = model or os.environ["SECPIPE_MODEL"]
         self.client = OpenAI(base_url=base_url or os.environ.get("SECPIPE_BASE_URL"),
-                             api_key=api_key or os.environ.get("SECPIPE_API_KEY", "EMPTY"))
+                             api_key=api_key or os.environ.get("SECPIPE_API_KEY", "EMPTY"),
+                             timeout=float(os.environ.get("SECPIPE_TIMEOUT", "600")), max_retries=0)
         self.extra_body = extra_body
 
     def chat(self, messages, temperature=0.6, max_tokens=8192, seed=None):

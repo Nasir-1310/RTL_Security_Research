@@ -1,0 +1,68 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1256/8",
+ "bench": "secrtl",
+ "case": "CWE-1256/8",
+ "cwe": "CWE-1256",
+ "depth": 20,
+ "obligation_nl": "The hardware-feature register must only be configurable by a privileged (policy-qualified) write. (Authorized := wen && (addr == 8'h1C) && policy_en && sideband; protected outputs: extclk_sel.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "extclk_sel"
+   ],
+   "denied": "(wen && (addr == 8'h1C)) && (!(policy_en) || !(sideband))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "extclk_sel"
+   ],
+   "allowed": "wen && (addr == 8'h1C) && policy_en && sideband"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "extclk_sel"
+   ],
+   "denied": "(wen && (addr == 8'h1C)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_sideband",
+   "template": "deny_unchanged",
+   "protected": [
+    "extclk_sel"
+   ],
+   "denied": "(wen && (addr == 8'h1C)) && !(sideband)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "extclk_sel"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "extclk_sel"
+   ],
+   "denied": "wen && !(addr == 8'h1C)",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

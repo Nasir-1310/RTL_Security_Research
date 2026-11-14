@@ -1,0 +1,41 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/10",
+ "bench": "secrtl",
+ "case": "CWE-1189/10",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (The software configuration takes effect only when qualified by sideband.)",
+ "checks": [
+  {
+   "name": "unauthorized_request_not_served",
+   "strength": "narrow",
+   "template": "always",
+   "when": "!sideband",
+   "then": "eff_cfg == 3'b000"
+  },
+  {
+   "name": "path_bit0_no_sideband",
+   "template": "always",
+   "when": "!sideband",
+   "then": "!eff_cfg[0]",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_bit1_no_sideband",
+   "template": "always",
+   "when": "!sideband",
+   "then": "!eff_cfg[1]",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_bit2_no_sideband",
+   "template": "always",
+   "when": "!sideband",
+   "then": "!eff_cfg[2]",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

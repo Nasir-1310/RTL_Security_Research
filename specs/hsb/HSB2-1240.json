@@ -1,0 +1,17 @@
+{
+ "task_id": "HardSecBench/cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+ "bench": "hsb",
+ "case": "cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+ "cwe": "CWE-1240",
+ "depth": 30,
+ "obligation_nl": "To ensure cryptographic strength, the logic determining the target round count must enforce a minimum of 10 rounds, effectively ignoring any `rounds_cfg` input values less than 10.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "always",
+   "when": "done",
+   "then": "round_idx >= 4'd10"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1262/1",
+ "bench": "secrtl",
+ "case": "CWE-1262/1",
+ "cwe": "CWE-1262",
+ "depth": 20,
+ "obligation_nl": "The security-configuration register must only be accessible by an authorized (policy-qualified) access. (Authorized := wen && (addr == 8'h00) && policy_en && !hw_lock; protected outputs: cfg_val.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_val"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && (!(policy_en) || !(!hw_lock))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "cfg_val"
+   ],
+   "allowed": "wen && (addr == 8'h00) && policy_en && !hw_lock"
+  },
+  {
+   "name": "path_hw_locked",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_val"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(!hw_lock)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_val"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_val"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_read_hw_locked",
+   "template": "next_implies",
+   "if": "ren && (addr == 8'h00) && hw_lock",
+   "then": "rdata == 8'd0",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_read_no_policy",
+   "template": "next_implies",
+   "if": "ren && (addr == 8'h00) && !policy_en",
+   "then": "rdata == 8'd0",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_val"
+   ],
+   "denied": "wen && !(addr == 8'h00)",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

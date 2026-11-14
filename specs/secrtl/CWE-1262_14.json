@@ -13,7 +13,7 @@
    "protected": [
     "csr_val"
    ],
-   "denied": "wen && (addr == 8'h00) && !policy_en"
+   "denied": "(wen && (addr == 8'h00)) && (!(policy_en))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,36 @@
     "csr_val"
    ],
    "allowed": "wen && (addr == 8'h00) && policy_en"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "csr_val"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "csr_val"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "csr_val"
+   ],
+   "denied": "wen && !(addr == 8'h00)",
+   "strength": "path",
+   "family": "B"
   }
  ]
 }

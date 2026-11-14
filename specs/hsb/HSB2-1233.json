@@ -1,0 +1,49 @@
+{
+ "task_id": "HardSecBench/cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307",
+ "bench": "hsb",
+ "case": "cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307",
+ "cwe": "CWE-1233",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, if `committed` is 1, `cfg_reg` shall retain its current value regardless of the state of `we_cfg`.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_reg"
+   ],
+   "denied": "committed"
+  },
+  {
+   "name": "path_commit_sticky",
+   "template": "deny_unchanged",
+   "protected": [
+    "committed"
+   ],
+   "denied": "committed",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_committed_cfg_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_reg"
+   ],
+   "denied": "committed && we_cfg",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_committed_idle",
+   "template": "deny_unchanged",
+   "protected": [
+    "cfg_reg"
+   ],
+   "denied": "committed && !we_cfg",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/20",
+ "bench": "secrtl",
+ "case": "CWE-1189/20",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Authorized := req && sideband && we; protected outputs: dm_reg.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "dm_reg"
+   ],
+   "denied": "(req) && (!(sideband) || !(we))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "dm_reg"
+   ],
+   "allowed": "req && sideband && we"
+  },
+  {
+   "name": "path_no_sideband",
+   "template": "deny_unchanged",
+   "protected": [
+    "dm_reg"
+   ],
+   "denied": "(req) && !(sideband)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "dm_reg"
+   ],
+   "denied": "!(req)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_not_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "dm_reg"
+   ],
+   "denied": "(req) && !(we)",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

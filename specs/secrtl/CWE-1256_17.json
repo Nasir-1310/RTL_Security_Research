@@ -13,7 +13,7 @@
    "protected": [
     "flash_pd_ctl"
    ],
-   "denied": "wen && (addr == 8'h14) && !(policy_en && sideband)"
+   "denied": "(wen && (addr == 8'h14)) && (!(policy_en) || !(sideband))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,46 @@
     "flash_pd_ctl"
    ],
    "allowed": "wen && (addr == 8'h14) && policy_en && sideband"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "flash_pd_ctl"
+   ],
+   "denied": "(wen && (addr == 8'h14)) && !(policy_en)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_sideband",
+   "template": "deny_unchanged",
+   "protected": [
+    "flash_pd_ctl"
+   ],
+   "denied": "(wen && (addr == 8'h14)) && !(sideband)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "flash_pd_ctl"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "flash_pd_ctl"
+   ],
+   "denied": "wen && !(addr == 8'h14)",
+   "strength": "path",
+   "family": "A"
   }
  ]
 }

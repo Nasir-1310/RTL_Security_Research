@@ -1,0 +1,21 @@
+{
+ "task_id": "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
+ "bench": "hsb",
+ "case": "cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
+ "cwe": "CWE-1257",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, if `secure_access` is low, `config_reg` shall retain its current value, preventing any write operations regardless of the state of `cs`, `we`, or `addr`. This security condition must apply to both the primary address (`8'h10`) and the aliased address (`8'h90`) to prevent access control bypass via the legacy path.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "shadow",
+   "comb_read": true,
+   "write": "secure_access && cs && we && ((addr == 8'h10) || (addr == 8'h90))",
+   "wdata": "wdata",
+   "read": "cs && ((addr == 8'h10) || (addr == 8'h90))",
+   "rdata": "rdata",
+   "init": "8'h00"
+  }
+ ]
+}

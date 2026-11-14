@@ -1,0 +1,98 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/14",
+ "bench": "secrtl",
+ "case": "CWE-1189/14",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Authorized := wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10; protected outputs: gpio_hi.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_hi"
+   ],
+   "denied": "(wen && addr) && (!(fab_id != 2'b00) || !(fab_id != 2'b01) || !(fab_id != 2'b10))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "gpio_hi"
+   ],
+   "allowed": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
+  },
+  {
+   "name": "path_fab_id_00",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_hi"
+   ],
+   "denied": "(wen && addr) && !(fab_id != 2'b00)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_fab_id_01",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_hi"
+   ],
+   "denied": "(wen && addr) && !(fab_id != 2'b01)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_fab_id_10",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_hi"
+   ],
+   "denied": "(wen && addr) && !(fab_id != 2'b10)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_lo_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_lo"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_lo_on_hi_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_lo"
+   ],
+   "denied": "wen && addr",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_hi"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "gpio_hi"
+   ],
+   "denied": "wen && !addr",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

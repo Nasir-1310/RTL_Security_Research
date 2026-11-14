@@ -13,7 +13,7 @@
    "protected": [
     "hw_event"
    ],
-   "denied": "wen && (addr == 8'h20) && !policy_en"
+   "denied": "(wen && (addr == 8'h20)) && (!(policy_en))"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -23,6 +23,36 @@
     "hw_event"
    ],
    "allowed": "wen && (addr == 8'h20) && policy_en"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "hw_event"
+   ],
+   "denied": "(wen && (addr == 8'h20)) && !(policy_en)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "hw_event"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "hw_event"
+   ],
+   "denied": "wen && !(addr == 8'h20)",
+   "strength": "path",
+   "family": "A"
   }
  ]
 }

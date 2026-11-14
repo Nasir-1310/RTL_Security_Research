@@ -1,0 +1,58 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1256/20",
+ "bench": "secrtl",
+ "case": "CWE-1256/20",
+ "cwe": "CWE-1256",
+ "depth": 20,
+ "obligation_nl": "The hardware-feature register must only be configurable by a privileged (policy-qualified) write. (Authorized := wen && (addr == 8'h00) && policy_en; protected outputs: periph_rst.)",
+ "checks": [
+  {
+   "name": "denied_write_has_no_effect",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "periph_rst"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && (!(policy_en))"
+  },
+  {
+   "name": "only_authorized_writes_modify",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "periph_rst"
+   ],
+   "allowed": "wen && (addr == 8'h00) && policy_en"
+  },
+  {
+   "name": "path_no_policy",
+   "template": "deny_unchanged",
+   "protected": [
+    "periph_rst"
+   ],
+   "denied": "(wen && (addr == 8'h00)) && !(policy_en)",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_no_strobe",
+   "template": "deny_unchanged",
+   "protected": [
+    "periph_rst"
+   ],
+   "denied": "!wen",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_wrong_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "periph_rst"
+   ],
+   "denied": "wen && !(addr == 8'h00)",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}

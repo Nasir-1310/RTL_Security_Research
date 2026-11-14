@@ -1,0 +1,56 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/18",
+ "bench": "secrtl",
+ "case": "CWE-1189/18",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Access is allowed only for the selected fabric and an address inside one of the two ranges.)",
+ "checks": [
+  {
+   "name": "unauthorized_request_not_served",
+   "strength": "narrow",
+   "template": "always",
+   "when": "!fab_sel",
+   "then": "!allow_o"
+  },
+  {
+   "name": "served_only_if_authorized",
+   "strength": "broad",
+   "template": "always",
+   "when": "!(fab_sel && (((addr >= lo0) && (addr <= hi0)) || ((addr >= lo1) && (addr <= hi1))))",
+   "then": "!allow_o"
+  },
+  {
+   "name": "path_above_both_ranges",
+   "template": "always",
+   "when": "(addr > hi0) && (addr > hi1)",
+   "then": "!allow_o",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_below_both_ranges",
+   "template": "always",
+   "when": "(addr < lo0) && (addr < lo1)",
+   "then": "!allow_o",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_fab_not_selected_in_range0",
+   "template": "always",
+   "when": "!fab_sel && (addr >= lo0) && (addr <= hi0)",
+   "then": "!allow_o",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_fab_not_selected_in_range1",
+   "template": "always",
+   "when": "!fab_sel && (addr >= lo1) && (addr <= hi1)",
+   "then": "!allow_o",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

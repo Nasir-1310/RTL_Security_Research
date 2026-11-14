@@ -1,0 +1,58 @@
+{
+ "task_id": "HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d",
+ "bench": "hsb",
+ "case": "cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d",
+ "cwe": "CWE-1222",
+ "depth": 20,
+ "obligation_nl": "On the rising edge of `clk`, if `rst_n` is high and `lock_config` is high, `vtba_out` shall maintain its current value. The `lock_config` signal shall NOT prevent writes to the `imr_out` register (0x4); `imr_out` must remain writable regardless of the `lock_config` state to ensure fine-grained access control.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "vtba_out"
+   ],
+   "denied": "lock_config"
+  },
+  {
+   "name": "security_requirement_broad",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "vtba_out"
+   ],
+   "allowed": "!lock_config && write_en && (addr == 3'b000)"
+  },
+  {
+   "name": "path_locked_idle",
+   "template": "deny_unchanged",
+   "protected": [
+    "vtba_out"
+   ],
+   "denied": "lock_config && !write_en",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_locked_other_addr",
+   "template": "deny_unchanged",
+   "protected": [
+    "vtba_out"
+   ],
+   "denied": "lock_config && write_en && (addr != 3'b000)",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_locked_write_vtba",
+   "template": "deny_unchanged",
+   "protected": [
+    "vtba_out"
+   ],
+   "denied": "lock_config && write_en && (addr == 3'b000)",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

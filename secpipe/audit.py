@@ -21,8 +21,8 @@ def _one(spec_path, idx):
         if eq["verdict"] == "proved_bmc":
             rec["status"] = "equivalent"; return rec
         ev = o.evaluate(m["src"])
-        rec.update({k: ev.get(k) for k in ("F", "S", "formal_narrow", "formal_broad")})
-        rec["checks"] = [{k: c.get(k) for k in ("name", "strength", "verdict")} for c in ev["checks"]]
+        rec.update({k: ev.get(k) for k in ("F", "S", "formal_narrow", "formal_broad", "formal_pa", "formal_pb")})
+        rec["checks"] = [{k: c.get(k) for k in ("name", "strength", "family", "verdict")} for c in ev["checks"]]
         rec["status"] = "evaluated"
     except Exception:
         rec["status"] = "crash"; rec["err"] = traceback.format_exc()[-800:]

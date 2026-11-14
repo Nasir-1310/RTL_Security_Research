@@ -1,0 +1,59 @@
+{
+ "task_id": "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+ "bench": "hsb",
+ "case": "cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+ "cwe": "CWE-1231",
+ "depth": 20,
+ "obligation_nl": "Once set, the `lock_bit` shall remain set until a system reset occurs; it must not be clearable by any input signal, including `jtag_enable`. On the rising edge of `clk`, if `rst_n` is high (inactive) and the internal `lock_bit` is 1, the `boot_vector` register shall retain its current value, ignoring any assertion of `write_en` or `jtag_enable`. The `jtag_enable` signal must not override the lock enforcement logic.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "lock_status"
+  },
+  {
+   "name": "path_lock_sticky",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "lock_status",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_lock_sticky_jtag",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "lock_status && jtag_enable",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_locked_write",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "lock_status && write_en && !jtag_enable",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_locked_write_jtag",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "lock_status && write_en && jtag_enable",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

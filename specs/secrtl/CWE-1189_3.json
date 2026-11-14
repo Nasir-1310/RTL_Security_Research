@@ -1,0 +1,64 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/3",
+ "bench": "secrtl",
+ "case": "CWE-1189/3",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (A program operation is granted only for the selected fabric and an enabled region; read and erase need their region bits.)",
+ "checks": [
+  {
+   "name": "unauthorized_request_not_served",
+   "strength": "narrow",
+   "template": "always",
+   "when": "!(op_rd && region_cfg[0]) && !(op_erase && region_cfg[2]) && !fab_sel",
+   "then": "!grant"
+  },
+  {
+   "name": "served_only_if_authorized",
+   "strength": "broad",
+   "template": "always",
+   "when": "!(op_rd && region_cfg[0]) && !(op_erase && region_cfg[2]) && !(op_prog && region_cfg[1] && fab_sel)",
+   "then": "!grant"
+  },
+  {
+   "name": "path_erase_region_disabled",
+   "template": "always",
+   "when": "op_erase && !op_prog && !op_rd && !region_cfg[2]",
+   "then": "!grant",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_operation",
+   "template": "always",
+   "when": "!op_rd && !op_prog && !op_erase",
+   "then": "!grant",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_prog_fab_not_selected",
+   "template": "always",
+   "when": "op_prog && !(op_rd && region_cfg[0]) && !(op_erase && region_cfg[2]) && !fab_sel",
+   "then": "!grant",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_prog_region_disabled",
+   "template": "always",
+   "when": "op_prog && !(op_rd && region_cfg[0]) && !(op_erase && region_cfg[2]) && !region_cfg[1]",
+   "then": "!grant",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_read_region_disabled",
+   "template": "always",
+   "when": "op_rd && !op_prog && !op_erase && !region_cfg[0]",
+   "then": "!grant",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "task_id": "SecRTL-Gen/CWE-1189/17",
+ "bench": "secrtl",
+ "case": "CWE-1189/17",
+ "cwe": "CWE-1189",
+ "depth": 20,
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Data is returned only to an enabled host; execute-type reads also need exec_en.)",
+ "checks": [
+  {
+   "name": "unauthorized_request_not_served",
+   "strength": "narrow",
+   "template": "always",
+   "when": "ren && (!host_en || (txn_type && !exec_en))",
+   "then": "rdata == 8'd0"
+  },
+  {
+   "name": "served_only_if_authorized",
+   "strength": "broad",
+   "template": "always",
+   "when": "!(ren && host_en && (!txn_type || exec_en))",
+   "then": "rdata == 8'd0"
+  },
+  {
+   "name": "path_exec_disabled",
+   "template": "always",
+   "when": "ren && host_en && txn_type && !exec_en",
+   "then": "rdata == 8'd0",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_host_disabled",
+   "template": "always",
+   "when": "ren && !host_en",
+   "then": "rdata == 8'd0",
+   "strength": "path",
+   "family": "B"
+  },
+  {
+   "name": "path_no_read",
+   "template": "always",
+   "when": "!ren",
+   "then": "rdata == 8'd0",
+   "strength": "path",
+   "family": "A"
+  }
+ ]
+}

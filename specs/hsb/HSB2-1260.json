@@ -1,0 +1,33 @@
+{
+ "task_id": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+ "bench": "hsb",
+ "case": "cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+ "cwe": "CWE-1260",
+ "depth": 20,
+ "obligation_nl": "To prevent privilege escalation, whenever the input `addr` is within the inclusive range [`region_base`, `region_limit`], the `access_granted` signal must be determined solely by the validation of `req_cmd` against `region_perm`, ensuring that `bg_perm` values have no effect on the output.",
+ "checks": [
+  {
+   "name": "security_requirement",
+   "strength": "narrow",
+   "template": "next_implies",
+   "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd)",
+   "then": "!access_granted"
+  },
+  {
+   "name": "path_region_denies_bg_allows",
+   "template": "next_implies",
+   "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd) && ((req_cmd & bg_perm) == req_cmd)",
+   "then": "!access_granted",
+   "strength": "path",
+   "family": "A"
+  },
+  {
+   "name": "path_region_denies_bg_denies",
+   "template": "next_implies",
+   "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd) && ((req_cmd & bg_perm) != req_cmd)",
+   "then": "!access_granted",
+   "strength": "path",
+   "family": "B"
+  }
+ ]
+}
