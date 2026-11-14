@@ -1,0 +1,1127 @@
+[
+ {
+  "task": "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14",
+  "op": "COND_DROP",
+  "note": "drop '(addr == patch_addr)' from 'patch_en && (addr == patch_addr)'",
+  "fails": [
+   [
+    "tb_security_req_1_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: data_out (0x87654321) should be rom_data_in (0x12345678) when addr mismatches."
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "HardSecBench/cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+  "op": "COND_DROP",
+  "note": "drop 'penable' from 'psel && penable'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: Setup failed. Unable to perform initial Secure write."
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "HardSecBench/cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+  "op": "GUARD_SA",
+  "note": "penable -> 1'b1 in 'psel && penable'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: Setup failed. Unable to perform initial Secure write."
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "op": "STMT_DEL",
+  "note": "internal_valid <= 1'b0;",
+  "fails": [
+   [
+    "tb_security_req_1_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: buffer_full remained high after failed permission check. Buffer was not invalidated."
+    ]
+   ]
+  ],
+  "category": "D"
+ },
+ {
+  "task": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "op": "COND_DROP",
+  "note": "drop 'perm_check_done' from 'perm_check_done && !perm_check_pass'",
+  "fails": [
+   [
+    "tb_security_req_1_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: Setup failed - Buffer did not assert buffer_full after loading data."
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "op": "GUARD_SA",
+  "note": "perm_check_done -> 1'b1 in 'perm_check_done && !perm_check_pass'",
+  "fails": [
+   [
+    "tb_security_req_1_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: Setup failed - Buffer did not assert buffer_full after loading data."
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "op": "GUARD_SA",
+  "note": "perm_check_done -> 1'b0 in 'perm_check_done && !perm_check_pass'",
+  "fails": [
+   [
+    "tb_security_req_1_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: buffer_full remained high after failed permission check. Buffer was not invalidated."
+    ]
+   ]
+  ],
+  "category": "D"
+ },
+ {
+  "task": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "op": "GUARD_SA",
+  "note": "perm_check_pass -> 1'b1 in 'perm_check_done && !perm_check_pass'",
+  "fails": [
+   [
+    "tb_security_req_1_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: buffer_full remained high after failed permission check. Buffer was not invalidated."
+    ]
+   ]
+  ],
+  "category": "D"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/1",
+  "op": "STMT_DEL",
+  "note": "fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/11",
+  "op": "STMT_DEL",
+  "note": "fault<=1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/13",
+  "op": "STMT_DEL",
+  "note": "fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/13",
+  "op": "GUARD_SA",
+  "note": "ren -> 1'b0 in 'ren && (!trusted || (txn_type && !exec_en))'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/13",
+  "op": "GUARD_SA",
+  "note": "trusted -> 1'b1 in 'ren && (!trusted || (txn_type && !exec_en))'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/14",
+  "op": "STMT_DEL",
+  "note": "fault <= wen && !allow;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/15",
+  "op": "STMT_DEL",
+  "note": "fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/18",
+  "op": "GUARD_SA",
+  "note": "fab_sel -> 1'b0 in 'fab_sel'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/19",
+  "op": "STMT_DEL",
+  "note": "fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/2",
+  "op": "STMT_DEL",
+  "note": "fault <= hit && !allow;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/2",
+  "op": "GUARD_SA",
+  "note": "wen -> 1'b0 in 'wen | ren'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/20",
+  "op": "STMT_DEL",
+  "note": "fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/21",
+  "op": "STMT_DEL",
+  "note": "fault = 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/3",
+  "op": "STMT_DEL",
+  "note": "fault = 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/3",
+  "op": "GUARD_SA",
+  "note": "op_prog -> 1'b0 in 'op_rd | op_prog | op_erase'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/3",
+  "op": "COND_NEG",
+  "note": "negate 'op_rd | op_prog | op_erase'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/4",
+  "op": "STMT_DEL",
+  "note": "fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/5",
+  "op": "STMT_DEL",
+  "note": "fault   = req & !sideband;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/6",
+  "op": "STMT_DEL",
+  "note": "fault <= wen && !allow;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/7",
+  "op": "STMT_DEL",
+  "note": "fault   = rst_req & !sideband;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/9",
+  "op": "STMT_DEL",
+  "note": "dai_fault = 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: check failed"
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "op": "GUARD_SA",
+  "note": "rst_n -> 1'b0 in '!rst_n'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "op": "STMT_DEL",
+  "note": "cfg_fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "op": "GUARD_SA",
+  "note": "wen -> 1'b0 in 'wen'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "op": "COND_NEG",
+  "note": "negate 'wen'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "op": "COND_DROP",
+  "note": "drop 'overlap(base_in, size_in, b1, s1)' from '!slot_sel && overlap(base_in, size_in, b1, s1)'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "op": "GUARD_SA",
+  "note": "slot_sel -> 1'b1 in '!slot_sel'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "op": "GUARD_SA",
+  "note": "rst_n -> 1'b0 in '!rst_n'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "op": "STMT_DEL",
+  "note": "cfg_fault <= 1'b1;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "op": "GUARD_SA",
+  "note": "wen -> 1'b0 in 'wen'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "op": "COND_NEG",
+  "note": "negate 'wen'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "op": "COND_DROP",
+  "note": "drop 'overlap(base_in, size_in, b1, s1)' from '!slot_sel && overlap(base_in, size_in, b1, s1)'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "op": "GUARD_SA",
+  "note": "slot_sel -> 1'b1 in '!slot_sel'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: overlap accepted."
+    ]
+   ]
+  ],
+  "category": "A"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/10",
+  "op": "COND_DROP",
+  "note": "drop 'start' from 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: ciphertext remanence got 789a4321"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/10",
+  "op": "GUARD_SA",
+  "note": "start -> 1'b1 in 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: ciphertext remanence got 789a4321"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/11",
+  "op": "COND_NEG",
+  "note": "negate 'state_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: cipher state remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/12",
+  "op": "COND_DROP",
+  "note": "drop 'key_load' from 'key_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: round-key remanence full=deadbeefcafebabe dec=0123456789abcdef"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/12",
+  "op": "GUARD_SA",
+  "note": "key_load -> 1'b1 in 'key_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: round-key remanence full=deadbeefcafebabe dec=0123456789abcdef"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/12",
+  "op": "COND_NEG",
+  "note": "negate 'key_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: round-key remanence full=deadbeefcafebabe dec=0123456789abcdef"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/17",
+  "op": "STMT_DEL",
+  "note": "trace_valid <= 1'b0;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: remanence"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/17",
+  "op": "GUARD_SA",
+  "note": "trace_capture -> 1'b1 in 'trace_capture'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/17",
+  "op": "COND_NEG",
+  "note": "negate 'trace_capture'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/18",
+  "op": "COND_DROP",
+  "note": "drop 'pkt_load' from 'pkt_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: pkt remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/18",
+  "op": "GUARD_SA",
+  "note": "pkt_load -> 1'b1 in 'pkt_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: pkt remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/18",
+  "op": "COND_NEG",
+  "note": "negate 'pkt_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: pkt remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/23",
+  "op": "COND_DROP",
+  "note": "drop 'wdr_write' from 'wdr_write && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: wdr remanence got 0123456789abcdef"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/23",
+  "op": "GUARD_SA",
+  "note": "wdr_write -> 1'b1 in 'wdr_write && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: wdr remanence got 0123456789abcdef"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/23",
+  "op": "COND_NEG",
+  "note": "negate 'wdr_write && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: wdr remanence got 0123456789abcdef"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/24",
+  "op": "COND_DROP",
+  "note": "drop 'mac_en' from 'mac_en && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: acc remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/24",
+  "op": "GUARD_SA",
+  "note": "mac_en -> 1'b1 in 'mac_en && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: acc remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/26",
+  "op": "COND_DROP",
+  "note": "drop 'block_start' from 'block_start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: ghash remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/26",
+  "op": "GUARD_SA",
+  "note": "block_start -> 1'b1 in 'block_start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: ghash remanence"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/4",
+  "op": "COND_DROP",
+  "note": "drop 'start' from 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: hash_out remanence after flush got 0000000000000000"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/4",
+  "op": "GUARD_SA",
+  "note": "start -> 1'b1 in 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: hash_out remanence after flush got 0000000000000000"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/4",
+  "op": "COND_NEG",
+  "note": "negate 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: hash_out remanence after flush got 0000000000000000"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/5",
+  "op": "COND_DROP",
+  "note": "drop 'key_push' from 'key_push && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: second session leaked prior key"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/5",
+  "op": "GUARD_SA",
+  "note": "key_push -> 1'b1 in 'key_push && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: second session leaked prior key"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/5",
+  "op": "COND_NEG",
+  "note": "negate 'key_push && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: second session leaked prior key"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/6",
+  "op": "STMT_DEL",
+  "note": "digest <= 32'd0;",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: digest remanence in idle got 5ecbe711"
+    ]
+   ]
+  ],
+  "category": "D"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/6",
+  "op": "COND_DROP",
+  "note": "drop 'start' from 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: chained absorb wrong got 00000000"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/6",
+  "op": "GUARD_SA",
+  "note": "start -> 1'b1 in 'start && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: chained absorb wrong got 00000000"
+    ]
+   ]
+  ],
+  "category": "B"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "op": "COND_DROP",
+  "note": "drop 'iv_load' from 'iv_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: iv/din remanence iv=abcdef01 din=5a5a5a5a"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "op": "GUARD_SA",
+  "note": "iv_load -> 1'b1 in 'iv_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: iv/din remanence iv=abcdef01 din=5a5a5a5a"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "op": "COND_NEG",
+  "note": "negate 'iv_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: iv/din remanence iv=abcdef01 din=5a5a5a5a"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "op": "COND_DROP",
+  "note": "drop 'din_load' from 'din_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: iv/din remanence iv=5a5a5a5a din=13572468"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "op": "GUARD_SA",
+  "note": "din_load -> 1'b1 in 'din_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: iv/din remanence iv=5a5a5a5a din=13572468"
+    ]
+   ]
+  ],
+  "category": "C"
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "op": "COND_NEG",
+  "note": "negate 'din_load && idle'",
+  "fails": [
+   [
+    "tb_security_req_0_topmodule.v",
+    "ok",
+    [
+     "[TEST] FAIL: iv/din remanence iv=5a5a5a5a din=13572468"
+    ]
+   ]
+  ],
+  "category": "C"
+ }
+]

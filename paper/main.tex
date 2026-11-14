@@ -253,10 +253,17 @@ numbers because the second depends on our path specifications, which encode the 
 benchmark's text. \NOTE{after human review, report the share of path checks that reviewers consider security-relevant}
 
 \textbf{Finding 3: false rejection is common.} One in five formally secure, functionally correct mutants fails the
-security testbench (21.1\%). In the pilot, the dominant cause was that a SecRTL-Gen testbench requires a specific denial
-signal rather than the absence of the protected effect. \PENDING{root-cause classification of all 75 false rejections}
-A verifier with both false acceptance and false rejection does not just add noise: when it is used for selection or
-repair, it can push generators toward designs that satisfy the test's idiom rather than the obligation.
+security testbench (21.1\%). We re-ran the security testbenches on all 75 and classified the failure messages. In 27
+cases the testbench requires a fault or denial indication (for example, a \texttt{fault} flag or a configuration-fault
+bit) rather than the absence of the protected effect; the denied access has no effect, but the design does not report
+it. In 30 cases (all CWE-226 tasks) the mutant ignores a load strobe and re-captures whatever is on its data input; the
+testbench keeps the secret on the input pins after the wipe and reports the re-captured value as remanence, although
+nothing stored before the wipe survives. These mutants are functional defects that the functional testbenches miss. In
+14 cases the security testbench checks functionality outside the stated obligation (for example, a set-up transaction
+fails). In 4 cases, in two tasks, our specification is weaker than the stated obligation (a buffer-invalidation flag and
+an idle-time output clear that we did not check); we count these as defects of our oracle and will strengthen the two
+specifications. A verifier with both false acceptance and false rejection does not just add noise: when it is used for
+selection or repair, it can push generators toward designs that satisfy the test's idiom rather than the obligation.
 
 \textbf{Finding 4: property families are separable.} Using the $P_A$ checks alone as a verifier misses 71.3\% of the
 mutants that violate $P_B$, and in 67 of 101 tasks some mutant violates only $P_A$ and another only $P_B$. This
@@ -377,10 +384,34 @@ The present study confirms that the raw gap was a task-composition effect.
 
 %=====================================================================================================================
 \section{Discussion}\label{sec:discussion}
-\PENDING{implications for benchmark designers (report formal or property-based security verdicts; publish mutation
-coverage of security harnesses; separate optimization verifiers from certification), for tool builders (certify with a
-property family the optimizer never sees), and for RLVR (reward precision bounds what RL can ship~\cite{rocnreroll}).}
+\textbf{For benchmark designers.} A security pass rate is only as sound as the instrument behind it, and the instrument can
+be wrong in both directions. Mutation coverage alone is a poor certificate: the same testbenches that miss 61\% of subtle
+insecure mutants catch about 90\% of the insecure designs that models actually produce (Finding~5), while one fifth of the
+designs they accept are insecure (Table~\ref{tab:select}). We suggest reporting, next to the pass rate, the precision of
+the security verdict on natural model output against an independent oracle, and formulating security harnesses as
+properties over the protected effect rather than over idioms such as a fault flag or a fixed stimulus sequence, which
+caused most false rejections in our audit.
 
+\textbf{For flows that optimize against a verifier.} Rejection sampling, best-of-$N$ and, in the limit, KL-regularized RL
+against a binary reward all converge to the verifier's precision on base samples~\cite{split,rocnreroll}. For the
+benchmark testbenches that precision is about 80\%, and our curves show that more samples do not improve it. Proving the
+stated obligation instead (V5) accepts almost as many designs (20--21\% of samples versus 21--25\%) and reduces the
+insecure share of accepted designs to 0.3--1.7\%. When a proof is not available, a property monitor driven by random
+stimulus recovered most testbench misses in our pilot and is a cheap intermediate step.
+
+\textbf{For repair loops.} We found no evidence that repairing against a security testbench steers designs into the
+testbench's blind spots; the failure messages appear to convey the intended protection. Formal counterexamples, which
+are often proposed as the safer signal~\cite{openformalrepair,verisure}, behave differently: the model tends to fix the
+scenario it is shown, and designs repaired against one obligation violate properties it never saw slightly more often than
+resampled designs. Certification should therefore use properties that the repair loop did not see, in the spirit of
+held-out tests in program repair~\cite{smith15,ahmed25}.
+
+\textbf{For researchers comparing strategies.} Repair and resampling succeed on different tasks. Raw comparisons of
+insecure shares across strategies mostly measure the task mix; our own pilot conclusion reversed after task matching. We
+recommend task-matched estimands, branching all strategies from the same first attempt, and enough base samples per task
+to estimate the per-task baseline.
+
+%=====================================================================================================================
 %=====================================================================================================================
 \section{Threats to Validity}\label{sec:threats}
 \textbf{Specifications.} The 125 specifications were written with LLM assistance from the golden designs and the task
@@ -396,7 +427,14 @@ long designs. Nine HardSecBench and 24 SecRTL-Gen tasks were used during pipelin
 \textbf{Models.} Two open model families on consumer GPUs; frontier models may behave differently.
 
 \section{Conclusion}
-\PENDING{after E2/E3.}
+Security testbenches for LLM-generated RTL are imperfect in a specific way: they miss most subtle violations, catch most
+of the gross omissions that models actually make, and still accept insecure designs about one time in five because
+insecure designs are common. Optimizing against them by resampling ships that precision deficit at every budget; repairing
+against them does not make it worse, whereas repairing against formal counterexamples slightly overfits to the property
+shown. An oracle that proves the stated obligation, validated by gates and replay, removes most of the deficit at almost
+no cost in accepted designs. We release the oracle, the 125 specifications with their property families, and all
+generated designs with verdicts, so that these measurements can be repeated for new models and verifiers.
+\PENDING{update with second repair batch}
 
 \section*{Data Availability}
 Oracle, specifications, mutation-audit records, generated designs and verdicts will be released.
