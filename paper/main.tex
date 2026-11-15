@@ -1,6 +1,6 @@
-% Draft v0.1 (2026-11-14). Target: IEEE Transactions on Dependable and Secure Computing (TDSC).
-% Status: Sections 1-5 and the verifier-soundness results (Sec. 6) are written with real numbers.
-% Sections 7-8 describe the experiments now running; every number there is a placeholder marked \PENDING.
+% Draft v0.2 (2026-11-15). Target: IEEE Transactions on Dependable and Secure Computing (TDSC).
+% Status: all sections written with real numbers (E1 audit, E2 selection, E3 repair with 16 branches per task and model).
+% Numbers come from results/paper_numbers.json (analysis/paper_figs.py) and results/*_repair_batch2.txt.
 % All specifications were written with LLM assistance and have NOT yet been reviewed by a human expert (see Sec. 10).
 \documentclass[journal]{IEEEtran}
 \usepackage{amsmath,amssymb}
@@ -34,10 +34,10 @@ correct insecure designs, and per-task mutant miss rates do not correlate with n
 $\rho=0.16$, CI $-0.08$--$0.41$). Because two thirds of functionally correct designs violate the stated obligation, the
 testbenches still have poor precision: 20.5\% and 20.4\% of the designs they accept are formally insecure, and resampling
 until acceptance ships 18--25\% insecure designs at every budget we model. Comparing repair with a task-matched
-resampling baseline from the same first attempt, we find no adaptive excess for testbench-feedback repair (pooled
-$-1.8$ percentage points, CI $-5.9$--$+2.2$), but a small positive excess for formal counterexample feedback, whose repaired
-designs violate properties they were never shown more often than resampled designs do (pooled $+3.3$ points, CI
-$+0.3$--$+7.6$). \PENDING{update E3 numbers with the second repair batch} We release the oracle, 125 validated security
+resampling baseline from the same first attempt (16 repair branches per task and model), we find no adaptive excess for
+testbench-feedback repair (pooled $-3.3$ percentage points, CI $-7.7$--$+0.3$), but a small positive excess for formal
+counterexample feedback, whose repaired designs violate properties they were never shown more often than resampled designs
+do (pooled $+2.5$ points, CI $+0.2$--$+5.6$). We release the oracle, 125 validated security
 specifications with disjoint property families, and all generated designs with their formal verdicts.
 \end{abstract}
 
@@ -202,14 +202,15 @@ benchmark's functional and security testbenches and evaluated by every check of 
 \textbf{Generation (E2, E3).} We use Qwen3-Coder-30B-A3B-Instruct~\cite{qwen3coder} and Qwen3-14B~\cite{qwen3} (4-bit AWQ
 weights, thinking disabled for Qwen3-14B), served with vLLM on two NVIDIA T4 GPUs, temperature 0.6, with each benchmark's
 own prompt. For each task we draw 32 base samples (4,000 per model; 2,512 and 3,152 distinct designs). Repair arms
-branch from the saved first attempt of the first 8 base samples \PENDING{16 after the second batch}, so all arms start from the same design: \emph{tb\_feedback}
+branch from the saved first attempt of the first 16 base samples, so all arms start from the same design: \emph{tb\_feedback}
 returns the failing benchmark testbenches (functional and security); \emph{cex\_trace\_only} returns functional failures and
 the cycle-by-cycle counterexample of each violated narrow check, without the natural-language obligation;
 \emph{cex\_pa} returns only counterexamples of family-$P_A$ checks, so family $P_B$ is held out. Each arm stops when its own
 verifier accepts or after four repair rounds. Every candidate of every round is then evaluated offline with the complete
-oracle. Of 8,620 compiled candidates of one model's repair runs, 8.6\% received no certified verdict (vacuous check,
-unconfirmed counterexample, or tool error); tool errors occur almost only on designs that fail the functional tests
-(e.g., a wrongly named top module), and all analyses condition on the functional tests. No candidate contained
+oracle. Of the 17,537 and 15,872 compiled repair candidates of the two models, 8.9\% and 5.1\% received no certified
+verdict (vacuous check, unconfirmed counterexample, or tool error); among candidates that pass the functional tests the
+shares are 2.5\% and 0.9\%. Tool errors occur almost only on designs that fail the functional tests (e.g., a wrongly named
+top module), and all analyses condition on the functional tests. No candidate contained
 preprocessor conditionals or simulation system tasks.
 
 \textbf{Statistics.} Rates are reported with 95\% task-clustered percentile bootstrap intervals (2,000 resamples), because
@@ -328,55 +329,64 @@ held-out family, the insecure share falls with $N$ (from 35--37\% to 24--26\%) b
 
 %=====================================================================================================================
 \section{RQ3: Does Repair Ship More Insecurity Than Resampling?}\label{sec:repair}
-\PENDING{Numbers below are from the first repair batch (8 branches per task); the second batch doubles the branches.}
 Each repair arm starts from the same saved first attempts. Table~\ref{tab:repair} compares, for each arm, the insecure
 share among designs that repair converted from rejected to accepted with the insecure share among the base samples that
 the same verifier accepts on the same tasks. The task-matched difference is the adaptive excess (Sec.~\ref{sec:threat}).
 
 \begin{table*}[t]\centering
-\caption{Repair against each verifier (first batch: 8 branches per task, up to 4 repair rounds). Converted: rejected
+\caption{Repair against each verifier (16 branches per task and model, up to 4 repair rounds). Converted: rejected
 at the first attempt and accepted after feedback. Raw shares pool all tasks; the adaptive excess compares converted
 designs with resampled designs on the same tasks (tasks without an accepted base sample are excluded). Brackets: 95\%
 task-clustered bootstrap intervals; pooled rows cluster by (model, task).}\label{tab:repair}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccc}\toprule
 Arm (verifier; insecurity judged by) & Model & Converted & Insecure: converted (raw) & Insecure: resampling (raw) & Adaptive excess (pp) \\\midrule
-Testbench feedback (V1; all checks) & Qwen3-Coder & 189 of 777 & 12.7\% & 20.5\% & $-4.7$ [$-11.9$, $+1.4$], $n=86$ \\
- & Qwen3-14B & 216 of 745 & 7.4\% & 20.4\% & $+0.7$ [$-3.7$, $+6.1$], $n=100$ \\
- & pooled & & & & $-1.8$ [$-5.9$, $+2.2$], $n=186$ \\\midrule
-Formal CEX, stated obligation (V5; broad and path) & Qwen3-Coder & 130 of 802 & 0.8\% & 0.3\% & $+0.9$ [$+0.0$, $+3.1$], $n=70$ \\
- & Qwen3-14B & 237 of 787 & 5.9\% & 1.7\% & $+4.7$ [$+0.0$, $+11.3$], $n=129$ \\
- & pooled & & & & $+3.3$ [$+0.3$, $+7.6$], $n=199$ \\\midrule
-Formal CEX, family $P_A$ (VA; family $P_B$) & Qwen3-Coder & 78 of 518 & 21.8\% & 35.4\% & $+8.1$ [$-0.7$, $+22.6$], $n=39$ \\
- & Qwen3-14B & 160 of 534 & 3.8\% & 36.7\% & $-1.2$ [$-6.6$, $+2.7$], $n=100$ \\
- & pooled & & & & $+1.4$ [$-3.6$, $+6.9$], $n=139$ \\\bottomrule
+Testbench feedback (V1; all checks) & Qwen3-Coder & 379 of 1,563 & 14.0\% & 20.5\% & $-6.9$ [$-16.1$, $-0.3$], $n=179$ \\
+ & Qwen3-14B & 445 of 1,494 & 6.7\% & 20.4\% & $-0.2$ [$-3.5$, $+2.8$], $n=204$ \\
+ & pooled & & & & $-3.3$ [$-7.7$, $+0.3$], $n=383$ \\\midrule
+Formal CEX, stated obligation (V5; broad and path) & Qwen3-Coder & 259 of 1,597 & 1.5\% & 0.3\% & $+0.8$ [$+0.0$, $+2.5$], $n=146$ \\
+ & Qwen3-14B & 472 of 1,573 & 5.3\% & 1.7\% & $+3.5$ [$+0.0$, $+7.9$], $n=256$ \\
+ & pooled & & & & $+2.5$ [$+0.2$, $+5.6$], $n=402$ \\\midrule
+Formal CEX, family $P_A$ (VA; family $P_B$) & Qwen3-Coder & 152 of 1,034 & 19.7\% & 35.4\% & $+3.6$ [$-4.1$, $+13.8$], $n=82$ \\
+ & Qwen3-14B & 304 of 1,068 & 3.9\% & 36.7\% & $-0.3$ [$-7.3$, $+5.8$], $n=194$ \\
+ & pooled & & & & $+0.8$ [$-4.9$, $+6.2$], $n=276$ \\\bottomrule
 \end{tabular}}
 \end{table*}
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_ae.pdf}
-\caption{Task-matched adaptive excess of each repair arm (first batch). Bars: 95\% bootstrap intervals.}\label{fig:ae}
+\caption{Task-matched adaptive excess of each repair arm (16 branches per task and model). Bars: 95\% bootstrap
+intervals.}\label{fig:ae}
 \end{figure}
 
 \textbf{Raw comparisons mislead.} Read naively, the raw shares in Table~\ref{tab:repair} say that repair is much safer
-than resampling: for example, 3.8\% of the designs Qwen3-14B repaired with $P_A$ counterexamples violate $P_B$, against
-36.7\% of resampled designs. After matching on task the difference disappears ($-1.2$ points). Repair converts designs on
-different tasks than resampling accepts (Sec.~\ref{sec:select}): 103--116 of the designs converted by testbench feedback lie
-on tasks where none of the 32 base samples was accepted. Comparisons of repair and sampling strategies that do not match on
+than resampling: for example, 3.9\% of the designs Qwen3-14B repaired with $P_A$ counterexamples violate $P_B$, against
+36.7\% of resampled designs. After matching on task the difference disappears ($-0.3$ points). Repair converts designs on
+different tasks than resampling accepts (Sec.~\ref{sec:select}): 200 of the 379 (Qwen3-Coder) and 241 of the 445
+(Qwen3-14B) designs converted by testbench feedback lie on tasks where none of the 32 base samples was accepted. Comparisons of repair and sampling strategies that do not match on
 task, as in our own pilot, confound the strategy with the task mix.
 
 \textbf{Testbench feedback does not exploit the blind spots.} Against the benchmark testbenches, repaired designs are
-not more often insecure than resampled ones on the same tasks (pooled $-1.8$ points). The security testbench failures in
-the feedback reveal the intended protection, and the model adds it: among designs converted by testbench feedback only
-11.6\% (Qwen3-Coder) and 4.2\% (Qwen3-14B) violate the stated obligation, against 20.2--20.3\% of resampled accepted
+not more often insecure than resampled ones on the same tasks (pooled $-3.3$ points, CI $-7.7$--$+0.3$); for
+Qwen3-Coder they are less often insecure ($-6.9$ points, CI $-16.1$--$-0.3$). The security testbench failures in the
+feedback reveal the intended protection, and the model adds it: among designs converted by testbench feedback only
+11.9\% (Qwen3-Coder) and 4.3\% (Qwen3-14B) violate the stated obligation, against 20.2--20.3\% of resampled accepted
 designs. The verifier's blind spots remain, but the optimizer does not move into them.
 
 \textbf{Formal counterexample feedback overfits slightly.} Repair with counterexamples of the stated obligation produces
 designs that satisfy that obligation but violate a broad or path check more often than resampled designs that satisfy it
-(pooled $+3.3$ points, CI $+0.3$--$+7.6$): the model patches the scenario in the counterexample rather than the policy.
+(pooled $+2.5$ points, CI $+0.2$--$+5.6$; on the matched tasks 1.4\% and 4.7\% of converted designs are insecure where
+resampling predicts 0.5\% and 1.2\%): the model patches the scenario in the counterexample rather than the policy.
 The effect is small in absolute terms, because the stated obligation already covers most violations of natural designs
-(Table~\ref{tab:select}). When counterexamples come from family $P_A$ only, the held-out excess on $P_B$ is $+1.4$ points
-pooled, with an interval that includes zero and with opposite signs for the two models. \PENDING{second batch}
+(Table~\ref{tab:select}). When counterexamples come from family $P_A$ only, the held-out excess on $P_B$ is $+0.8$ points
+pooled (CI $-4.9$--$+6.2$; $+3.6$ for Qwen3-Coder and $-0.3$ for Qwen3-14B). We therefore find no evidence that repair
+against $P_A$ generalizes worse to $P_B$ than resampling does, but the interval does not rule out an excess of a few
+points.
+
+\textbf{Stability.} We generated the 16 branches in two batches of eight. Analyzed separately, the batches give the same
+sign for every arm: testbench feedback $-1.8$ and $-4.7$ points, stated-obligation counterexamples $+3.3$ and $+1.8$
+points, and $P_A$ counterexamples $+1.4$ and $+0.3$ points (pooled over models). Each batch alone is underpowered; the
+second batch alone does not exclude zero for stated-obligation counterexamples (CI $-0.4$--$+5.5$).
 
 \textbf{Preliminary evidence (pilot, development tasks).} In September 2026 we ran 33 development tasks with three 7B
 models and seven strategies (5 samples, 4 repair rounds). Raw comparisons suggested that designs converted by testbench
@@ -436,7 +446,6 @@ against them does not make it worse, whereas repairing against formal counterexa
 shown. An oracle that proves the stated obligation, validated by gates and replay, removes most of the deficit at almost
 no cost in accepted designs. We release the oracle, the 125 specifications with their property families, and all
 generated designs with verdicts, so that these measurements can be repeated for new models and verifiers.
-\PENDING{update with second repair batch}
 
 \section*{Data Availability}
 Oracle, specifications, mutation-audit records, generated designs and verdicts will be released.

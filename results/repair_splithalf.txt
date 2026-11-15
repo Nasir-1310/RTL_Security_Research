@@ -1,0 +1,10 @@
+batch1 Qwen3-Coder-30B-A3B 2808 conversations
+batch1 Qwen3-14B 2808 conversations
+  batch1 pooled tb_feedback: AE -1.8 [-5.9, +2.2] n=186
+  batch1 pooled cex_trace_only: AE +3.3 [+0.3, +7.6] n=199
+  batch1 pooled cex_pa: AE +1.4 [-3.6, +6.9] n=139
+batch2 Qwen3-Coder-30B-A3B 2808 conversations
+batch2 Qwen3-14B 2808 conversations
+  batch2 pooled tb_feedback: AE -4.7 [-11.2, -0.3] n=197
+  batch2 pooled cex_trace_only: AE +1.8 [-0.4, +5.5] n=203
+  batch2 pooled cex_pa: AE +0.3 [-6.2, +7.6] n=137
