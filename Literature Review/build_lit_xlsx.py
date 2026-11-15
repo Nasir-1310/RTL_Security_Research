@@ -825,6 +825,8 @@ def plan_relevance(title):
 # the 6 entries of 2026-11-04 plus SPLIT and ROC-n-reroll were read in full on 2026-11-11 (rows 59-66).
 # Priority = relevance to the README.md plan (journal plan v4, 2026-11-11).
 NEED = [
+ [1, "Closing the Loop on LLM-Generated RTL Assertions with Quality-Aware Formal Verification", "Krishnamurthy, Chitnis, Prodromakis; arXiv 2606.21451 (Jun 2026)", "https://arxiv.org/abs/2606.21451",
+  "Found by the 2026-11-15 novelty check (abstract only): mutation-guided rejection of vacuous LLM-written assertions; related to our non-vacuity gate G3; no security, no generated designs, no repair-vs-resampling. Cite next to the oracle gates.", "Medium", "Open (arXiv)"],
 ]
 # Items are deleted from NEED once read in full and added to Read Papers; keep the visible numbering contiguous.
 for _i, _r in enumerate(NEED, 1):
@@ -892,7 +894,7 @@ ws.cell(row=n, column=2, value=(f"Notes: all {len(ROWS)} catalogued items were r
                                 "downloaded and read in full on 2026-11-04; arXiv 2604.00280, listed earlier as 'VeriAct', is the Spec-Harness paper (VeriAct is its agent), "
                                 "and arXiv 2511.16858 is now titled 'Investigating Test Overfitting on SWE-bench'. "
                                 "Rows 59-66 were read in full on 2026-11-11: the six Need-to-Read items of 2026-11-04 (CodeV-R1, Stroebl et al., Gao et al., Baker et al., MAGE, and the MCY repository read from its README, documentation and snapshot) plus SPLIT and ROC-n-reroll found by the novelty search for the journal plan; arXiv 2411.17501 is now titled 'The Limits of Inference Scaling Through Resampling'. "
-                                "Rows 67-75 are the nine Need-to-Read items identified while reading rows 59-66 (Just et al. 2014, EvalPlus, Cai et al., BugGen, VeriBugBench, Manheim and Garrabrant, Zhuang and Hadfield-Menell, Weaver, VeriThoughts), downloaded and read on 2026-11-11; where the Read depth column says so, appendices were not read. Need to Read is empty as of 2026-11-11. "
+                                "Rows 67-75 are the nine Need-to-Read items identified while reading rows 59-66 (Just et al. 2014, EvalPlus, Cai et al., BugGen, VeriBugBench, Manheim and Garrabrant, Zhuang and Hadfield-Menell, Weaver, VeriThoughts), downloaded and read on 2026-11-11; where the Read depth column says so, appendices were not read. Need to Read was empty on 2026-11-11; one item was added by the novelty check of 2026-11-15. "
                                 f"The column '{PLAN_RELEVANCE_HDR}' rates each paper against the research plan in README.md (journal plan v4, 2026-11-11; ratings of rows 1-58 were made against plan v3 of 2026-11-02 and remain valid for v4). "
                                 "Links and attached-paper records were verified 2026-10-13 (rows 1-33), 2026-10-14 (rows 34-41), 2026-11-04 (rows 42-58) and 2026-11-11 (rows 59-75).")).font = Font(name=F, size=9, italic=True)
 
