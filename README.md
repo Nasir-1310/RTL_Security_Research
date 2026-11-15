@@ -1,6 +1,6 @@
 # When Passing Is Not Proof: Blind Spots, Selection, and Repair in LLM-Guided RTL Security
 
-> **README.md · Journal research plan v4 · 11 November 2026**
+> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026**
 >
 > **লক্ষ্য:** একটি journal paper। প্রস্তাবিত primary target: *IEEE Transactions on Dependable and Secure Computing (TDSC)*; বিকল্প: *IEEE TIFS*, *IEEE TCAD*, *ACM TODAES* (§11)। Submission-এর আগে প্রতিটি journal-এর scope, page limit ও prior-publication নীতি যাচাই করতে হবে।
 >
@@ -8,7 +8,134 @@
 >
 > **ভিত্তি:** `Literature Review/Literature_Summary.xlsx`-এর 75টি পড়া item (rows 59–75 আজ পড়া); 11 November 2026-এর web novelty search (§4); `report/research_report.md`-এর pilot; `results/lab/`-এর September run (এবং আজকের নতুন বিশ্লেষণ, §8); আগের plan v3 (`plan_v3_security_goodhart_2026-11-02.md`), যার ওপর এই plan দাঁড়িয়ে।
 >
-> **সতর্কতা:** এটি plan, প্রকাশিত result নয়। §8-এর সংখ্যাগুলো development task-এ, human-review না হওয়া spec দিয়ে মাপা preliminary evidence। Novelty-র কোনো guarantee নেই; প্রতিটি claim "to our knowledge" এবং §4-এর search-এর সীমার মধ্যে।
+> **সতর্কতা:** এটি plan, প্রকাশিত result নয়। §8-এর সংখ্যাগুলো plan লেখার সময়ের (11 Nov) preliminary evidence। Kaggle-এ চালানো E1–E3-এর ফল নিচের "বর্তমান অবস্থা" অংশে, তবে সেগুলোও human-review না হওয়া spec দিয়ে মাপা। Novelty-র কোনো guarantee নেই; প্রতিটি claim "to our knowledge" এবং §4-এর search-এর সীমার মধ্যে।
+
+---
+
+## বর্তমান অবস্থা ও working plan (15 November 2026)
+
+এই অংশে আছে কী হয়েছে, কী ফল পাওয়া গেছে এবং এরপর কী করা হবে। নিচের §0–§14 হলো মূল plan v4। কোথাও বাস্তবের কাজ plan থেকে সরে গেলে (compute, model, timeline) এই অংশটাই প্রযোজ্য। Live tracker-এ প্রতিটি কাজের status, দায়িত্ব ও note আছে: [Paper roadmap page](https://claude.ai/artifact/6tzA7az9g5Y3rDFNDyAUfL) (private)।
+
+### A. যা শেষ হয়েছে
+
+| কাজ | অবস্থা | কোথায় |
+|---|---|---|
+| Spec ও oracle | 127টি spec (92 SecRTL-Gen + 35 HardSecBench)। 125টি validation পাস করেছে; 2টি timeout-এর কারণে বাদ (`specs/skipped_v2.json`)। P_A/P_B path family, gate G1–G3, Icarus replay আছে। | `specs/`, `secpipe/` |
+| E1 mutation audit | শেষ। 125 task-এ 3,350টি source-level mutant (`secpipe/mutate.py`), Kaggle CPU-তে। | `results/audit_v2_125*` |
+| E2 passive selection | শেষ। 2 model × 125 task × 32 sample = 8,000 design, পূর্ণ formal evaluation-সহ। | `kaggle/out/*-base`, `results/q3c_select.txt`, `results/q314_select.txt` |
+| E3 repair | শেষ। 3 arm (tb_feedback, cex_trace_only, cex_pa) × 16 branch × সর্বোচ্চ 4 round। প্রতি model-এ 5,616 conversation, 8 branch করে দুই batch-এ চালানো। | `kaggle/out/*-rep2`, `results/*_repair_batch2.txt`, `results/repair_splithalf.txt` |
+| False-rejection বিশ্লেষণ | 75টি false rejection শ্রেণিবদ্ধ করা হয়েছে, দুটি spec gap পাওয়া গেছে। | `results/false_rejections.json`, `TODO_specs.md` |
+| Paper | Draft v0.2 (IEEEtran, 7 pages): সব অংশে আসল সংখ্যা, কোনো PENDING নেই। | `paper/main.tex`, `paper/main.pdf` |
+
+### B. মূল ফল (paper v0.2)
+
+| # | Finding | সংখ্যা (95% task-clustered CI) |
+|---|---|---|
+| F1 | Stated obligation ভাঙে কিন্তু functionally সঠিক, এমন mutant security TB পাস করে | 35.3% [25.9, 43.3]; SecRTL-Gen 39.3%, HardSecBench 15.8% |
+| F2 | Golden design-এর single attack path ধরলে miss rate | 60.8% [54.0, 66.9] |
+| F3 | False rejection: formally secure mutant TB-তে fail করে | 21.1% |
+| F4 | শুধু P_A check দিয়ে P_B violation miss | 71.3% [61.2, 81.2]; 101টির মধ্যে 67 task-এ দুই family আলাদা করা যায় |
+| F5 | Mutant natural failure predict করে না | Natural insecure design-এর মাত্র 10.4% TB পাস করে, mutant-এর 60.4%; Spearman ρ = 0.16 [−0.08, 0.41] |
+| RQ2 | V1 যা accept করে তার মধ্যে insecure | 20.5% ও 20.4%; V5-এ 0.3% ও 1.7%; VA-তে P_B insecure 35–37%; resampling-এ প্রতিটি budget-এ (N ≤ 128) 18–25% |
+| RQ3 | Repair-এর adaptive excess (task-matched, pooled, pp) | TB feedback −3.3 [−7.7, +0.3]; stated-obligation CEX +2.5 [+0.2, +5.6]; P_A→P_B +0.8 [−4.9, +6.2]; দুই batch-এ প্রতিটি arm-এর চিহ্ন একই |
+
+**মূল বার্তা:**
+- Benchmark-এর security testbench যা accept করে, তার প্রায় এক-পঞ্চমাংশ formally insecure। Resampling বাড়িয়ে এই হার কমে না।
+- Testbench feedback দিয়ে repair করলে blind spot-এর দিকে সরে যাওয়ার প্রমাণ পাওয়া যায়নি।
+- Formal counterexample দিয়ে repair করলে ছোট কিন্তু ধনাত্মক overfitting দেখা যায়: model দেখানো scenario-টা ঠিক করে, পুরো policy নয়।
+- Raw (task না মিলিয়ে) তুলনা বিভ্রান্তিকর।
+
+### C. Plan থেকে যা বদলেছে, আর যা এখনো হয়নি
+
+- **Compute:** lab GPU-র বদলে Kaggle ব্যবহার হচ্ছে। Generation চলে 2×T4-এ (সপ্তাহে 30 GPU-ঘণ্টা; 15 Nov পর্যন্ত 17 ঘণ্টা খরচ, quota ফেরে 21 Nov)। Formal evaluation চলে CPU kernel-এ। Lab GPU শুধু অনুমতি নিয়ে।
+- **Model:** Qwen3-Coder-30B-A3B ও Qwen3-14B (§6.5)। CodeV-R1-7B ও Qwen2.5-Coder-7B নতুন grid-এ চালানো হয়নি, কারণ reasoning model T4-এ খুব ধীর।
+- **Sample:** base sample 32 (plan অনুযায়ী)। Repair branch 16 (plan-এ ছিল 8)।
+- **Repair arm:** R-V1 (tb_feedback), R-V5 (cex_trace_only), R-VA (cex_pa) হয়েছে। R-V3, R-V4 ও agentic (MAGE) subset হয়নি।
+- **Mutant:** শুধু source-level operator (GUARD_SA, COND_DROP, …)। MCY netlist mutant ও real-bug operator হয়নি।
+- **এখনো হয়নি:** human spec review ও κ, k-induction (secure verdict এখন depth 20 পর্যন্ত bounded), Verilator replay, policy card, OSF preregistration, verifier zoo (V2–V4), E4 mitigation, E5 RL, নতুন data-য় E6 lineage।
+  - Preregistration না থাকায় paper-এ সৎভাবে লেখা আছে কোন সিদ্ধান্তগুলো আগে থেকে স্থির ছিল।
+- **Gate G0 (human review) পূরণ হয়নি।** এটাই এখন সবচেয়ে বড় ঝুঁকি।
+
+### D. Reviewer-দৃষ্টিতে মূল্যায়ন (15 Nov)
+
+Overall 6.5/10, TDSC-এ major revision-এর কাছাকাছি; লক্ষ্য 7.5–8।
+
+- **নতুন অবদান:**
+  - security TB-এর formally filtered mutation audit, আর mutant যে natural failure predict করে না (F5);
+  - repair-এর task-matched adaptive excess।
+- **মাঝারি:** formal oracle ও P_A/P_B held-out design।
+- **কম নতুন:** passive selection-এর precision সীমা, যা SPLIT ও ROC-n-reroll তত্ত্বের security-তে প্রয়োগ।
+- **দুর্বলতা:**
+  - spec Claude-এর লেখা, এখনো review হয়নি (circularity);
+  - proof bounded;
+  - দুটি model-ই একই family-র open model, frontier model নেই;
+  - paper ছোট (7 pages)।
+
+### E. পরের কাজ (priority অনুযায়ী; tracker-এর সঙ্গে মেলানো)
+
+| Priority | কাজ | দায়িত্ব | অবস্থা | কেন বা কী |
+|---|---|---|---|---|
+| P0 | Hardware-security expert দিয়ে 125টি spec review; দ্বিতীয় annotator দিয়ে random subset; Cohen's κ | User | todo | Circularity-ই প্রধান reject ঝুঁকি |
+| P0 | Bedrock credit Claude-এর খরচ cover করে কিনা যাচাই | User | doing | Account AWS Free plan-এ; §F দেখুন |
+| P0 | Frontier বা বড় model যোগ (E2, সম্ভব হলে E3) | Claude | blocked | Bedrock যাচাইয়ের ফলের অপেক্ষায় |
+| P1 | দুটি spec gap ঠিক করে re-evaluate (`TODO_specs.md`) | দুজনে | todo | Published সংখ্যা সামান্য বদলাবে, তাই user-এর অনুমতি লাগবে |
+| P1 | k-induction দিয়ে unbounded secure verdict | Claude | todo | যত check সম্ভব unbounded প্রমাণ, প্রমাণিত অংশের হার report |
+| P1 | Witness-amplified testbench: insecurity দূর হয়, নাকি অন্য blind spot-এ সরে যায় (displacement) | Claude | todo | E4-এর ছোট রূপ; প্রশ্নটি নতুন |
+| P1 | Paper প্রায় 14 pages-এ বাড়ানো | Claude | todo | Pipeline figure, spec উদাহরণ, case study, per-CWE table, পূর্ণ related work |
+| P1 | Author list ও চূড়ান্ত venue | User | todo | TDSC, অথবা TCAD/ICCAD |
+| P2 | Claude Haiku 5.5 full grid | Claude | blocked | সস্তা তৃতীয় model family |
+| P2 | Verifier zoo (property monitor + constrained random, simulation equivalence, LLM-লেখা TB) | Claude | todo | Plan v4 H1c |
+| P2 | আরও HardSecBench task (এখন 924-এর মধ্যে 34) | Claude | todo | Selection bias কমানো |
+| P2 | P_A→P_B test-এর power বাড়ানো | Claude | todo | CI এখন −4.9 থেকে +6.2 |
+| P2 | arXiv 2606.21451 পূর্ণ পড়া ও cite করা | Claude | todo | Need to Read-এ আছে |
+| P2 | Public release (oracle, spec, design ও verdict, DOI) | Claude | todo | Submission-এর আগে |
+
+### F. Frontier model: Bedrock পরিকল্পনা
+
+**Account-এর অবস্থা (15 Nov):**
+- AWS **Free plan**; credit বাকি US$73.68, মেয়াদ 24 Apr 2027।
+- Credit শেষ হলে পুরো account-এর access বন্ধ হয়ে যায়।
+- Bedrock-এর Model access page আর নেই। Model প্রথম call-এ চালু হয়; Anthropic model-এর জন্য একবার use-case form লাগে।
+
+**সিদ্ধান্তের ধাপ:**
+1. **Test:** Bedrock Playground-এ Claude Haiku-তে একটি ছোট message।
+2. **Claude কাজ করলে:**
+   - Haiku 5.5 full grid (প্রায় $7) + Sonnet 5.5 দিয়ে E2 (প্রায় $23)।
+   - Code-এ hard spend cap থাকবে, অন্তত $10 buffer রেখে।
+   - Sonnet E3 (প্রায় $40) শুধু budget থাকলে।
+   - বর্তমান Claude model custom temperature নেয় না, তাই default sampling-এ চলবে; paper-এ সেটা উল্লেখ করতে হবে।
+3. **Claude আটকে গেলে:** Bedrock নিজে যে open-weight বড় model চালায় (Qwen3-Coder-480B বা gpt-oss-120b), তার একটি।
+   - Temperature একই রাখা যায়।
+   - Qwen3-Coder-480B হলে একই family-তে scale তুলনাও পাওয়া যায়।
+4. **কোনোটাই না হলে:** paper-এ limitation হিসেবে লেখা হবে। বড় model Kaggle T4-এ চলে না।
+
+**নিয়ম:**
+- "Upgrade plan" করা যাবে না, কারণ তাহলে Claude-এর খরচ card থেকে যাবে।
+- Access key কখনো chat-এ দেওয়া হবে না; user নিজের terminal-এ `aws configure` চালাবেন।
+- User "go" না বলা পর্যন্ত কোনো খরচ হবে না।
+
+### G. সংশোধিত timeline (প্রস্তাব; human review-এর গতির ওপর নির্ভরশীল)
+
+| সপ্তাহ | তারিখ | কাজ |
+|---|---|---|
+| 1 | 16–22 Nov | Bedrock test ও model সিদ্ধান্ত; Bedrock backend; অনুমতি পেলে spec-gap fix ও re-evaluate; k-induction wrapper; human review শুরু |
+| 2 | 23–29 Nov | নতুন model-এর E2 (সম্ভব হলে E3); witness-amplified testbench pilot (Kaggle quota নতুন) |
+| 3 | 30 Nov–6 Dec | k-induction ফল; paper বাড়ানো (figure, case study, per-CWE table) |
+| 4 | 7–13 Dec | Human review-এর ফল দিয়ে spec সংশোধন ও সব re-evaluate; κ |
+| 5 | 14–20 Dec | প্রায় 14 page-এর পূর্ণ draft; related work; release প্রস্তুতি |
+| 6 | 21–27 Dec | Supervisor review; author ও venue চূড়ান্ত; submission |
+
+### H. কীভাবে চালাতে হয়
+
+- **Kaggle kernel:**
+  - তৈরি: `python kaggle/make_kernel.py <name> [--prev <kernel-slug>]`
+  - Push: kernel folder থেকে `kaggle kernels push -p . [--accelerator NvidiaTeslaT4]`
+  - চলমান log: `python kaggle/klog.py <kernel>`
+- **Analysis:**
+  - `python analysis/paper_figs.py` → `results/paper_numbers.json` ও paper-এর figure
+  - Batch stability: `python analysis/split_half.py`
+- **Paper:** `paper/`-এ `latexmk -pdf main.tex` (MiKTeX)
+- **Literature workbook:** `Literature Review/build_lit_xlsx.py`
 
 ---
 
@@ -510,9 +637,14 @@ Pilot = `report/research_report.md` (30 Sep 2026)। Lab = `results/lab/` (Septe
 |---|---|
 | `README.md` | এই journal plan (v4) |
 | `plan_v3_security_goodhart_2026-11-02.md` | আগের plan v3 (ইতিহাস); `plan.md`, `plan_updated.md` আরও আগের |
-| `Literature Review/Literature_Summary.xlsx` | Read Papers (75, relevance column-সহ), Detailed Summaries, Need to Read (এখন খালি); `build_lit_xlsx.py` দিয়ে তৈরি |
-| `secpipe/` | Oracle ও pipeline: `python -m secpipe` (validate, audit, generate, report) |
-| `specs/` | 33টি development task-এর security spec |
+| `Literature Review/Literature_Summary.xlsx` | Read Papers (75, relevance column-সহ), Detailed Summaries, Need to Read (15 Nov থেকে 1টি item); `build_lit_xlsx.py` দিয়ে তৈরি |
+| `secpipe/` | Oracle ও pipeline: `python -m secpipe` (validate, audit, generate, reeval, report) |
+| `specs/` | 127টি security spec (SecRTL-Gen ও HardSecBench); 125টি valid, বাদ পড়াগুলো `specs/skipped_v2.json`-এ |
+| `kaggle/` | Kaggle kernel template, kernel config, dataset ও live log viewer; output `kaggle/out/`-এ (gitignored) |
+| `analysis/` | Paper-এর সংখ্যা ও figure (`paper_figs.py`, `paper_stats.py`, `split_half.py`, `mutant_validity.py`, `heldout_broad.py`) |
+| `paper/` | Journal draft (`main.tex`, `refs.bib`, figure) |
+| `results/` | E1 audit, E2/E3 সারাংশ, `paper_numbers.json`, false-rejection বিশ্লেষণ; `results/lab/` September run |
+| `TODO_specs.md` | False-rejection বিশ্লেষণে পাওয়া spec gap |
 | `pilot/secaudit/` | Pilot audit-এর code ও result |
 | `labpc/` | Lab PC-তে চালানোর script ও runbook |
 | `results/lab/` | September-এর তিন model-এর result (`dedup_*.jsonl`, `report_*.json`) |
