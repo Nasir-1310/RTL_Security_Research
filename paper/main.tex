@@ -27,23 +27,23 @@
 % IEEEtran's compsoc layout sets this box ragged-right; justify the abstract and the index terms instead
 \setlength{\rightskip}{0pt}\setlength{\parfillskip}{0pt plus 1fil}%
 \begin{abstract}
-Flows that use large language models (LLMs) to write register-transfer-level (RTL) hardware optimize generated
-designs against imperfect verifiers: candidates are resampled until a testbench passes, repaired with its feedback, or
-trained with simulation rewards. Using a formal oracle with replay-confirmed counterexamples, we ask what such verifiers
-certify for security and what optimizing against them ships. We study \V{spec.all.tasks} Verilog tasks from SecRTL-Gen
-and HardSecBench, prompted without the security requirement (the benchmarks' lowest hint level), and
-\V{n.base.samples} samples from eight open models. Passing is not proof. Of the designs that pass the functional
-testbenches, \V{pool.ns.pct}\% are not well-formed netlists. Of the designs that the security testbenches accept,
-\V{pool.v1def}\% are formally insecure (\V{rng.v1def.min}--\V{rng.v1def.max}\% per model), although the testbenches
-catch about nine in ten insecure designs: most of what the models write is insecure, and the accepted insecure designs
-concentrate on a few blind spots. More samples do not reduce this precision deficit, and on tasks that resampling also
-solves, repair ships no more insecure designs than resampling, whether the feedback is a full log or one pass/fail
-bit. The remedy lies with the verifier. A proof of the task's security obligation leaves at most \V{rng.v5def.max}\% of
-the accepted designs insecure on the remaining checks, and replaying mined counterexamples as tests cuts the
-deficit from \V{wit.heldout_novel.0.def}\% to \V{wit.heldout_novel.8.def}\% on held-out designs and from
-\V{wit.transfer.0.def}\% to \V{wit.transfer.8.def}\% on other models. Adjudicating our own oracle against the
-testbenches removed \V{adj.removed.spec.pct}\% of its first insecure labels on test-accepted designs. We release all
-code, specifications and verdicts.
+Flows that use large language models (LLMs) to write register-transfer-level (RTL) hardware optimize generated designs
+against imperfect verifiers: candidates are resampled until a testbench passes, repaired with its feedback, or trained
+with simulation rewards. Using a formal oracle with replay-confirmed counterexamples, we ask what such verifiers certify
+for security and what optimizing against them ships. We study \V{spec.all.tasks} Verilog tasks from SecRTL-Gen and
+HardSecBench, prompted without the security requirement (the benchmarks' lowest hint level), and \V{n.base.samples}
+samples from eight open models. Of the designs that pass the functional testbenches, \V{pool.ns.pct}\% are not
+well-formed netlists. Of the designs that the security testbenches accept, \V{pool.v1def}\% are formally insecure
+(\V{rng.v1def.min}--\V{rng.v1def.max}\% per model), although the testbenches catch about nine in ten insecure designs;
+the accepted insecure designs concentrate on a few blind spots. More
+samples do not reduce this precision deficit, and on tasks that resampling also solves, repair ships no more insecure
+designs than resampling, whether the feedback is a full log or one pass/fail bit. Stating the requirement in the prompt lowered the deficit from
+\V{hint.qc.deficit_V1.base}\% to \V{hint.qc.deficit_V1.hint}\% for one model. A proof of the task's security obligation
+leaves at most \V{rng.v5def.max}\% of the accepted designs insecure on the remaining checks, and replaying mined
+counterexamples as tests cuts the deficit from \V{wit.heldout_novel.0.def}\% to \V{wit.heldout_novel.8.def}\% on
+held-out designs and from \V{wit.transfer.0.def}\% to \V{wit.transfer.8.def}\% on other models. Adjudicating our own
+oracle against the testbenches removed \V{adj.removed.spec.pct}\% of its first insecure labels on test-accepted designs.
+We release all code, specifications and verdicts.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -142,7 +142,10 @@ more samples do not improve it. Our repair experiments say the same about in-con
 how much it explored: on tasks that resampling also solves, the excess over resampling is not positive at any level of
 feedback information. In our data, the security of what such a flow ships is decided by the verifier and the task,
 not by the loop. Proving the reference obligation costs acceptance but leaves at most \V{rng.v5def.max}\% insecure
-designs on the remaining checks; replaying mined counterexamples recovers much of that gain without a prover in the loop.
+designs on the remaining checks; replaying mined counterexamples recovers much of that gain without a prover in the
+loop, and repair against the amplified testbench converted no insecure design in our sample. The cheapest measure of
+all is upstream of the verifier: stating the security requirement in the prompt lowered the deficit of the benchmark
+testbenches from \V{hint.qc.deficit_V1.base}\% to \V{hint.qc.deficit_V1.hint}\% for the model we tested.
 
 \textbf{For oracle builders.} The adjudication was the most consequential step of this study. A formal oracle looks
 objective, but its specifications are written by someone. Two of our early findings did not survive reading the
@@ -169,11 +172,11 @@ disagreement with the benchmark testbenches on base designs and the designs conv
 Remaining over-strict checks would inflate $b$ and deflate FAR; remaining under-strict checks would do the opposite. An
 independent review by a hardware-security expert remains to be done; the artifact is organized for it (one
 counterexample per task and violated check set).
-\textbf{Prompt.} All designs were generated without the security requirement in the prompt. Some task texts are
-literally compatible with an insecure design, so part of the insecurity we measure is the benchmarks' task text rather
-than the models. With the requirement in the prompt, base rates, false-acceptance rates and deficits may differ;
-our conclusions about verifiers (what they accept, how optimization against them behaves) are conditional on this
-setting.
+\textbf{Prompt.} All designs except one hinted run were generated without the security requirement in the prompt.
+Some task texts are literally compatible with an insecure design, and for the one model we prompted with the
+requirement, the insecure base rate fell from \V{hint.qc.b.base}\% to \V{hint.qc.b.hint}\%. Most of the insecurity we
+measure is therefore a property of the task text at this hint level. Our conclusions concern verifiers (what they
+accept and how optimization against them behaves); the size of the deficit depends on the hint level.
 \textbf{Concentration and task sample.} The deficit is concentrated on a few tasks (Sec.~\ref{sec:audit}), which the
 task-clustered intervals reflect; the pooled deficit without the ten largest tasks is \V{conc.wo10.def}\%. HardSecBench
 tasks were sampled one per CWE among short golden designs, and results may not transfer to long designs.
@@ -188,8 +191,9 @@ real-bug operators~\cite{veribugbench} would test robustness.
 developer, several as 4-bit quantized weights; frontier and proprietary models may behave differently, and some open
 families could not be served on this hardware. Repair was run for four models and the pass/fail arms for three.
 Model-level correlations rest on eight points.
-\textbf{Repair protocol.} Feedback is in-context with compacted history, and most rounds of the arms with one seed per
-conversation repeated the previous design (Sec.~\ref{sec:repair}). Training with a reward is not the same process, and our
+\textbf{Repair protocol.} Feedback is in-context with compacted history, and most repair rounds repeat the previous
+design, with one seed per conversation or a fresh seed per round (Sec.~\ref{sec:repair}); the fresh-seed and amplified
+arms ran for one model. Training with a reward is not the same process, and our
 one-bit arm is an analogue of a scalar reward, not an RL experiment.
 
 \section{Conclusion}
@@ -198,7 +202,7 @@ and a formal oracle built to expose this needed the same scrutiny before its num
 adjudicated oracle, the picture is simple. The security testbenches of two recent benchmarks catch most insecure
 designs and still leave \V{rng.v1def.min}--\V{rng.v1def.max}\% of what they accept insecure, because insecure designs
 dominate model output when the prompt does not state the requirement, and because a few blind spots of the testbenches
-are hit by many models. Optimizing against the testbenches, by resampling or by repair with any of the feedback we
+are hit by many models. Stating the requirement removes most insecure designs, but not the blind spots. Optimizing against the testbenches, by resampling or by repair with any of the feedback we
 tried, ships that deficit without amplifying it. The remedy is on the verifier's side: prove the reference obligation,
 or replay the counterexamples of past failures as tests. We release the oracle, the specifications in both revisions
 with their adjudication log, and all generated designs with verdicts, so that these measurements can be repeated for

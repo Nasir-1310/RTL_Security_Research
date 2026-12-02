@@ -477,12 +477,13 @@ def displacement(D):
                f"against {p1(fb['conversion_rate']['est'])}% against \\Vone{{}} alone from the same first attempts; "
                f"{p1(am['insecure_converted']['est'])}% of the designs it converts are insecure ({int(am['insecure_converted']['k'])} of "
                f"{int(am['insecure_converted']['n'])}), against {p1(fb['insecure_converted']['est'])}%.")
-        if am.get("ae") is not None:
-            txt += f" Measured against the amplified testbench's own resampling baseline, the adaptive excess is ${sp(am['ae'])}$ points (CI ${sp(am['lo'])}$ to ${sp(am['hi'])}$, $n={am['n']}$)."
         if sum(v.values()):
             txt += (f" Of the insecure designs that the amplified testbench accepts after repair, {v.get('same check as a witness, other stimulus', 0)} "
                     f"violate a check that a witness test covers, on another stimulus, and {v.get('check without a witness', 0)} a check without a witness:"
                     " the stronger test moves some failures to scenarios it does not exercise.")
+        else:
+            txt += (" No design that the amplified testbench accepts after repair is insecure, so in this sample the stronger test "
+                    "did not move the failures to scenarios it does not exercise; the sample is one model on the tasks with witness tests.")
         K["amp.sentence"] = txt
 
 
@@ -599,7 +600,7 @@ def figures(P, W, Vd, ana, D=None):
     fig.tight_layout(); fig.savefig(ROOT / "paper" / "fig_select.pdf", bbox_inches="tight"); plt.close(fig)
     # ---- Fig. ae: forest plot of the adaptive excess
     rowsF = []
-    for arm in ("tb_feedback", "tb_passfail", "tb_scalar", "tb_amp", "cex_trace_only", "cex_pa"):
+    for arm in ("tb_feedback", "tb_passfail", "tb_scalar", "cex_trace_only", "cex_pa"):
         # the amplified arm is judged against its own verifier (benchmark testbenches plus witness tests) on the tasks with witnesses
         per_model = {m: (D["models"].get(m, {}).get(arm) if arm == "tb_amp" else P["models"][m].get("repair", {}).get(arm)) for m in ana} \
             if (arm != "tb_amp" or D) else {}
@@ -734,6 +735,9 @@ def fresh_seed(P):
         if sc and sc.get("ae") is not None:
             s += f" and ${sp(sc['ae'])}$ (CI ${sp(sc['lo'])}$ to ${sp(sc['hi'])}$) with one bit"
         parts.append(s + ".")
+    if parts:
+        parts.append("A fresh seed hardly changes how much a conversation explores: the repetition comes from the model, which "
+                     "answers the same prompt with the same design, not from our choice of seed.")
     K["rs.sentence"] = " ".join(parts) if parts else (
         "Repeating the arms with a fresh seed per round is part of our released configuration; at the time of writing its "
         "results were not available, and the conclusions of this section are conditional on this limited exploration.")
@@ -749,8 +753,9 @@ def hinted(P):
             continue
         d = h["minus_base"]
         f = lambda x: f"{p1(x['b'])}% to {p1(x['a'])}% (difference ${sp(x['diff'])}$ points, CI ${sp(x['lo'])}$ to ${sp(x['hi'])}$)"
-        txt = (f"With the requirement stated in the prompt, {TEXNAME[m]} ({h['samples']:,} samples) changes as follows on the same tasks: "
-               f"the functional pass rate from {f(d['F'])}, the insecure base rate from {f(d['b'])}, the natural FAR from {f(d['FAR'])}, "
+        txt = (f"We repeated the base samples of {TEXNAME[m]} with the reference obligation appended to the prompt ({h['samples']:,} samples). "
+               f"On the same tasks, "
+               f"the functional pass rate changes from {f(d['F'])}, the insecure base rate from {f(d['b'])}, the natural FAR from {f(d['FAR'])}, "
                f"and the deficit of the benchmark testbenches from {f(d['deficit_V1'])}.")
         parts.append(txt)
         k = SHORT[m]

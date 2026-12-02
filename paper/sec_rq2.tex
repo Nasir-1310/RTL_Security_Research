@@ -27,7 +27,11 @@ because insecure designs are the majority of what the models write at this hint 
 deficit of 5\% would need a natural FAR of at most \V{pool.farneeded.5}\%, and 1\% a FAR of at most
 \V{pool.farneeded.1}\%.
 
-\V{hint.paragraph}
+\V{hint.paragraph} Most insecure designs at the lowest hint level are therefore a consequence of the task text, not of an
+inability of the model: told the requirement, the model mostly implements it. The testbench's blind spots do not go
+away. As in the comparison across models, the natural FAR rises as the base rate falls (the interval of the difference
+includes zero), so the deficit falls less than the base rate, and a few insecure designs that the testbench accepts
+remain.
 
 \textbf{Is the testbench's error rate its own?} One might expect a model that writes fewer insecure designs to make the
 same testbench more trustworthy. In our panel it does not (Fig.~\ref{fig:select}b): across the \V{cpl.n} models, the

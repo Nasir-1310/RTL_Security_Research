@@ -82,12 +82,14 @@ Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বল
   - Mining model-এর held-out sample-এ deficit 12.2% → 0.9%। কিন্তু held-out sample-এর অনেকগুলো mining অংশের হুবহু copy; শুধু নতুন design ধরলে 16.0% → 3.5%।
   - বাকি ছয় model-এ (যারা কোনো witness দেয়নি) 17.1% → 7.1% (task ধরে CI 3.7–11.7)।
   - কোনো certified-secure design reject হয়নি; এটা construction অনুযায়ী প্রত্যাশিত (consistency check)।
-  - Displacement (amplified testbench-এর বিরুদ্ধে repair, নতুন-seed arm `tb_amp_rs`): Qwen3-Coder-এর run Kaggle-এ **চলছে**।
+  - Displacement (amplified testbench-এর বিরুদ্ধে repair, নতুন-seed arm `tb_amp_rs`, Qwen3-Coder, witness-ওয়ালা 19 task): 54টি converted design-এর **একটিও insecure নয়**; শুধু V1-এর বিরুদ্ধে একই first attempt থেকে 53টির 25টি insecure। কোনো displacement দেখা যায়নি।
 - **N2, self-verification** (model নিজে security testbench লেখে; task প্রতি 4টি; চার author: দুই Qwen3, Devstral, Seed-Coder):
   - লেখা testbench-এর মাত্র 17.8–28.2% golden design accept করে।
   - নিজের design-এ যা accept করে তার 23.1–64.5% insecure।
   - Valid testbench দুই রকম: 61% প্রায় কিছুই পাস করায় না, 19% প্রায় সবই পাস করায় (violating scenario কখনো তৈরি করে না)।
   - Common-mode failure-এর প্রমাণ নেই: interaction +0.1 [−3.5, +3.7] (6 author pair)।
+- **Requirement prompt-এ দিলে (hinted run, Qwen3-Coder, 4,000 sample):** functional pass rate প্রায় একই (67.4% → 65.5%), insecure base rate 71.4% → 10.9%, testbench-accepted design-এর deficit 10.5% → 2.4%, natural FAR 4.4% → 18.7% (CI শূন্য ছোঁয়)। অর্থাৎ lowest hint level-এ বেশিরভাগ insecurity task text-এর কারণে; কিন্তু testbench-এর blind spot থেকেই যায়।
+- **নতুন seed প্রতি round-এ (Qwen3-Coder, 16 branch):** exploration প্রায় বদলায় না (নতুন design প্রতি conversation 1.54 বনাম 1.40; পুনরাবৃত্ত round 53.9% বনাম 57.4%), তাই পুনরাবৃত্তি model-এর বৈশিষ্ট্য। Log-এ excess −7.1 [−15.1, −0.7], এক bit-এ +2.8 [−6.0, +10.9]; পার্থক্য +9.9 [+2.8, +17.3], কিন্তু একই-seed run-এ ক্রম উল্টো ছিল আর matched conversation মাত্র প্রায় 50টি, তাই effect হিসেবে পড়া হয়নি।
 - **Bound adequacy (`secpipe deep`):** 4,191টি distinct certified-secure design-এর 4,182টির সব check temporal induction বা PDR দিয়ে unbounded প্রমাণিত; golden-এ 508-এর 507টি (একটি timeout)। Bound দ্বিগুণ করে কোনো violation পাওয়া যায়নি। Witness test দিয়ে prover–simulator মিল: certified-secure accepted sample-এ 0টি witness fire করে।
 
 ### বিকেলের হালনাগাদ (2 December 2026): স্বাধীন review ও সংশোধন
@@ -113,6 +115,8 @@ Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বল
 - 8টি: testbench obligation-এর বাইরের আচরণ দেখে।
 - 3টি: conflicting driver, যার একটা constant; G4-এর প্রথম রূপ এটা ধরত না। **G4 কড়া করা হয়েছে** (`proc`-এর ঠিক পরে `check`); 17,978টি design আবার পরীক্ষা করে 46টি ধরা পড়েছে।
 - 11টি (7 task): অমীমাংসিত; artifact-এ তালিকা থাকবে।
+
+**Spec review packet (`review/`):** `python analysis/make_review_packet.py cex` তারপর `python analysis/make_review_packet.py`। `review/spec_review.xlsx` (520টি check, প্রতি সারিতে check-এর অর্থ সহজ ইংরেজিতে, কতগুলো design ভাঙে, reviewer-এর verdict ও comment-এর ঘর), `review/tasks/*.md` (125টি task: prompt, stated requirement, golden design, check, adjudication-এর পরিবর্তন, 187টি উদাহরণ design ও তাদের counterexample), `review/README.md` (reviewer-এর জন্য নির্দেশনা)। Expert-এর জন্য পরামর্শ: আগে deficit-এর 80% ধারণকারী প্রায় 14টি task, তারপর 19টি পরিবর্তিত spec, তারপর random 20টি; দুজন reviewer হলে Cohen's κ।
 
 **অন্যান্য:**
 - Paper এখন v0.4, IEEE Computer Society layout (`compsoc`), 14 page। Bibliography-র ভেতরের যাচাই-নোট সরানো হয়েছে; Pearce et al. (S&P 2022), UPEC, HardFails, RTLIFT ও spectrum effect-এর reference যোগ।

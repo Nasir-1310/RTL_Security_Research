@@ -50,7 +50,9 @@ violated narrow check, without the natural-language obligation.
 \end{itemize}
 The first, fourth and fifth arm ran with 16 branches per task for the two Qwen3 models and Devstral and with 8 for
 Seed-Coder; the pass/fail arms ran for the two Qwen3 models (16 branches for the bit, 8 for the suite) and for
-Seed-Coder (8 each). The verifier of the counterexample arms is the first revision of the narrow checks, as run; all
+Seed-Coder (8 each). For Qwen3-Coder we also ran the testbench arms with a fresh seed per round (16 branches for the
+logs and the bit, 8 for the suite), the amplified arm (16 branches on the tasks with witness tests), and 32 base
+samples per task with the security requirement in the prompt. The verifier of the counterexample arms is the first revision of the narrow checks, as run; all
 designs are certified with revision~2. In these arms the sampling seed of a conversation was the same in every round,
 so a round whose prompt equals the previous one returns the same answer; Sec.~\ref{sec:repair} measures how much this
 limits exploration, and the arms marked \emph{fresh seed} draw every round anew (seed $+1000\times$round).

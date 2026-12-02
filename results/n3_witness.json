@@ -1302,17 +1302,17 @@
   }
  },
  "heldout_duplicates": {
-  "Qwen3-14B": {
-   "samples": 2000,
-   "duplicates": 1256,
-   "accepted_insecure": 68,
-   "accepted_insecure_duplicates": 48
-  },
   "Qwen3-Coder-30B": {
    "samples": 2000,
    "duplicates": 1381,
    "accepted_insecure": 35,
    "accepted_insecure_duplicates": 18
+  },
+  "Qwen3-14B": {
+   "samples": 2000,
+   "duplicates": 1256,
+   "accepted_insecure": 68,
+   "accepted_insecure_duplicates": 48
   }
  },
  "pooled": {

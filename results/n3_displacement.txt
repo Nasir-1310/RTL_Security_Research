@@ -1,0 +1,5 @@
+Qwen3-Coder-30B    tb_amp_rs    conv  304 rejected@r0  226 converted   54 (27.9%) insecure|conv 0.0 [0.0, 0.0] (0/54) baseline 0.8 [0.0, 5.4] (1/121) AE -26.3 [-100.0, +0.0] n=19 sec yield 23.9 [12.3, 37.8] (54/226) ins yield 0.0 [0.0, 0.0] (0/226)
+Qwen3-Coder-30B    tb_feedback_rs conv  304 rejected@r0  185 converted   53 (32.4%) insecure|conv 47.2 [18.8, 77.1] (25/53) baseline 38.5 [13.0, 76.4] (75/195) AE -31.4 [-57.1, -9.4] n=41 sec yield 15.1 [4.8, 28.2] (28/185) ins yield 13.5 [3.9, 27.9] (25/185)
+pooled tb_amp_rs    converted 54 of 226 (27.9%) insecure|conv 0.0 [0.0, 0.0] (0/54) AE -26.3 [-100.0, +0.0] n=19 sec yield 23.9 [12.3, 37.8] (54/226) ins yield 0.0 [0.0, 0.0] (0/226)
+pooled tb_feedback_rs converted 53 of 185 (32.4%) insecure|conv 47.2 [18.8, 77.1] (25/53) AE -31.4 [-57.1, -9.4] n=41 sec yield 15.1 [4.8, 28.2] (28/185) ins yield 13.5 [3.9, 27.9] (25/185)
+insecure designs accepted by the amplified testbench after repair: {}
