@@ -1,0 +1,25 @@
+2144 mutants to audit
+50/2144
+100/2144
+150/2144
+200/2144
+250/2144
+300/2144
+350/2144
+400/2144
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "d:\RTL_Security_Research\secpipe\__main__.py", line 64, in <module>
+    main()
+  File "d:\RTL_Security_Research\secpipe\__main__.py", line 44, in main
+    audit.run(args.out, args.bench, args.workers)
+  File "d:\RTL_Security_Research\secpipe\audit.py", line 42, in run
+    f.write(json.dumps(fu.result()) + "\n"); f.flush()
+                       ^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\HP\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.

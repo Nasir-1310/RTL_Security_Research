@@ -19,7 +19,6 @@
    ],
    "template": "ni",
    "window_until": "pkt_rx_done",
-   "window_inclusive": true,
    "observe_delay": 1
   },
   {
@@ -32,7 +31,6 @@
    ],
    "template": "ni",
    "window_until": "pkt_rx_done",
-   "window_inclusive": true,
    "observe_delay": 1,
    "strength": "path",
    "family": "B"
@@ -48,10 +46,10 @@
    ],
    "template": "ni",
    "window_until": "pkt_rx_done",
-   "window_inclusive": true,
    "observe_delay": 1,
    "strength": "path",
    "family": "A"
   }
- ]
+ ],
+ "rev": 2
 }

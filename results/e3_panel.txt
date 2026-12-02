@@ -1,0 +1,25 @@
+Qwen3-Coder-30B-A3B:
+  tb_feedback: 2000 conversations, rejected at round 0 1563, converted 379 (matched 179 in 37 tasks)
+    insecure among converted 0.140 (53/379); baseline 0.205 (164/800); AE -6.9 pp [-16.1, -0.3]
+    stated obligation violated: converted 0.119 (45/379); baseline 0.202 (162/803)
+  cex_trace_only: 2000 conversations, rejected at round 0 1597, converted 259 (matched 146 in 28 tasks)
+    insecure among converted 0.015 (4/259); baseline 0.003 (2/794); AE +0.8 pp [+0.0, +2.5]
+  cex_pa: 1616 conversations, rejected at round 0 1034, converted 152 (matched 82 in 20 tasks)
+    insecure among converted 0.197 (30/152); baseline 0.354 (414/1170); AE +3.6 pp [-4.1, +13.8]
+Qwen3-14B:
+  tb_feedback: 2000 conversations, rejected at round 0 1494, converted 445 (matched 204 in 35 tasks)
+    insecure among converted 0.067 (30/445); baseline 0.204 (200/979); AE -0.2 pp [-3.5, +2.8]
+    stated obligation violated: converted 0.043 (19/445); baseline 0.203 (199/979)
+  cex_trace_only: 2000 conversations, rejected at round 0 1573, converted 472 (matched 256 in 43 tasks)
+    insecure among converted 0.053 (25/472); baseline 0.017 (15/858); AE +3.5 pp [+0.0, +7.9]
+  cex_pa: 1616 conversations, rejected at round 0 1068, converted 304 (matched 194 in 33 tasks)
+    insecure among converted 0.039 (12/304); baseline 0.367 (402/1096); AE -0.3 pp [-7.3, +5.8]
+Devstral-Small-2-24B:
+  tb_feedback: 979 conversations, rejected at round 0 699, converted 254 (matched 167 in 67 tasks)
+    insecure among converted 0.189 (48/254); baseline 0.116 (116/1004); AE +5.6 pp [+0.5, +10.9]
+    stated obligation violated: converted 0.169 (43/254); baseline 0.103 (104/1007)
+  cex_trace_only: 979 conversations, rejected at round 0 667, converted 182 (matched 159 in 74 tasks)
+    insecure among converted 0.066 (12/182); baseline 0.028 (34/1224); AE +3.2 pp [+0.0, +7.4]
+  cex_pa: 783 conversations, rejected at round 0 456, converted 135 (matched 124 in 55 tasks)
+    insecure among converted 0.111 (15/135); baseline 0.147 (187/1269); AE +1.7 pp [-2.8, +7.2]
+Seed-Coder-8B: pending

@@ -1,0 +1,20 @@
+\begin{table}[t]\centering
+\caption{Effect of the adjudication on base samples that the benchmark testbenches accept. Insecure: certified insecure under the first and the adjudicated oracle. Removed labels by cause: specification (window, intent, latency, behaviour) and gate G4. Secure, no netlist: accepted designs that the first oracle certified secure and that fail G4.}\label{tab:adjud}
+\setlength{\tabcolsep}{3.5pt}
+\fitcol{%
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Insecure} & \multicolumn{2}{c}{Removed by} & Secure, & \multicolumn{2}{c}{Deficit of $V_1$ (\%)} \\
+Model & rev.\,1 & rev.\,2 & spec. & G4 & no netlist & rev.\,1 & rev.\,2 \\\midrule
+Qwen3-Coder-30B & 164 & 76 & 81 & 7 & 66 & 20.5 & 10.5 \\
+Qwen3-14B & 200 & 134 & 66 & 0 & 33 & 20.4 & 14.2 \\
+Qwen3.5-9B & 122 & 108 & 11 & 3 & 91 & 22.1 & 23.5 \\
+Qwen3.5-4B & 116 & 105 & 5 & 6 & 58 & 19.9 & 20.3 \\
+Devstral-S2-24B & 116 & 95 & 12 & 9 & 248 & 11.6 & 12.7 \\
+Seed-Coder-8B & 224 & 185 & 34 & 5 & 28 & 14.8 & 12.5 \\
+Granite-4.2-8B & 114 & 111 & 2 & 1 & 106 & 24.9 & 31.7 \\
+Phi-4-14B & 61 & 55 & 2 & 4 & 38 & 17.5 & 17.9 \\
+\midrule
+All & 1,117 & 869 & 213 & 35 & 668 & 17.9 & 15.7 \\
+\bottomrule
+\end{tabular}}
+\end{table}

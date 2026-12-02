@@ -13,7 +13,8 @@
    "protected": [
     "data_out"
    ],
-   "denied": "locked"
+   "denied": "locked",
+   "settle": 1
   },
   {
    "name": "path_lock_is_immediate",
@@ -41,7 +42,9 @@
    ],
    "denied": "locked && write_en",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "settle": 1
   }
- ]
+ ],
+ "rev": 2
 }

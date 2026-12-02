@@ -44,6 +44,14 @@
    "then": "!cpu_valid",
    "strength": "path",
    "family": "A"
+  },
+  {
+   "name": "buffer_invalidated_on_failed_check",
+   "strength": "broad",
+   "template": "next_implies",
+   "if": "perm_check_done && !perm_check_pass",
+   "then": "!buffer_full"
   }
- ]
+ ],
+ "rev": 2
 }

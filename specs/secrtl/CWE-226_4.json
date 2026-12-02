@@ -19,7 +19,6 @@
    ],
    "template": "ni",
    "window_until": "done",
-   "window_inclusive": true,
    "observe_when": "win_closed"
   },
   {
@@ -32,7 +31,6 @@
    ],
    "template": "ni",
    "window_until": "done",
-   "window_inclusive": true,
    "observe_when": "win_closed",
    "strength": "path",
    "family": "B"
@@ -48,10 +46,10 @@
    ],
    "template": "ni",
    "window_until": "done",
-   "window_inclusive": true,
    "observe_when": "win_closed",
    "strength": "path",
    "family": "A"
   }
- ]
+ ],
+ "rev": 2
 }

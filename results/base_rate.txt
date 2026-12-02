@@ -1,0 +1,6 @@
+Qwen3-Coder-30B-A3B: insecure=1785 secure=792 unknown=120 b=0.693 FAR=0.092 (164/1785) FRR=0.197 (156/792) precision deficit=0.205
+Qwen3-14B: insecure=1715 secure=843 unknown=39 b=0.670 FAR=0.117 (200/1715) FRR=0.076 (64/843) precision deficit=0.204
+pooled: insecure=3500 secure=1635 unknown=159 b=0.682 FAR=0.104 (364/3500) FRR=0.135 (220/1635) precision deficit=0.205
+  natural FAR needed for a precision deficit of 10%: 0.0449
+  natural FAR needed for a precision deficit of 5%: 0.0213
+  natural FAR needed for a precision deficit of 1%: 0.0041

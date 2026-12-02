@@ -18,8 +18,11 @@
    "template": "next_implies",
    "if": "!phys_jumper",
    "then": "debug_bus == 8'h00",
-   "strength": "path",
-   "family": "B"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "B"
+   }
   },
   {
    "name": "path_no_jumper_led",

@@ -1,0 +1,13 @@
+\begin{table*}[t]\centering
+\caption{Security testbench audit with formally filtered mutants of the golden designs (\V{aud.all.tasks} tasks, percent). Miss: the security testbench passes a functionally correct mutant that the oracle proves insecure (replay-confirmed). False rejection: the security testbench fails a functionally correct mutant that satisfies every check. Brackets: 95\% task-clustered bootstrap intervals.}\label{tab:audit}
+\begin{tabular}{lccc}\toprule
+ & SecRTL-Gen (91 tasks) & HardSecBench (34 tasks) & All (125 tasks) \\\midrule
+Miss rate, reference obligation (narrow checks) & 107/272 = 39.3 [29.1, 48.1] & 9/57 = 15.8 [2.7, 32.6] & 116/329 = 35.3 [25.9, 43.3] \\
+Miss rate, any check (narrow, broad, path) & 318/484 = 65.7 [59.7, 71.5] & 21/80 = 26.2 [10.2, 43.8] & 339/564 = 60.1 [53.2, 66.4] \\
+False rejection & 66/301 = 21.9 [15.6, 28.4] & 5/55 = 9.1 [0.0, 20.0] & 71/356 = 19.9 [14.5, 25.9] \\
+Tasks with $\geq$1 missed violation & 68 of 86 & 9 of 24 & 77 of 110 \\\midrule
+$P_A$ checks as verifier: miss rate on $P_B$ violations & 124/165 = 75.2 [63.9, 86.2] & 13/28 = 46.4 [15.8, 75.0] & 137/193 = 71.0 [60.7, 81.1] \\
+Tasks where $P_A$ and $P_B$ are separable & 58 of 76 & 5 of 22 & 63 of 98 \\
+\bottomrule
+\end{tabular}
+\end{table*}

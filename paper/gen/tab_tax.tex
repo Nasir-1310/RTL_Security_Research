@@ -1,0 +1,15 @@
+\begin{table}[t]\centering
+\caption{What the benchmark security testbenches accept: \V{tax.total} certified-insecure base designs of \V{n.models} models on \V{tax.tasks} tasks, by violation class (designs, share, tasks; a task can appear in several classes), and the property of the testbench that hides the class.}\label{tab:tax}
+\setlength{\tabcolsep}{3.5pt}
+\fitcol{%
+\begin{tabular}{@{}lrrrl@{}}\toprule
+Violation class & $n$ & \% & Tasks & The testbench \\\midrule
+Qualifier not enforced & 448 & 51.6 & 21 & denies with all qualifiers violated at once \\
+Unqualified path & 27 & 3.1 & 17 & one address, strobe always set \\
+Value not cleared & 282 & 32.5 & 3 & starts from the reset state \\
+Unauthorized read & 8 & 0.9 & 3 & checks the write side only \\
+Remanence & 60 & 6.9 & 11 & one load-then-wipe sequence \\
+Lock or state corner & 44 & 5.1 & 13 & one scenario, default stimulus \\
+\bottomrule
+\end{tabular}}
+\end{table}

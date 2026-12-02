@@ -1,0 +1,32 @@
+NOTE: 1 revised tasks have no re-audit rows yet; their first-audit rows are used: ['HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d'] ...
+mutants: {'equivalent': 384, 'evaluated': 2953, 'no_compile': 13}
+
+== SecRTL-Gen: 91 tasks, 2213 non-equivalent compiled mutants
+   miss_stated        39.3 [29.1, 48.1] (107/272)
+   miss_any           65.7 [59.7, 71.5] (318/484)
+   false_rejection    21.9 [15.6, 28.4] (66/301)
+   pa_misses_pb       75.2 [63.9, 86.2] (124/165)
+   tasks with >=1 violating mutant 86, with >=1 missed 68; families separable in 58 of 76 tasks
+
+== HardSecBench: 34 tasks, 740 non-equivalent compiled mutants
+   miss_stated        15.8 [2.7, 32.6] (9/57)
+   miss_any           26.2 [10.2, 43.8] (21/80)
+   false_rejection    9.1 [0.0, 20.0] (5/55)
+   pa_misses_pb       46.4 [15.8, 75.0] (13/28)
+   tasks with >=1 violating mutant 24, with >=1 missed 9; families separable in 5 of 22 tasks
+
+== All: 125 tasks, 2953 non-equivalent compiled mutants
+   miss_stated        35.3 [25.9, 43.3] (116/329)
+   miss_any           60.1 [53.2, 66.4] (339/564)
+   false_rejection    19.9 [14.5, 25.9] (71/356)
+   pa_misses_pb       71.0 [60.7, 81.1] (137/193)
+   tasks with >=1 violating mutant 110, with >=1 missed 77; families separable in 63 of 98 tasks
+
+miss by operator: {'COND_DROP': '117/174', 'COND_NEG': '3/10', 'CONST_OBO': '0/4', 'GUARD_SA': '190/294', 'REL_SWAP': '8/10', 'STMT_DEL': '21/72'}
+
+mutant validity (8 models pooled): 108 tasks; Spearman +0.432 [+0.241, +0.603]; same tasks: mutant miss 60.3%, natural miss 11.0%; natural: 869/8075 accepted; coupled 786/869
+   mutant: narrow missed 116/329 = 35.3%; other_only missed 223/235 = 94.9%
+   natural: narrow missed 840/7982 = 10.5%; other_only missed 29/93 = 31.2%
+
+miss by operator, narrow check violated: {'COND_DROP': '13/67', 'COND_NEG': '1/8', 'CONST_OBO': '0/4', 'GUARD_SA': '81/179', 'REL_SWAP': '3/5', 'STMT_DEL': '18/66'}
+funnel: {'evaluated': 2953, 'functional': 944, 'insecure': 564, 'secure': 356, 'no_verdict': 24, 'narrow_insecure': 329}

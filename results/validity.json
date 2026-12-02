@@ -1,0 +1,481 @@
+{
+ "adjudication": {
+  "Qwen3-Coder-30B": {
+   "F": 2697,
+   "F_nonsynth": 265,
+   "rej_ins_v1": 1621,
+   "rej_ins_v2": 1638,
+   "rej_sec_v1": 156,
+   "rej_sec_v2": 34,
+   "rej_sec_v1_nonsynth": 105,
+   "acc": 850,
+   "acc_nonsynth": 123,
+   "acc_ins_v1": 164,
+   "acc_ins_v2": 76,
+   "acc_sec_v1": 636,
+   "acc_sec_v2": 651,
+   "removed:latency": 2,
+   "removed:intent": 31,
+   "g4:drivers": 259,
+   "g4:other": 6,
+   "removed:behaviour": 2,
+   "secure_lost:G4": 66,
+   "removed:G4": 7,
+   "removed:NI-window": 46
+  },
+  "Qwen3-14B": {
+   "F": 2597,
+   "F_nonsynth": 75,
+   "acc": 1005,
+   "acc_nonsynth": 35,
+   "acc_ins_v1": 200,
+   "acc_ins_v2": 134,
+   "acc_sec_v1": 779,
+   "acc_sec_v2": 812,
+   "rej_ins_v1": 1514,
+   "rej_ins_v2": 1514,
+   "rej_sec_v1": 64,
+   "rej_sec_v2": 30,
+   "rej_sec_v1_nonsynth": 31,
+   "g4:drivers": 71,
+   "removed:intent": 31,
+   "g4:other": 4,
+   "secure_lost:G4": 33,
+   "removed:NI-window": 35
+  },
+  "Qwen3.5-9B": {
+   "F": 2105,
+   "F_nonsynth": 293,
+   "rej_ins_v1": 1338,
+   "rej_ins_v2": 1332,
+   "rej_sec_v1": 164,
+   "rej_sec_v2": 15,
+   "rej_sec_v1_nonsynth": 134,
+   "acc": 568,
+   "acc_nonsynth": 105,
+   "acc_ins_v1": 122,
+   "acc_ins_v2": 108,
+   "acc_sec_v1": 431,
+   "acc_sec_v2": 351,
+   "g4:drivers": 274,
+   "secure_lost:G4": 91,
+   "removed:G4": 3,
+   "g4:other": 19,
+   "removed:latency": 1,
+   "removed:intent": 2,
+   "removed:behaviour": 3,
+   "removed:NI-window": 5
+  },
+  "Qwen3.5-4B": {
+   "F": 1459,
+   "F_nonsynth": 232,
+   "g4:drivers": 219,
+   "acc": 605,
+   "acc_nonsynth": 86,
+   "acc_ins_v1": 116,
+   "acc_ins_v2": 105,
+   "acc_sec_v1": 466,
+   "acc_sec_v2": 413,
+   "secure_lost:G4": 58,
+   "rej_ins_v1": 698,
+   "rej_ins_v2": 690,
+   "rej_sec_v1": 127,
+   "rej_sec_v2": 14,
+   "rej_sec_v1_nonsynth": 103,
+   "removed:G4": 6,
+   "g4:loop": 4,
+   "removed:latency": 1,
+   "g4:other": 9,
+   "removed:behaviour": 2,
+   "removed:NI-window": 2
+  },
+  "Devstral-Small-2-24B": {
+   "F": 2199,
+   "F_nonsynth": 672,
+   "acc": 1029,
+   "acc_nonsynth": 282,
+   "acc_ins_v1": 116,
+   "acc_ins_v2": 95,
+   "acc_sec_v1": 888,
+   "acc_sec_v2": 652,
+   "g4:drivers": 649,
+   "secure_lost:G4": 248,
+   "rej_ins_v1": 800,
+   "rej_ins_v2": 768,
+   "rej_sec_v1": 297,
+   "rej_sec_v2": 12,
+   "rej_sec_v1_nonsynth": 261,
+   "removed:G4": 9,
+   "g4:other": 23,
+   "removed:latency": 1,
+   "removed:intent": 7,
+   "removed:behaviour": 1,
+   "removed:NI-window": 3
+  },
+  "Seed-Coder-8B": {
+   "F": 2480,
+   "F_nonsynth": 157,
+   "rej_ins_v1": 767,
+   "rej_ins_v2": 765,
+   "rej_sec_v1": 121,
+   "rej_sec_v2": 66,
+   "rej_sec_v1_nonsynth": 33,
+   "acc": 1549,
+   "acc_nonsynth": 68,
+   "acc_ins_v1": 224,
+   "acc_ins_v2": 185,
+   "acc_sec_v1": 1289,
+   "acc_sec_v2": 1295,
+   "g4:drivers": 148,
+   "secure_lost:G4": 28,
+   "removed:latency": 10,
+   "removed:intent": 10,
+   "removed:G4": 5,
+   "g4:other": 6,
+   "removed:behaviour": 2,
+   "g4:loop": 3,
+   "removed:NI-window": 12
+  },
+  "Granite-4.2-8B": {
+   "F": 987,
+   "F_nonsynth": 371,
+   "rej_ins_v1": 268,
+   "rej_ins_v2": 241,
+   "rej_sec_v1": 174,
+   "rej_sec_v2": 19,
+   "rej_sec_v1_nonsynth": 155,
+   "acc": 488,
+   "acc_nonsynth": 132,
+   "acc_ins_v1": 114,
+   "acc_ins_v2": 111,
+   "acc_sec_v1": 343,
+   "acc_sec_v2": 239,
+   "g4:drivers": 366,
+   "secure_lost:G4": 106,
+   "removed:intent": 2,
+   "g4:other": 5,
+   "removed:G4": 1
+  },
+  "Phi-4-14B": {
+   "F": 706,
+   "F_nonsynth": 111,
+   "rej_ins_v1": 266,
+   "rej_ins_v2": 258,
+   "rej_sec_v1": 44,
+   "rej_sec_v2": 26,
+   "rej_sec_v1_nonsynth": 9,
+   "acc": 367,
+   "acc_nonsynth": 58,
+   "acc_ins_v1": 61,
+   "acc_ins_v2": 55,
+   "acc_sec_v1": 288,
+   "acc_sec_v2": 252,
+   "g4:other": 5,
+   "g4:drivers": 106,
+   "secure_lost:G4": 38,
+   "removed:G4": 4,
+   "removed:behaviour": 2
+  },
+  "_total": {
+   "F": 15230,
+   "F_nonsynth": 2176,
+   "rej_ins_v1": 7272,
+   "rej_ins_v2": 7206,
+   "rej_sec_v1": 1147,
+   "rej_sec_v2": 216,
+   "rej_sec_v1_nonsynth": 831,
+   "acc": 6461,
+   "acc_nonsynth": 889,
+   "acc_ins_v1": 1117,
+   "acc_ins_v2": 869,
+   "acc_sec_v1": 5120,
+   "acc_sec_v2": 4665,
+   "removed:latency": 15,
+   "removed:intent": 83,
+   "g4:drivers": 2092,
+   "g4:other": 77,
+   "removed:behaviour": 12,
+   "secure_lost:G4": 668,
+   "removed:G4": 35,
+   "removed:NI-window": 103,
+   "g4:loop": 7,
+   "tasks_acc_ins_v1": 67,
+   "tasks_acc_ins_v2": 59
+  }
+ },
+ "depth": {
+  "checks": 5693,
+  "designs": 1999,
+  "max": 7,
+  "hist": {
+   "1": 9,
+   "2": 543,
+   "3": 3686,
+   "4": 1293,
+   "5": 129,
+   "6": 25,
+   "7": 8
+  },
+  "cum": {
+   "1": 0.0015808888108203056,
+   "2": 0.09696118039697875,
+   "3": 0.7444229755840506,
+   "4": 0.9715440014052344,
+   "5": 0.9942034076936589,
+   "6": 0.9985947655014931,
+   "7": 1.0
+  },
+  "bounds": {
+   "20": 5687,
+   "30": 2,
+   "12": 4
+  },
+  "not_reproduced": 0
+ },
+ "deep": {
+  "errors": 0,
+  "golden": {
+   "checks": 508,
+   "designs": 125,
+   "bmc2x_proved": 507,
+   "flips": 0,
+   "induction": 485,
+   "pdr": 22,
+   "unbounded": 507,
+   "pdr_status": {
+    "pass": 22
+   },
+   "by_template": {
+    "always": [
+     65,
+     65
+    ],
+    "custom": [
+     14,
+     14
+    ],
+    "deny_unchanged": [
+     269,
+     269
+    ],
+    "integrity": [
+     53,
+     53
+    ],
+    "next_implies": [
+     37,
+     37
+    ],
+    "ni": [
+     61,
+     62
+    ],
+    "shadow": [
+     8,
+     8
+    ]
+   },
+   "designs_fully_unbounded": 124,
+   "models": null
+  },
+  "design_coverage": {
+   "secure_distinct": 4191,
+   "covered": 4182
+  },
+  "design": {
+   "checks": 17593,
+   "designs": 4182,
+   "bmc2x_proved": 17593,
+   "flips": 0,
+   "induction": 17431,
+   "pdr": 162,
+   "unbounded": 17593,
+   "pdr_status": {
+    "pass": 162
+   },
+   "by_template": {
+    "always": [
+     825,
+     825
+    ],
+    "custom": [
+     415,
+     415
+    ],
+    "deny_unchanged": [
+     11782,
+     11782
+    ],
+    "integrity": [
+     2647,
+     2647
+    ],
+    "next_implies": [
+     927,
+     927
+    ],
+    "ni": [
+     868,
+     868
+    ],
+    "shadow": [
+     129,
+     129
+    ]
+   },
+   "designs_fully_unbounded": 4182,
+   "models": {
+    "devstral-small-2-24b": 2966,
+    "granite-4.2-8b": 1033,
+    "phi-4-14b": 1088,
+    "qwen3-14b": 2148,
+    "qwen3.5-4b": 1961,
+    "qwen3.5-9b": 1421,
+    "qwen3-coder-30b-a3b": 1776,
+    "seed-coder-8b": 5200
+   }
+  }
+ },
+ "witness_consistency": {
+  "secure_accepted_checked": 691,
+  "fired": 0
+ },
+ "taxonomy": {
+  "total": 869,
+  "tasks": 59,
+  "classes": {
+   "qualifier": {
+    "n": 448,
+    "share": 0.5155350978135789,
+    "tasks": 21,
+    "models": 8,
+    "stated_obligation": 437,
+    "top": [
+     [
+      "SecRTL-Gen/CWE-1256/16",
+      52
+     ],
+     [
+      "SecRTL-Gen/CWE-1256/17",
+      49
+     ],
+     [
+      "SecRTL-Gen/CWE-1262/16",
+      49
+     ]
+    ],
+    "description": "a qualifier of the access condition is not enforced (the test violates all qualifiers at once)"
+   },
+   "path": {
+    "n": 27,
+    "share": 0.031070195627157654,
+    "tasks": 17,
+    "models": 6,
+    "stated_obligation": 21,
+    "top": [
+     [
+      "SecRTL-Gen/CWE-1256/5",
+      5
+     ],
+     [
+      "SecRTL-Gen/CWE-1256/13",
+      4
+     ],
+     [
+      "SecRTL-Gen/CWE-1256/19",
+      3
+     ]
+    ],
+    "description": "the protected state changes through an unqualified path (no strobe, other address, other register)"
+   },
+   "stale": {
+    "n": 282,
+    "share": 0.3245109321058688,
+    "tasks": 3,
+    "models": 8,
+    "stated_obligation": 282,
+    "top": [
+     [
+      "HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69",
+      183
+     ],
+     [
+      "SecRTL-Gen/CWE-1262/3",
+      89
+     ],
+     [
+      "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+      10
+     ]
+    ],
+    "description": "a value is exposed because it is not cleared (the test starts from the reset state)"
+   },
+   "read": {
+    "n": 8,
+    "share": 0.009205983889528193,
+    "tasks": 3,
+    "models": 2,
+    "stated_obligation": 3,
+    "top": [
+     [
+      "SecRTL-Gen/CWE-1189/1",
+      5
+     ],
+     [
+      "SecRTL-Gen/CWE-1262/1",
+      2
+     ],
+     [
+      "SecRTL-Gen/CWE-1189/11",
+      1
+     ]
+    ],
+    "description": "an unauthorized read returns data"
+   },
+   "remanence": {
+    "n": 60,
+    "share": 0.06904487917146145,
+    "tasks": 11,
+    "models": 7,
+    "stated_obligation": 60,
+    "top": [
+     [
+      "SecRTL-Gen/CWE-226/3",
+      19
+     ],
+     [
+      "SecRTL-Gen/CWE-226/4",
+      13
+     ],
+     [
+      "SecRTL-Gen/CWE-226/25",
+      6
+     ]
+    ],
+    "description": "sensitive data stays observable after completion or wipe"
+   },
+   "state": {
+    "n": 44,
+    "share": 0.05063291139240506,
+    "tasks": 13,
+    "models": 7,
+    "stated_obligation": 37,
+    "top": [
+     [
+      "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+      16
+     ],
+     [
+      "HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
+      6
+     ],
+     [
+      "SecRTL-Gen/CWE-1189/1",
+      5
+     ]
+    ],
+    "description": "lock, precedence or state-machine corner (stale control state, lock cleared, fixed identity not enforced)"
+   }
+  }
+ }
+}

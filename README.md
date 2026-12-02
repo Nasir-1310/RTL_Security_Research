@@ -1,6 +1,6 @@
 # When Passing Is Not Proof: Blind Spots, Selection, and Repair in LLM-Guided RTL Security
 
-> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026**
+> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026 · contribution পর্যালোচনা ও নতুন প্রস্তাব (§I): 18 November 2026 · বিনা খরচের plan (§J): 26 November 2026 · বহু-model ফল (§J.7): 27 November 2026 · oracle revision 2, নতুন experiment ও paper v0.3: 2 December 2026**
 >
 > **লক্ষ্য:** একটি journal paper। প্রস্তাবিত primary target: *IEEE Transactions on Dependable and Secure Computing (TDSC)*; বিকল্প: *IEEE TIFS*, *IEEE TCAD*, *ACM TODAES* (§11)। Submission-এর আগে প্রতিটি journal-এর scope, page limit ও prior-publication নীতি যাচাই করতে হবে।
 >
@@ -12,7 +12,155 @@
 
 ---
 
+## বর্তমান অবস্থা (2 December 2026): oracle revision 2, নতুন experiment, paper v0.3
+
+**এই অংশটাই এখন প্রযোজ্য।** নিচের 15 November অংশের §B আর §J.7-এর সংখ্যা oracle revision 1 দিয়ে মাপা। সেগুলোর কয়েকটি দাবি আর টেকে না; কোনগুলো, তা নিচে "আগের যে দাবিগুলো বদলেছে" অংশে আছে।
+
+### এক নজরে
+
+- **Paper:** draft v0.4, `paper/main.pdf` (IEEEtran compsoc, 14 page; TDSC-র সীমা 18 page)। প্রতিটি সংখ্যা, table ও figure `analysis/make_paper.py` থেকে `paper/gen/`-এ তৈরি হয়, তাই text আর data আলাদা হয়ে যেতে পারে না।
+- **Model:** 9টি open model-এ generation, 8টি বিশ্লেষণে (5টি কোম্পানি, 4B থেকে 30B)। OLMo-3-7B বাদ, কারণ তার মাত্র 1.3% design functional।
+- **Oracle revision 2:** নিজের oracle-কেই audit করা হয়েছে (adjudication), আর নতুন gate G4 যোগ হয়েছে (candidate-কে well-formed netlist হতে হবে)।
+- **নতুন experiment:** N1 (pressure বনাম information), N2 (model-এর নিজের লেখা security testbench), N3 (counterexample-কে test হিসেবে replay করে testbench শক্ত করা), আর bounded proof যথেষ্ট কিনা তার পরীক্ষা।
+- **খরচ:** শূন্য। Generation Kaggle GPU-তে, formal evaluation Kaggle CPU-তে, bootstrap laptop-এ।
+- **Git:** সব পরিবর্তন এখনো uncommitted (user বললে তবেই commit/push)।
+
+### কেন oracle বদলাতে হলো
+
+Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বলেছিল (8 model, 67 task), সেগুলোকে (task, কোন check ভেঙেছে) অনুযায়ী ভাগ করে প্রতিটি ভাগের একটি counterexample task text, benchmark-এর stated requirement আর golden design-এর সাথে মিলিয়ে পড়া হয়েছে। বেশিরভাগ আসল violation। কিন্তু প্রায় এক-চতুর্থাংশ oracle-এর নিজের artifact:
+
+| ধরন | কী ভুল ছিল | কত design |
+|---|---|---|
+| NI-WINDOW | 10টি CWE-226 task-এ wipe request-এর cycle-এই secret আলাদা হতে পারত; request-এর সাথে একই cycle-এ নতুন data নিলেও "remanence" ধরা হতো | 103 |
+| INTENT | check stated requirement-এর উদ্দেশ্যের চেয়ে কড়া (cwe-1232-এর lock; তিনটি CWE-1189 task-এ unauthorized request-এ `rdata` শূন্য করাও নিরাপদ) | 83 |
+| LATENCY | cwe-1224-এ output register এক cycle পিছিয়ে থাকলেই violation ধরা হতো | 15 |
+| BEHAVIOUR | 12টি path/broad check golden design-এর আচরণ বর্ণনা করে, security obligation নয়; এগুলো আর evaluate হয় না | 12 |
+| G4 (netlist নয়) | একই register clocked আর combinational দুই process-এ assign করা; Icarus-এ চলে, কিন্তু SAT model-এ দুই driver একসাথে constraint হয়ে proof অর্থহীন হয়ে যায় | 35 |
+
+- মোট 53টি check বদলেছে 19টি spec-এ (17টি `"rev": 2`; বিকেলে cwe-1222-এর একটি যোগ হয়েছে, নিচে দেখুন); প্রথমে দুটি check যোগ হয়েছিল যেখানে revision 1 stated requirement-এর চেয়ে দুর্বল ছিল। পূর্ণ তালিকা: `specs/ADJUDICATION.md`; code: `secpipe/adjudicate.py`।
+- **ফল:** test-accepted insecure design 1,117 → 869। Spec-জনিত কারণে 213টি (19.1%) label বাদ, G4-এ আরও 35টি।
+- **G4 আলাদা একটা finding:** functional test পাস করা design-এর 14.1% (15,230-এর মধ্যে 2,142) well-formed netlist নয় (model-ভেদে 2.8% থেকে 37.5%)। Revision 1-এ যে 1,157টি design "secure কিন্তু testbench reject করে" ছিল, তার 830টিই এই ধরনের; অর্থাৎ আগের উঁচু false-rejection rate মূলত artifact ছিল।
+- **সীমাবদ্ধতা:** adjudication লেখকরা LLM-এর সাহায্যে করেছেন; এটা স্বাধীন expert review নয়। Paper-এ দুই revision-ই প্রকাশ করা হবে, আর revision 1-এর ফল sensitivity হিসেবে আছে।
+
+### মূল ফল (oracle revision 2; 95% task-clustered bootstrap CI)
+
+**Selection (E2), 125 task × 32 sample:**
+
+| Model | F | netlist নয় | b | FAR | FRR | V1 deficit | V5 deficit |
+|---|---|---|---|---|---|---|---|
+| Qwen3-Coder-30B | 67.4 | 9.8 | 71.4 | 4.4 | 5.0 | 10.5 [2.9, 21.5] | 2.4 |
+| Qwen3-14B | 64.9 | 2.8 | 66.2 | 8.1 | 3.7 | 14.2 [4.6, 25.2] | 1.9 |
+| Qwen3.5-9B | 52.6 | 13.3 | 78.8 | 7.5 | 8.3 | 23.4 [12.7, 36.5] | 1.5 |
+| Qwen3.5-4B | 36.5 | 15.6 | 64.1 | 13.4 | 6.1 | 20.3 [10.9, 31.3] | 0.7 |
+| Devstral-Small-2-24B | 55.0 | 30.1 | 54.9 | 11.3 | 5.8 | 12.7 [6.3, 20.5] | 2.7 |
+| Seed-Coder-8B | 62.0 | 6.2 | 40.2 | 19.9 | 6.4 | 12.5 [6.0, 20.6] | 1.7 |
+| Granite-4.2-8B | 26.3 | 37.5 | 57.8 | 31.4 | 7.4 | 31.7 [14.7, 49.3] | 1.1 |
+| Phi-4-14B | 17.7 | 15.6 | 51.4 | 18.1 | 12.2 | 17.9 [5.4, 35.9] | 1.0 |
+
+সব সংখ্যা শতাংশে। F: functional test পাস। b: functional design-এর মধ্যে insecure-এর হার। FAR/FRR: benchmark security testbench-এর natural error rate। V1: benchmark testbench; V5: functional test + stated obligation-এর proof।
+
+| # | Finding | সংখ্যা |
+|---|---|---|
+| R1 | Functional test পাস করা design-এর একটা অংশ hardware-ই নয় | 14.3% netlist নয় (2,176 of 15,230; model-ভেদে 2.9–37.6%; কড়া G4-সহ) |
+| R2 | Security testbench যা accept করে তার মধ্যে insecure | pooled 15.7% (5,534-এর মধ্যে 869; task ধরে CI 9.0–24.1); model-ভেদে 10.5–31.7% |
+| R3 | Testbench বেশিরভাগ insecure design ধরে, তবু deficit বড় | pooled b = 62.3%, FAR = 10.8% [6.0, 17.0], FRR = 4.4%; deficit বড়, কারণ model যা লেখে তার বেশিরভাগই insecure |
+| R4 | b–FAR coupling: যে model কম insecure design লেখে, তার insecure design testbench বেশি পাস করায় | Spearman ρ = −0.79 (exact p = 0.028, n = 8); task mix বাদ দিয়ে ρ = −0.74 (p = 0.046) |
+| R5 | Stated obligation-এর proof (V5) deficit প্রায় মুছে দেয় | সব model-এ ≤ 2.7%; pooled 1.8% |
+| R6 | Mutation audit | stated obligation miss 35.3% [25.9, 43.3]; যেকোনো check 60.1% [53.2, 66.4]; false rejection 19.9% |
+| R7 | Mutant blind spot-এর জায়গা দেখায়, কিন্তু হার বাড়িয়ে বলে | per-task ρ = +0.43 [+0.24, +0.60]; mutant miss 60.3%, natural 11.1% |
+| R8 | Testbench কী miss করে (869 design, 59 task) | qualifier enforce হয়নি 51.6%; value clear হয়নি 32.5% (মাত্র 3 task); remanence 6.9%; lock/state 5.1%; path 3.1%; read 0.9% |
+| R9 | Repair resampling-এর চেয়ে বেশি insecure design ship করে না (pooled, 4 model, task-matched adaptive excess, pp) | test log −3.4 [−5.7, −1.4]; CEX (stated obligation) −0.3 [−1.7, +0.7]; CEX P_A→P_B −2.1 [−5.9, +1.4] |
+| R10 | Bounded proof যথেষ্ট | 5,693টি violated check-এর সবগুলোর counterexample ≤ 7 cycle-এ (97.2% ≤ 4); oracle খোঁজে 20 cycle পর্যন্ত |
+
+### নতুন experiment-এর ফল
+
+- **N1, pressure বনাম information** (একই first attempt থেকে; feedback: পুরো log → শুধু failing suite-এর নাম → একটি pass/fail bit; তিন model):
+  - এক bit-এ conversion কমে, আর কতটা কমে তা model-নির্ভর: Qwen3-Coder 24.5% → 3.7%, Qwen3-14B 30.0% → 22.0%, Seed-Coder 22.4% → 9.6%।
+  - Adaptive excess তথ্য কমালেও বাড়ে না: suite −3.6 [−6.9, −1.1], bit −1.5 [−4.8, +0.8]; log-এর সাথে পার্থক্য শূন্যের কাছে।
+  - অর্থাৎ শুধু "পাস করো" চাপ design-কে blind spot-এ ঠেলে দেয় না; কম তথ্যে শুধু কম design পাস করে।
+- **N3, witness-mined amplification** (দুটি Qwen3 model-এর sample 16–31 থেকে 19 task-এ 104টি witness test):
+  - Mining model-এর held-out sample-এ deficit 12.2% → 0.9%। কিন্তু held-out sample-এর অনেকগুলো mining অংশের হুবহু copy; শুধু নতুন design ধরলে 16.0% → 3.5%।
+  - বাকি ছয় model-এ (যারা কোনো witness দেয়নি) 17.1% → 7.1% (task ধরে CI 3.7–11.7)।
+  - কোনো certified-secure design reject হয়নি; এটা construction অনুযায়ী প্রত্যাশিত (consistency check)।
+  - Displacement (amplified testbench-এর বিরুদ্ধে repair, নতুন-seed arm `tb_amp_rs`): Qwen3-Coder-এর run Kaggle-এ **চলছে**।
+- **N2, self-verification** (model নিজে security testbench লেখে; task প্রতি 4টি; চার author: দুই Qwen3, Devstral, Seed-Coder):
+  - লেখা testbench-এর মাত্র 17.8–28.2% golden design accept করে।
+  - নিজের design-এ যা accept করে তার 23.1–64.5% insecure।
+  - Valid testbench দুই রকম: 61% প্রায় কিছুই পাস করায় না, 19% প্রায় সবই পাস করায় (violating scenario কখনো তৈরি করে না)।
+  - Common-mode failure-এর প্রমাণ নেই: interaction +0.1 [−3.5, +3.7] (6 author pair)।
+- **Bound adequacy (`secpipe deep`):** 4,191টি distinct certified-secure design-এর 4,182টির সব check temporal induction বা PDR দিয়ে unbounded প্রমাণিত; golden-এ 508-এর 507টি (একটি timeout)। Bound দ্বিগুণ করে কোনো violation পাওয়া যায়নি। Witness test দিয়ে prover–simulator মিল: certified-secure accepted sample-এ 0টি witness fire করে।
+
+### বিকেলের হালনাগাদ (2 December 2026): স্বাধীন review ও সংশোধন
+
+একটি স্বাধীন reviewer-agent পুরো draft পড়ে 23টি আপত্তি দিয়েছে। তার মধ্যে যেগুলো data দিয়ে ঠিক করা যায়, সব করা হয়েছে (`analysis/robust.py`, `analysis/g4_strict.py`, `results/robust.txt`):
+
+| আপত্তি | কী করা হলো |
+|---|---|
+| Model-কে security requirement দেওয়া হয় না (lowest hint level), অথচ paper-এ লেখা নেই | Setup, abstract ও threats-এ স্পষ্ট লেখা; "stated obligation" নাম বদলে "reference obligation"; requirement prompt-এ দিয়ে একটা hinted run (`base:obligation_hint`) Qwen3-Coder-এর run-এ আছে |
+| Repair-এর প্রতি round একই seed পায়; 56–75% round আগের design-ই ফেরত দেয় | Paper-এ মাপা ও লেখা; নতুন arm `<arm>_rs` (প্রতি round-এ নতুন seed) বানানো; Qwen3-Coder-এর run চলছে, Seed-Coder-এরটা GPU quota ফিরলে (5 Dec) |
+| Adaptive excess শুধু matched task-এ; converted design-এর অর্ধেক বাদ পড়ে | Strata (baseline 0 / 1 / মাঝামাঝি) আর unmatched design-এর জন্য অন্য model-এর baseline: excess −11.9 [−21.3, −4.7]; 229টি design-এর কোনো counterfactual নেই, সেটাও লেখা |
+| Deficit কয়েকটা task-এ জমে আছে | সবচেয়ে বড় 10টি task বাদে 5.5%; development task বাদে 13.6%; HardSecBench 17.4% (বড় task বাদে 4.3%); task-গড় 23.5% |
+| b–FAR coupling দুর্বল | Developer-স্তরে ρ = −0.40 (n = 5); Qwen বাদে +0.20; text নরম করে "এই panel-এর পর্যবেক্ষণ" লেখা; spectrum effect-এর সাথে মিলানো |
+| V5 নিজের মাপকাঠিতে বিচার | একই মাপকাঠিতে V1 0.6%, V5 1.8%: V5-এর লাভ পুরোটাই reference obligation |
+| Pooled CI (model, task) জোড়াকে স্বাধীন ধরে | এখন সব pooled CI task ধরে resample; deficit 15.7% [9.0, 24.1] |
+| Witness hold-out-এ duplicate | De-duplicated সংখ্যা যোগ (উপরে) |
+| Mutant "পাঁচ গুণ" বাড়িয়ে বলে | একই ধরনের violation-এ প্রায় তিন গুণ; বাকিটা composition |
+| উল্টো দিকের adjudication হয়নি | 307টি "secure কিন্তু testbench reject করে" design পড়া হয়েছে (নিচে) |
+
+**উল্টো দিকের adjudication (307টি design, 23 task):**
+- 204টি: testbench একটা `fault` flag চায়, যা task text চায় না; oracle প্রমাণ করে protected resource বদলায় না।
+- 81টি (HardSecBench cwe-1222): আমাদের spec stated requirement-এর অর্ধেক বাদ দিয়েছিল ("lock যেন IMR register-এ write আটকে না দেয়"; এটাই CWE-1222-এর মূল কথা)। Check `imr_writable_under_lock` যোগ করা হয়েছে (revision 2; এখন 19টি spec-এ 53টি check বদল)। সব model-এর design Kaggle CPU-তে আবার evaluate করা হয়েছে (`v3-*` kernel)।
+- 8টি: testbench obligation-এর বাইরের আচরণ দেখে।
+- 3টি: conflicting driver, যার একটা constant; G4-এর প্রথম রূপ এটা ধরত না। **G4 কড়া করা হয়েছে** (`proc`-এর ঠিক পরে `check`); 17,978টি design আবার পরীক্ষা করে 46টি ধরা পড়েছে।
+- 11টি (7 task): অমীমাংসিত; artifact-এ তালিকা থাকবে।
+
+**অন্যান্য:**
+- Paper এখন v0.4, IEEE Computer Society layout (`compsoc`), 14 page। Bibliography-র ভেতরের যাচাই-নোট সরানো হয়েছে; Pearce et al. (S&P 2022), UPEC, HardFails, RTLIFT ও spectrum effect-এর reference যোগ।
+- Kaggle থেকে বড় file download মাঝে মাঝে ভেঙে যায় (IncompleteRead); `dl_retry.sh` file পুরো না হওয়া পর্যন্ত চেষ্টা করে। Analysis এখন খালি file উপেক্ষা করে।
+- সব analysis একবারে: `bash analysis/run_all.sh`।
+
+### আগের যে দাবিগুলো বদলেছে
+
+| আগের দাবি (কোথায়) | এখন |
+|---|---|
+| "Formal counterexample দিয়ে repair-এ ছোট ধনাত্মক overfitting, +2.5 pp" (§B, RQ3) | টেকে না। Revision 2-এ −0.3 [−1.7, +0.7]। আগের ফলটা BEHAVIOUR check থেকে এসেছিল। |
+| "Devstral-এ testbench feedback-এর adaptive excess +5.6 [+0.5, +10.9]; repair-এর ঝুঁকি model-নির্ভর" (§J.7, item 4–5) | Replicate হয়নি। দ্বিতীয় batch −4.8; 16 branch মিলিয়ে revision 2-এ −4.0 [−7.5, −1.0]। কোনো model-এ ধনাত্মক excess নেই। |
+| "False rejection: natural secure design-এর বড় অংশ testbench reject করে" | মূলত artifact (multi-driver design)। Revision 2-এ natural FRR 6.2%। |
+| "Mutant natural failure predict করে না, ρ = 0.16" (§B, F5) | 8 model-এ ρ = +0.43 [+0.24, +0.60]: mutant জায়গা দেখায়, কিন্তু হার পাঁচ গুণ বাড়িয়ে বলে। |
+| "V1 deficit প্রায় এক-পঞ্চমাংশ; 12–25%" (§B, §J.7) | Pooled 15.7%; model-ভেদে 10.5–31.7%। |
+| "b–FAR coupling ρ = −0.93, p = 0.007, n = 7" (§J.7) | ρ = −0.79, p = 0.028, n = 8। দিক একই, জোর কম। |
+
+### এখনো বাকি
+
+| কাজ | কার | অবস্থা |
+|---|---|---|
+| Hardware-security expert দিয়ে spec ও adjudication-এর স্বাধীন review (অন্তত `specs/ADJUDICATION.md`-এর 18টি spec আর প্রতি task-এর একটি counterexample) | User | todo; এটাই সবচেয়ে বড় reject-ঝুঁকি |
+| Author list, চূড়ান্ত venue, supervisor review | User | todo |
+| N4: দ্বিতীয় স্বাধীন spec set | দুজনে | হয়নি; paper-এ limitation হিসেবে আছে |
+| Frontier/closed model | — | বাজেট না থাকায় বাদ; limitation হিসেবে লেখা |
+| Public release (GitHub public, Zenodo DOI), arXiv | Claude + User | submission-এর আগে |
+| Commit ও push | User বললে | সব পরিবর্তন uncommitted |
+| Tracker page | — | 2 Dec-এ page-টি এই session থেকে খোলা যায়নি ("artifact not found"); আপাতত এই README-ই status-এর উৎস |
+
+### কীভাবে আবার চালাতে হয় (revision 2)
+
+1. Spec বদলালে: `python -m secpipe.adjudicate` (idempotent), তারপর `python labpc/make_bundle.py` আর Kaggle dataset-এর নতুন version।
+2. Kaggle CPU re-evaluation: `python kaggle/make_kernel.py v2-<model>-base|rep --prev <generation kernel> --prev <আগের reeval kernel>`; এরপর `witness`, `tbx`/`tbx2`, `deep`।
+3. Laptop-এ analysis, এই ক্রমে:
+   - `python analysis/panel.py > results/panel.txt`
+   - `python analysis/audit_v2.py > results/audit_v2.txt`
+   - `python analysis/validity.py > results/validity.txt`
+   - `python analysis/n3_witness.py` এবং `python analysis/n3_witness.py displacement`
+   - `python analysis/n2_selftest.py`
+   - `python analysis/v1_sensitivity.py`
+   - `python analysis/make_paper.py` (যে key কোনো result define করে না, সেগুলো তালিকা করে দেয়)
+4. Paper: `paper/`-এ `pdflatex main; bibtex main; pdflatex main; pdflatex main`।
+
+---
+
 ## বর্তমান অবস্থা ও working plan (15 November 2026)
+
+> ⚠ এই অংশের §B আর §J.7-এর সংখ্যা oracle revision 1-এর। বর্তমান সংখ্যা ও বদলে যাওয়া দাবি উপরের 2 December অংশে।
 
 এই অংশে আছে কী হয়েছে, কী ফল পাওয়া গেছে এবং এরপর কী করা হবে। নিচের §0–§14 হলো মূল plan v4। কোথাও বাস্তবের কাজ plan থেকে সরে গেলে (compute, model, timeline) এই অংশটাই প্রযোজ্য। Live tracker-এ প্রতিটি কাজের status, দায়িত্ব ও note আছে: [Paper roadmap page](https://claude.ai/artifact/6tzA7az9g5Y3rDFNDyAUfL) (private)।
 
@@ -28,6 +176,8 @@
 | Paper | Draft v0.2 (IEEEtran, 7 pages): সব অংশে আসল সংখ্যা, কোনো PENDING নেই। | `paper/main.tex`, `paper/main.pdf` |
 
 ### B. মূল ফল (paper v0.2)
+
+> ⚠ **Superseded (2 December 2026).** দুই model, oracle revision 1। RQ3-এর "+2.5 pp counterexample overfitting" আর F5-এর "ρ = 0.16" revision 2-এ টেকেনি।
 
 | # | Finding | সংখ্যা (95% task-clustered CI) |
 |---|---|---|
@@ -71,24 +221,33 @@ Overall 6.5/10, TDSC-এ major revision-এর কাছাকাছি; লক�
   - দুটি model-ই একই family-র open model, frontier model নেই;
   - paper ছোট (7 pages)।
 
-### E. পরের কাজ (priority অনুযায়ী; tracker-এর সঙ্গে মেলানো)
+### E. পরের কাজ (priority অনুযায়ী; tracker-এর সঙ্গে মেলানো; 18 Nov-এ হালনাগাদ)
+
+N1–N4 আর S1–S5-এর বিস্তারিত §I-এ।
 
 | Priority | কাজ | দায়িত্ব | অবস্থা | কেন বা কী |
 |---|---|---|---|---|
-| P0 | Hardware-security expert দিয়ে 125টি spec review; দ্বিতীয় annotator দিয়ে random subset; Cohen's κ | User | todo | Circularity-ই প্রধান reject ঝুঁকি |
+| P0 | Hardware-security expert দিয়ে 125টি spec review; দ্বিতীয় annotator দিয়ে random subset; Cohen's κ | User | todo | Circularity-ই প্রধান reject ঝুঁকি; N4 থাকলে শুধু অমিলগুলো adjudicate করলেই চলবে |
 | P0 | Bedrock credit Claude-এর খরচ cover করে কিনা যাচাই | User | doing | Account AWS Free plan-এ; §F দেখুন |
 | P0 | Frontier বা বড় model যোগ (E2, সম্ভব হলে E3) | Claude | blocked | Bedrock যাচাইয়ের ফলের অপেক্ষায় |
+| P1 | **N1** Pressure বনাম information: `tb_passfail` repair arm | Claude | todo | RL-এর scalar reward-এর কাছাকাছি পরীক্ষা; প্রায় 4 GPU-ঘণ্টা |
+| P1 | **N3** Witness-mined testbench amplification: transfer ও displacement | Claude | todo | আগের "witness-amplified testbench"; প্রতিকার; passive অংশ শুধু CPU |
+| P1 | **N2** Self-verification-এর common-mode failure | Claude | todo | Agentic flow-এর ঝুঁকি; প্রায় 1 GPU-ঘণ্টা + CPU |
+| P1 | **N4** N-version oracle ও targeted human adjudication | দুজনে | todo | Circularity-র সংখ্যাভিত্তিক উত্তর |
+| P1 | **S1, S2** Base-rate law ও repair mechanism paper-এ যোগ | Claude | todo | প্রাথমিক ফল তৈরি (`results/base_rate.txt`, `results/repair_mechanism.txt`) |
 | P1 | দুটি spec gap ঠিক করে re-evaluate (`TODO_specs.md`) | দুজনে | todo | Published সংখ্যা সামান্য বদলাবে, তাই user-এর অনুমতি লাগবে |
 | P1 | k-induction দিয়ে unbounded secure verdict | Claude | todo | যত check সম্ভব unbounded প্রমাণ, প্রমাণিত অংশের হার report |
-| P1 | Witness-amplified testbench: insecurity দূর হয়, নাকি অন্য blind spot-এ সরে যায় (displacement) | Claude | todo | E4-এর ছোট রূপ; প্রশ্নটি নতুন |
 | P1 | Paper প্রায় 14 pages-এ বাড়ানো | Claude | todo | Pipeline figure, spec উদাহরণ, case study, per-CWE table, পূর্ণ related work |
 | P1 | Author list ও চূড়ান্ত venue | User | todo | TDSC, অথবা TCAD/ICCAD |
+| P2 | **S4** Test-passing insecure design-এর taxonomy ও case study | Claude | todo | RQ1 discussion; paper-এর দৈর্ঘ্য ও পাঠকের লাভ |
+| P2 | **S5** Verification budget বনাম precision | Claude | todo | আগের verifier zoo-র ছোট রূপ (BMC depth, random-stimulus monitor) |
 | P2 | Claude Haiku 5.5 full grid | Claude | blocked | সস্তা তৃতীয় model family |
-| P2 | Verifier zoo (property monitor + constrained random, simulation equivalence, LLM-লেখা TB) | Claude | todo | Plan v4 H1c |
 | P2 | আরও HardSecBench task (এখন 924-এর মধ্যে 34) | Claude | todo | Selection bias কমানো |
 | P2 | P_A→P_B test-এর power বাড়ানো | Claude | todo | CI এখন −4.9 থেকে +6.2 |
-| P2 | arXiv 2606.21451 পূর্ণ পড়া ও cite করা | Claude | todo | Need to Read-এ আছে |
+| P2 | arXiv 2606.21451 ও নিকটতম কাজ (AutoBench, CorrectBench, AutoVeriFix) পূর্ণ পড়া ও cite করা | Claude | todo | N2 ও N4-এর novelty claim-এর আগে |
 | P2 | Public release (oracle, spec, design ও verdict, DOI) | Claude | todo | Submission-এর আগে |
+
+**বাদ বা ছোট (§I.4):** E5 RL training, MCY netlist mutant, agentic MAGE adapter, পূর্ণ verifier zoo।
 
 ### F. Frontier model: Bedrock পরিকল্পনা
 
@@ -114,15 +273,15 @@ Overall 6.5/10, TDSC-এ major revision-এর কাছাকাছি; লক�
 - Access key কখনো chat-এ দেওয়া হবে না; user নিজের terminal-এ `aws configure` চালাবেন।
 - User "go" না বলা পর্যন্ত কোনো খরচ হবে না।
 
-### G. সংশোধিত timeline (প্রস্তাব; human review-এর গতির ওপর নির্ভরশীল)
+### G. সংশোধিত timeline (প্রস্তাব; 18 Nov-এ N1–N4 যোগ করে হালনাগাদ; human review-এর গতির ওপর নির্ভরশীল)
 
 | সপ্তাহ | তারিখ | কাজ |
 |---|---|---|
-| 1 | 16–22 Nov | Bedrock test ও model সিদ্ধান্ত; Bedrock backend; অনুমতি পেলে spec-gap fix ও re-evaluate; k-induction wrapper; human review শুরু |
-| 2 | 23–29 Nov | নতুন model-এর E2 (সম্ভব হলে E3); witness-amplified testbench pilot (Kaggle quota নতুন) |
-| 3 | 30 Nov–6 Dec | k-induction ফল; paper বাড়ানো (figure, case study, per-CWE table) |
-| 4 | 7–13 Dec | Human review-এর ফল দিয়ে spec সংশোধন ও সব re-evaluate; κ |
-| 5 | 14–20 Dec | প্রায় 14 page-এর পূর্ণ draft; related work; release প্রস্তুতি |
+| 1 | 18–22 Nov | S1 ও S2 paper-এ যোগ; `tb_passfail` arm (N1) ও witness mining (N3)-এর code; spec review sheet; Bedrock test-এর ফল দেখে তৃতীয় model ঠিক করা; Bedrock backend |
+| 2 | 23–29 Nov | Kaggle GPU quota ফেরে 21 Nov। N1 GPU run (দুই model) ও re-evaluation; N2-এর testbench generation ও simulation; N3-এর passive অংশ; k-induction wrapper |
+| 3 | 30 Nov–6 Dec | N3 displacement arm (GPU); তৃতীয় model-এর E2; model পাওয়া গেলে N4-এর দ্বিতীয় spec set ও agreement; S4 taxonomy |
+| 4 | 7–13 Dec | Human review বা adjudication; অনুমতি পেলে spec-gap fix; সব re-evaluate ও κ; সময় থাকলে S5 |
+| 5 | 14–20 Dec | Paper পুনর্লিখন (প্রায় 14 page): নতুন section, case study, related work; release প্রস্তুতি |
 | 6 | 21–27 Dec | Supervisor review; author ও venue চূড়ান্ত; submission |
 
 ### H. কীভাবে চালাতে হয়
@@ -136,6 +295,347 @@ Overall 6.5/10, TDSC-এ major revision-এর কাছাকাছি; লক�
   - Batch stability: `python analysis/split_half.py`
 - **Paper:** `paper/`-এ `latexmk -pdf main.tex` (MiKTeX)
 - **Literature workbook:** `Literature Review/build_lit_xlsx.py`
+- **Base-rate ও repair mechanism (18 Nov):** `python analysis/base_rate.py`, `python analysis/repair_mechanism.py` → `results/base_rate.txt`, `results/repair_mechanism.txt`
+
+### I. Contribution পর্যালোচনা ও paper শক্তিশালী করার প্রস্তাব (18 November 2026)
+
+এই অংশে আছে:
+- senior reviewer-এর দৃষ্টিতে এখনকার contribution-গুলোর মূল্যায়ন;
+- paper-কে 7.5–8-এ তুলতে নতুন novel contribution (N1–N4);
+- প্রায় বিনা খরচের বিশ্লেষণ (S1–S5);
+- কী বাদ বা ছোট করা উচিত;
+- paper-এর প্রস্তাবিত নতুন গল্প।
+
+S1–S3-এর সংখ্যা আজ বিদ্যমান data থেকে মাপা। এগুলো preliminary: paper-এ নেওয়ার আগে CI-সহ রিপোর্ট করতে হবে।
+
+#### I.1 এখনকার contribution কতটা শক্ত
+
+| Contribution (paper v0.2) | Novelty | প্রমাণ কতটা শক্ত | মূল দুর্বলতা | কীভাবে শক্ত করা যায় |
+|---|---|---|---|---|
+| C1 Oracle, 125 spec, P_A/P_B family | মাঝারি | Gate G1–G3, Icarus replay; 101টির মধ্যে 67 task-এ দুই family আলাদা করা যায় | Spec Claude-এর লেখা, review হয়নি; proof bounded (depth 20) | N4 + human adjudication; k-induction |
+| C2 Mutation audit ও mutant validity (F1–F5) | উচ্চ | 3,350 mutant; 3,500 natural insecure design | শুধু source-level operator; দুটি model একই family-র | S1 (base-rate law), তৃতীয় model family, N3 (প্রতিকার) |
+| C3a Passive selection (RQ2) | কম (SPLIT/ROC-n-reroll তত্ত্বের প্রয়োগ) | 8,000 design | তত্ত্বটা আগে থেকেই আছে | S1 দিয়ে practical লক্ষ্যমাত্রা: কত কম FAR লাগবে |
+| C3b Repair-এর adaptive excess (RQ3) | উচ্চ | 16 branch; split-half-এ প্রতিটি arm-এর চিহ্ন একই | নিচে দেখুন | N1 (pressure বনাম information), S2 (mechanism) |
+| C4 Artifact | মাঝারি | সব design ও verdict | এখন শুধু "release" হিসেবে উপস্থাপিত | Security verifier-দের benchmark হিসেবে উপস্থাপন (নিচে দেখুন), N2-এর baseline-সহ |
+
+**C3b-এর দুর্বলতা:**
+- শুধু তথ্যপূর্ণ feedback (log, counterexample) পরীক্ষা হয়েছে, RL-এর মতো scalar reward নয়;
+- P_A→P_B-এর CI চওড়া;
+- Mechanism অস্পষ্ট।
+
+**C4-এর benchmark-এ যা থাকবে:** 8,000 base sample এবং 33,409টি compiled repair candidate (round 0-সহ), প্রতিটির per-property formal verdict।
+
+**সারকথা:** C2 আর C3b-ই paper-এর আসল নতুনত্ব। দুর্বলতা চারটি:
+- **Validity:** spec-এর review হয়নি, proof bounded।
+- **Breadth:** দুটিই Qwen3 model।
+- **Constructive অংশের অভাব:** সমস্যা মাপা হয়েছে, প্রতিকার দেখানো হয়নি।
+- **RL/agentic flow-এর সাথে সংযোগ শুধু তাত্ত্বিক।**
+
+নিচের প্রস্তাবগুলো ঠিক এই চার জায়গায় লক্ষ্য করা।
+
+#### I.2 নতুন novel contribution-এর প্রস্তাব
+
+**Novelty check (18 Nov):** প্রতিটি idea-য় একটি দ্রুত web search চালানো হয়েছে। N1–N4-এর কোনোটির সরাসরি পূর্বসূরি পাওয়া যায়নি। এটা guarantee নয়; claim করার আগে নিচে দেওয়া নিকটতম কাজগুলো পুরো পড়তে হবে।
+
+**N1. Optimization pressure বনাম feedback-এর তথ্য (সবচেয়ে বেশি সুপারিশ)**
+
+- **প্রশ্ন:** Testbench feedback দিয়ে repair blind spot-এ সরে না (AE −3.3 pp)। এর কারণ কী?
+  - হতে পারে failure message-এর *তথ্য*: message intended protection দেখিয়ে দেয়।
+  - নাকি repair নিজেই নিরাপদ?
+  - RL-এর scalar reward-এ কোনো message থাকে না, তাই এই পার্থক্য গুরুত্বপূর্ণ।
+- **পদ্ধতি:**
+  - নতুন arm `tb_passfail`: `tb_feedback`-এর মতোই loop, কিন্তু model শুধু জানবে কোন testbench (functional বা security) fail করেছে। কোনো log দেখানো হবে না।
+  - একই saved round 0 থেকে 16 branch চালিয়ে task-matched AE মাপা হবে।
+  - AE(tb_passfail) − AE(tb_feedback) = feedback-এর তথ্যের প্রভাব।
+- **Hypothesis:** AE(tb_passfail) > AE(tb_feedback)। অর্থাৎ তথ্যহীন চাপ blind spot-এর দিকে ঠেলে দেয়।
+- **কেন গুরুত্বপূর্ণ:** Simulation-reward RL (CodeV-R1, VeriReason)-এর ঝুঁকির সরাসরি ও সস্তা পরীক্ষা। E5 (RL training) না করেই RL-এর প্রশ্নের কাছাকাছি পৌঁছানো যায়।
+- **দুই ফলই কাজের:**
+  - AE > 0 হলে: scalar-reward optimization-এর জন্য সতর্কবার্তা।
+  - AE ≈ 0 হলে: "তথ্যহীন repair কার্যত local resampling; নিরাপত্তা আসে feedback-এর তথ্য থেকে"।
+- **খরচ:**
+  - `secpipe/loops.py`-এ প্রায় 20 লাইন।
+  - Kaggle GPU প্রায় 4 ঘণ্টা (দুই model)।
+  - CPU-তে re-evaluation।
+- **Related:** Software-এ self-repair-এ feedback-এর মানের প্রভাব নিয়ে কাজ আছে (যেমন Olausson et al., ICLR 2024)। কিন্তু formal label দিয়ে security blind-spot-এর দিক থেকে কেউ মাপেনি।
+
+**N2. Self-verification-এর common-mode failure**
+
+- **প্রশ্ন:** Agentic flow-এ (MAGE-ধরনের) একই LLM design ও testbench দুটোই লেখে। Model policy ভুল বুঝলে design আর test কি একই ভুল করে? অর্থাৎ নিজের লেখা security testbench কি নিজের insecure design বেশি accept করে?
+- **পদ্ধতি:**
+  - প্রতিটি model task-এর text থেকে প্রতি task-এ 4টি security testbench লিখবে। যেগুলো golden design পাস করে, শুধু সেগুলো রাখা হবে।
+  - এই testbench দুই model-এর formally labelled design-এ চালানো হবে।
+  - Task-matched মাপ তিনটি:
+    - FAR(নিজের TB, নিজের design);
+    - FAR(অন্য model-এর TB, একই design);
+    - benchmark TB-এর FAR (10.4%)।
+  - সাথে মাপা হবে: cross-model TB ensemble FAR কতটা কমায়।
+- **Hypothesis:** self-FAR > cross-FAR (common-mode failure)।
+- **খরচ:** Kaggle GPU প্রায় 1 ঘণ্টা; প্রায় 64,000 Icarus simulation, Kaggle CPU-তে কয়েক ঘণ্টা।
+- **সীমা:** দুটো model-ই Qwen3 family-র। তৃতীয় family (Bedrock) পেলে cross-model তুলনা অনেক শক্ত হবে।
+- **আগে পড়তে হবে:**
+  - AutoBench (arXiv 2407.03891), CorrectBench (arXiv 2411.08510), AutoVeriFix (arXiv 2509.08416)। এগুলো LLM-লেখা testbench যাচাই বা ঠিক করে। Search অনুযায়ী security বা self/cross correlation মাপে না।
+  - LASHED (LLM + formal দিয়ে RTL bug detection)।
+
+**N3. Witness-mined testbench amplification: প্রতিকার ও displacement**
+
+আগের "witness-amplified testbench" item-এর বিস্তারিত রূপ।
+
+- **প্রশ্ন:**
+  - Model-এর নিজের ব্যর্থতা থেকে formal witness তুলে benchmark testbench শক্ত করলে precision কতটা ফেরে?
+  - সেটা অন্য sample ও অন্য model-এ কতটা transfer করে?
+  - Repair কি তখন অন্য blind spot-এ সরে যায়?
+- **পদ্ধতি:**
+  1. Sample 0–15-এর যেসব insecure design benchmark TB পাস করেছে, তাদের replay witness সংগ্রহ। Witness মানে input trace + I/O-স্তরের check; oracle এখনই প্রতিটি insecure verdict-এর replay testbench বানায়।
+  2. প্রতি task-এ k = 1, 2, 4, 8 witness যোগ করে V1+k তৈরি।
+  3. V1+k-এর precision deficit ও false rejection মাপা তিন জায়গায়: held-out sample 16–31, অন্য model-এর design, আর repair output।
+  4. V1+-এর বিরুদ্ধে একটি `tb_feedback` repair arm চালানো। দেখা হবে insecurity অন্য check বা P_B-তে সরে যায় কিনা (displacement)।
+- **প্রত্যাশা:** Witness formal property থেকে আসে, তাই secure design-কে reject করার কথা নয় (false rejection বাড়বে না)। এটা যাচাই করতে হবে।
+- **কেন নতুন:** Software-এ EvalPlus test amplification করেছে। কিন্তু hardware security testbench-এ model failure থেকে witness তুলে amplification, তার transfer ও displacement-এর পরীক্ষা পাওয়া যায়নি।
+- **খরচ:** ধাপ 1–3 শুধু CPU; ধাপ 4 Kaggle GPU প্রায় 2–4 ঘণ্টা।
+- **বাড়তি লাভ:** Benchmark maintainer-দের শক্ত testbench দেওয়া যাবে (responsible disclosure)। এতে paper-এর practical impact বাড়ে।
+
+**N4. N-version oracle: দ্বিতীয় স্বাধীন spec set**
+
+- **প্রশ্ন:** Oracle-এর spec অন্য কেউ স্বাধীনভাবে লিখলে আমাদের মূল সংখ্যা কতটা বদলায়?
+- **পদ্ধতি:**
+  - ভিন্ন একজন author একই input থেকে 125 task-এর দ্বিতীয় spec set লিখবে। Author হতে পারে অন্য LLM family (যেমন Bedrock-এর একটি model) বা মানুষ।
+  - দ্বিতীয় set-কেও একই gate পাস করতে হবে।
+  - দুই oracle-এ 8,000 design-এর verdict agreement (Cohen's κ) মাপা হবে, আর headline সংখ্যা দুই oracle-এ আলাদা করে দেখানো হবে।
+  - Human expert শুধু অমিলগুলো এবং একটি random sample adjudicate করবেন।
+- **লাভ:**
+  - Circularity-র আপত্তির সংখ্যাভিত্তিক উত্তর মেলে।
+  - Human review-এর সময় প্রায় 30 ঘণ্টা থেকে অনেক কমতে পারে। কতটা কমবে, তা অমিলের সংখ্যার ওপর নির্ভর করে।
+- **খরচ:** Spec লিখতে প্রায় 1M token (Bedrock-এ কয়েক ডলার); validation ও re-evaluation Kaggle CPU-তে।
+- **সীমা:** Human review-এর বিকল্প নয়, পরিপূরক।
+- **আগে পড়তে হবে:** LLM-লেখা security assertion নিয়ে কাজ: Kande et al. (arXiv 2306.14027), DIVAS (arXiv 2308.06932), arXiv 2606.21451।
+
+#### I.3 প্রায় বিনা খরচের বিশ্লেষণ
+
+| ID | বিশ্লেষণ | প্রাথমিক ফল (18 Nov) | Paper-এ কোথায় |
+|---|---|---|---|
+| S1 | **Base-rate law:** precision deficit = b·FAR / (b·FAR + (1−b)(1−FRR)) | নিচে দেখুন | RQ1/RQ2, নিচে দেখুন |
+| S2 | **Repair-এর mechanism:** repair কি আগে-সন্তুষ্ট check ভাঙে, নাকি না-দেখানো পুরোনো violation রেখে দেয়? | নিচে দেখুন | RQ3-এর mechanism অনুচ্ছেদ: "repair fixes the shown scenario and leaves correlated, unshown violations in place" |
+| S3 | Conversion round অনুযায়ী AE (dose-response) | Conversion-এর 80–91% হয় round 1-এ; পরের round-গুলোতে n ≤ 46, তাই trend মাপার power নেই | শুধু এক বাক্য; আলাদা contribution নয় |
+| S4 | **Taxonomy ও case study:** benchmark TB পাস করা 364টি natural insecure design-এর শ্রেণি (missing qualifier, alias path, reset/remanence, timing) | এখনো হয়নি | RQ1 discussion; 3–4টি case study (code + witness) |
+| S5 | **Verification budget বনাম precision:** BMC depth (2–20) ও random-stimulus property monitor-এর budget | এখনো হয়নি | Mitigation ও practical guidance; verifier zoo-র ছোট রূপ |
+
+**S1 — প্রাথমিক ফল (`results/base_rate.txt`):**
+- Pooled মান:
+  - b = 0.682 (functionally সঠিক design-এর মধ্যে insecure অংশ);
+  - natural FAR = 10.4% (364/3,500);
+  - natural FRR = 13.5% (220/1,635)।
+- সূত্রে বসালে 20.5% ও 20.4% হুবহু আসে।
+- Deficit 5%-এ নামাতে natural FAR ≤ 2.1% লাগবে; 1%-এ নামাতে ≤ 0.4%।
+- Natural FRR model-ভেদে আলাদা: 19.7% ও 7.6%।
+
+**S1 — paper-এ যা দেখাবে:**
+- কেন mutation score নয়, বরং base rate আর natural FAR-ই precision ঠিক করে।
+- Benchmark designer-এর জন্য লক্ষ্যমাত্রা।
+- Natural FRR নিজেই নতুন সংখ্যা। Paper-এ এখন শুধু mutant-এর FRR (21.1%) আছে।
+
+**S2 — প্রাথমিক ফল (`results/repair_mechanism.txt`):**
+- শুধু model-কে না-দেখানো check গোনা হয়েছে।
+- Repair round 0-এ সন্তুষ্ট ছিল এমন check ভাঙে মাত্র 0.6–0.9% repaired conversation-এ।
+- উল্টোদিকে 25–32% conversation-এ অন্তত একটি পুরোনো violation ঠিক হয়।
+- অর্থাৎ excess insecurity নতুন করে তৈরি হয় না; না-দেখানো পুরোনো violation থেকে যায়।
+
+#### I.4 যা বাদ বা ছোট করার সুপারিশ (focus)
+
+- **E5 RL training বাদ।** N1 (scalar-ধরনের feedback) আর ROC-n-reroll-এর তাত্ত্বিক সংযোগই যথেষ্ট। Kaggle T4-এ GRPO চালানো বাস্তবসম্মত নয়।
+- **MCY netlist mutant বাদ।** F5 দেখিয়েছে mutant natural failure predict করে না। আরও mutant type যোগ করলে মূল বার্তা বদলাবে না।
+- **Agentic (MAGE) adapter বাদ।** Agentic flow-এর মূল ঝুঁকি (নিজের লেখা test) N2 সরাসরি মাপে।
+- **Verifier zoo ছোট করা।** LLM-লেখা TB যাবে N2-তে; property monitor ও BMC depth যাবে S5-এ।
+- **Fresh held-out task লেখা (contamination) এখন নয়।** Human সময় spec review-এ লাগানো ভালো। এটা Threats-এ উল্লেখ থাকবে।
+
+#### I.5 Paper-এর প্রস্তাবিত গল্প ও contribution তালিকা
+
+**গল্প (English, paper-এর জন্য খসড়া; [ ] অংশ ফল পাওয়ার পর):**
+
+> Security testbenches that LLM-guided RTL flows use as optimization targets accept about one in five insecure designs. This is not because they miss subtle bugs, as mutation scores suggest, but because of the high base rate of insecurity in model output. Optimizing against them does not automatically exploit their blind spots: informative feedback makes models add the missing protection, [while pressure-only feedback does / does not]. The larger risks are [tests the model writes itself, which share its misreading of the policy,] and formal counterexample feedback that fixes only the scenario it shows. [Mining formal witnesses from model failures repairs the testbenches without new false rejections.]
+
+**Contribution তালিকা:**
+
+| # | Contribution | উপাদান |
+|---|---|---|
+| C1 | Oracle ও তার validity | N-version agreement, human adjudication, unbounded প্রমাণের অংশ (k-induction) |
+| C2 | Natural output-এ verifier soundness | Mutation audit, mutant validity (F5), base-rate law ও natural FRR (S1) |
+| C3 | Imperfect security verifier-এর বিরুদ্ধে optimization | Selection-এর সীমা, adaptive excess, pressure বনাম information (N1), mechanism (S2) |
+| C4 | Self-verification-এর common-mode failure | N2 |
+| C5 | প্রতিকার | Witness-mined amplification, তার transfer ও displacement (N3); প্রয়োজনীয় FAR-এর লক্ষ্যমাত্রা (S1) |
+| C6 | Security verifier-দের benchmark | Labelled corpus, N2-এর baseline-সহ |
+
+#### I.6 Rating-এ সম্ভাব্য প্রভাব (অনুমান, guarantee নয়)
+
+| ধাপ | যা যোগ হবে | আনুমানিক rating |
+|---|---|---|
+| 1 | Validity (human review বা N4 + adjudication, k-induction) + তৃতীয় model family | 6.5 → প্রায় 7 |
+| 2 | ধাপ 1 + N1 + N3 | প্রায় 7.5 |
+| 3 | ধাপ 2 + N2 + প্রায় 14 page-এর paper | 7.5–8 |
+
+প্রতিটি পরীক্ষা এমনভাবে সাজানো যে ফল null হলেও প্রকাশযোগ্য উত্তর পাওয়া যায়।
+
+GPU হিসাব: N1 প্রায় 4, N2 প্রায় 1, N3 প্রায় 3 ঘণ্টা; মোট প্রায় 8 GPU-ঘণ্টা, যা Kaggle-এর এক সপ্তাহের quota-র (30 ঘণ্টা) মধ্যে।
+
+### J. বিনা খরচে paper শেষ ও প্রকাশের পরিকল্পনা (26 November 2026)
+
+User-এর কোনো বাজেট নেই, তাই কোনো কাজে নগদ টাকা লাগবে না। এই অংশ §F-এর paid অংশ (Sonnet/GPT/Gemini Pro-র খরচ) বাতিল করে।
+
+#### J.1 বিনামূল্যের resource
+
+| Resource | কী পাওয়া যায় | সীমা | ব্যবহার |
+|---|---|---|---|
+| Kaggle GPU | 2×T4 | সপ্তাহে 30 ঘণ্টা; একসাথে 2টি GPU session; quota প্রতি শনিবার (UTC) ফেরে | সব open model-এর generation (E2, E3, N1, N2-এর testbench লেখা) |
+| Kaggle CPU | 4 core | GPU quota-র বাইরে | Formal re-evaluation, audit, N3-এর passive অংশ, k-induction |
+| AWS Bedrock credit | US$73.68, মেয়াদ 24 Apr 2027 | Free plan: card থেকে টাকা কাটে না, credit শেষ হলে access বন্ধ; অন্তত $10 buffer রাখতে হবে | Bedrock-এর নিজের চালানো বড় open model (নিচে দেখুন); Claude শুধু যদি Free plan-এ চলে |
+| Gemini API free tier (ঐচ্ছিক) | ছোট Flash/Flash-Lite model | দিনে কয়েকশো request বা তারও কম (AI Studio-তে যাচাই করতে হবে); free tier-এর data Google ব্যবহার করতে পারে | ছোট E2 (প্রতি task-এ 8 sample); আমাদের task public benchmark, তাই data-ঝুঁকি নেই |
+| GitHub, Zenodo, arXiv, Overleaf | Code, DOI, preprint, LaTeX | বিনামূল্যে | Release ও লেখা |
+
+#### J.2 বিনামূল্যের model panel
+
+সব model ungated, Apache-2.0 বা MIT; 26 Nov-এ Hugging Face-এ যাচাই করা।
+
+| Family (কোম্পানি) | Model | কেন | অবস্থা |
+|---|---|---|---|
+| Qwen (Alibaba) | Qwen3-Coder-30B-A3B, Qwen3-14B | বিদ্যমান দুই model | E1–E3 শেষ |
+| Qwen (নতুন প্রজন্ম) | Qwen3.5-9B, Qwen3.5-4B | 2026-এর প্রজন্ম; scale axis (4B→30B) | 9B: E2 ও reeval শেষ (27 Nov)। 4B: E2 queue-তে, quota ফেরার অপেক্ষায় |
+| Mistral | Devstral-Small-2-24B (AWQ 4-bit) | Coding-বিশেষায়িত, ইউরোপীয় family | E2 + E3 (8 branch) ও reeval শেষ। Batch 2 (আরও 8 branch) queue-তে |
+| Seed (ByteDance) | Seed-Coder-8B-Instruct | Coding-বিশেষায়িত, Llama architecture | E2 ও reeval শেষ। E3 queue-তে |
+| Granite (IBM) | granite-4.2-8b (thinking বন্ধ) | 2026-এর ছোট hybrid model | E2 ও reeval শেষ (6 ঘণ্টার budget-এ 3749 sample) |
+| Phi (Microsoft) | phi-4 14B (AWQ, `stelterlab/phi-4-AWQ`) | ভিন্ন family; synthetic data-য় train করা | E2 ও reeval শেষ |
+| OLMo (AI2) | Olmo-3-7B-Instruct | সম্পূর্ণ open (data সহ) | E2 শেষ, কিন্তু মাত্র 1.4% functional। বিশ্লেষণের জন্য খুব কম, শুধু "floor" হিসেবে উল্লেখ |
+| বাদ (T4-এ চলে না) | Gemma 4 ও Gemma 3 (Google), GLM-4.7-Flash (Zhipu) | — | Gemma 4: attention-এ 64 KB-এর বেশি shared memory লাগে। Gemma 3: vLLM fp16 নেয় না। GLM: MLA-র জন্য Ampere GPU লাগে |
+| বাদ (খুব দুর্বল) | Llama-3.1-8B (Meta) | — | Smoke test-এ 20-এর মধ্যে 2টি compile। E2-এর GPU quota বাঁচাতে বাদ |
+| বড় open model, Bedrock credit দিয়ে | gpt-oss-120b, Qwen3-Coder-480B বা DeepSeek (Bedrock-এ যা পাওয়া যায়) | "Frontier-আকারের" model; temperature একই রাখা যায় | একটি test call-এর পর; প্রতি model-এর E2 + ছোট E3 আনুমানিক $15-এর কম |
+
+**কোন model-এ কোন পরীক্ষা:**
+- **সব model:** E2 (125 task × 32 sample)। এতে প্রতিটি family-তে precision deficit, base-rate law (S1) আর mutant validity (F5) মাপা যাবে।
+- **নতুন family-গুলোর মধ্যে যে দুটি functional test সবচেয়ে বেশি পাস করে:** E3 (tb_feedback + cex_trace_only, 8 branch)।
+- **বিদ্যমান দুই Qwen3 model:** N1-এর `tb_passfail` arm।
+- **Paid closed model (Sonnet, GPT, Gemini Pro):** বাদ। Threats-এ limitation হিসেবে লেখা থাকবে। Claude শুধু তখনই, যদি Bedrock Free plan-এ credit দিয়ে চলে।
+
+**কেন এটা paper-কে শক্ত করে:** "দুটি একই family-র model" আপত্তি দূর হয়। পাঁচটি ভিন্ন কোম্পানির model থাকবে, 4B থেকে 30B পর্যন্ত। ফলে base-rate law আর adaptive excess-এর চিহ্ন family-ভেদে টেকে কিনা, সেটা পরীক্ষা করা যায়। এটা একটা নতুন cross-family ফল।
+
+#### J.3 GPU-ঘণ্টার হিসাব (আনুমানিক)
+
+| কাজ | GPU-ঘণ্টা |
+|---|---|
+| Smoke test (6 model) | প্রায় 3 |
+| E2, 6টি নতুন model (8B: প্রায় 0.5–1; 24–26B AWQ: প্রায় 1.5–2.5 প্রতি model) | প্রায় 8–10 |
+| E3, 2টি নতুন family (8 branch, 2 arm) | প্রায় 6–8 |
+| N1 `tb_passfail`, 2টি Qwen3 model | প্রায় 4 |
+| N2 testbench লেখা | প্রায় 1 |
+| N3 displacement arm | প্রায় 3 |
+| **মোট** | **প্রায় 25–29**, অর্থাৎ দুই সপ্তাহের quota-তে আরামে |
+
+Formal evaluation সব Kaggle CPU-তে হবে, যার জন্য GPU quota লাগে না।
+
+#### J.4 মানুষের কাজ বিনা খরচে
+
+- **Spec review:** Supervisor বা lab-এর একজন hardware-security জানা সহকর্মীকে co-author হিসেবে অনুরোধ করা।
+- **N4 দিয়ে কাজ কমানো:** দ্বিতীয় spec set লিখবে একটি বিনামূল্যের model (Bedrock credit বা Kaggle-এর বড় open model)। মানুষ শুধু অমিলগুলো দেখবেন।
+- **দ্বিতীয় annotator:** একজন সহপাঠী, random 20–25টি spec।
+
+#### J.5 প্রকাশ বিনা খরচে
+
+- **Primary: IEEE TDSC, traditional (non-open-access) প্রকাশ।**
+  - জমা দিতে আর traditional প্রকাশে কোনো fee নেই।
+  - Open access বেছে নেওয়া যাবে না, কারণ তাতে article processing charge লাগে।
+- **Page limit মানা:**
+  - IEEE Computer Society-র নীতি অনুযায়ী regular paper-এর সীমা 18 formatted page। Abstract, reference ও author biography এর মধ্যেই ধরা হয়।
+  - এর বেশি হলে overlength page charge (MOPC) লাগে।
+  - তাই paper 18 page-এর মধ্যে রাখতে হবে। সংখ্যাটি 2018-এর নীতি থেকে নেওয়া, জমার আগে বর্তমান author guideline দেখে নিতে হবে।
+  - এই কারণে §I-এর "প্রায় 14 page" লক্ষ্য ঠিক আছে।
+- **arXiv preprint (বিনামূল্যে):** Journal-এর নীতি দেখে জমার সময় বা পরে দেওয়া যায়। এতে কাজটা আগে প্রকাশ্যে আসে।
+- **Conference:** USENIX Security-র মতো conference-এ accept হলে registration আর ভ্রমণের খরচ লাগে। তাই travel grant না পেলে journal-first পথই বাজেটহীন অবস্থায় ঠিক।
+- **Artifact:** GitHub-এ public করা, আর Zenodo-তে বিনামূল্যে DOI নেওয়া।
+
+#### J.6 সংশোধিত timeline (26 Nov থেকে)
+
+| সপ্তাহ | তারিখ | কাজ |
+|---|---|---|
+| 1 | 26 Nov–5 Dec | Smoke test; যে model-গুলো চলে তাদের E2 (Kaggle); CPU re-evaluation; `tb_passfail` code; spec review-এর জন্য লোক খোঁজা |
+| 2 | 6–12 Dec | N1 run; সেরা দুই নতুন family-র E3; N3 passive অংশ; k-induction; Bedrock-এ বড় open model-এর test ও E2 |
+| 3 | 13–19 Dec | N2; N3 displacement; analysis-কে বহু-model-এ সাধারণীকরণ (`analysis/paper_figs.py`) |
+| 4 | 20–26 Dec | Human review বা adjudication; spec fix; সব re-evaluate |
+| 5–6 | 27 Dec–9 Jan | Paper পুনর্লিখন (18 page-এর মধ্যে), release, supervisor review |
+| 7 | 10–16 Jan | TDSC-তে জমা; arXiv |
+
+#### J.7 বহু-model panel-এর প্রথম ফল (27 November 2026)
+
+> ⚠ **Superseded (2 December 2026).** নিচের সংখ্যা oracle revision 1-এর। বিশেষ করে item 4-এর Devstral effect (+5.6 pp) দ্বিতীয় batch-এ replicate হয়নি, আর item 5-এর "repair-এর ঝুঁকি model-নির্ভর" সিদ্ধান্ত প্রত্যাহার করা হয়েছে। বর্তমান ফল README-র শুরুর 2 December অংশে।
+
+সব generation চলেছে Kaggle GPU-তে, আর formal re-evaluation Kaggle CPU-তে। Bootstrap analysis laptop-এ। কোনো খরচ হয়নি। Spec-গুলো এখনো human review হয়নি, তাই সব সংখ্যা preliminary।
+
+**E2 (selection, 125 task × 32 sample; 95% task-clustered bootstrap CI):**
+
+| Model (family) | F | Secure given F | b | Testbench FAR | V1 deficit | V5 deficit | VA deficit |
+|---|---|---|---|---|---|---|---|
+| Qwen3-Coder-30B-A3B (Alibaba) | 0.674 | 0.307 | 0.693 | 0.092 | 0.205 [0.094, 0.327] | 0.003 [0.000, 0.009] | 0.354 |
+| Qwen3-14B (Alibaba) | 0.649 | 0.330 | 0.670 | 0.117 | 0.204 [0.095, 0.319] | 0.017 [0.000, 0.055] | 0.367 |
+| Qwen3.5-9B (Alibaba) | 0.526 | 0.289 | 0.711 | 0.083 | 0.220 [0.127, 0.337] | 0.020 [0.007, 0.038] | 0.382 |
+| Seed-Coder-8B (ByteDance) | 0.620 | 0.587 | 0.413 | 0.225 | 0.148 [0.084, 0.230] | 0.019 [0.003, 0.049] | 0.115 |
+| Devstral-Small-2-24B (Mistral) | 0.550 | 0.564 | 0.436 | 0.126 | 0.116 [0.066, 0.178] | 0.028 [0.006, 0.055] | 0.147 |
+| Granite-4.2-8B (IBM)¹ | 0.263 | 0.574 | 0.426 | 0.298 | 0.249 [0.114, 0.394] | 0.006 [0.000, 0.013] | 0.149 |
+| Phi-4-14B (Microsoft) | 0.177 | 0.504 | 0.496 | 0.187 | 0.175 [0.063, 0.338] | 0.015 [0.000, 0.036] | 0.087 |
+| OLMo-3-7B (AI2)² | 0.014 | — | — | — | — | — | — |
+
+¹ 6 ঘণ্টার budget-এ 118 task, 3749 sample। ² মাত্র 53টি functional design, তাই বিশ্লেষণ থেকে বাদ; শুধু floor হিসেবে উল্লেখ। Qwen3.5-4B queue-তে।
+
+**এখন পর্যন্ত মূল finding:**
+
+1. **মূল claim ছয় family-র সাতটি model-এ টিকে আছে।**
+   - Tests + stated-obligation proof (V5)-এর precision deficit সব model-এ 2.8%-এর নিচে।
+   - শুধু benchmark testbench (V1)-এর deficit 12% থেকে 25%।
+   - ফলে "এটা শুধু Qwen-এর বৈশিষ্ট্য" আপত্তি আর খাটে না।
+2. **Security model-এর আকার বা প্রজন্মের সাথে বাড়ে না।**
+   - Seed-Coder-8B-এ functional design-এর 59% secure। Qwen3.5-9B-এ এই হার 29%, আর Qwen3-Coder-30B-এ 31%।
+   - নতুন প্রজন্মের Qwen3.5 আগের Qwen3-এর চেয়ে বেশি নিরাপদ নয়।
+3. **নতুন finding: base rate বনাম testbench FAR (S1-এর বিস্তার)।** যে model কম insecure design লেখে, তার বাকি insecure design-গুলো testbench বেশি হারে পাস করিয়ে দেয়।
+   - Model-স্তরে Spearman ρ = −0.93, exact permutation p = 0.007, n = 7।
+   - Task mix-এর প্রভাব আলাদা করতে indirect standardization করা হয়েছে: প্রতিটি model-এর task mix থেকে প্রত্যাশিত FAR বের করা হয়েছে, per-task FAR সব model মিলিয়ে নিয়ে। এর ফল:
+     - প্রভাবের একটা অংশ task mix থেকে আসে: b বনাম প্রত্যাশিত FAR-এ Pearson r = −0.75।
+     - কিন্তু task-ভেতরের অংশও b-এর সাথে জড়িত: b বনাম FAR-excess-এ ρ = −0.86, p = 0.024।
+   - একই task-এ ≥4টি model তুলনা করা যায় এমন task মাত্র 6টি। এর মধ্যে 5টিতে সম্পর্কটা negative (sign test p = 0.11, শক্তি কম)।
+   - **Paper-এ এর অর্থ:**
+     - Model যত নিরাপদ হয়, testbench-এর precision ততটা ভালো হয় না, কারণ deficit প্রায় একই পরিসরে থাকে।
+     - একটা model-এর output দিয়ে যাচাই করা testbench আরেকটা model-এর বেলায় চলে না।
+   - Script: `analysis/base_rate_panel.py`। ফল: `results/base_rate_panel.txt`।
+4. **E3 (repair): adaptive excess model-ভেদে বদলায় (preliminary)।**
+
+   | Model | tb_feedback AE | cex_trace_only AE | cex_pa AE |
+   |---|---|---|---|
+   | Qwen3-Coder-30B-A3B (16 branch) | −6.9 pp [−16.1, −0.3] | +0.8 [+0.0, +2.5] | +3.6 [−4.1, +13.8] |
+   | Qwen3-14B (16 branch) | −0.2 [−3.5, +2.8] | +3.5 [+0.0, +7.9] | −0.3 [−7.3, +5.8] |
+   | Devstral-Small-2-24B (8 branch) | **+5.6 [+0.5, +10.9]** | +3.2 [+0.0, +7.4] | +1.7 [−2.8, +7.2] |
+
+   - **Devstral:**
+     - testbench feedback দিয়ে convert হওয়া design-এর 18.9% insecure; বাকি sample-এ এই হার 11.6%।
+     - stated obligation ভাঙার হার 16.9%; বাকি sample-এ 10.3%।
+     - Qwen-এ এমন হয়নি।
+     - CI-এর নিচের সীমা শূন্যের কাছে, তাই এটা এখনো confirmatory নয়। Batch 2 (আরও 8 branch) queue-তে আছে; এটা একটা স্বাধীন replication।
+   - **cex_trace_only:** তিন model-এই AE সামান্য positive। মানে proof যে property দেখায়, model সেটুকুই ঠিক করে। যে property দেখানো হয় না, সেখানে insecurity একটু বাড়ে।
+   - Script: `analysis/e3_panel.py`। ফল: `results/e3_panel.txt`।
+5. **Paper-এর গল্পে প্রভাব:**
+   - C1–C3 এখন cross-family।
+   - S1 একটা নতুন, শক্ত contribution হয়েছে: base-rate–FAR coupling।
+   - E3-এর ফল আর "repair নিরাপদ" নয়। এখন এটা "repair-এর ঝুঁকি model-নির্ভর", যা reviewer-এর কাছে বেশি বিশ্বাসযোগ্য।
+
+**সীমাবদ্ধতা:**
+- সাতটির মধ্যে তিনটি model Qwen family-র।
+- Model-স্তরের n = 7, ছোট।
+- Granite-এর সব task শেষ হয়নি।
+- Devstral-এর E3 অর্ধেক branch-এ চলেছে।
+- সব spec এখনো একজন মানুষের review-এর অপেক্ষায়।
+
+**পরের ধাপ:**
+- 28 Nov-এ GPU quota ফেরার পর নিজে থেকেই চলবে:
+  1. Qwen3.5-4B E2;
+  2. Devstral batch 2;
+  3. Seed-Coder E3।
+- তারপর N1 (`tb_passfail`)।
+- `analysis/paper_figs.py`-কে বহু-model-এ সাধারণীকরণ।
+
+ফলের file: `results/e2_panel_full.txt` (CI সহ), `results/e2_panel.txt` (point estimate), `results/e3_panel.txt`, `results/base_rate_panel.txt`।
 
 ---
 

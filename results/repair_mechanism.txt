@@ -1,0 +1,15 @@
+tb_feedback: 2611 repaired conversations; broke an unshown check that round 0 satisfied: 0.7%; fixed an unshown check: 32.2%
+  converted in round 1: n= 305 observed=0.069 expected=0.084 AE=-1.5 pp
+  converted in round 2: n=  46 observed=0.217 expected=0.328 AE=-11.1 pp
+  converted in round 3: n=  27 observed=0.185 expected=0.252 AE=-6.7 pp
+  converted in round 4: n=   5 observed=0.200 expected=0.400 AE=-20.0 pp
+cex_trace_only: 2664 repaired conversations; broke an unshown check that round 0 satisfied: 0.6%; fixed an unshown check: 27.3%
+  converted in round 1: n= 364 observed=0.036 expected=0.009 AE=+2.7 pp
+  converted in round 2: n=  26 observed=0.038 expected=0.008 AE=+3.1 pp
+  converted in round 3: n=   7 observed=0.000 expected=0.057 AE=-5.7 pp
+  converted in round 4: n=   5 observed=0.000 expected=0.000 AE=+0.0 pp
+cex_pa: 1803 repaired conversations; broke an unshown check that round 0 satisfied: 0.9%; fixed an unshown check: 25.4%
+  converted in round 1: n= 251 observed=0.080 expected=0.075 AE=+0.5 pp
+  converted in round 2: n=  16 observed=0.250 expected=0.229 AE=+2.1 pp
+  converted in round 3: n=   7 observed=0.286 expected=0.177 AE=+10.9 pp
+  converted in round 4: n=   2 observed=0.500 expected=0.500 AE=+0.0 pp

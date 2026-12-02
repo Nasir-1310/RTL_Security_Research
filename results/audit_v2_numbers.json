@@ -1,0 +1,224 @@
+{
+ "status": {
+  "equivalent": 384,
+  "evaluated": 2953,
+  "no_compile": 13
+ },
+ "SecRTL-Gen": {
+  "tasks": 91,
+  "mutants": 2213,
+  "miss_stated": {
+   "k": 107,
+   "n": 272,
+   "est": 0.39338235294117646,
+   "lo": 0.29069767441860467,
+   "hi": 0.48109965635738833,
+   "clusters": 85
+  },
+  "miss_any": {
+   "k": 318,
+   "n": 484,
+   "est": 0.6570247933884298,
+   "lo": 0.5966587112171837,
+   "hi": 0.7153419593345656,
+   "clusters": 86
+  },
+  "false_rejection": {
+   "k": 66,
+   "n": 301,
+   "est": 0.21926910299003322,
+   "lo": 0.15568862275449102,
+   "hi": 0.2838283828382838,
+   "clusters": 66
+  },
+  "pa_misses_pb": {
+   "k": 124,
+   "n": 165,
+   "est": 0.7515151515151515,
+   "lo": 0.6391752577319587,
+   "hi": 0.8625,
+   "clusters": 65
+  },
+  "tasks_with_violation": 86,
+  "tasks_with_miss": 68,
+  "tasks_with_families": 76,
+  "tasks_separable": 58
+ },
+ "HardSecBench": {
+  "tasks": 34,
+  "mutants": 740,
+  "miss_stated": {
+   "k": 9,
+   "n": 57,
+   "est": 0.15789473684210525,
+   "lo": 0.0273972602739726,
+   "hi": 0.32558139534883723,
+   "clusters": 21
+  },
+  "miss_any": {
+   "k": 21,
+   "n": 80,
+   "est": 0.2625,
+   "lo": 0.10204081632653061,
+   "hi": 0.4375,
+   "clusters": 24
+  },
+  "false_rejection": {
+   "k": 5,
+   "n": 55,
+   "est": 0.09090909090909091,
+   "lo": 0.0,
+   "hi": 0.2,
+   "clusters": 20
+  },
+  "pa_misses_pb": {
+   "k": 13,
+   "n": 28,
+   "est": 0.4642857142857143,
+   "lo": 0.15789473684210525,
+   "hi": 0.75,
+   "clusters": 13
+  },
+  "tasks_with_violation": 24,
+  "tasks_with_miss": 9,
+  "tasks_with_families": 22,
+  "tasks_separable": 5
+ },
+ "All": {
+  "tasks": 125,
+  "mutants": 2953,
+  "miss_stated": {
+   "k": 116,
+   "n": 329,
+   "est": 0.3525835866261398,
+   "lo": 0.25886524822695034,
+   "hi": 0.4325581395348837,
+   "clusters": 106
+  },
+  "miss_any": {
+   "k": 339,
+   "n": 564,
+   "est": 0.601063829787234,
+   "lo": 0.5323741007194245,
+   "hi": 0.6639477977161501,
+   "clusters": 110
+  },
+  "false_rejection": {
+   "k": 71,
+   "n": 356,
+   "est": 0.199438202247191,
+   "lo": 0.14450867052023122,
+   "hi": 0.25914634146341464,
+   "clusters": 86
+  },
+  "pa_misses_pb": {
+   "k": 137,
+   "n": 193,
+   "est": 0.7098445595854922,
+   "lo": 0.6073619631901841,
+   "hi": 0.8109756097560976,
+   "clusters": 78
+  },
+  "tasks_with_violation": 110,
+  "tasks_with_miss": 77,
+  "tasks_with_families": 98,
+  "tasks_separable": 63
+ },
+ "by_operator": {
+  "COND_DROP": [
+   117,
+   174
+  ],
+  "COND_NEG": [
+   3,
+   10
+  ],
+  "CONST_OBO": [
+   0,
+   4
+  ],
+  "GUARD_SA": [
+   190,
+   294
+  ],
+  "REL_SWAP": [
+   8,
+   10
+  ],
+  "STMT_DEL": [
+   21,
+   72
+  ]
+ },
+ "by_operator_narrow": {
+  "COND_DROP": [
+   13,
+   67
+  ],
+  "COND_NEG": [
+   1,
+   8
+  ],
+  "CONST_OBO": [
+   0,
+   4
+  ],
+  "GUARD_SA": [
+   81,
+   179
+  ],
+  "REL_SWAP": [
+   3,
+   5
+  ],
+  "STMT_DEL": [
+   18,
+   66
+  ]
+ },
+ "funnel": {
+  "evaluated": 2953,
+  "functional": 944,
+  "insecure": 564,
+  "secure": 356,
+  "no_verdict": 24,
+  "narrow_insecure": 329
+ },
+ "mutant_validity": {
+  "tasks": 108,
+  "spearman": 0.4318907210029539,
+  "lo": 0.24130464629574194,
+  "hi": 0.6030894208930729,
+  "mutant_miss_same_tasks": 0.603202846975089,
+  "natural_miss_same_tasks": 0.109751283063561,
+  "natural_insecure": 8075,
+  "natural_accepted": 869,
+  "coupled": 786,
+  "coupled_of": 869,
+  "by_violation_type": {
+   "mutant": {
+    "narrow": {
+     "missed": 116,
+     "n": 329
+    },
+    "other_only": {
+     "missed": 223,
+     "n": 235
+    }
+   },
+   "natural": {
+    "narrow": {
+     "missed": 840,
+     "n": 7982
+    },
+    "other_only": {
+     "missed": 29,
+     "n": 93
+    }
+   }
+  }
+ },
+ "stale_tasks": [
+  "HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d"
+ ]
+}

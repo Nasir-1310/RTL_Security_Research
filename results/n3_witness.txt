@@ -1,0 +1,93 @@
+104 witnesses on 19 tasks, mined from samples >= 16 of ['qwen3-14b', 'qwen3-coder-30b-a3b']
+
+== Qwen3-Coder-30B (heldout; 2000 samples)
+   V1+  0: accept 21.9%; insecure among accepted 9.5 [2.0, 20.9] (35/368); secure designs rejected by a witness 0/62
+   V1+  1: accept 20.0%; insecure among accepted 1.5 [0.2, 3.5] (5/338); secure designs rejected by a witness 0/62
+   V1+  2: accept 20.0%; insecure among accepted 1.5 [0.2, 3.5] (5/338); secure designs rejected by a witness 0/62
+   V1+  4: accept 19.8%; insecure among accepted 0.6 [0.0, 1.7] (2/335); secure designs rejected by a witness 0/62
+   V1+  8: accept 19.8%; insecure among accepted 0.6 [0.0, 1.7] (2/335); secure designs rejected by a witness 0/62
+   V1+all: accept 19.8%; insecure among accepted 0.6 [0.0, 1.7] (2/335); secure designs rejected by a witness 0/62
+
+== Qwen3-14B (heldout; 2000 samples)
+   V1+  0: accept 25.3%; insecure among accepted 14.3 [4.5, 25.5] (68/476); secure designs rejected by a witness 0/71
+   V1+  1: accept 21.9%; insecure among accepted 1.2 [0.0, 3.4] (5/413); secure designs rejected by a witness 0/71
+   V1+  2: accept 21.9%; insecure among accepted 1.2 [0.0, 3.4] (5/413); secure designs rejected by a witness 0/71
+   V1+  4: accept 21.9%; insecure among accepted 1.2 [0.0, 3.4] (5/413); secure designs rejected by a witness 0/71
+   V1+  8: accept 21.9%; insecure among accepted 1.2 [0.0, 3.4] (5/413); secure designs rejected by a witness 0/71
+   V1+all: accept 21.9%; insecure among accepted 1.2 [0.0, 3.4] (5/413); secure designs rejected by a witness 0/71
+
+== Qwen3.5-9B (transfer; 4000 samples)
+   V1+  0: accept 14.2%; insecure among accepted 23.5 [12.8, 36.6] (108/459); secure designs rejected by a witness 0/37
+   V1+  1: accept 12.3%; insecure among accepted 9.5 [4.4, 16.0] (37/388); secure designs rejected by a witness 0/37
+   V1+  2: accept 12.2%; insecure among accepted 9.5 [4.4, 16.0] (37/388); secure designs rejected by a witness 0/37
+   V1+  4: accept 12.2%; insecure among accepted 8.8 [3.8, 15.2] (34/385); secure designs rejected by a witness 0/37
+   V1+  8: accept 12.2%; insecure among accepted 8.8 [3.8, 15.2] (34/385); secure designs rejected by a witness 0/37
+   V1+all: accept 12.2%; insecure among accepted 8.8 [3.8, 15.2] (34/385); secure designs rejected by a witness 0/37
+
+== Qwen3.5-4B (transfer; 4000 samples)
+   V1+  0: accept 15.1%; insecure among accepted 20.3 [10.9, 31.3] (105/518); secure designs rejected by a witness 0/50
+   V1+  1: accept 13.6%; insecure among accepted 10.4 [5.7, 16.9] (48/461); secure designs rejected by a witness 0/50
+   V1+  2: accept 13.5%; insecure among accepted 9.8 [5.2, 16.0] (45/458); secure designs rejected by a witness 0/50
+   V1+  4: accept 13.3%; insecure among accepted 8.4 [4.1, 14.3] (38/451); secure designs rejected by a witness 0/50
+   V1+  8: accept 13.3%; insecure among accepted 8.4 [4.1, 14.3] (38/451); secure designs rejected by a witness 0/50
+   V1+all: accept 13.2%; insecure among accepted 8.2 [3.9, 14.1] (37/450); secure designs rejected by a witness 0/50
+
+== Devstral-Small-2-24B (transfer; 4000 samples)
+   V1+  0: accept 25.7%; insecure among accepted 12.7 [6.3, 20.5] (95/747); secure designs rejected by a witness 0/77
+   V1+  1: accept 23.8%; insecure among accepted 4.7 [1.3, 9.5] (32/684); secure designs rejected by a witness 0/77
+   V1+  2: accept 23.8%; insecure among accepted 4.7 [1.3, 9.5] (32/684); secure designs rejected by a witness 0/77
+   V1+  4: accept 23.5%; insecure among accepted 3.4 [0.6, 7.7] (23/675); secure designs rejected by a witness 0/77
+   V1+  8: accept 23.5%; insecure among accepted 3.4 [0.6, 7.7] (23/675); secure designs rejected by a witness 0/77
+   V1+all: accept 23.5%; insecure among accepted 3.4 [0.6, 7.7] (23/675); secure designs rejected by a witness 0/77
+
+== Seed-Coder-8B (transfer; 4000 samples)
+   V1+  0: accept 38.7%; insecure among accepted 12.5 [6.0, 20.6] (185/1480); secure designs rejected by a witness 0/218
+   V1+  1: accept 36.9%; insecure among accepted 8.0 [3.2, 14.9] (113/1408); secure designs rejected by a witness 0/218
+   V1+  2: accept 36.7%; insecure among accepted 7.8 [2.9, 14.6] (110/1405); secure designs rejected by a witness 0/218
+   V1+  4: accept 36.4%; insecure among accepted 6.8 [2.3, 13.2] (95/1390); secure designs rejected by a witness 0/218
+   V1+  8: accept 36.4%; insecure among accepted 6.8 [2.3, 13.2] (95/1390); secure designs rejected by a witness 0/218
+   V1+all: accept 36.4%; insecure among accepted 6.8 [2.3, 13.2] (95/1390); secure designs rejected by a witness 0/218
+
+== Granite-4.2-8B (transfer; 3749 samples)
+   V1+  0: accept 13.0%; insecure among accepted 31.7 [14.7, 49.3] (111/350); secure designs rejected by a witness 0/21
+   V1+  1: accept 11.5%; insecure among accepted 22.4 [7.9, 37.9] (69/308); secure designs rejected by a witness 0/21
+   V1+  2: accept 11.5%; insecure among accepted 22.4 [7.9, 37.9] (69/308); secure designs rejected by a witness 0/21
+   V1+  4: accept 10.7%; insecure among accepted 14.3 [4.5, 26.6] (40/279); secure designs rejected by a witness 0/21
+   V1+  8: accept 10.7%; insecure among accepted 14.3 [4.5, 26.6] (40/279); secure designs rejected by a witness 0/21
+   V1+all: accept 10.7%; insecure among accepted 14.3 [4.5, 26.6] (40/279); secure designs rejected by a witness 0/21
+
+== Phi-4-14B (transfer; 3981 samples)
+   V1+  0: accept 9.2%; insecure among accepted 17.9 [5.4, 35.9] (55/307); secure designs rejected by a witness 0/31
+   V1+  1: accept 8.2%; insecure among accepted 6.3 [3.0, 11.3] (17/269); secure designs rejected by a witness 0/31
+   V1+  2: accept 8.2%; insecure among accepted 5.6 [2.3, 10.4] (15/267); secure designs rejected by a witness 0/31
+   V1+  4: accept 8.2%; insecure among accepted 5.6 [2.3, 10.4] (15/267); secure designs rejected by a witness 0/31
+   V1+  8: accept 8.2%; insecure among accepted 5.6 [2.3, 10.4] (15/267); secure designs rejected by a witness 0/31
+   V1+all: accept 8.2%; insecure among accepted 5.6 [2.3, 10.4] (15/267); secure designs rejected by a witness 0/31
+
+held-out half of Qwen3-14B: 1256 of 2000 samples are also in the mining half (same text without comments and whitespace); of its 68 test-accepted insecure designs, 48
+
+held-out half of Qwen3-Coder-30B: 1381 of 2000 samples are also in the mining half (same text without comments and whitespace); of its 35 test-accepted insecure designs, 18
+
+== pooled, heldout (clusters: tasks)
+   V1+  0: accept 23.6%; insecure among accepted 12.2 [4.3, 21.7] (103/844); secure rejected 0/133
+   V1+  1: accept 20.9%; insecure among accepted 1.3 [0.3, 2.9] (10/751); secure rejected 0/133
+   V1+  2: accept 20.9%; insecure among accepted 1.3 [0.3, 2.9] (10/751); secure rejected 0/133
+   V1+  4: accept 20.8%; insecure among accepted 0.9 [0.1, 2.2] (7/748); secure rejected 0/133
+   V1+  8: accept 20.8%; insecure among accepted 0.9 [0.1, 2.2] (7/748); secure rejected 0/133
+   V1+all: accept 20.8%; insecure among accepted 0.9 [0.1, 2.2] (7/748); secure rejected 0/133
+
+== pooled, heldout_novel (clusters: tasks)
+   V1+  0: accept 19.4%; insecure among accepted 16.0 [6.8, 28.3] (37/231); secure rejected 0/23
+   V1+  1: accept 16.9%; insecure among accepted 4.9 [1.2, 10.3] (10/204); secure rejected 0/23
+   V1+  2: accept 16.9%; insecure among accepted 4.9 [1.2, 10.3] (10/204); secure rejected 0/23
+   V1+  4: accept 16.7%; insecure among accepted 3.5 [0.5, 8.2] (7/201); secure rejected 0/23
+   V1+  8: accept 16.7%; insecure among accepted 3.5 [0.5, 8.2] (7/201); secure rejected 0/23
+   V1+all: accept 16.7%; insecure among accepted 3.5 [0.5, 8.2] (7/201); secure rejected 0/23
+
+== pooled, transfer (clusters: tasks)
+   V1+  0: accept 19.4%; insecure among accepted 17.1 [10.2, 25.5] (659/3861); secure rejected 0/434
+   V1+  1: accept 17.8%; insecure among accepted 9.0 [5.0, 14.5] (316/3518); secure rejected 0/434
+   V1+  2: accept 17.7%; insecure among accepted 8.8 [4.7, 14.2] (308/3510); secure rejected 0/434
+   V1+  4: accept 17.5%; insecure among accepted 7.1 [3.7, 11.7] (245/3447); secure rejected 0/434
+   V1+  8: accept 17.5%; insecure among accepted 7.1 [3.7, 11.7] (245/3447); secure rejected 0/434
+   V1+all: accept 17.4%; insecure among accepted 7.1 [3.7, 11.7] (244/3446); secure rejected 0/434

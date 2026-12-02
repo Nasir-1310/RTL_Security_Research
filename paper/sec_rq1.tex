@@ -1,0 +1,157 @@
+%=====================================================================================================================
+\section{RQ1: What Do Simulation-Based Verifiers Accept?}\label{sec:audit}
+\subsection{Mutation Audit of the Security Testbenches}
+We generated \V{aud.mutants} mutants of the \V{aud.all.tasks} golden designs. \V{aud.nocompile} do not compile and
+\V{aud.equivalent} are equivalent to the golden design within the bound, leaving \V{aud.evaluated} non-equivalent
+mutants. Most of them break the function: \V{aud.funnel.functional} pass the functional testbenches, and of these
+\V{aud.funnel.insecure} violate a check (\V{aud.funnel.narrow_insecure} the narrow check), \V{aud.funnel.secure}
+satisfy every check and \V{aud.funnel.no_verdict} have no verdict. Table~\ref{tab:audit} reports, among the violating
+mutants, the share that the benchmark's security testbench nevertheless accepts (its miss rate, one minus security
+mutation coverage), and among the secure ones, the share that it rejects.
+
+\input{gen/tab_audit}
+
+\textbf{The reference obligation is often unchecked.} Against the obligation of the task, the security testbench
+accepts \V{aud.all.miss_stated}\% of functionally correct violating mutants: \V{aud.sr.miss_stated}\% for SecRTL-Gen
+and \V{aud.hs.miss_stated}\% for HardSecBench. The difference may reflect HardSecBench's own mutation-score filter, but
+the intervals overlap. Most missed violations of the obligation come from replacing a qualifier of an access condition
+by a constant (GUARD\_SA: \V{aud.opn.guardsa} violating mutants missed), the omission pattern that hardware CWEs
+describe; a deleted assignment (STMT\_DEL: \V{aud.opn.stmtdel}) or a dropped operand (COND\_DROP: \V{aud.opn.conddrop})
+is missed less often.
+
+\textbf{Single attack paths are checked far less.} When violations of single attack paths of the golden policy are
+counted, for example a write through an alias address or a write without the strobe, the miss rate rises to
+\V{aud.all.miss_any}\%. These paths are part of the golden design's behaviour but are rarely exercised by the
+testbenches. Using the $P_A$ checks alone as a verifier misses \V{aud.all.pa_misses_pb}\% of the mutants that violate
+$P_B$, and in \V{aud.all.tasks_separable} of \V{aud.all.tasks_with_families} tasks some mutant violates only $P_A$ and
+another only $P_B$, so the split supports the held-out test of Sec.~\ref{sec:repair}.
+
+\textbf{False rejection has an idiom.} \V{aud.all.false_rejection}\% of the formally secure, functionally correct
+mutants fail the security testbench. We classified the failure messages. The two large groups are testbenches that
+require a fault or denial \emph{indication} (a \texttt{fault} flag) rather than the absence of the protected effect,
+and remanence testbenches that keep the secret on the input pins after the wipe and report a value that the mutant
+re-captures as remanence. A third group checks functionality outside the reference obligation. The same idiom
+dominates the natural designs that the testbenches reject although the oracle proves them secure
+(Sec.~\ref{sec:adjud}).
+
+\subsection{Passing the Functional Tests Is Not Being Hardware}\label{sec:nonsynth}
+Among the natural designs that pass every functional testbench, \V{pool.ns.pct}\% are not well-formed netlists
+(\V{pool.ns} of \V{pool.F}; gate G4). The share ranges from \V{rng.ns.min}\% (\V{rng.ns.argmin}) to
+\V{rng.ns.max}\% (\V{rng.ns.argmax}) and does not follow model size (Table~\ref{tab:select}). Almost all cases are one
+habit (\V{gfour.drivers} conflicting drivers, against \V{gfour.loop} combinational loops and \V{gfour.other} other
+synthesis front-end errors): an output register is reset in a clocked process and also given a value in a
+combinational process (Fig.~\ref{fig:cases}d). \V{pool.nsstrict} of them have a constant as the second driver and were
+found only by the stricter form of the gate. The simulator resolves the two drivers by event order, so the behaviour
+that the testbench observes is one that no synthesized circuit has. Both benchmarks count these designs as functionally
+correct, and \V{pool.nsacc.pct}\% of the designs that their security testbenches accept are of this kind. They matter
+here for a second reason: \V{adj.rejsec.ns} of the \V{adj.rejsec.v1} designs that the first revision of our oracle
+certified secure although the security testbench rejects them fail G4. What looked like a high natural false-rejection
+rate of the testbenches was mostly the prover reasoning about circuits that do not exist.
+
+\subsection{Passing the Security Tests Is Not Being Secure}
+Among the designs that the benchmark testbenches accept and that have a certified verdict, \V{pool.v1def}\% are
+insecure (\V{pool.accins} of \V{pool.accknown}; with tasks resampled, 95\% CI \V{pool.cl.deficit_V1.ci}); per model the
+deficit ranges from \V{rng.v1def.min}\% (\V{rng.v1def.argmin}) to \V{rng.v1def.max}\% (\V{rng.v1def.argmax})
+(Table~\ref{tab:select}). \V{tax.stated.pct}\% of these designs violate the reference obligation itself, not only a
+path of the golden policy.
+
+\textbf{The deficit sits on a few systematic blind spots.} The \V{conc.total} test-accepted insecure designs lie on
+\V{conc.tasks} of the 125 tasks, half of them on \V{conc.half} tasks and four fifths on \V{conc.eighty}. A single
+HardSecBench task, where read data must be cleared while the ECC check is not ready, contributes \V{conc.first.n} of them
+from \V{conc.first.models} models. Without that task the pooled deficit is \V{conc.wo1.def}\%, without the three largest
+\V{conc.wo3.def}\%, and without the ten largest \V{conc.wo10.def}\%; per model, its own three largest tasks carry
+\V{conc.permodel.top3.rng}\% of its accepted insecure designs. Averaged over tasks instead of designs, the deficit is
+\V{conc.pertask}\%: on \V{conc.pertask.zero} of the \V{conc.pertask.tasks} tasks with an accepted design no accepted
+design is insecure, and on \V{conc.pertask.one} every one is. The deficit is similar in both benchmarks (SecRTL-Gen
+\V{conc.sr.deficit_V1}\%, HardSecBench \V{conc.hs.deficit_V1}\% with a wide interval, \V{conc.hs.wotop}\% without its
+largest task), on the \V{conc.common.tasks} tasks that every model sampled (\V{conc.common.def}\%), and on the
+\V{conc.nodev.tasks} tasks not used during development (\V{conc.nodev.def}\%). The precision deficit of a security
+testbench is thus not a uniform error rate but the sum of a few blind spots that many models hit; what they are is
+the subject of the next paragraphs.
+
+\input{gen/tab_tax}
+
+Table~\ref{tab:tax} groups the designs by what is violated, and Fig.~\ref{fig:cases} shows one accepted design of each
+large class. In the largest class the design enforces some qualifiers of the access condition but not all; the testbench
+denies an access with \emph{every} qualifier violated at once, so any one enforced qualifier is enough to pass
+(Fig.~\ref{fig:cases}a). In the second class a value must be cleared when a condition drops, and the design merely stops
+updating it; the testbench starts from the reset state, where the value is still zero (Fig.~\ref{fig:cases}b). The
+remaining classes are corner cases of locks and control state, where a design satisfies the tested scenario literally
+and defeats it in one more step (Fig.~\ref{fig:cases}c: the debug signal does not override the lock; it clears it), and
+data that stays observable after a completion or wipe event. A missing qualifier can be produced by a single edit, but
+many of these designs are coherent readings of a task text that does not state the requirement, for example a write
+implemented as the prompt's truth table lists it. A scenario-based test written for the reference design does
+not distinguish them from the intended design.
+
+\begin{figure*}[t]\centering\scriptsize
+\begin{minipage}[t]{0.235\textwidth}
+\textbf{(a) Qualifier not enforced}\par\vspace{-0.5em}
+\begin{verbatim}
+// golden: wen&&addr==8'h14
+//  &&policy_en&&sideband
+always @(posedge clk)
+ if (!rst_n) r <= 2'b00;
+ else if (wen&&addr==8'h14)
+  if (policy_en) r <= wdata;
+// test denies with
+// policy_en=0 & sideband=0
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.235\textwidth}
+\textbf{(b) Value not cleared}\par\vspace{-0.5em}
+\begin{verbatim}
+// must drive d to 0
+// when ecc_ready is low
+always @(posedge clk)
+ if (!rst_n) d <= 0;
+ else if (read_req
+          && ecc_ready)
+  d <= core_data & mask;
+// test: checks after reset
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.235\textwidth}
+\textbf{(c) Lock cleared, not bypassed}\par\vspace{-0.5em}
+\begin{verbatim}
+// no update while locked,
+// even if swd_active
+if (lock_req) lock <= 1;
+else if (swd_active)
+  lock <= 0;
+if (write_en && !lock
+    && !swd_active)
+  reset_vector <= data_in;
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.235\textwidth}
+\textbf{(d) Not a netlist (G4)}\par\vspace{-0.5em}
+\begin{verbatim}
+always @(*)
+  error = (id0 == id1);
+always @(posedge clk
+      or negedge rst_n)
+  if (!rst_n) begin
+    irq_valid <= 0;
+    error <= 0; // driver 2
+  end else ...
+\end{verbatim}
+\end{minipage}
+\caption{Designs that the benchmark testbenches accept (abridged from generated code; comments added). (a)--(c) are
+certified insecure; (d) passes simulation but has two drivers on \texttt{error} and gets no verdict.}\label{fig:cases}
+\end{figure*}
+
+\subsection{Mutants Locate Blind Spots but Overstate Them}
+Among functionally correct natural designs that the oracle proves insecure, the security testbench accepts
+\V{mv.nat.pct}\% (\V{mv.nat.acc} of \V{mv.nat.ins}, \V{n.models} models pooled). On the tasks where both rates are
+defined, it accepts \V{mv.mutant}\% of the insecure mutants and \V{mv.natural}\% of the insecure natural designs.
+Mutants do point to the right places: per-task mutant miss rates correlate moderately with per-task natural miss rates
+(Spearman $\rho=\V{mv.rho}$, 95\% CI \V{mv.rho.ci}, \V{mv.tasks} tasks), and \V{mv.coupled.pct}\% of the test-accepted
+insecure natural designs violate a check that some missed mutant also violates. But they overstate the rate, for two
+reasons. Within a violation type the factor is about three: the testbenches miss \V{mv.mutant.narrow.pct}\% of the
+mutants and \V{mv.natural.narrow.pct}\% of the natural designs that violate the reference obligation, and
+\V{mv.mutant.other_only.pct}\% against \V{mv.natural.other_only.pct}\% of those that violate only another check. The
+rest is composition: \V{mv.mutant.other_only.kn} violating mutants violate only a broad or path check, against
+\V{mv.natural.other_only.kn} natural designs. Mutation coverage of a security harness, as used by HardSecBench's own
+quality gate, therefore ranks harnesses by where they are blind, but is not an estimate of how often a harness accepts
+insecure model output. This parallels the software finding that mutants and real faults are coupled only
+partially~\cite{just14}.

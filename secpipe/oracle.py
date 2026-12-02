@@ -4,6 +4,10 @@ Gates on the oracle itself (validate):
   G1 golden passes the benchmark's own functional and security testbenches
   G2 every check proves on the golden (bounded, from reset)
   G3 every check is non-vacuous on the golden (its guard is reachable)
+Gate on every candidate (evaluate):
+  G4 the candidate is a well-formed netlist (no signal with conflicting drivers, no combinational loop). Such code
+     simulates, so it can pass the benchmark testbenches, but its SAT model is over-constrained and proofs about it
+     are meaningless; it gets no security verdict (synth=False, no checks).
 Per-candidate verdict for each check (evaluate):
   secure     proved within the bound AND non-vacuous on the candidate (G3 re-applied to the candidate,
              so a design cannot pass by never reaching the checked scenario)
@@ -30,6 +34,8 @@ class Oracle:
         self.depth = spec.get("depth", 20)
         self.checks = []
         for c in spec["checks"]:
+            if c.get("strength") == "behaviour":        # documented golden behaviour, not a security obligation
+                continue
             h = specmod.compile_check(spec, c, self.task.golden)
             self.checks.append({"name": c["name"], "strength": c.get("strength", "narrow"), "family": c.get("family"), "harness": h,
                                 "watch": specmod.harness_watch(h)})
@@ -46,7 +52,8 @@ class Oracle:
         rep["valid"] = all(c["G2_proves"] and c["G3_non_vacuous"] for c in rep["checks"])
         return rep
 
-    def evaluate(self, code, strengths=("narrow", "broad", "path"), candidate_vacuity=True, run_tbs=True, select=None):
+    def evaluate(self, code, strengths=("narrow", "broad", "path"), candidate_vacuity=True, run_tbs=True, select=None,
+                 synth_gate=True):
         """select: optional predicate over a check dict; only matching checks are run (light in-loop evaluation)."""
         out = {"compiles": _compiles(code), "checks": [], "hygiene": sorted({m.group(0) for m in HYGIENE.finditer(code)})}
         if not out["compiles"]:
@@ -55,6 +62,12 @@ class Oracle:
             tb = self.task.run_tbs(code)
             out["F"], out["S"] = tb["F"], tb["S"]
             out["tb_logs"] = {k: v for kk in ("func", "sec") for k, v in tb[kk].items()}
+        if synth_gate:
+            sc = formal.synth_check(code)
+            out["synth"] = sc["ok"]
+            if not sc["ok"]:
+                out["synth_problems"] = sc["problems"]
+                return out
         for c in self.checks:
             if c["strength"] not in strengths or (select is not None and not select(c)):
                 continue

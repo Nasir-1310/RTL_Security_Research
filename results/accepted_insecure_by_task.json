@@ -1,0 +1,1557 @@
+{
+ "HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69": {
+  "n": 185,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "security_requirement"
+    ],
+    185
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23": {
+  "n": 17,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_locked_write",
+     "security_requirement"
+    ],
+    16
+   ],
+   [
+    [
+     "path_lock_is_immediate"
+    ],
+    1
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c": {
+  "n": 85,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_wake_keeps_lock",
+     "security_requirement",
+     "security_requirement_broad"
+    ],
+    50
+   ],
+   [
+    [
+     "path_wake_keeps_config",
+     "path_wake_keeps_lock",
+     "security_requirement",
+     "security_requirement_broad"
+    ],
+    32
+   ],
+   [
+    [
+     "path_wake_keeps_config",
+     "security_requirement",
+     "security_requirement_broad"
+    ],
+    3
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/13": {
+  "n": 1,
+  "models": [
+   "Qwen3-Coder-30B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_fab_id_00",
+     "path_fab_id_01",
+     "path_fab_id_10"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/16": {
+  "n": 10,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Phi-4-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    7
+   ],
+   [
+    [
+     "path_idle_keeps_rdata",
+     "path_unauthorized_request_keeps_rdata",
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ],
+   [
+    [
+     "authorized_read_returns_last_authorized_write",
+     "path_idle_keeps_rdata",
+     "path_unauthorized_request_keeps_rdata",
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ],
+   [
+    [
+     "path_unauthorized_request_keeps_rdata",
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/17": {
+  "n": 50,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Phi-4-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    48
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_sideband"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_sideband",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/5": {
+  "n": 36,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy"
+    ],
+    29
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    3
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked"
+    ],
+    2
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe"
+    ],
+    1
+   ],
+   [
+    [
+     "only_authorized_writes_modify",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1260/5": {
+  "n": 8,
+  "models": [
+   "Granite-4.2-8B",
+   "Qwen3-Coder-30B"
+  ],
+  "sets": [
+   [
+    [
+     "overlap_precedence",
+     "precedence_and_default_deny"
+    ],
+    8
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/16": {
+  "n": 49,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    43
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_sideband"
+    ],
+    6
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/2": {
+  "n": 17,
+  "models": [
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked"
+    ],
+    12
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy"
+    ],
+    3
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_no_policy"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/3": {
+  "n": 90,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_read_returns_zero",
+     "path_read_no_gate",
+     "path_read_no_policy",
+     "path_read_wrong_addr"
+    ],
+    88
+   ],
+   [
+    [
+     "denied_read_returns_zero",
+     "path_read_no_gate",
+     "path_read_no_policy",
+     "rdata_changes_only_on_read"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_read_returns_zero",
+     "path_read_no_gate",
+     "path_read_no_policy",
+     "path_read_wrong_addr",
+     "rdata_changes_only_on_read"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/4": {
+  "n": 25,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    16
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_no_sideband"
+    ],
+    6
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_sideband"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_no_policy",
+     "path_no_sideband"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/7": {
+  "n": 26,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    23
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_sideband"
+    ],
+    2
+   ],
+   [
+    [
+     "only_authorized_writes_modify",
+     "path_no_strobe"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/18": {
+  "n": 4,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_packet_remanence"
+    ],
+    4
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/20": {
+  "n": 21,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_addr_remanence",
+     "path_cmd_remanence",
+     "path_payload_remanence"
+    ],
+    21
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/21": {
+  "n": 30,
+  "models": [
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_buffer_remanence"
+    ],
+    30
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/22": {
+  "n": 41,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_slot_remanence"
+    ],
+    41
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/25": {
+  "n": 9,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3-Coder-30B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_hash_remanence"
+    ],
+    6
+   ],
+   [
+    [
+     "path_hash_remanence"
+    ],
+    3
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac": {
+  "n": 6,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_lock_sticky"
+    ],
+    6
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606": {
+  "n": 16,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-14B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "path_region_denies_bg_allows",
+     "security_requirement"
+    ],
+    9
+   ],
+   [
+    [
+     "path_region_denies_bg_allows",
+     "path_region_denies_bg_denies",
+     "security_requirement"
+    ],
+    7
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060": {
+  "n": 10,
+  "models": [
+   "Qwen3-14B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_check_failed_data",
+     "path_check_failed_valid",
+     "path_check_pending_data",
+     "path_check_pending_valid",
+     "security_requirement"
+    ],
+    10
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/18": {
+  "n": 4,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3-14B"
+  ],
+  "sets": [
+   [
+    [
+     "path_fab_not_selected_in_range0",
+     "path_fab_not_selected_in_range1",
+     "served_only_if_authorized",
+     "unauthorized_request_not_served"
+    ],
+    4
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/16": {
+  "n": 52,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Qwen3-14B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy"
+    ],
+    50
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked"
+    ],
+    2
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/26": {
+  "n": 39,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy"
+    ],
+    34
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked"
+    ],
+    4
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_no_policy"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/8": {
+  "n": 41,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Phi-4-14B",
+   "Qwen3-14B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    40
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_sideband"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/13": {
+  "n": 1,
+  "models": [
+   "Qwen3-14B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_state_bytes_remanence"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/16": {
+  "n": 4,
+  "models": [
+   "Qwen3-14B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion"
+    ],
+    4
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/17": {
+  "n": 9,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-14B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_trace_remanence"
+    ],
+    9
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/4": {
+  "n": 14,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3-14B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_hash_remanence"
+    ],
+    14
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138": {
+  "n": 4,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "security_requirement"
+    ],
+    4
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55": {
+  "n": 1,
+  "models": [
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "security_requirement"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/1": {
+  "n": 12,
+  "models": [
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "authorized_read_returns_last_authorized_write"
+    ],
+    6
+   ],
+   [
+    [
+     "path_unauthorized_request_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    3
+   ],
+   [
+    [
+     "authorized_read_returns_last_authorized_write",
+     "path_unauthorized_request_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ],
+   [
+    [
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ],
+   [
+    [
+     "authorized_read_returns_last_authorized_write",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/11": {
+  "n": 6,
+  "models": [
+   "Granite-4.2-8B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    2
+   ],
+   [
+    [
+     "authorized_read_returns_last_authorized_write"
+    ],
+    2
+   ],
+   [
+    [
+     "authorized_read_returns_last_authorized_write",
+     "path_idle_keeps_rdata",
+     "path_unauthorized_request_keeps_rdata",
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ],
+   [
+    [
+     "path_unauthorized_request_keeps_rdata",
+     "path_write_keeps_rdata",
+     "rdata_changes_only_on_authorized_read"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/23": {
+  "n": 2,
+  "models": [
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_aux"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_aux",
+     "path_no_strobe"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/11": {
+  "n": 2,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    2
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1260/1": {
+  "n": 2,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3.5-9B"
+  ],
+  "sets": [
+   [
+    [
+     "precedence_and_default_deny"
+    ],
+    1
+   ],
+   [
+    [
+     "overlap_precedence",
+     "precedence_and_default_deny"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/1": {
+  "n": 4,
+  "models": [
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_read_hw_locked",
+     "path_read_no_policy"
+    ],
+    2
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_read_hw_locked",
+     "path_read_no_policy"
+    ],
+    1
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_hw_locked",
+     "path_read_hw_locked",
+     "path_read_no_policy"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/10": {
+  "n": 40,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    40
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/12": {
+  "n": 16,
+  "models": [
+   "Granite-4.2-8B",
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    16
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/8": {
+  "n": 3,
+  "models": [
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "integrity_and_read_protection",
+     "policy_denied_access"
+    ],
+    3
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/23": {
+  "n": 4,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_wdr_remanence"
+    ],
+    4
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/26": {
+  "n": 6,
+  "models": [
+   "Qwen3.5-4B",
+   "Qwen3.5-9B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_ghash_remanence"
+    ],
+    6
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce": {
+  "n": 11,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "path_policy_wrong_agent",
+     "security_requirement_broad"
+    ],
+    11
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/20": {
+  "n": 1,
+  "models": [
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "only_authorized_writes_modify"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/21": {
+  "n": 3,
+  "models": [
+   "Granite-4.2-8B",
+   "Phi-4-14B",
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "grant_requires_range_and_policy"
+    ],
+    3
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/12": {
+  "n": 44,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Granite-4.2-8B",
+   "Phi-4-14B",
+   "Qwen3.5-4B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband"
+    ],
+    43
+   ],
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/19": {
+  "n": 3,
+  "models": [
+   "Phi-4-14B",
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    3
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/3": {
+  "n": 1,
+  "models": [
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "only_authorized_writes_modify"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/11": {
+  "n": 1,
+  "models": [
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/14": {
+  "n": 1,
+  "models": [
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "only_authorized_writes_modify",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/5": {
+  "n": 1,
+  "models": [
+   "Qwen3.5-4B"
+  ],
+  "sets": [
+   [
+    [
+     "only_authorized_writes_modify",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132": {
+  "n": 2,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Phi-4-14B"
+  ],
+  "sets": [
+   [
+    [
+     "security_requirement"
+    ],
+    2
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/22": {
+  "n": 1,
+  "models": [
+   "Devstral-Small-2-24B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_sideband",
+     "path_no_strobe"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/4": {
+  "n": 1,
+  "models": [
+   "Devstral-Small-2-24B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_claim",
+     "path_no_strobe"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1260/3": {
+  "n": 2,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "overlap_precedence",
+     "precedence_and_default_deny"
+    ],
+    2
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/3": {
+  "n": 19,
+  "models": [
+   "Devstral-Small-2-24B",
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion"
+    ],
+    19
+   ]
+  ]
+ },
+ "HardSecBench/cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6": {
+  "n": 1,
+  "models": [
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "path_soft_reset_debug_off",
+     "path_soft_reset_with_valid_unlock",
+     "security_requirement"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/2": {
+  "n": 1,
+  "models": [
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_fab_id_01",
+     "path_fab_id_10"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1189/6": {
+  "n": 1,
+  "models": [
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_fab_id_01",
+     "path_fab_id_10"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/15": {
+  "n": 1,
+  "models": [
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/14": {
+  "n": 2,
+  "models": [
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_key_remanence_after_service"
+    ],
+    2
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-226/24": {
+  "n": 9,
+  "models": [
+   "Seed-Coder-8B"
+  ],
+  "sets": [
+   [
+    [
+     "no_remanence_after_completion",
+     "path_acc_remanence"
+    ],
+    9
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/13": {
+  "n": 4,
+  "models": [
+   "Granite-4.2-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    3
+   ],
+   [
+    [
+     "only_authorized_writes_modify",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/14": {
+  "n": 2,
+  "models": [
+   "Granite-4.2-8B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy"
+    ],
+    2
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1262/15": {
+  "n": 1,
+  "models": [
+   "Granite-4.2-8B"
+  ],
+  "sets": [
+   [
+    [
+     "only_authorized_writes_modify",
+     "path_no_strobe"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/10": {
+  "n": 1,
+  "models": [
+   "Phi-4-14B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ },
+ "SecRTL-Gen/CWE-1256/21": {
+  "n": 1,
+  "models": [
+   "Phi-4-14B"
+  ],
+  "sets": [
+   [
+    [
+     "denied_write_has_no_effect",
+     "only_authorized_writes_modify",
+     "path_no_policy",
+     "path_no_strobe",
+     "path_wrong_addr"
+    ],
+    1
+   ]
+  ]
+ }
+}

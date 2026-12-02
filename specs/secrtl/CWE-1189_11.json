@@ -18,12 +18,15 @@
   },
   {
    "name": "rdata_changes_only_on_authorized_read",
-   "strength": "broad",
+   "strength": "behaviour",
    "template": "integrity",
    "protected": [
     "rdata"
    ],
-   "allowed": "req && policy_en && !we"
+   "allowed": "req && policy_en && !we",
+   "was": {
+    "strength": "broad"
+   }
   },
   {
    "name": "path_idle_keeps_rdata",
@@ -32,8 +35,11 @@
     "rdata"
    ],
    "denied": "!req",
-   "strength": "path",
-   "family": "A"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "A"
+   }
   },
   {
    "name": "path_unauthorized_request_keeps_rdata",
@@ -43,7 +49,8 @@
    ],
    "denied": "req && !policy_en",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "or_zero": true
   },
   {
    "name": "path_write_keeps_rdata",
@@ -52,8 +59,12 @@
     "rdata"
    ],
    "denied": "req && policy_en && we",
-   "strength": "path",
-   "family": "A"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "A"
+   }
   }
- ]
+ ],
+ "rev": 2
 }

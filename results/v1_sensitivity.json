@@ -1,0 +1,4274 @@
+{
+ "models": {
+  "Qwen3-Coder-30B": {
+   "b": {
+    "k": 1785,
+    "n": 2577,
+    "est": 0.6926658905704307,
+    "lo": 0.607209913631243,
+    "hi": 0.7688289072703526,
+    "clusters": 105
+   },
+   "FAR": {
+    "k": 164,
+    "n": 1785,
+    "est": 0.09187675070028012,
+    "lo": 0.040195545898967955,
+    "hi": 0.15611111111111112,
+    "clusters": 84
+   },
+   "FRR": {
+    "k": 156,
+    "n": 792,
+    "est": 0.19696969696969696,
+    "lo": 0.09233791748526522,
+    "hi": 0.31971830985915495,
+    "clusters": 59
+   },
+   "V1": {
+    "k": 164,
+    "n": 800,
+    "est": 0.205,
+    "lo": 0.09417596034696406,
+    "hi": 0.32712456344586727,
+    "clusters": 56
+   },
+   "V5": {
+    "k": 2,
+    "n": 794,
+    "est": 0.0025188916876574307,
+    "lo": 0.0,
+    "hi": 0.008595988538681949,
+    "clusters": 59
+   },
+   "VA": {
+    "k": 414,
+    "n": 1170,
+    "est": 0.35384615384615387,
+    "lo": 0.2236480293308891,
+    "hi": 0.4873417721518987,
+    "clusters": 61
+   },
+   "repair": {
+    "tb_feedback": {
+     "conversations": 2000,
+     "rejected_at_r0": 1563,
+     "converted": 379,
+     "converted_any_verdict": 383,
+     "conversion_rate": {
+      "k": 383,
+      "n": 1563,
+      "est": 0.24504158669225848,
+      "lo": 0.1850709438618137,
+      "hi": 0.3057577763070814,
+      "clusters": 116
+     },
+     "insecure_r0": {
+      "k": 81,
+      "n": 408,
+      "est": 0.19852941176470587,
+      "lo": 0.08759124087591241,
+      "hi": 0.3237597911227154,
+      "clusters": 53
+     },
+     "insecure_converted": {
+      "k": 53,
+      "n": 379,
+      "est": 0.13984168865435356,
+      "lo": 0.06593406593406594,
+      "hi": 0.22938144329896906,
+      "clusters": 68
+     },
+     "insecure_baseline": {
+      "k": 164,
+      "n": 800,
+      "est": 0.205,
+      "lo": 0.09417596034696406,
+      "hi": 0.32712456344586727,
+      "clusters": 56
+     },
+     "narrow_violated_converted": {
+      "k": 45,
+      "n": 379,
+      "est": 0.11873350923482849,
+      "lo": 0.050335570469798654,
+      "hi": 0.20192307692307693,
+      "clusters": 68
+     },
+     "narrow_violated_baseline": {
+      "k": 162,
+      "n": 803,
+      "est": 0.20174346201743462,
+      "lo": 0.09178743961352658,
+      "hi": 0.3235294117647059,
+      "clusters": 56
+     },
+     "insecure_yield": {
+      "k": 53,
+      "n": 1563,
+      "est": 0.03390914907229686,
+      "lo": 0.014971927635683094,
+      "hi": 0.057107386716325266,
+      "clusters": 116
+     },
+     "secure_yield": {
+      "k": 326,
+      "n": 1563,
+      "est": 0.20857325655790146,
+      "lo": 0.15334632878492527,
+      "hi": 0.2675871137409599,
+      "clusters": 116
+     },
+     "end_secure": {
+      "k": 707,
+      "n": 2000,
+      "est": 0.3535,
+      "lo": 0.2845,
+      "hi": 0.422,
+      "clusters": 125
+     },
+     "converted_without_baseline": 200,
+     "insecure_unmatched": {
+      "k": 24,
+      "n": 200,
+      "est": 0.12,
+      "lo": 0.021164021164021163,
+      "hi": 0.2556053811659193,
+      "clusters": 31
+     },
+     "insecure_matched": {
+      "k": 29,
+      "n": 179,
+      "est": 0.16201117318435754,
+      "lo": 0.053691275167785234,
+      "hi": 0.296875,
+      "clusters": 37
+     },
+     "strata": {
+      "zero": {
+       "n": 125,
+       "observed": 1,
+       "expected": 0.0,
+       "clusters": 27
+      },
+      "one": {
+       "n": 26,
+       "observed": 19,
+       "expected": 26.0,
+       "clusters": 4
+      },
+      "mixed": {
+       "n": 28,
+       "observed": 9,
+       "expected": 15.26482873851295,
+       "clusters": 6
+      }
+     },
+     "repeat_round_share": {
+      "k": 3027,
+      "n": 5273,
+      "est": 0.5740565143182249,
+      "lo": 0.5092971364819635,
+      "hi": 0.6355191256830601,
+      "clusters": 116
+     },
+     "never_changed_share": {
+      "k": 520,
+      "n": 1563,
+      "est": 0.3326935380678183,
+      "lo": 0.2693044033184429,
+      "hi": 0.3986622073578595,
+      "clusters": 116
+     },
+     "distinct_new_per_conversation": 1.399232245681382,
+     "insecure_origin": {
+      "inherited": 51,
+      "introduced": 1,
+      "undetermined": 1
+     },
+     "round1_conversion_rate": {
+      "k": 269,
+      "n": 1563,
+      "est": 0.17210492642354447,
+      "lo": 0.12276372609500308,
+      "hi": 0.22468354430379747,
+      "clusters": 116
+     },
+     "converted_round1_share": 0.7023498694516971,
+     "ae": -0.0685185963045416,
+     "lo": -0.1613303475651654,
+     "hi": -0.003018108651911483,
+     "n": 179,
+     "clusters": 37,
+     "observed": 0.16201117318435754,
+     "expected": 0.23052976948889914,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 383,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 69
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 850,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 59
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 181,
+      "clusters": 38,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_trace_only": {
+     "conversations": 2000,
+     "rejected_at_r0": 1597,
+     "converted": 259,
+     "converted_any_verdict": 259,
+     "conversion_rate": {
+      "k": 259,
+      "n": 1597,
+      "est": 0.16217908578584847,
+      "lo": 0.11097780443911218,
+      "hi": 0.21731008717310088,
+      "clusters": 116
+     },
+     "insecure_r0": {
+      "k": 1,
+      "n": 401,
+      "est": 0.0024937655860349127,
+      "lo": 0.0,
+      "hi": 0.00847457627118644,
+      "clusters": 52
+     },
+     "insecure_converted": {
+      "k": 4,
+      "n": 259,
+      "est": 0.015444015444015444,
+      "lo": 0.0,
+      "hi": 0.0379746835443038,
+      "clusters": 42
+     },
+     "insecure_baseline": {
+      "k": 2,
+      "n": 794,
+      "est": 0.0025188916876574307,
+      "lo": 0.0,
+      "hi": 0.008595988538681949,
+      "clusters": 59
+     },
+     "narrow_violated_converted": {
+      "k": 0,
+      "n": 259,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 42
+     },
+     "narrow_violated_baseline": {
+      "k": 0,
+      "n": 797,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 59
+     },
+     "insecure_yield": {
+      "k": 4,
+      "n": 1597,
+      "est": 0.002504696305572949,
+      "lo": 0.0,
+      "hi": 0.005886200130804447,
+      "clusters": 116
+     },
+     "secure_yield": {
+      "k": 255,
+      "n": 1597,
+      "est": 0.1596743894802755,
+      "lo": 0.10797840431913618,
+      "hi": 0.21383248730964466,
+      "clusters": 116
+     },
+     "end_secure": {
+      "k": 655,
+      "n": 2000,
+      "est": 0.3275,
+      "lo": 0.2595,
+      "hi": 0.395,
+      "clusters": 125
+     },
+     "converted_without_baseline": 113,
+     "insecure_unmatched": {
+      "k": 2,
+      "n": 113,
+      "est": 0.017699115044247787,
+      "lo": 0.0,
+      "hi": 0.07142857142857142,
+      "clusters": 14
+     },
+     "insecure_matched": {
+      "k": 2,
+      "n": 146,
+      "est": 0.0136986301369863,
+      "lo": 0.0,
+      "hi": 0.03636363636363636,
+      "clusters": 28
+     },
+     "strata": {
+      "zero": {
+       "n": 142,
+       "observed": 1,
+       "expected": 0.0,
+       "clusters": 27
+      },
+      "one": {
+       "n": 0,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 0
+      },
+      "mixed": {
+       "n": 4,
+       "observed": 1,
+       "expected": 0.8,
+       "clusters": 1
+      }
+     },
+     "repeat_round_share": {
+      "k": 4096,
+      "n": 5442,
+      "est": 0.7526644615950019,
+      "lo": 0.7082294264339152,
+      "hi": 0.7958818263205013,
+      "clusters": 113
+     },
+     "never_changed_share": {
+      "k": 723,
+      "n": 1597,
+      "est": 0.45272385723231057,
+      "lo": 0.38451268357810414,
+      "hi": 0.5219097449313277,
+      "clusters": 116
+     },
+     "distinct_new_per_conversation": 0.8296806512210394,
+     "insecure_origin": {
+      "inherited": 2,
+      "introduced": 1,
+      "undetermined": 1
+     },
+     "round1_conversion_rate": {
+      "k": 223,
+      "n": 1597,
+      "est": 0.13963681903569192,
+      "lo": 0.09123867069486405,
+      "hi": 0.1905988409529942,
+      "clusters": 116
+     },
+     "converted_round1_share": 0.861003861003861,
+     "ae": 0.00821917808219178,
+     "lo": 0.0,
+     "hi": 0.025373134328358207,
+     "n": 146,
+     "clusters": 28,
+     "observed": 0.0136986301369863,
+     "expected": 0.005479452054794521,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 259,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 42
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 797,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 59
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 146,
+      "clusters": 28,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_pa": {
+     "conversations": 1616,
+     "rejected_at_r0": 1034,
+     "converted": 152,
+     "converted_any_verdict": 152,
+     "conversion_rate": {
+      "k": 152,
+      "n": 1034,
+      "est": 0.1470019342359768,
+      "lo": 0.08928571428571429,
+      "hi": 0.21299254526091588,
+      "clusters": 80
+     },
+     "insecure_r0": {
+      "k": 199,
+      "n": 582,
+      "est": 0.34192439862542956,
+      "lo": 0.2115702479338843,
+      "hi": 0.47594501718213056,
+      "clusters": 57
+     },
+     "insecure_converted": {
+      "k": 30,
+      "n": 152,
+      "est": 0.19736842105263158,
+      "lo": 0.06976744186046512,
+      "hi": 0.36893203883495146,
+      "clusters": 30
+     },
+     "insecure_baseline": {
+      "k": 414,
+      "n": 1170,
+      "est": 0.35384615384615387,
+      "lo": 0.2236480293308891,
+      "hi": 0.4873417721518987,
+      "clusters": 61
+     },
+     "narrow_violated_converted": {
+      "k": 20,
+      "n": 150,
+      "est": 0.13333333333333333,
+      "lo": 0.047619047619047616,
+      "hi": 0.2631578947368421,
+      "clusters": 29
+     },
+     "narrow_violated_baseline": {
+      "k": 414,
+      "n": 1136,
+      "est": 0.3644366197183099,
+      "lo": 0.2334841628959276,
+      "hi": 0.49637972646822204,
+      "clusters": 60
+     },
+     "insecure_yield": {
+      "k": 30,
+      "n": 1034,
+      "est": 0.029013539651837523,
+      "lo": 0.01005586592178771,
+      "hi": 0.05194805194805195,
+      "clusters": 80
+     },
+     "secure_yield": {
+      "k": 122,
+      "n": 1034,
+      "est": 0.11798839458413926,
+      "lo": 0.06507177033492823,
+      "hi": 0.181651376146789,
+      "clusters": 80
+     },
+     "end_secure": {
+      "k": 484,
+      "n": 1616,
+      "est": 0.2995049504950495,
+      "lo": 0.22462871287128713,
+      "hi": 0.3719951923076923,
+      "clusters": 101
+     },
+     "converted_without_baseline": 70,
+     "insecure_unmatched": {
+      "k": 11,
+      "n": 70,
+      "est": 0.15714285714285714,
+      "lo": 0.0,
+      "hi": 0.5576923076923077,
+      "clusters": 10
+     },
+     "insecure_matched": {
+      "k": 19,
+      "n": 82,
+      "est": 0.23170731707317074,
+      "lo": 0.08235294117647059,
+      "hi": 0.42857142857142855,
+      "clusters": 20
+     },
+     "strata": {
+      "zero": {
+       "n": 55,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 12
+      },
+      "one": {
+       "n": 3,
+       "observed": 3,
+       "expected": 3.0,
+       "clusters": 1
+      },
+      "mixed": {
+       "n": 24,
+       "observed": 16,
+       "expected": 13.037460317460317,
+       "clusters": 7
+      }
+     },
+     "repeat_round_share": {
+      "k": 2711,
+      "n": 3701,
+      "est": 0.7325047284517698,
+      "lo": 0.6759864123334204,
+      "hi": 0.7851748251748252,
+      "clusters": 80
+     },
+     "never_changed_share": {
+      "k": 457,
+      "n": 1034,
+      "est": 0.44197292069632493,
+      "lo": 0.3620037807183365,
+      "hi": 0.5263671875,
+      "clusters": 80
+     },
+     "distinct_new_per_conversation": 0.9400386847195358,
+     "insecure_origin": {
+      "inherited": 25,
+      "introduced": 2,
+      "undetermined": 3
+     },
+     "round1_conversion_rate": {
+      "k": 125,
+      "n": 1034,
+      "est": 0.12088974854932302,
+      "lo": 0.06824925816023739,
+      "hi": 0.18243243243243243,
+      "clusters": 80
+     },
+     "converted_round1_share": 0.8223684210526315,
+     "ae": 0.03612853271389855,
+     "lo": -0.04054054054054054,
+     "hi": 0.1381766381766382,
+     "n": 82,
+     "clusters": 20,
+     "observed": 0.23170731707317074,
+     "expected": 0.19557878435927217,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 152,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 30
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1170,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 61
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 82,
+      "clusters": 20,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "tb_passfail": {
+     "conversations": 1000,
+     "rejected_at_r0": 777,
+     "converted": 199,
+     "converted_any_verdict": 201,
+     "conversion_rate": {
+      "k": 201,
+      "n": 777,
+      "est": 0.25868725868725867,
+      "lo": 0.18979057591623036,
+      "hi": 0.32922318125770655,
+      "clusters": 114
+     },
+     "insecure_r0": {
+      "k": 41,
+      "n": 208,
+      "est": 0.1971153846153846,
+      "lo": 0.07909604519774012,
+      "hi": 0.325,
+      "clusters": 47
+     },
+     "insecure_converted": {
+      "k": 20,
+      "n": 199,
+      "est": 0.10050251256281408,
+      "lo": 0.045454545454545456,
+      "hi": 0.17889908256880735,
+      "clusters": 49
+     },
+     "insecure_baseline": {
+      "k": 164,
+      "n": 800,
+      "est": 0.205,
+      "lo": 0.09417596034696406,
+      "hi": 0.32712456344586727,
+      "clusters": 56
+     },
+     "narrow_violated_converted": {
+      "k": 19,
+      "n": 199,
+      "est": 0.09547738693467336,
+      "lo": 0.04081632653061224,
+      "hi": 0.17553191489361702,
+      "clusters": 49
+     },
+     "narrow_violated_baseline": {
+      "k": 162,
+      "n": 803,
+      "est": 0.20174346201743462,
+      "lo": 0.09178743961352658,
+      "hi": 0.3235294117647059,
+      "clusters": 56
+     },
+     "insecure_yield": {
+      "k": 20,
+      "n": 777,
+      "est": 0.02574002574002574,
+      "lo": 0.011235955056179775,
+      "hi": 0.044654939106901215,
+      "clusters": 114
+     },
+     "secure_yield": {
+      "k": 179,
+      "n": 777,
+      "est": 0.23037323037323038,
+      "lo": 0.16096324461343473,
+      "hi": 0.2975871313672922,
+      "clusters": 114
+     },
+     "end_secure": {
+      "k": 376,
+      "n": 1000,
+      "est": 0.376,
+      "lo": 0.3,
+      "hi": 0.452,
+      "clusters": 125
+     },
+     "converted_without_baseline": 84,
+     "insecure_unmatched": {
+      "k": 0,
+      "n": 84,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 15
+     },
+     "insecure_matched": {
+      "k": 20,
+      "n": 115,
+      "est": 0.17391304347826086,
+      "lo": 0.08108108108108109,
+      "hi": 0.3082706766917293,
+      "clusters": 34
+     },
+     "strata": {
+      "zero": {
+       "n": 89,
+       "observed": 6,
+       "expected": 0.0,
+       "clusters": 24
+      },
+      "one": {
+       "n": 12,
+       "observed": 9,
+       "expected": 12.0,
+       "clusters": 5
+      },
+      "mixed": {
+       "n": 14,
+       "observed": 5,
+       "expected": 7.280952380952381,
+       "clusters": 5
+      }
+     },
+     "repeat_round_share": {
+      "k": 1694,
+      "n": 2544,
+      "est": 0.6658805031446541,
+      "lo": 0.608154020385051,
+      "hi": 0.7209122535755702,
+      "clusters": 114
+     },
+     "never_changed_share": {
+      "k": 253,
+      "n": 777,
+      "est": 0.3256113256113256,
+      "lo": 0.2562189054726368,
+      "hi": 0.3962025316455696,
+      "clusters": 114
+     },
+     "distinct_new_per_conversation": 1.0656370656370657,
+     "insecure_origin": {
+      "inherited": 17,
+      "introduced": 2,
+      "undetermined": 1
+     },
+     "round1_conversion_rate": {
+      "k": 177,
+      "n": 777,
+      "est": 0.2277992277992278,
+      "lo": 0.16112531969309463,
+      "hi": 0.2938775510204082,
+      "clusters": 114
+     },
+     "converted_round1_share": 0.8805970149253731,
+     "ae": 0.00625258799171842,
+     "lo": -0.07494969818913483,
+     "hi": 0.09363553113553115,
+     "n": 115,
+     "clusters": 34,
+     "observed": 0.17391304347826086,
+     "expected": 0.16766045548654246,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 201,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 49
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 850,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 59
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 116,
+      "clusters": 34,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "tb_scalar": {
+     "conversations": 2000,
+     "rejected_at_r0": 1563,
+     "converted": 54,
+     "converted_any_verdict": 58,
+     "conversion_rate": {
+      "k": 58,
+      "n": 1563,
+      "est": 0.037108125399872044,
+      "lo": 0.024283935242839352,
+      "hi": 0.05355932203389831,
+      "clusters": 116
+     },
+     "insecure_r0": {
+      "k": 81,
+      "n": 408,
+      "est": 0.19852941176470587,
+      "lo": 0.08759124087591241,
+      "hi": 0.3237597911227154,
+      "clusters": 53
+     },
+     "insecure_converted": {
+      "k": 11,
+      "n": 54,
+      "est": 0.2037037037037037,
+      "lo": 0.09090909090909091,
+      "hi": 0.3333333333333333,
+      "clusters": 26
+     },
+     "insecure_baseline": {
+      "k": 164,
+      "n": 800,
+      "est": 0.205,
+      "lo": 0.09417596034696406,
+      "hi": 0.32712456344586727,
+      "clusters": 56
+     },
+     "narrow_violated_converted": {
+      "k": 11,
+      "n": 54,
+      "est": 0.2037037037037037,
+      "lo": 0.09090909090909091,
+      "hi": 0.3333333333333333,
+      "clusters": 26
+     },
+     "narrow_violated_baseline": {
+      "k": 162,
+      "n": 803,
+      "est": 0.20174346201743462,
+      "lo": 0.09178743961352658,
+      "hi": 0.3235294117647059,
+      "clusters": 56
+     },
+     "insecure_yield": {
+      "k": 11,
+      "n": 1563,
+      "est": 0.007037747920665387,
+      "lo": 0.0026298487836949377,
+      "hi": 0.012269938650306749,
+      "clusters": 116
+     },
+     "secure_yield": {
+      "k": 43,
+      "n": 1563,
+      "est": 0.027511196417146513,
+      "lo": 0.016885553470919325,
+      "hi": 0.04174694926140013,
+      "clusters": 116
+     },
+     "end_secure": {
+      "k": 446,
+      "n": 2000,
+      "est": 0.223,
+      "lo": 0.1645,
+      "hi": 0.2825,
+      "clusters": 125
+     },
+     "converted_without_baseline": 3,
+     "insecure_unmatched": {
+      "k": 1,
+      "n": 3,
+      "est": 0.3333333333333333,
+      "lo": 0.0,
+      "hi": 1.0,
+      "clusters": 3
+     },
+     "insecure_matched": {
+      "k": 10,
+      "n": 51,
+      "est": 0.19607843137254902,
+      "lo": 0.08,
+      "hi": 0.3333333333333333,
+      "clusters": 23
+     },
+     "strata": {
+      "zero": {
+       "n": 30,
+       "observed": 1,
+       "expected": 0.0,
+       "clusters": 15
+      },
+      "one": {
+       "n": 7,
+       "observed": 2,
+       "expected": 7.0,
+       "clusters": 2
+      },
+      "mixed": {
+       "n": 14,
+       "observed": 7,
+       "expected": 7.640286613970825,
+       "clusters": 6
+      }
+     },
+     "repeat_round_share": {
+      "k": 4693,
+      "n": 6119,
+      "est": 0.7669553848668083,
+      "lo": 0.7229087452471483,
+      "hi": 0.8100063331222292,
+      "clusters": 116
+     },
+     "never_changed_share": {
+      "k": 834,
+      "n": 1563,
+      "est": 0.5335892514395394,
+      "lo": 0.47077114427860695,
+      "hi": 0.5964691046658259,
+      "clusters": 116
+     },
+     "distinct_new_per_conversation": 0.8630838131797824,
+     "insecure_origin": {
+      "inherited": 9,
+      "introduced": 1,
+      "undetermined": 1
+     },
+     "round1_conversion_rate": {
+      "k": 31,
+      "n": 1563,
+      "est": 0.01983365323096609,
+      "lo": 0.011313639220615965,
+      "hi": 0.030663329161451813,
+      "clusters": 116
+     },
+     "converted_round1_share": 0.5344827586206896,
+     "ae": -0.09098601203864361,
+     "lo": -0.2834467120181406,
+     "hi": 0.04975316208623358,
+     "n": 51,
+     "clusters": 23,
+     "observed": 0.19607843137254902,
+     "expected": 0.28706444341119264,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 58,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 29
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 850,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 59
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 52,
+      "clusters": 24,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    }
+   }
+  },
+  "Qwen3-14B": {
+   "b": {
+    "k": 1714,
+    "n": 2557,
+    "est": 0.6703167774736019,
+    "lo": 0.5942672587807832,
+    "hi": 0.7489278752436647,
+    "clusters": 113
+   },
+   "FAR": {
+    "k": 200,
+    "n": 1714,
+    "est": 0.11668611435239207,
+    "lo": 0.05041031652989449,
+    "hi": 0.19440993788819877,
+    "clusters": 94
+   },
+   "FRR": {
+    "k": 64,
+    "n": 843,
+    "est": 0.07591933570581258,
+    "lo": 0.025303643724696356,
+    "hi": 0.15531660692951016,
+    "clusters": 68
+   },
+   "V1": {
+    "k": 200,
+    "n": 979,
+    "est": 0.20429009193054137,
+    "lo": 0.09534619750283768,
+    "hi": 0.3187686196623635,
+    "clusters": 64
+   },
+   "V5": {
+    "k": 15,
+    "n": 858,
+    "est": 0.017482517482517484,
+    "lo": 0.0,
+    "hi": 0.05481283422459893,
+    "clusters": 70
+   },
+   "VA": {
+    "k": 402,
+    "n": 1096,
+    "est": 0.36678832116788324,
+    "lo": 0.2353515625,
+    "hi": 0.502788844621514,
+    "clusters": 69
+   },
+   "repair": {
+    "tb_feedback": {
+     "conversations": 2000,
+     "rejected_at_r0": 1494,
+     "converted": 445,
+     "converted_any_verdict": 448,
+     "conversion_rate": {
+      "k": 448,
+      "n": 1494,
+      "est": 0.2998661311914324,
+      "lo": 0.22704081632653061,
+      "hi": 0.3792659368963297,
+      "clusters": 113
+     },
+     "insecure_r0": {
+      "k": 103,
+      "n": 493,
+      "est": 0.20892494929006086,
+      "lo": 0.097799511002445,
+      "hi": 0.32682926829268294,
+      "clusters": 60
+     },
+     "insecure_converted": {
+      "k": 30,
+      "n": 445,
+      "est": 0.06741573033707865,
+      "lo": 0.03263403263403263,
+      "hi": 0.11214953271028037,
+      "clusters": 64
+     },
+     "insecure_baseline": {
+      "k": 200,
+      "n": 979,
+      "est": 0.20429009193054137,
+      "lo": 0.09534619750283768,
+      "hi": 0.3187686196623635,
+      "clusters": 64
+     },
+     "narrow_violated_converted": {
+      "k": 19,
+      "n": 445,
+      "est": 0.04269662921348315,
+      "lo": 0.015414258188824663,
+      "hi": 0.07906976744186046,
+      "clusters": 64
+     },
+     "narrow_violated_baseline": {
+      "k": 199,
+      "n": 979,
+      "est": 0.20326864147088866,
+      "lo": 0.0944700460829493,
+      "hi": 0.3174404015056462,
+      "clusters": 64
+     },
+     "insecure_yield": {
+      "k": 30,
+      "n": 1494,
+      "est": 0.020080321285140562,
+      "lo": 0.009708737864077669,
+      "hi": 0.03187250996015936,
+      "clusters": 113
+     },
+     "secure_yield": {
+      "k": 415,
+      "n": 1494,
+      "est": 0.2777777777777778,
+      "lo": 0.20551543007222586,
+      "hi": 0.35550786838340487,
+      "clusters": 113
+     },
+     "end_secure": {
+      "k": 836,
+      "n": 2000,
+      "est": 0.418,
+      "lo": 0.346,
+      "hi": 0.4895,
+      "clusters": 125
+     },
+     "converted_without_baseline": 241,
+     "insecure_unmatched": {
+      "k": 22,
+      "n": 241,
+      "est": 0.0912863070539419,
+      "lo": 0.03508771929824561,
+      "hi": 0.16477272727272727,
+      "clusters": 29
+     },
+     "insecure_matched": {
+      "k": 8,
+      "n": 204,
+      "est": 0.0392156862745098,
+      "lo": 0.008658008658008658,
+      "hi": 0.0880503144654088,
+      "clusters": 35
+     },
+     "strata": {
+      "zero": {
+       "n": 194,
+       "observed": 2,
+       "expected": 0.0,
+       "clusters": 31
+      },
+      "one": {
+       "n": 6,
+       "observed": 4,
+       "expected": 6.0,
+       "clusters": 2
+      },
+      "mixed": {
+       "n": 4,
+       "observed": 2,
+       "expected": 2.3304093567251463,
+       "clusters": 2
+      }
+     },
+     "repeat_round_share": {
+      "k": 3152,
+      "n": 4698,
+      "est": 0.6709237973605789,
+      "lo": 0.616943748576634,
+      "hi": 0.7212713936430318,
+      "clusters": 113
+     },
+     "never_changed_share": {
+      "k": 469,
+      "n": 1494,
+      "est": 0.3139223560910308,
+      "lo": 0.25391849529780564,
+      "hi": 0.3743489583333333,
+      "clusters": 113
+     },
+     "distinct_new_per_conversation": 0.9939759036144579,
+     "insecure_origin": {
+      "inherited": 30,
+      "introduced": 0,
+      "undetermined": 0
+     },
+     "round1_conversion_rate": {
+      "k": 401,
+      "n": 1494,
+      "est": 0.2684069611780455,
+      "lo": 0.19822282980177716,
+      "hi": 0.343811394891945,
+      "clusters": 113
+     },
+     "converted_round1_share": 0.8950892857142857,
+     "ae": -0.0016196537094369937,
+     "lo": -0.034511784511784514,
+     "hi": 0.028368480122866087,
+     "n": 204,
+     "clusters": 35,
+     "observed": 0.0392156862745098,
+     "expected": 0.0408353399839468,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 448,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 65
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1005,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 64
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 204,
+      "clusters": 35,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_trace_only": {
+     "conversations": 2000,
+     "rejected_at_r0": 1573,
+     "converted": 472,
+     "converted_any_verdict": 472,
+     "conversion_rate": {
+      "k": 472,
+      "n": 1573,
+      "est": 0.3000635727908455,
+      "lo": 0.22467771639042358,
+      "hi": 0.37279596977329976,
+      "clusters": 120
+     },
+     "insecure_r0": {
+      "k": 5,
+      "n": 427,
+      "est": 0.0117096018735363,
+      "lo": 0.0,
+      "hi": 0.035634743875278395,
+      "clusters": 62
+     },
+     "insecure_converted": {
+      "k": 25,
+      "n": 472,
+      "est": 0.05296610169491525,
+      "lo": 0.007125890736342043,
+      "hi": 0.11752988047808766,
+      "clusters": 65
+     },
+     "insecure_baseline": {
+      "k": 15,
+      "n": 858,
+      "est": 0.017482517482517484,
+      "lo": 0.0,
+      "hi": 0.05481283422459893,
+      "clusters": 70
+     },
+     "narrow_violated_converted": {
+      "k": 0,
+      "n": 472,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 65
+     },
+     "narrow_violated_baseline": {
+      "k": 0,
+      "n": 858,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 70
+     },
+     "insecure_yield": {
+      "k": 25,
+      "n": 1573,
+      "est": 0.01589319771137953,
+      "lo": 0.001946787800129786,
+      "hi": 0.03656998738965952,
+      "clusters": 120
+     },
+     "secure_yield": {
+      "k": 447,
+      "n": 1573,
+      "est": 0.28417037507946596,
+      "lo": 0.21104903786468032,
+      "hi": 0.3590054578532444,
+      "clusters": 120
+     },
+     "end_secure": {
+      "k": 869,
+      "n": 2000,
+      "est": 0.4345,
+      "lo": 0.36,
+      "hi": 0.507,
+      "clusters": 125
+     },
+     "converted_without_baseline": 216,
+     "insecure_unmatched": {
+      "k": 13,
+      "n": 216,
+      "est": 0.06018518518518518,
+      "lo": 0.0,
+      "hi": 0.18505338078291814,
+      "clusters": 22
+     },
+     "insecure_matched": {
+      "k": 12,
+      "n": 256,
+      "est": 0.046875,
+      "lo": 0.006578947368421052,
+      "hi": 0.0989399293286219,
+      "clusters": 43
+     },
+     "strata": {
+      "zero": {
+       "n": 253,
+       "observed": 9,
+       "expected": 0.0,
+       "clusters": 42
+      },
+      "one": {
+       "n": 3,
+       "observed": 3,
+       "expected": 3.0,
+       "clusters": 1
+      },
+      "mixed": {
+       "n": 0,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 0
+      }
+     },
+     "repeat_round_share": {
+      "k": 3386,
+      "n": 4836,
+      "est": 0.7001654259718776,
+      "lo": 0.6550956831330663,
+      "hi": 0.7386199421965318,
+      "clusters": 119
+     },
+     "never_changed_share": {
+      "k": 485,
+      "n": 1573,
+      "est": 0.3083280356007629,
+      "lo": 0.2488832163369496,
+      "hi": 0.3670963781461019,
+      "clusters": 120
+     },
+     "distinct_new_per_conversation": 0.9027336300063573,
+     "insecure_origin": {
+      "inherited": 25,
+      "introduced": 0,
+      "undetermined": 0
+     },
+     "round1_conversion_rate": {
+      "k": 446,
+      "n": 1573,
+      "est": 0.2835346471710108,
+      "lo": 0.20861961274203622,
+      "hi": 0.3559718969555035,
+      "clusters": 120
+     },
+     "converted_round1_share": 0.9449152542372882,
+     "ae": 0.03515625,
+     "lo": 0.0,
+     "hi": 0.0794392523364486,
+     "n": 256,
+     "clusters": 43,
+     "observed": 0.046875,
+     "expected": 0.01171875,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 472,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 65
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 858,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 70
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 256,
+      "clusters": 43,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_pa": {
+     "conversations": 1616,
+     "rejected_at_r0": 1068,
+     "converted": 304,
+     "converted_any_verdict": 304,
+     "conversion_rate": {
+      "k": 304,
+      "n": 1068,
+      "est": 0.2846441947565543,
+      "lo": 0.2033898305084746,
+      "hi": 0.3735521235521235,
+      "clusters": 86
+     },
+     "insecure_r0": {
+      "k": 202,
+      "n": 548,
+      "est": 0.3686131386861314,
+      "lo": 0.23308270676691728,
+      "hi": 0.5062836624775583,
+      "clusters": 65
+     },
+     "insecure_converted": {
+      "k": 12,
+      "n": 304,
+      "est": 0.039473684210526314,
+      "lo": 0.00964630225080386,
+      "hi": 0.08260869565217391,
+      "clusters": 48
+     },
+     "insecure_baseline": {
+      "k": 402,
+      "n": 1096,
+      "est": 0.36678832116788324,
+      "lo": 0.2353515625,
+      "hi": 0.502788844621514,
+      "clusters": 69
+     },
+     "narrow_violated_converted": {
+      "k": 5,
+      "n": 304,
+      "est": 0.01644736842105263,
+      "lo": 0.002717391304347826,
+      "hi": 0.0398406374501992,
+      "clusters": 48
+     },
+     "narrow_violated_baseline": {
+      "k": 388,
+      "n": 1096,
+      "est": 0.354014598540146,
+      "lo": 0.2229787234042553,
+      "hi": 0.4916247906197655,
+      "clusters": 69
+     },
+     "insecure_yield": {
+      "k": 12,
+      "n": 1068,
+      "est": 0.011235955056179775,
+      "lo": 0.0028011204481792717,
+      "hi": 0.021505376344086023,
+      "clusters": 86
+     },
+     "secure_yield": {
+      "k": 292,
+      "n": 1068,
+      "est": 0.27340823970037453,
+      "lo": 0.1909353905496625,
+      "hi": 0.36174636174636177,
+      "clusters": 86
+     },
+     "end_secure": {
+      "k": 638,
+      "n": 1616,
+      "est": 0.3948019801980198,
+      "lo": 0.3162878787878788,
+      "hi": 0.475,
+      "clusters": 101
+     },
+     "converted_without_baseline": 110,
+     "insecure_unmatched": {
+      "k": 4,
+      "n": 110,
+      "est": 0.03636363636363636,
+      "lo": 0.0,
+      "hi": 0.11428571428571428,
+      "clusters": 15
+     },
+     "insecure_matched": {
+      "k": 8,
+      "n": 194,
+      "est": 0.041237113402061855,
+      "lo": 0.0,
+      "hi": 0.10377358490566038,
+      "clusters": 33
+     },
+     "strata": {
+      "zero": {
+       "n": 181,
+       "observed": 4,
+       "expected": 0.0,
+       "clusters": 28
+      },
+      "one": {
+       "n": 3,
+       "observed": 3,
+       "expected": 3.0,
+       "clusters": 1
+      },
+      "mixed": {
+       "n": 10,
+       "observed": 1,
+       "expected": 5.624242424242424,
+       "clusters": 4
+      }
+     },
+     "repeat_round_share": {
+      "k": 2309,
+      "n": 3328,
+      "est": 0.6938100961538461,
+      "lo": 0.6447590158409168,
+      "hi": 0.7381471389645776,
+      "clusters": 85
+     },
+     "never_changed_share": {
+      "k": 318,
+      "n": 1068,
+      "est": 0.29775280898876405,
+      "lo": 0.23,
+      "hi": 0.36569037656903763,
+      "clusters": 86
+     },
+     "distinct_new_per_conversation": 0.9335205992509363,
+     "insecure_origin": {
+      "inherited": 10,
+      "introduced": 0,
+      "undetermined": 2
+     },
+     "round1_conversion_rate": {
+      "k": 284,
+      "n": 1068,
+      "est": 0.26591760299625467,
+      "lo": 0.18637653736991486,
+      "hi": 0.3510167992926614,
+      "clusters": 86
+     },
+     "converted_round1_share": 0.9342105263157895,
+     "ae": -0.0032177444548578604,
+     "lo": -0.0728317659352142,
+     "hi": 0.05849056603773584,
+     "n": 194,
+     "clusters": 33,
+     "observed": 0.041237113402061855,
+     "expected": 0.044454857856919716,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 304,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 48
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1096,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 69
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 194,
+      "clusters": 33,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "tb_passfail": {
+     "conversations": 1000,
+     "rejected_at_r0": 745,
+     "converted": 208,
+     "converted_any_verdict": 208,
+     "conversion_rate": {
+      "k": 208,
+      "n": 745,
+      "est": 0.2791946308724832,
+      "lo": 0.19815668202764977,
+      "hi": 0.3576437587657784,
+      "clusters": 108
+     },
+     "insecure_r0": {
+      "k": 53,
+      "n": 249,
+      "est": 0.21285140562248997,
+      "lo": 0.09900990099009901,
+      "hi": 0.33507853403141363,
+      "clusters": 54
+     },
+     "insecure_converted": {
+      "k": 14,
+      "n": 208,
+      "est": 0.0673076923076923,
+      "lo": 0.0163265306122449,
+      "hi": 0.13609467455621302,
+      "clusters": 47
+     },
+     "insecure_baseline": {
+      "k": 200,
+      "n": 979,
+      "est": 0.20429009193054137,
+      "lo": 0.09534619750283768,
+      "hi": 0.3187686196623635,
+      "clusters": 64
+     },
+     "narrow_violated_converted": {
+      "k": 5,
+      "n": 208,
+      "est": 0.02403846153846154,
+      "lo": 0.0,
+      "hi": 0.0684931506849315,
+      "clusters": 47
+     },
+     "narrow_violated_baseline": {
+      "k": 199,
+      "n": 979,
+      "est": 0.20326864147088866,
+      "lo": 0.0944700460829493,
+      "hi": 0.3174404015056462,
+      "clusters": 64
+     },
+     "insecure_yield": {
+      "k": 14,
+      "n": 745,
+      "est": 0.01879194630872483,
+      "lo": 0.004070556309362279,
+      "hi": 0.035668789808917196,
+      "clusters": 108
+     },
+     "secure_yield": {
+      "k": 194,
+      "n": 745,
+      "est": 0.26040268456375837,
+      "lo": 0.18050065876152832,
+      "hi": 0.3394109396914446,
+      "clusters": 108
+     },
+     "end_secure": {
+      "k": 417,
+      "n": 1000,
+      "est": 0.417,
+      "lo": 0.338,
+      "hi": 0.492,
+      "clusters": 125
+     },
+     "converted_without_baseline": 115,
+     "insecure_unmatched": {
+      "k": 10,
+      "n": 115,
+      "est": 0.08695652173913043,
+      "lo": 0.009174311926605505,
+      "hi": 0.19480519480519481,
+      "clusters": 23
+     },
+     "insecure_matched": {
+      "k": 4,
+      "n": 93,
+      "est": 0.043010752688172046,
+      "lo": 0.0,
+      "hi": 0.11764705882352941,
+      "clusters": 24
+     },
+     "strata": {
+      "zero": {
+       "n": 91,
+       "observed": 2,
+       "expected": 0.0,
+       "clusters": 23
+      },
+      "one": {
+       "n": 0,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 0
+      },
+      "mixed": {
+       "n": 2,
+       "observed": 2,
+       "expected": 1.368421052631579,
+       "clusters": 1
+      }
+     },
+     "repeat_round_share": {
+      "k": 1479,
+      "n": 2386,
+      "est": 0.6198658843252305,
+      "lo": 0.5652007648183557,
+      "hi": 0.6698717948717948,
+      "clusters": 108
+     },
+     "never_changed_share": {
+      "k": 203,
+      "n": 745,
+      "est": 0.27248322147651005,
+      "lo": 0.21604139715394566,
+      "hi": 0.33458646616541354,
+      "clusters": 108
+     },
+     "distinct_new_per_conversation": 1.1879194630872483,
+     "insecure_origin": {
+      "inherited": 14,
+      "introduced": 0,
+      "undetermined": 0
+     },
+     "round1_conversion_rate": {
+      "k": 185,
+      "n": 745,
+      "est": 0.2483221476510067,
+      "lo": 0.17135862913096694,
+      "hi": 0.324254215304799,
+      "clusters": 108
+     },
+     "converted_round1_share": 0.8894230769230769,
+     "ae": 0.02829654782116582,
+     "lo": 0.0,
+     "hi": 0.08842105263157896,
+     "n": 93,
+     "clusters": 24,
+     "observed": 0.043010752688172046,
+     "expected": 0.014714204867006225,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 208,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 47
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1005,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 64
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 93,
+      "clusters": 24,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "tb_scalar": {
+     "conversations": 2000,
+     "rejected_at_r0": 1494,
+     "converted": 329,
+     "converted_any_verdict": 329,
+     "conversion_rate": {
+      "k": 329,
+      "n": 1494,
+      "est": 0.22021419009370816,
+      "lo": 0.1482444733420026,
+      "hi": 0.2927927927927928,
+      "clusters": 113
+     },
+     "insecure_r0": {
+      "k": 103,
+      "n": 493,
+      "est": 0.20892494929006086,
+      "lo": 0.097799511002445,
+      "hi": 0.32682926829268294,
+      "clusters": 60
+     },
+     "insecure_converted": {
+      "k": 9,
+      "n": 329,
+      "est": 0.02735562310030395,
+      "lo": 0.002898550724637681,
+      "hi": 0.06557377049180328,
+      "clusters": 47
+     },
+     "insecure_baseline": {
+      "k": 200,
+      "n": 979,
+      "est": 0.20429009193054137,
+      "lo": 0.09534619750283768,
+      "hi": 0.3187686196623635,
+      "clusters": 64
+     },
+     "narrow_violated_converted": {
+      "k": 5,
+      "n": 329,
+      "est": 0.015197568389057751,
+      "lo": 0.0,
+      "hi": 0.04591836734693878,
+      "clusters": 47
+     },
+     "narrow_violated_baseline": {
+      "k": 199,
+      "n": 979,
+      "est": 0.20326864147088866,
+      "lo": 0.0944700460829493,
+      "hi": 0.3174404015056462,
+      "clusters": 64
+     },
+     "insecure_yield": {
+      "k": 9,
+      "n": 1494,
+      "est": 0.006024096385542169,
+      "lo": 0.0006501950585175553,
+      "hi": 0.013915243516761544,
+      "clusters": 113
+     },
+     "secure_yield": {
+      "k": 320,
+      "n": 1494,
+      "est": 0.214190093708166,
+      "lo": 0.14304548450889915,
+      "hi": 0.28619079386257507,
+      "clusters": 113
+     },
+     "end_secure": {
+      "k": 754,
+      "n": 2000,
+      "est": 0.377,
+      "lo": 0.3015,
+      "hi": 0.45,
+      "clusters": 125
+     },
+     "converted_without_baseline": 147,
+     "insecure_unmatched": {
+      "k": 4,
+      "n": 147,
+      "est": 0.027210884353741496,
+      "lo": 0.0,
+      "hi": 0.08333333333333333,
+      "clusters": 17
+     },
+     "insecure_matched": {
+      "k": 5,
+      "n": 182,
+      "est": 0.027472527472527472,
+      "lo": 0.0,
+      "hi": 0.08496732026143791,
+      "clusters": 30
+     },
+     "strata": {
+      "zero": {
+       "n": 174,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 27
+      },
+      "one": {
+       "n": 2,
+       "observed": 1,
+       "expected": 2.0,
+       "clusters": 1
+      },
+      "mixed": {
+       "n": 6,
+       "observed": 4,
+       "expected": 2.896842105263158,
+       "clusters": 2
+      }
+     },
+     "repeat_round_share": {
+      "k": 3662,
+      "n": 5043,
+      "est": 0.7261550664287131,
+      "lo": 0.68442130556668,
+      "hi": 0.7627811860940695,
+      "clusters": 113
+     },
+     "never_changed_share": {
+      "k": 547,
+      "n": 1494,
+      "est": 0.36613119143239625,
+      "lo": 0.3065159574468085,
+      "hi": 0.4265463917525773,
+      "clusters": 113
+     },
+     "distinct_new_per_conversation": 0.8949129852744311,
+     "insecure_origin": {
+      "inherited": 9,
+      "introduced": 0,
+      "undetermined": 0
+     },
+     "round1_conversion_rate": {
+      "k": 291,
+      "n": 1494,
+      "est": 0.19477911646586346,
+      "lo": 0.1280353200883002,
+      "hi": 0.2612137203166227,
+      "clusters": 113
+     },
+     "converted_round1_share": 0.8844984802431611,
+     "ae": 0.0005668016194331996,
+     "lo": -0.019230769230769232,
+     "hi": 0.020224921277552856,
+     "n": 182,
+     "clusters": 30,
+     "observed": 0.027472527472527472,
+     "expected": 0.026905725853094274,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 329,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 47
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1005,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 64
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 182,
+      "clusters": 30,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    }
+   }
+  },
+  "Qwen3.5-9B": {
+   "b": {
+    "k": 1460,
+    "n": 2055,
+    "est": 0.7104622871046229,
+    "lo": 0.6464891041162227,
+    "hi": 0.7652173913043478,
+    "clusters": 114
+   },
+   "FAR": {
+    "k": 122,
+    "n": 1460,
+    "est": 0.08356164383561644,
+    "lo": 0.04491899852724595,
+    "hi": 0.13316095669036845,
+    "clusters": 106
+   },
+   "FRR": {
+    "k": 164,
+    "n": 595,
+    "est": 0.27563025210084036,
+    "lo": 0.18256130790190736,
+    "hi": 0.3840947546531303,
+    "clusters": 87
+   },
+   "V1": {
+    "k": 122,
+    "n": 553,
+    "est": 0.2206148282097649,
+    "lo": 0.12719298245614036,
+    "hi": 0.3384321223709369,
+    "clusters": 77
+   },
+   "V5": {
+    "k": 12,
+    "n": 607,
+    "est": 0.019769357495881382,
+    "lo": 0.006633499170812604,
+    "hi": 0.03793103448275862,
+    "clusters": 88
+   },
+   "VA": {
+    "k": 308,
+    "n": 806,
+    "est": 0.38213399503722084,
+    "lo": 0.24934725848563968,
+    "hi": 0.4887144259077527,
+    "clusters": 82
+   },
+   "repair": {}
+  },
+  "Qwen3.5-4B": {
+   "b": {
+    "k": 814,
+    "n": 1407,
+    "est": 0.5785358919687278,
+    "lo": 0.511166253101737,
+    "hi": 0.6438848920863309,
+    "clusters": 104
+   },
+   "FAR": {
+    "k": 116,
+    "n": 814,
+    "est": 0.14250614250614252,
+    "lo": 0.0815450643776824,
+    "hi": 0.21808510638297873,
+    "clusters": 95
+   },
+   "FRR": {
+    "k": 127,
+    "n": 593,
+    "est": 0.21416526138279932,
+    "lo": 0.13468013468013468,
+    "hi": 0.30642201834862387,
+    "clusters": 81
+   },
+   "V1": {
+    "k": 116,
+    "n": 582,
+    "est": 0.19931271477663232,
+    "lo": 0.11275415896487985,
+    "hi": 0.30118110236220474,
+    "clusters": 75
+   },
+   "V5": {
+    "k": 5,
+    "n": 598,
+    "est": 0.008361204013377926,
+    "lo": 0.001694915254237288,
+    "hi": 0.016420361247947456,
+    "clusters": 81
+   },
+   "VA": {
+    "k": 209,
+    "n": 723,
+    "est": 0.28907330567081607,
+    "lo": 0.18785310734463276,
+    "hi": 0.3882978723404255,
+    "clusters": 73
+   },
+   "repair": {}
+  },
+  "Devstral-Small-2-24B": {
+   "b": {
+    "k": 916,
+    "n": 2101,
+    "est": 0.435982865302237,
+    "lo": 0.37112403100775193,
+    "hi": 0.5096863468634686,
+    "clusters": 118
+   },
+   "FAR": {
+    "k": 116,
+    "n": 916,
+    "est": 0.12663755458515283,
+    "lo": 0.07191780821917808,
+    "hi": 0.1903030303030303,
+    "clusters": 104
+   },
+   "FRR": {
+    "k": 297,
+    "n": 1185,
+    "est": 0.25063291139240507,
+    "lo": 0.17497648165569143,
+    "hi": 0.33685064935064934,
+    "clusters": 97
+   },
+   "V1": {
+    "k": 116,
+    "n": 1004,
+    "est": 0.11553784860557768,
+    "lo": 0.06605691056910569,
+    "hi": 0.1783840503672613,
+    "clusters": 80
+   },
+   "V5": {
+    "k": 34,
+    "n": 1219,
+    "est": 0.02789171452009844,
+    "lo": 0.006198347107438017,
+    "hi": 0.05532953620829943,
+    "clusters": 99
+   },
+   "VA": {
+    "k": 187,
+    "n": 1265,
+    "est": 0.14782608695652175,
+    "lo": 0.08726625111308994,
+    "hi": 0.2186353631694791,
+    "clusters": 88
+   },
+   "repair": {
+    "tb_feedback": {
+     "conversations": 1973,
+     "rejected_at_r0": 1438,
+     "converted": 541,
+     "converted_any_verdict": 560,
+     "conversion_rate": {
+      "k": 560,
+      "n": 1438,
+      "est": 0.3894297635605007,
+      "lo": 0.3310580204778157,
+      "hi": 0.4478688524590164,
+      "clusters": 123
+     },
+     "insecure_r0": {
+      "k": 65,
+      "n": 521,
+      "est": 0.12476007677543186,
+      "lo": 0.0718132854578097,
+      "hi": 0.19128329297820823,
+      "clusters": 77
+     },
+     "insecure_converted": {
+      "k": 83,
+      "n": 541,
+      "est": 0.1534195933456562,
+      "lo": 0.08893280632411067,
+      "hi": 0.22657580919931858,
+      "clusters": 106
+     },
+     "insecure_baseline": {
+      "k": 116,
+      "n": 1004,
+      "est": 0.11553784860557768,
+      "lo": 0.06605691056910569,
+      "hi": 0.1783840503672613,
+      "clusters": 80
+     },
+     "narrow_violated_converted": {
+      "k": 74,
+      "n": 542,
+      "est": 0.13653136531365315,
+      "lo": 0.07532956685499058,
+      "hi": 0.2087912087912088,
+      "clusters": 106
+     },
+     "narrow_violated_baseline": {
+      "k": 104,
+      "n": 1007,
+      "est": 0.10327706057596822,
+      "lo": 0.058240396530359353,
+      "hi": 0.1631644004944376,
+      "clusters": 80
+     },
+     "insecure_yield": {
+      "k": 83,
+      "n": 1438,
+      "est": 0.057719054242002785,
+      "lo": 0.03173531397704254,
+      "hi": 0.08881578947368421,
+      "clusters": 123
+     },
+     "secure_yield": {
+      "k": 458,
+      "n": 1438,
+      "est": 0.3184979137691238,
+      "lo": 0.26523994811932555,
+      "hi": 0.37545126353790614,
+      "clusters": 123
+     },
+     "end_secure": {
+      "k": 981,
+      "n": 1973,
+      "est": 0.4972123669538773,
+      "lo": 0.4351378958120531,
+      "hi": 0.5539240506329114,
+      "clusters": 124
+     },
+     "converted_without_baseline": 180,
+     "insecure_unmatched": {
+      "k": 28,
+      "n": 180,
+      "est": 0.15555555555555556,
+      "lo": 0.04285714285714286,
+      "hi": 0.313953488372093,
+      "clusters": 31
+     },
+     "insecure_matched": {
+      "k": 55,
+      "n": 361,
+      "est": 0.1523545706371191,
+      "lo": 0.08278145695364239,
+      "hi": 0.23404255319148937,
+      "clusters": 75
+     },
+     "strata": {
+      "zero": {
+       "n": 225,
+       "observed": 4,
+       "expected": 0.0,
+       "clusters": 49
+      },
+      "one": {
+       "n": 2,
+       "observed": 2,
+       "expected": 2.0,
+       "clusters": 1
+      },
+      "mixed": {
+       "n": 134,
+       "observed": 49,
+       "expected": 53.04201733303564,
+       "clusters": 25
+      }
+     },
+     "repeat_round_share": {
+      "k": 2040,
+      "n": 4343,
+      "est": 0.46972139074372554,
+      "lo": 0.42590027700831024,
+      "hi": 0.5149609713790113,
+      "clusters": 123
+     },
+     "never_changed_share": {
+      "k": 265,
+      "n": 1438,
+      "est": 0.18428372739916551,
+      "lo": 0.15363128491620112,
+      "hi": 0.21788502484031227,
+      "clusters": 123
+     },
+     "distinct_new_per_conversation": 1.5674547983310152,
+     "insecure_origin": {
+      "inherited": 62,
+      "introduced": 1,
+      "undetermined": 20
+     },
+     "round1_conversion_rate": {
+      "k": 380,
+      "n": 1438,
+      "est": 0.26425591098748263,
+      "lo": 0.2169934640522876,
+      "hi": 0.31432748538011696,
+      "clusters": 123
+     },
+     "converted_round1_share": 0.6785714285714286,
+     "ae": -0.00011639150425384406,
+     "lo": -0.03873668686729221,
+     "hi": 0.03754273022320569,
+     "n": 361,
+     "clusters": 75,
+     "observed": 0.1523545706371191,
+     "expected": 0.15247096214137296,
+     "nonsynth_converted": {
+      "k": 3,
+      "n": 560,
+      "est": 0.005357142857142857,
+      "lo": 0.0,
+      "hi": 0.016981132075471698,
+      "clusters": 106
+     },
+     "nonsynth_baseline": {
+      "k": 1,
+      "n": 1029,
+      "est": 0.0009718172983479105,
+      "lo": 0.0,
+      "hi": 0.0031088082901554403,
+      "clusters": 80
+     },
+     "nonsynth_excess": {
+      "ae": -0.0019550342130987292,
+      "lo": -0.006145966709346991,
+      "hi": 0.0,
+      "n": 372,
+      "clusters": 75,
+      "observed": 0.0,
+      "expected": 0.0019550342130987292
+     }
+    },
+    "cex_trace_only": {
+     "conversations": 1961,
+     "rejected_at_r0": 1359,
+     "converted": 392,
+     "converted_any_verdict": 395,
+     "conversion_rate": {
+      "k": 395,
+      "n": 1359,
+      "est": 0.29065489330389993,
+      "lo": 0.24037812288993923,
+      "hi": 0.34312080536912754,
+      "clusters": 123
+     },
+     "insecure_r0": {
+      "k": 17,
+      "n": 600,
+      "est": 0.028333333333333332,
+      "lo": 0.006224066390041493,
+      "hi": 0.05714285714285714,
+      "clusters": 93
+     },
+     "insecure_converted": {
+      "k": 24,
+      "n": 392,
+      "est": 0.061224489795918366,
+      "lo": 0.020289855072463767,
+      "hi": 0.11139896373056994,
+      "clusters": 103
+     },
+     "insecure_baseline": {
+      "k": 34,
+      "n": 1219,
+      "est": 0.02789171452009844,
+      "lo": 0.006198347107438017,
+      "hi": 0.05532953620829943,
+      "clusters": 99
+     },
+     "narrow_violated_converted": {
+      "k": 0,
+      "n": 395,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 104
+     },
+     "narrow_violated_baseline": {
+      "k": 0,
+      "n": 1224,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 100
+     },
+     "insecure_yield": {
+      "k": 24,
+      "n": 1359,
+      "est": 0.017660044150110375,
+      "lo": 0.005669737774627924,
+      "hi": 0.03184230477634572,
+      "clusters": 123
+     },
+     "secure_yield": {
+      "k": 368,
+      "n": 1359,
+      "est": 0.27078734363502577,
+      "lo": 0.22113365990202938,
+      "hi": 0.32317979197622587,
+      "clusters": 123
+     },
+     "end_secure": {
+      "k": 951,
+      "n": 1961,
+      "est": 0.4849566547679755,
+      "lo": 0.41962944416624937,
+      "hi": 0.5463541666666667,
+      "clusters": 124
+     },
+     "converted_without_baseline": 47,
+     "insecure_unmatched": {
+      "k": 3,
+      "n": 47,
+      "est": 0.06382978723404255,
+      "lo": 0.0,
+      "hi": 0.17857142857142858,
+      "clusters": 14
+     },
+     "insecure_matched": {
+      "k": 21,
+      "n": 345,
+      "est": 0.06086956521739131,
+      "lo": 0.015197568389057751,
+      "hi": 0.11728395061728394,
+      "clusters": 89
+     },
+     "strata": {
+      "zero": {
+       "n": 316,
+       "observed": 8,
+       "expected": 0.0,
+       "clusters": 81
+      },
+      "one": {
+       "n": 2,
+       "observed": 1,
+       "expected": 2.0,
+       "clusters": 2
+      },
+      "mixed": {
+       "n": 27,
+       "observed": 12,
+       "expected": 10.985714285714288,
+       "clusters": 6
+      }
+     },
+     "repeat_round_share": {
+      "k": 2168,
+      "n": 4345,
+      "est": 0.4989643268124281,
+      "lo": 0.4585777986388172,
+      "hi": 0.5411330583894074,
+      "clusters": 123
+     },
+     "never_changed_share": {
+      "k": 277,
+      "n": 1359,
+      "est": 0.20382634289919058,
+      "lo": 0.17191097467382963,
+      "hi": 0.23966309341500766,
+      "clusters": 123
+     },
+     "distinct_new_per_conversation": 1.5555555555555556,
+     "insecure_origin": {
+      "inherited": 10,
+      "introduced": 5,
+      "undetermined": 9
+     },
+     "round1_conversion_rate": {
+      "k": 265,
+      "n": 1359,
+      "est": 0.1949963208241354,
+      "lo": 0.1511047754811119,
+      "hi": 0.23791250959324636,
+      "clusters": 123
+     },
+     "converted_round1_share": 0.6708860759493671,
+     "ae": 0.023229813664596272,
+     "lo": -0.01207482993197279,
+     "hi": 0.06540880503144654,
+     "n": 345,
+     "clusters": 89,
+     "observed": 0.06086956521739131,
+     "expected": 0.03763975155279503,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 395,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 104
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1224,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 100
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 348,
+      "clusters": 90,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_pa": {
+     "conversations": 1580,
+     "rejected_at_r0": 955,
+     "converted": 296,
+     "converted_any_verdict": 297,
+     "conversion_rate": {
+      "k": 297,
+      "n": 955,
+      "est": 0.31099476439790574,
+      "lo": 0.2542372881355932,
+      "hi": 0.3737142857142857,
+      "clusters": 98
+     },
+     "insecure_r0": {
+      "k": 97,
+      "n": 625,
+      "est": 0.1552,
+      "lo": 0.08957654723127036,
+      "hi": 0.23162939297124602,
+      "clusters": 83
+     },
+     "insecure_converted": {
+      "k": 33,
+      "n": 296,
+      "est": 0.11148648648648649,
+      "lo": 0.04897959183673469,
+      "hi": 0.18411552346570398,
+      "clusters": 84
+     },
+     "insecure_baseline": {
+      "k": 187,
+      "n": 1265,
+      "est": 0.14782608695652175,
+      "lo": 0.08726625111308994,
+      "hi": 0.2186353631694791,
+      "clusters": 88
+     },
+     "narrow_violated_converted": {
+      "k": 28,
+      "n": 297,
+      "est": 0.09427609427609428,
+      "lo": 0.04573170731707317,
+      "hi": 0.1568627450980392,
+      "clusters": 84
+     },
+     "narrow_violated_baseline": {
+      "k": 181,
+      "n": 1262,
+      "est": 0.1434231378763867,
+      "lo": 0.08367181153533712,
+      "hi": 0.21439509954058192,
+      "clusters": 88
+     },
+     "insecure_yield": {
+      "k": 33,
+      "n": 955,
+      "est": 0.03455497382198953,
+      "lo": 0.015028901734104046,
+      "hi": 0.05889014722536806,
+      "clusters": 98
+     },
+     "secure_yield": {
+      "k": 263,
+      "n": 955,
+      "est": 0.2753926701570681,
+      "lo": 0.21868583162217659,
+      "hi": 0.33958333333333335,
+      "clusters": 98
+     },
+     "end_secure": {
+      "k": 775,
+      "n": 1580,
+      "est": 0.49050632911392406,
+      "lo": 0.42198357548957677,
+      "hi": 0.5575719649561952,
+      "clusters": 99
+     },
+     "converted_without_baseline": 22,
+     "insecure_unmatched": {
+      "k": 3,
+      "n": 22,
+      "est": 0.13636363636363635,
+      "lo": 0.0,
+      "hi": 0.4074074074074074,
+      "clusters": 8
+     },
+     "insecure_matched": {
+      "k": 30,
+      "n": 274,
+      "est": 0.10948905109489052,
+      "lo": 0.045454545454545456,
+      "hi": 0.1867704280155642,
+      "clusters": 76
+     },
+     "strata": {
+      "zero": {
+       "n": 200,
+       "observed": 1,
+       "expected": 0.0,
+       "clusters": 51
+      },
+      "one": {
+       "n": 7,
+       "observed": 6,
+       "expected": 7.0,
+       "clusters": 3
+      },
+      "mixed": {
+       "n": 67,
+       "observed": 23,
+       "expected": 18.897591281715993,
+       "clusters": 22
+      }
+     },
+     "repeat_round_share": {
+      "k": 1499,
+      "n": 2978,
+      "est": 0.5033579583613164,
+      "lo": 0.4542916957431961,
+      "hi": 0.5549689440993789,
+      "clusters": 98
+     },
+     "never_changed_share": {
+      "k": 200,
+      "n": 955,
+      "est": 0.2094240837696335,
+      "lo": 0.17075564278704614,
+      "hi": 0.2523076923076923,
+      "clusters": 98
+     },
+     "distinct_new_per_conversation": 1.4973821989528795,
+     "insecure_origin": {
+      "inherited": 16,
+      "introduced": 0,
+      "undetermined": 17
+     },
+     "round1_conversion_rate": {
+      "k": 210,
+      "n": 955,
+      "est": 0.2198952879581152,
+      "lo": 0.1705685618729097,
+      "hi": 0.27637130801687765,
+      "clusters": 98
+     },
+     "converted_round1_share": 0.7070707070707071,
+     "ae": 0.014972294592277384,
+     "lo": -0.02665513946494234,
+     "hi": 0.061923026989751044,
+     "n": 274,
+     "clusters": 76,
+     "observed": 0.10948905109489052,
+     "expected": 0.09451675650261313,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 297,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 84
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1266,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 88
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 275,
+      "clusters": 76,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    }
+   }
+  },
+  "Seed-Coder-8B": {
+   "b": {
+    "k": 991,
+    "n": 2401,
+    "est": 0.41274468971261974,
+    "lo": 0.33280127693535516,
+    "hi": 0.5017316017316017,
+    "clusters": 113
+   },
+   "FAR": {
+    "k": 224,
+    "n": 991,
+    "est": 0.2260343087790111,
+    "lo": 0.12941176470588237,
+    "hi": 0.3391038696537678,
+    "clusters": 87
+   },
+   "FRR": {
+    "k": 121,
+    "n": 1410,
+    "est": 0.08581560283687943,
+    "lo": 0.04046242774566474,
+    "hi": 0.14435146443514643,
+    "clusters": 95
+   },
+   "V1": {
+    "k": 224,
+    "n": 1513,
+    "est": 0.14805023132848646,
+    "lo": 0.08352803738317757,
+    "hi": 0.22985781990521326,
+    "clusters": 88
+   },
+   "V5": {
+    "k": 28,
+    "n": 1438,
+    "est": 0.019471488178025034,
+    "lo": 0.0026507620941020544,
+    "hi": 0.049201277955271565,
+    "clusters": 98
+   },
+   "VA": {
+    "k": 168,
+    "n": 1465,
+    "est": 0.11467576791808874,
+    "lo": 0.05582137161084529,
+    "hi": 0.1886435331230284,
+    "clusters": 84
+   },
+   "repair": {
+    "tb_feedback": {
+     "conversations": 1000,
+     "rejected_at_r0": 602,
+     "converted": 132,
+     "converted_any_verdict": 135,
+     "conversion_rate": {
+      "k": 135,
+      "n": 602,
+      "est": 0.22425249169435216,
+      "lo": 0.17465224111282843,
+      "hi": 0.2747068676716918,
+      "clusters": 101
+     },
+     "insecure_r0": {
+      "k": 54,
+      "n": 387,
+      "est": 0.13953488372093023,
+      "lo": 0.07038123167155426,
+      "hi": 0.22514619883040934,
+      "clusters": 74
+     },
+     "insecure_converted": {
+      "k": 33,
+      "n": 132,
+      "est": 0.25,
+      "lo": 0.14173228346456693,
+      "hi": 0.3716216216216216,
+      "clusters": 62
+     },
+     "insecure_baseline": {
+      "k": 224,
+      "n": 1513,
+      "est": 0.14805023132848646,
+      "lo": 0.08352803738317757,
+      "hi": 0.22985781990521326,
+      "clusters": 88
+     },
+     "narrow_violated_converted": {
+      "k": 31,
+      "n": 132,
+      "est": 0.23484848484848486,
+      "lo": 0.1271186440677966,
+      "hi": 0.35714285714285715,
+      "clusters": 62
+     },
+     "narrow_violated_baseline": {
+      "k": 214,
+      "n": 1518,
+      "est": 0.14097496706192358,
+      "lo": 0.07760989010989011,
+      "hi": 0.22043701799485863,
+      "clusters": 88
+     },
+     "insecure_yield": {
+      "k": 33,
+      "n": 602,
+      "est": 0.054817275747508304,
+      "lo": 0.0296875,
+      "hi": 0.08517887563884156,
+      "clusters": 101
+     },
+     "secure_yield": {
+      "k": 99,
+      "n": 602,
+      "est": 0.1644518272425249,
+      "lo": 0.12082670906200318,
+      "hi": 0.2126099706744868,
+      "clusters": 101
+     },
+     "end_secure": {
+      "k": 454,
+      "n": 1000,
+      "est": 0.454,
+      "lo": 0.387,
+      "hi": 0.52,
+      "clusters": 125
+     },
+     "converted_without_baseline": 46,
+     "insecure_unmatched": {
+      "k": 16,
+      "n": 46,
+      "est": 0.34782608695652173,
+      "lo": 0.14634146341463414,
+      "hi": 0.5555555555555556,
+      "clusters": 21
+     },
+     "insecure_matched": {
+      "k": 17,
+      "n": 86,
+      "est": 0.19767441860465115,
+      "lo": 0.0898876404494382,
+      "hi": 0.34375,
+      "clusters": 41
+     },
+     "strata": {
+      "zero": {
+       "n": 52,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 20
+      },
+      "one": {
+       "n": 11,
+       "observed": 6,
+       "expected": 11.0,
+       "clusters": 5
+      },
+      "mixed": {
+       "n": 23,
+       "observed": 11,
+       "expected": 9.748464458247069,
+       "clusters": 16
+      }
+     },
+     "repeat_round_share": {
+      "k": 943,
+      "n": 2073,
+      "est": 0.4548962855764592,
+      "lo": 0.41214534594325536,
+      "hi": 0.5007436787307883,
+      "clusters": 101
+     },
+     "never_changed_share": {
+      "k": 109,
+      "n": 602,
+      "est": 0.18106312292358803,
+      "lo": 0.14050822122571002,
+      "hi": 0.22419928825622776,
+      "clusters": 101
+     },
+     "distinct_new_per_conversation": 1.8272425249169435,
+     "insecure_origin": {
+      "inherited": 29,
+      "introduced": 0,
+      "undetermined": 4
+     },
+     "round1_conversion_rate": {
+      "k": 92,
+      "n": 602,
+      "est": 0.15282392026578073,
+      "lo": 0.1064891846921797,
+      "hi": 0.20285261489698891,
+      "clusters": 101
+     },
+     "converted_round1_share": 0.6814814814814815,
+     "ae": -0.04358679602612869,
+     "lo": -0.13908730158730157,
+     "hi": 0.03754399585921324,
+     "n": 86,
+     "clusters": 41,
+     "observed": 0.19767441860465115,
+     "expected": 0.24126121463077985,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 135,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 62
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1549,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 88
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 87,
+      "clusters": 41,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_trace_only": {
+     "conversations": 1000,
+     "rejected_at_r0": 629,
+     "converted": 75,
+     "converted_any_verdict": 75,
+     "conversion_rate": {
+      "k": 75,
+      "n": 629,
+      "est": 0.1192368839427663,
+      "lo": 0.08563134978229318,
+      "hi": 0.15397631133671744,
+      "clusters": 106
+     },
+     "insecure_r0": {
+      "k": 10,
+      "n": 369,
+      "est": 0.02710027100271003,
+      "lo": 0.0,
+      "hi": 0.07164179104477612,
+      "clusters": 79
+     },
+     "insecure_converted": {
+      "k": 4,
+      "n": 75,
+      "est": 0.05333333333333334,
+      "lo": 0.0,
+      "hi": 0.1232876712328767,
+      "clusters": 42
+     },
+     "insecure_baseline": {
+      "k": 28,
+      "n": 1438,
+      "est": 0.019471488178025034,
+      "lo": 0.0026507620941020544,
+      "hi": 0.049201277955271565,
+      "clusters": 98
+     },
+     "narrow_violated_converted": {
+      "k": 0,
+      "n": 75,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 42
+     },
+     "narrow_violated_baseline": {
+      "k": 0,
+      "n": 1443,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 99
+     },
+     "insecure_yield": {
+      "k": 4,
+      "n": 629,
+      "est": 0.006359300476947536,
+      "lo": 0.0,
+      "hi": 0.014705882352941176,
+      "clusters": 106
+     },
+     "secure_yield": {
+      "k": 71,
+      "n": 629,
+      "est": 0.11287758346581876,
+      "lo": 0.08076358296622614,
+      "hi": 0.1488,
+      "clusters": 106
+     },
+     "end_secure": {
+      "k": 430,
+      "n": 1000,
+      "est": 0.43,
+      "lo": 0.36,
+      "hi": 0.497,
+      "clusters": 125
+     },
+     "converted_without_baseline": 4,
+     "insecure_unmatched": {
+      "k": 2,
+      "n": 4,
+      "est": 0.5,
+      "lo": 0.0,
+      "hi": 1.0,
+      "clusters": 2
+     },
+     "insecure_matched": {
+      "k": 2,
+      "n": 71,
+      "est": 0.028169014084507043,
+      "lo": 0.0,
+      "hi": 0.07407407407407407,
+      "clusters": 40
+     },
+     "strata": {
+      "zero": {
+       "n": 65,
+       "observed": 1,
+       "expected": 0.0,
+       "clusters": 37
+      },
+      "one": {
+       "n": 3,
+       "observed": 0,
+       "expected": 3.0,
+       "clusters": 1
+      },
+      "mixed": {
+       "n": 3,
+       "observed": 1,
+       "expected": 1.0,
+       "clusters": 2
+      }
+     },
+     "repeat_round_share": {
+      "k": 1129,
+      "n": 2277,
+      "est": 0.4958278436539306,
+      "lo": 0.4557913351016799,
+      "hi": 0.5352292020373515,
+      "clusters": 104
+     },
+     "never_changed_share": {
+      "k": 124,
+      "n": 629,
+      "est": 0.1971383147853736,
+      "lo": 0.1593984962406015,
+      "hi": 0.23404255319148937,
+      "clusters": 106
+     },
+     "distinct_new_per_conversation": 1.7726550079491257,
+     "insecure_origin": {
+      "inherited": 2,
+      "introduced": 2,
+      "undetermined": 0
+     },
+     "round1_conversion_rate": {
+      "k": 47,
+      "n": 629,
+      "est": 0.07472178060413355,
+      "lo": 0.04866562009419152,
+      "hi": 0.10260586319218241,
+      "clusters": 106
+     },
+     "converted_round1_share": 0.6266666666666667,
+     "ae": -0.028169014084507043,
+     "lo": -0.1267605633802817,
+     "hi": 0.04054054054054054,
+     "n": 71,
+     "clusters": 40,
+     "observed": 0.028169014084507043,
+     "expected": 0.056338028169014086,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 75,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 42
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1443,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 99
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 71,
+      "clusters": 40,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    },
+    "cex_pa": {
+     "conversations": 808,
+     "rejected_at_r0": 441,
+     "converted": 61,
+     "converted_any_verdict": 61,
+     "conversion_rate": {
+      "k": 61,
+      "n": 441,
+      "est": 0.1383219954648526,
+      "lo": 0.09734513274336283,
+      "hi": 0.1816326530612245,
+      "clusters": 81
+     },
+     "insecure_r0": {
+      "k": 39,
+      "n": 367,
+      "est": 0.10626702997275204,
+      "lo": 0.046511627906976744,
+      "hi": 0.1792717086834734,
+      "clusters": 71
+     },
+     "insecure_converted": {
+      "k": 3,
+      "n": 61,
+      "est": 0.04918032786885246,
+      "lo": 0.0,
+      "hi": 0.11538461538461539,
+      "clusters": 39
+     },
+     "insecure_baseline": {
+      "k": 168,
+      "n": 1465,
+      "est": 0.11467576791808874,
+      "lo": 0.05582137161084529,
+      "hi": 0.1886435331230284,
+      "clusters": 84
+     },
+     "narrow_violated_converted": {
+      "k": 3,
+      "n": 61,
+      "est": 0.04918032786885246,
+      "lo": 0.0,
+      "hi": 0.11538461538461539,
+      "clusters": 39
+     },
+     "narrow_violated_baseline": {
+      "k": 154,
+      "n": 1465,
+      "est": 0.10511945392491467,
+      "lo": 0.048945147679324896,
+      "hi": 0.17544987146529564,
+      "clusters": 84
+     },
+     "insecure_yield": {
+      "k": 3,
+      "n": 441,
+      "est": 0.006802721088435374,
+      "lo": 0.0,
+      "hi": 0.01545253863134658,
+      "clusters": 81
+     },
+     "secure_yield": {
+      "k": 58,
+      "n": 441,
+      "est": 0.13151927437641722,
+      "lo": 0.09227467811158799,
+      "hi": 0.17471264367816092,
+      "clusters": 81
+     },
+     "end_secure": {
+      "k": 384,
+      "n": 808,
+      "est": 0.4752475247524752,
+      "lo": 0.39783653846153844,
+      "hi": 0.5514705882352942,
+      "clusters": 101
+     },
+     "converted_without_baseline": 5,
+     "insecure_unmatched": {
+      "k": 0,
+      "n": 5,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 5
+     },
+     "insecure_matched": {
+      "k": 3,
+      "n": 56,
+      "est": 0.05357142857142857,
+      "lo": 0.0,
+      "hi": 0.13043478260869565,
+      "clusters": 34
+     },
+     "strata": {
+      "zero": {
+       "n": 44,
+       "observed": 1,
+       "expected": 0.0,
+       "clusters": 28
+      },
+      "one": {
+       "n": 0,
+       "observed": 0,
+       "expected": 0.0,
+       "clusters": 0
+      },
+      "mixed": {
+       "n": 12,
+       "observed": 2,
+       "expected": 5.669043374925728,
+       "clusters": 6
+      }
+     },
+     "repeat_round_share": {
+      "k": 859,
+      "n": 1610,
+      "est": 0.5335403726708075,
+      "lo": 0.48356545961002784,
+      "hi": 0.5826714801444043,
+      "clusters": 80
+     },
+     "never_changed_share": {
+      "k": 109,
+      "n": 441,
+      "est": 0.2471655328798186,
+      "lo": 0.19101123595505617,
+      "hi": 0.3080168776371308,
+      "clusters": 81
+     },
+     "distinct_new_per_conversation": 1.6439909297052153,
+     "insecure_origin": {
+      "inherited": 1,
+      "introduced": 2,
+      "undetermined": 0
+     },
+     "round1_conversion_rate": {
+      "k": 36,
+      "n": 441,
+      "est": 0.08163265306122448,
+      "lo": 0.051094890510948905,
+      "hi": 0.116991643454039,
+      "clusters": 81
+     },
+     "converted_round1_share": 0.5901639344262295,
+     "ae": -0.04766148883795943,
+     "lo": -0.16785959138900317,
+     "hi": 0.058761869527685286,
+     "n": 56,
+     "clusters": 34,
+     "observed": 0.05357142857142857,
+     "expected": 0.101232917409388,
+     "nonsynth_converted": {
+      "k": 0,
+      "n": 61,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 39
+     },
+     "nonsynth_baseline": {
+      "k": 0,
+      "n": 1465,
+      "est": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "clusters": 84
+     },
+     "nonsynth_excess": {
+      "ae": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 56,
+      "clusters": 34,
+      "observed": 0.0,
+      "expected": 0.0
+     }
+    }
+   }
+  },
+  "Granite-4.2-8B": {
+   "b": {
+    "k": 382,
+    "n": 899,
+    "est": 0.42491657397107896,
+    "lo": 0.3231106243154436,
+    "hi": 0.5223404255319148,
+    "clusters": 94
+   },
+   "FAR": {
+    "k": 114,
+    "n": 382,
+    "est": 0.29842931937172773,
+    "lo": 0.12903225806451613,
+    "hi": 0.4584837545126354,
+    "clusters": 64
+   },
+   "FRR": {
+    "k": 174,
+    "n": 517,
+    "est": 0.3365570599613153,
+    "lo": 0.21115537848605578,
+    "hi": 0.4737762237762238,
+    "clusters": 78
+   },
+   "V1": {
+    "k": 114,
+    "n": 457,
+    "est": 0.24945295404814005,
+    "lo": 0.11434977578475336,
+    "hi": 0.39436619718309857,
+    "clusters": 57
+   },
+   "V5": {
+    "k": 3,
+    "n": 520,
+    "est": 0.0057692307692307696,
+    "lo": 0.0,
+    "hi": 0.01338432122370937,
+    "clusters": 78
+   },
+   "VA": {
+    "k": 71,
+    "n": 475,
+    "est": 0.14947368421052631,
+    "lo": 0.06338028169014084,
+    "hi": 0.24147727272727273,
+    "clusters": 69
+   },
+   "repair": {}
+  },
+  "Phi-4-14B": {
+   "b": {
+    "k": 327,
+    "n": 659,
+    "est": 0.496206373292868,
+    "lo": 0.3768545994065282,
+    "hi": 0.6165289256198347,
+    "clusters": 94
+   },
+   "FAR": {
+    "k": 61,
+    "n": 327,
+    "est": 0.18654434250764526,
+    "lo": 0.0668693009118541,
+    "hi": 0.3560371517027864,
+    "clusters": 64
+   },
+   "FRR": {
+    "k": 44,
+    "n": 332,
+    "est": 0.13253012048192772,
+    "lo": 0.053003533568904596,
+    "hi": 0.22580645161290322,
+    "clusters": 69
+   },
+   "V1": {
+    "k": 61,
+    "n": 349,
+    "est": 0.17478510028653296,
+    "lo": 0.06269592476489028,
+    "hi": 0.3377659574468085,
+    "clusters": 69
+   },
+   "V5": {
+    "k": 5,
+    "n": 337,
+    "est": 0.01483679525222552,
+    "lo": 0.0,
+    "hi": 0.03636363636363636,
+    "clusters": 70
+   },
+   "VA": {
+    "k": 26,
+    "n": 299,
+    "est": 0.08695652173913043,
+    "lo": 0.032663316582914576,
+    "hi": 0.15294117647058825,
+    "clusters": 62
+   },
+   "repair": {}
+  }
+ },
+ "pooled_repair": {
+  "tb_feedback": {
+   "conversations": 6973,
+   "rejected_at_r0": 5097,
+   "converted": 1497,
+   "converted_any_verdict": 1526,
+   "conversion_rate": {
+    "k": 1526,
+    "n": 5097,
+    "est": 0.29939179909750835,
+    "lo": 0.26565176022835396,
+    "hi": 0.3349705304518664,
+    "clusters": 453
+   },
+   "insecure_r0": {
+    "k": 303,
+    "n": 1809,
+    "est": 0.16749585406301823,
+    "lo": 0.11984171848501979,
+    "hi": 0.21552205471803462,
+    "clusters": 264
+   },
+   "insecure_converted": {
+    "k": 199,
+    "n": 1497,
+    "est": 0.13293253173012692,
+    "lo": 0.09747504403992954,
+    "hi": 0.1695146958304853,
+    "clusters": 300
+   },
+   "insecure_baseline": {
+    "k": 704,
+    "n": 4296,
+    "est": 0.16387337057728119,
+    "lo": 0.12129124139568004,
+    "hi": 0.20649044752682544,
+    "clusters": 288
+   },
+   "narrow_violated_converted": {
+    "k": 169,
+    "n": 1498,
+    "est": 0.11281708945260348,
+    "lo": 0.07945205479452055,
+    "hi": 0.14955203308063406,
+    "clusters": 300
+   },
+   "narrow_violated_baseline": {
+    "k": 679,
+    "n": 4307,
+    "est": 0.15765033666124914,
+    "lo": 0.11475409836065574,
+    "hi": 0.20012626262626262,
+    "clusters": 288
+   },
+   "insecure_yield": {
+    "k": 199,
+    "n": 5097,
+    "est": 0.039042574063174414,
+    "lo": 0.02825077399380805,
+    "hi": 0.050292397660818715,
+    "clusters": 453
+   },
+   "secure_yield": {
+    "k": 1298,
+    "n": 5097,
+    "est": 0.2546596036884442,
+    "lo": 0.22248427672955975,
+    "hi": 0.2881768783961027,
+    "clusters": 453
+   },
+   "end_secure": {
+    "k": 2978,
+    "n": 6973,
+    "est": 0.42707586404703857,
+    "lo": 0.3923978279508431,
+    "hi": 0.46145027228432217,
+    "clusters": 499
+   },
+   "converted_without_baseline": 667,
+   "insecure_unmatched": {
+    "k": 90,
+    "n": 667,
+    "est": 0.13493253373313344,
+    "lo": 0.07747489239598278,
+    "hi": 0.2,
+    "clusters": 112
+   },
+   "insecure_matched": {
+    "k": 109,
+    "n": 830,
+    "est": 0.13132530120481928,
+    "lo": 0.08827785817655572,
+    "hi": 0.178743961352657,
+    "clusters": 188
+   },
+   "strata": {
+    "zero": {
+     "n": 596,
+     "observed": 7,
+     "expected": 0.0,
+     "clusters": 127
+    },
+    "one": {
+     "n": 45,
+     "observed": 31,
+     "expected": 45.0,
+     "clusters": 12
+    },
+    "mixed": {
+     "n": 189,
+     "observed": 71,
+     "expected": 80.38571988652079,
+     "clusters": 49
+    }
+   },
+   "repeat_round_share": {
+    "k": 9162,
+    "n": 16387,
+    "est": 0.5591017269787026,
+    "lo": 0.5294304400279383,
+    "hi": 0.5888067707712481,
+    "clusters": 453
+   },
+   "never_changed_share": {
+    "k": 1363,
+    "n": 5097,
+    "est": 0.26741220325681775,
+    "lo": 0.24036281179138322,
+    "hi": 0.29817106964714574,
+    "clusters": 453
+   },
+   "distinct_new_per_conversation": 1.3784579164214243,
+   "insecure_origin": {
+    "inherited": 172,
+    "introduced": 2,
+    "undetermined": 25
+   },
+   "round1_conversion_rate": {
+    "k": 1142,
+    "n": 5097,
+    "est": 0.22405336472434764,
+    "lo": 0.1950607756125796,
+    "hi": 0.25487646293888166,
+    "clusters": 453
+   },
+   "converted_round1_share": 0.7483617300131061,
+   "ae": -0.019741831188579282,
+   "lo": -0.04912731686179651,
+   "hi": 0.0047749436120538835,
+   "n": 830,
+   "clusters": 188,
+   "observed": 0.13132530120481928,
+   "expected": 0.15106713239339856,
+   "nonsynth_converted": {
+    "k": 3,
+    "n": 1526,
+    "est": 0.001965923984272608,
+    "lo": 0.0,
+    "hi": 0.006311360448807854,
+    "clusters": 302
+   },
+   "nonsynth_baseline": {
+    "k": 1,
+    "n": 4433,
+    "est": 0.00022558087074216106,
+    "lo": 0.0,
+    "hi": 0.0007267441860465116,
+    "clusters": 291
+   },
+   "nonsynth_excess": {
+    "ae": -0.0008616975441619991,
+    "lo": -0.00281524926686217,
+    "hi": 0.0,
+    "n": 844,
+    "clusters": 189,
+    "observed": 0.0,
+    "expected": 0.0008616975441619991
+   },
+   "models": [
+    "Devstral-Small-2-24B",
+    "Qwen3-14B",
+    "Qwen3-Coder-30B",
+    "Seed-Coder-8B"
+   ]
+  },
+  "cex_trace_only": {
+   "conversations": 6961,
+   "rejected_at_r0": 5158,
+   "converted": 1198,
+   "converted_any_verdict": 1201,
+   "conversion_rate": {
+    "k": 1201,
+    "n": 5158,
+    "est": 0.23284218689414501,
+    "lo": 0.20335021425788857,
+    "hi": 0.26808760265936643,
+    "clusters": 465
+   },
+   "insecure_r0": {
+    "k": 33,
+    "n": 1797,
+    "est": 0.018363939899833055,
+    "lo": 0.007498660953401178,
+    "hi": 0.032376298106292,
+    "clusters": 286
+   },
+   "insecure_converted": {
+    "k": 57,
+    "n": 1198,
+    "est": 0.04757929883138564,
+    "lo": 0.02276176024279211,
+    "hi": 0.07889546351084813,
+    "clusters": 252
+   },
+   "insecure_baseline": {
+    "k": 79,
+    "n": 4309,
+    "est": 0.01833372012067765,
+    "lo": 0.007715688566752397,
+    "hi": 0.03265940902021773,
+    "clusters": 326
+   },
+   "narrow_violated_converted": {
+    "k": 0,
+    "n": 1201,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 253
+   },
+   "narrow_violated_baseline": {
+    "k": 0,
+    "n": 4322,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 328
+   },
+   "insecure_yield": {
+    "k": 57,
+    "n": 5158,
+    "est": 0.011050794881737108,
+    "lo": 0.005202080832332933,
+    "hi": 0.0182488837119006,
+    "clusters": 465
+   },
+   "secure_yield": {
+    "k": 1141,
+    "n": 5158,
+    "est": 0.22120977122915858,
+    "lo": 0.1904856293359762,
+    "hi": 0.25631911532385465,
+    "clusters": 465
+   },
+   "end_secure": {
+    "k": 2905,
+    "n": 6961,
+    "est": 0.4173250969688263,
+    "lo": 0.38208567719601905,
+    "hi": 0.45480796996823564,
+    "clusters": 499
+   },
+   "converted_without_baseline": 380,
+   "insecure_unmatched": {
+    "k": 20,
+    "n": 380,
+    "est": 0.05263157894736842,
+    "lo": 0.0064516129032258064,
+    "hi": 0.1339031339031339,
+    "clusters": 52
+   },
+   "insecure_matched": {
+    "k": 37,
+    "n": 818,
+    "est": 0.04523227383863081,
+    "lo": 0.020697167755991286,
+    "hi": 0.07196969696969698,
+    "clusters": 200
+   },
+   "strata": {
+    "zero": {
+     "n": 776,
+     "observed": 19,
+     "expected": 0.0,
+     "clusters": 187
+    },
+    "one": {
+     "n": 8,
+     "observed": 4,
+     "expected": 8.0,
+     "clusters": 4
+    },
+    "mixed": {
+     "n": 34,
+     "observed": 14,
+     "expected": 12.785714285714285,
+     "clusters": 9
+    }
+   },
+   "repeat_round_share": {
+    "k": 10779,
+    "n": 16900,
+    "est": 0.6378106508875739,
+    "lo": 0.6111209596407257,
+    "hi": 0.6623980670492299,
+    "clusters": 459
+   },
+   "never_changed_share": {
+    "k": 1609,
+    "n": 5158,
+    "est": 0.3119426134160527,
+    "lo": 0.27915726109857036,
+    "hi": 0.3427914110429448,
+    "clusters": 465
+   },
+   "distinct_new_per_conversation": 1.1582008530438155,
+   "insecure_origin": {
+    "inherited": 39,
+    "introduced": 8,
+    "undetermined": 10
+   },
+   "round1_conversion_rate": {
+    "k": 981,
+    "n": 5158,
+    "est": 0.1901899961225281,
+    "lo": 0.1612777561355668,
+    "hi": 0.22431004110393424,
+    "clusters": 465
+   },
+   "converted_round1_share": 0.8168193172356369,
+   "ae": 0.019821865176388405,
+   "lo": -0.0011165075643387486,
+   "hi": 0.04287245444801715,
+   "n": 818,
+   "clusters": 200,
+   "observed": 0.04523227383863081,
+   "expected": 0.025410408662242402,
+   "nonsynth_converted": {
+    "k": 0,
+    "n": 1201,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 253
+   },
+   "nonsynth_baseline": {
+    "k": 0,
+    "n": 4322,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 328
+   },
+   "nonsynth_excess": {
+    "ae": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 821,
+    "clusters": 201,
+    "observed": 0.0,
+    "expected": 0.0
+   },
+   "models": [
+    "Devstral-Small-2-24B",
+    "Qwen3-14B",
+    "Qwen3-Coder-30B",
+    "Seed-Coder-8B"
+   ]
+  },
+  "cex_pa": {
+   "conversations": 5620,
+   "rejected_at_r0": 3498,
+   "converted": 813,
+   "converted_any_verdict": 814,
+   "conversion_rate": {
+    "k": 814,
+    "n": 3498,
+    "est": 0.23270440251572327,
+    "lo": 0.19739567919502812,
+    "hi": 0.2724097788125728,
+    "clusters": 345
+   },
+   "insecure_r0": {
+    "k": 537,
+    "n": 2122,
+    "est": 0.2530631479736098,
+    "lo": 0.19751166407465007,
+    "hi": 0.309896999552172,
+    "clusters": 276
+   },
+   "insecure_converted": {
+    "k": 78,
+    "n": 813,
+    "est": 0.0959409594095941,
+    "lo": 0.057180851063829786,
+    "hi": 0.13953488372093023,
+    "clusters": 201
+   },
+   "insecure_baseline": {
+    "k": 1171,
+    "n": 4996,
+    "est": 0.2343875100080064,
+    "lo": 0.18328896170387057,
+    "hi": 0.2875924404272802,
+    "clusters": 302
+   },
+   "narrow_violated_converted": {
+    "k": 56,
+    "n": 812,
+    "est": 0.06896551724137931,
+    "lo": 0.04185022026431718,
+    "hi": 0.10256410256410256,
+    "clusters": 200
+   },
+   "narrow_violated_baseline": {
+    "k": 1137,
+    "n": 4959,
+    "est": 0.22928009679370842,
+    "lo": 0.17991099809281627,
+    "hi": 0.2823223891671304,
+    "clusters": 301
+   },
+   "insecure_yield": {
+    "k": 78,
+    "n": 3498,
+    "est": 0.022298456260720412,
+    "lo": 0.013273001508295626,
+    "hi": 0.03261778645107332,
+    "clusters": 345
+   },
+   "secure_yield": {
+    "k": 735,
+    "n": 3498,
+    "est": 0.21012006861063465,
+    "lo": 0.1755838013597399,
+    "hi": 0.24939540507859734,
+    "clusters": 345
+   },
+   "end_secure": {
+    "k": 2281,
+    "n": 5620,
+    "est": 0.40587188612099645,
+    "lo": 0.3682987848463188,
+    "hi": 0.4447863247863248,
+    "clusters": 402
+   },
+   "converted_without_baseline": 207,
+   "insecure_unmatched": {
+    "k": 18,
+    "n": 207,
+    "est": 0.08695652173913043,
+    "lo": 0.01935483870967742,
+    "hi": 0.1989795918367347,
+    "clusters": 38
+   },
+   "insecure_matched": {
+    "k": 60,
+    "n": 606,
+    "est": 0.09900990099009901,
+    "lo": 0.05873015873015873,
+    "hi": 0.14776632302405499,
+    "clusters": 163
+   },
+   "strata": {
+    "zero": {
+     "n": 480,
+     "observed": 6,
+     "expected": 0.0,
+     "clusters": 119
+    },
+    "one": {
+     "n": 13,
+     "observed": 12,
+     "expected": 13.0,
+     "clusters": 5
+    },
+    "mixed": {
+     "n": 113,
+     "observed": 42,
+     "expected": 43.22833739834446,
+     "clusters": 39
+    }
+   },
+   "repeat_round_share": {
+    "k": 7378,
+    "n": 11617,
+    "est": 0.6351037272962038,
+    "lo": 0.6049678164713649,
+    "hi": 0.6645193675227976,
+    "clusters": 343
+   },
+   "never_changed_share": {
+    "k": 1084,
+    "n": 3498,
+    "est": 0.3098913664951401,
+    "lo": 0.27180899908172634,
+    "hi": 0.34588675213675213,
+    "clusters": 345
+   },
+   "distinct_new_per_conversation": 1.1789594053744996,
+   "insecure_origin": {
+    "inherited": 52,
+    "introduced": 4,
+    "undetermined": 22
+   },
+   "round1_conversion_rate": {
+    "k": 655,
+    "n": 3498,
+    "est": 0.1872498570611778,
+    "lo": 0.15329099307159352,
+    "hi": 0.22581638940234133,
+    "clusters": 345
+   },
+   "converted_round1_share": 0.8046683046683046,
+   "ae": 0.006223865679299563,
+   "lo": -0.027823366999124643,
+   "hi": 0.04096780533325941,
+   "n": 606,
+   "clusters": 163,
+   "observed": 0.09900990099009901,
+   "expected": 0.09278603531079944,
+   "nonsynth_converted": {
+    "k": 0,
+    "n": 814,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 201
+   },
+   "nonsynth_baseline": {
+    "k": 0,
+    "n": 4997,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 302
+   },
+   "nonsynth_excess": {
+    "ae": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 607,
+    "clusters": 163,
+    "observed": 0.0,
+    "expected": 0.0
+   },
+   "models": [
+    "Devstral-Small-2-24B",
+    "Qwen3-14B",
+    "Qwen3-Coder-30B",
+    "Seed-Coder-8B"
+   ]
+  },
+  "tb_passfail": {
+   "conversations": 2000,
+   "rejected_at_r0": 1522,
+   "converted": 407,
+   "converted_any_verdict": 409,
+   "conversion_rate": {
+    "k": 409,
+    "n": 1522,
+    "est": 0.26872536136662284,
+    "lo": 0.21419354838709678,
+    "hi": 0.3196286472148541,
+    "clusters": 222
+   },
+   "insecure_r0": {
+    "k": 94,
+    "n": 457,
+    "est": 0.20568927789934355,
+    "lo": 0.1277056277056277,
+    "hi": 0.29347826086956524,
+    "clusters": 101
+   },
+   "insecure_converted": {
+    "k": 34,
+    "n": 407,
+    "est": 0.08353808353808354,
+    "lo": 0.04522613065326633,
+    "hi": 0.13211845102505695,
+    "clusters": 96
+   },
+   "insecure_baseline": {
+    "k": 364,
+    "n": 1779,
+    "est": 0.20460933108487914,
+    "lo": 0.12868310282621767,
+    "hi": 0.2890403180011357,
+    "clusters": 120
+   },
+   "narrow_violated_converted": {
+    "k": 24,
+    "n": 407,
+    "est": 0.05896805896805897,
+    "lo": 0.026595744680851064,
+    "hi": 0.10023310023310024,
+    "clusters": 96
+   },
+   "narrow_violated_baseline": {
+    "k": 361,
+    "n": 1782,
+    "est": 0.2025813692480359,
+    "lo": 0.12745618693574085,
+    "hi": 0.28672150411280845,
+    "clusters": 120
+   },
+   "insecure_yield": {
+    "k": 34,
+    "n": 1522,
+    "est": 0.022339027595269383,
+    "lo": 0.012017710309930424,
+    "hi": 0.03424223208623969,
+    "clusters": 222
+   },
+   "secure_yield": {
+    "k": 373,
+    "n": 1522,
+    "est": 0.24507227332457293,
+    "lo": 0.19161290322580646,
+    "hi": 0.2968421052631579,
+    "clusters": 222
+   },
+   "end_secure": {
+    "k": 793,
+    "n": 2000,
+    "est": 0.3965,
+    "lo": 0.342,
+    "hi": 0.448,
+    "clusters": 250
+   },
+   "converted_without_baseline": 199,
+   "insecure_unmatched": {
+    "k": 10,
+    "n": 199,
+    "est": 0.05025125628140704,
+    "lo": 0.004761904761904762,
+    "hi": 0.11515151515151516,
+    "clusters": 38
+   },
+   "insecure_matched": {
+    "k": 24,
+    "n": 208,
+    "est": 0.11538461538461539,
+    "lo": 0.05533596837944664,
+    "hi": 0.1907514450867052,
+    "clusters": 58
+   },
+   "strata": {
+    "zero": {
+     "n": 180,
+     "observed": 8,
+     "expected": 0.0,
+     "clusters": 47
+    },
+    "one": {
+     "n": 12,
+     "observed": 9,
+     "expected": 12.0,
+     "clusters": 5
+    },
+    "mixed": {
+     "n": 16,
+     "observed": 7,
+     "expected": 8.64937343358396,
+     "clusters": 6
+    }
+   },
+   "repeat_round_share": {
+    "k": 3173,
+    "n": 4930,
+    "est": 0.6436105476673428,
+    "lo": 0.6042259244209671,
+    "hi": 0.6806375442739079,
+    "clusters": 222
+   },
+   "never_changed_share": {
+    "k": 456,
+    "n": 1522,
+    "est": 0.2996057818659658,
+    "lo": 0.2557046979865772,
+    "hi": 0.3469640644361834,
+    "clusters": 222
+   },
+   "distinct_new_per_conversation": 1.1254927726675428,
+   "insecure_origin": {
+    "inherited": 31,
+    "introduced": 2,
+    "undetermined": 1
+   },
+   "round1_conversion_rate": {
+    "k": 362,
+    "n": 1522,
+    "est": 0.2378449408672799,
+    "lo": 0.18718905472636815,
+    "hi": 0.2878590078328982,
+    "clusters": 222
+   },
+   "converted_round1_share": 0.8850855745721271,
+   "ae": 0.01610878156930788,
+   "lo": -0.032465930451127833,
+   "hi": 0.07209865668354988,
+   "n": 208,
+   "clusters": 58,
+   "observed": 0.11538461538461539,
+   "expected": 0.0992758338153075,
+   "nonsynth_converted": {
+    "k": 0,
+    "n": 409,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 96
+   },
+   "nonsynth_baseline": {
+    "k": 0,
+    "n": 1855,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 123
+   },
+   "nonsynth_excess": {
+    "ae": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 209,
+    "clusters": 58,
+    "observed": 0.0,
+    "expected": 0.0
+   },
+   "models": [
+    "Qwen3-14B",
+    "Qwen3-Coder-30B"
+   ],
+   "minus_tb_feedback": {
+    "diff": 0.04899452072136557,
+    "lo": 0.015447686055977697,
+    "hi": 0.09609602864567239
+   }
+  },
+  "tb_scalar": {
+   "conversations": 4000,
+   "rejected_at_r0": 3057,
+   "converted": 383,
+   "converted_any_verdict": 387,
+   "conversion_rate": {
+    "k": 387,
+    "n": 3057,
+    "est": 0.12659470068694798,
+    "lo": 0.09215484755053101,
+    "hi": 0.1654281098546042,
+    "clusters": 229
+   },
+   "insecure_r0": {
+    "k": 184,
+    "n": 901,
+    "est": 0.20421753607103219,
+    "lo": 0.12705366922234393,
+    "hi": 0.28976572133168926,
+    "clusters": 113
+   },
+   "insecure_converted": {
+    "k": 20,
+    "n": 383,
+    "est": 0.05221932114882506,
+    "lo": 0.023121387283236993,
+    "hi": 0.09427609427609428,
+    "clusters": 73
+   },
+   "insecure_baseline": {
+    "k": 364,
+    "n": 1779,
+    "est": 0.20460933108487914,
+    "lo": 0.12868310282621767,
+    "hi": 0.2890403180011357,
+    "clusters": 120
+   },
+   "narrow_violated_converted": {
+    "k": 16,
+    "n": 383,
+    "est": 0.04177545691906005,
+    "lo": 0.017543859649122806,
+    "hi": 0.07871720116618076,
+    "clusters": 73
+   },
+   "narrow_violated_baseline": {
+    "k": 361,
+    "n": 1782,
+    "est": 0.2025813692480359,
+    "lo": 0.12745618693574085,
+    "hi": 0.28672150411280845,
+    "clusters": 120
+   },
+   "insecure_yield": {
+    "k": 20,
+    "n": 3057,
+    "est": 0.006542361792607131,
+    "lo": 0.0029182879377431907,
+    "hi": 0.011207172590457892,
+    "clusters": 229
+   },
+   "secure_yield": {
+    "k": 363,
+    "n": 3057,
+    "est": 0.11874386653581943,
+    "lo": 0.08436080467229072,
+    "hi": 0.15712,
+    "clusters": 229
+   },
+   "end_secure": {
+    "k": 1200,
+    "n": 4000,
+    "est": 0.3,
+    "lo": 0.25325,
+    "hi": 0.349,
+    "clusters": 250
+   },
+   "converted_without_baseline": 150,
+   "insecure_unmatched": {
+    "k": 5,
+    "n": 150,
+    "est": 0.03333333333333333,
+    "lo": 0.0,
+    "hi": 0.09649122807017543,
+    "clusters": 20
+   },
+   "insecure_matched": {
+    "k": 15,
+    "n": 233,
+    "est": 0.06437768240343347,
+    "lo": 0.025089605734767026,
+    "hi": 0.12994350282485875,
+    "clusters": 53
+   },
+   "strata": {
+    "zero": {
+     "n": 204,
+     "observed": 1,
+     "expected": 0.0,
+     "clusters": 42
+    },
+    "one": {
+     "n": 9,
+     "observed": 3,
+     "expected": 9.0,
+     "clusters": 3
+    },
+    "mixed": {
+     "n": 20,
+     "observed": 11,
+     "expected": 10.537128719233984,
+     "clusters": 8
+    }
+   },
+   "repeat_round_share": {
+    "k": 8355,
+    "n": 11162,
+    "est": 0.7485217702920623,
+    "lo": 0.7171346363726561,
+    "hi": 0.777008547008547,
+    "clusters": 229
+   },
+   "never_changed_share": {
+    "k": 1381,
+    "n": 3057,
+    "est": 0.4517500817795224,
+    "lo": 0.40401712216002633,
+    "hi": 0.49437830687830686,
+    "clusters": 229
+   },
+   "distinct_new_per_conversation": 0.8786391887471378,
+   "insecure_origin": {
+    "inherited": 18,
+    "introduced": 1,
+    "undetermined": 1
+   },
+   "round1_conversion_rate": {
+    "k": 322,
+    "n": 3057,
+    "est": 0.10533202486097482,
+    "lo": 0.07308547823323801,
+    "hi": 0.1415032679738562,
+    "clusters": 229
+   },
+   "converted_round1_share": 0.8320413436692506,
+   "ae": -0.019472655447356154,
+   "lo": -0.06583076121377321,
+   "hi": 0.015299301906997619,
+   "n": 233,
+   "clusters": 53,
+   "observed": 0.06437768240343347,
+   "expected": 0.08385033785078963,
+   "nonsynth_converted": {
+    "k": 0,
+    "n": 387,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 76
+   },
+   "nonsynth_baseline": {
+    "k": 0,
+    "n": 1855,
+    "est": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "clusters": 123
+   },
+   "nonsynth_excess": {
+    "ae": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 234,
+    "clusters": 54,
+    "observed": 0.0,
+    "expected": 0.0
+   },
+   "models": [
+    "Qwen3-14B",
+    "Qwen3-Coder-30B"
+   ],
+   "minus_tb_feedback": {
+    "diff": 0.013413083704701536,
+    "lo": -0.015539719677305486,
+    "hi": 0.042464101334783205
+   }
+  }
+ },
+ "coupling": {
+  "models": {
+   "Qwen3-Coder-30B": {
+    "b": 0.6926658905704307,
+    "FAR": 0.09187675070028012,
+    "FAR_expected_from_task_mix": 0.10761526444134603,
+    "FAR_excess": -0.015738513741065913,
+    "FRR": 0.19696969696969702
+   },
+   "Qwen3-14B": {
+    "b": 0.6703167774736019,
+    "FAR": 0.11668611435239207,
+    "FAR_expected_from_task_mix": 0.1242699386719143,
+    "FAR_excess": -0.007583824319522231,
+    "FRR": 0.07591933570581255
+   },
+   "Qwen3.5-9B": {
+    "b": 0.7104622871046229,
+    "FAR": 0.08356164383561644,
+    "FAR_expected_from_task_mix": 0.12960427701631044,
+    "FAR_excess": -0.046042633180694,
+    "FRR": 0.27563025210084036
+   },
+   "Qwen3.5-4B": {
+    "b": 0.5785358919687278,
+    "FAR": 0.14250614250614252,
+    "FAR_expected_from_task_mix": 0.1454814468039443,
+    "FAR_excess": -0.0029753042978017674,
+    "FRR": 0.21416526138279934
+   },
+   "Devstral-Small-2-24B": {
+    "b": 0.435982865302237,
+    "FAR": 0.12663755458515283,
+    "FAR_expected_from_task_mix": 0.14168196918236398,
+    "FAR_excess": -0.015044414597211148,
+    "FRR": 0.25063291139240507
+   },
+   "Seed-Coder-8B": {
+    "b": 0.41274468971261974,
+    "FAR": 0.2260343087790111,
+    "FAR_expected_from_task_mix": 0.15348365799056696,
+    "FAR_excess": 0.07255065078844414,
+    "FRR": 0.08581560283687939
+   },
+   "Granite-4.2-8B": {
+    "b": 0.42491657397107896,
+    "FAR": 0.29842931937172773,
+    "FAR_expected_from_task_mix": 0.16663470872247146,
+    "FAR_excess": 0.13179461064925627,
+    "FRR": 0.33655705996131524
+   },
+   "Phi-4-14B": {
+    "b": 0.496206373292868,
+    "FAR": 0.18654434250764526,
+    "FAR_expected_from_task_mix": 0.17959170756767892,
+    "FAR_excess": 0.00695263493996634,
+    "FRR": 0.1325301204819277
+   }
+  },
+  "b_vs_FAR": {
+   "spearman": -0.9047619047619048,
+   "p_exact": 0.004563492063492064,
+   "pearson": -0.7931573526818274,
+   "n": 8,
+   "leave_one_out_range": [
+    -0.9642857142857143,
+    -0.8571428571428571
+   ]
+  },
+  "b_vs_FAR_expected_from_task_mix": {
+   "spearman": -0.7142857142857143,
+   "p_exact": 0.05758928571428571,
+   "pearson": -0.7578992371853647,
+   "n": 8
+  },
+  "b_vs_FAR_excess": {
+   "spearman": -0.8333333333333334,
+   "p_exact": 0.015376984126984126,
+   "pearson": -0.705164027950863,
+   "n": 8
+  }
+ }
+}

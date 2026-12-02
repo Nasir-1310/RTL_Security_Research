@@ -1,0 +1,23 @@
+\begin{table}[t]\centering
+\caption{Repair against the benchmark testbenches with decreasing information in the feedback (same first attempts, percent). Conv.: share of rejected first attempts that are accepted after at most four rounds. Sec., Ins.: certified secure and insecure accepted designs per rejected first attempt (yield). Adaptive excess in percentage points with 95\% interval; pooled rows cluster by (model, task).}\label{tab:info}
+\setlength{\tabcolsep}{3.5pt}
+\fitcol{%
+\begin{tabular}{@{}llrrrc@{}}\toprule
+Feedback & Model & Conv. & Sec. & Ins. & Adaptive excess \\\midrule
+Test logs & Qwen3-Coder & 24.5 & 19.7 & 3.3 & $-4.2$ [$-11.5$, $+0.7$] \\
+ & Qwen3-14B & 30.0 & 27.4 & 1.6 & $0.0$ [$0.0$, $0.0$] \\
+ & Seed-Coder & 22.4 & 15.6 & 4.7 & $-7.3$ [$-17.9$, $+0.8$] \\
+ & pooled & 26.4 & 22.2 & 2.8 & $-3.0$ [$-6.5$, $-0.6$] \\
+\midrule
+Suite name & Qwen3-Coder & 25.9 & 22.8 & 1.9 & $-3.7$ [$-9.3$, $0.0$] \\
+ & Qwen3-14B & 27.9 & 26.3 & 1.1 & $0.0$ [$0.0$, $0.0$] \\
+ & Seed-Coder & 14.3 & 10.5 & 2.0 & $-8.6$ [$-17.2$, $-1.0$] \\
+ & pooled & 23.3 & 20.5 & 1.6 & $-3.6$ [$-6.9$, $-1.1$] \\
+\midrule
+One bit & Qwen3-Coder & 3.7 & 2.6 & 0.5 & $-7.4$ [$-21.0$, $+3.2$] \\
+ & Qwen3-14B & 22.0 & 21.1 & 0.1 & $-0.8$ [$-2.7$, $0.0$] \\
+ & Seed-Coder & 9.6 & 5.8 & 2.3 & $+1.9$ [$-6.6$, $+11.4$] \\
+ & pooled & 12.2 & 10.7 & 0.7 & $-1.5$ [$-4.8$, $+0.8$] \\
+\bottomrule
+\end{tabular}}
+\end{table}

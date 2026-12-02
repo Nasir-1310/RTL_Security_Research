@@ -23,7 +23,6 @@
    ],
    "template": "ni",
    "window_until": "txn_done",
-   "window_inclusive": true,
    "observe_delay": 1
   },
   {
@@ -36,7 +35,6 @@
    ],
    "template": "ni",
    "window_until": "txn_done",
-   "window_inclusive": true,
    "observe_delay": 1,
    "strength": "path",
    "family": "A"
@@ -51,7 +49,6 @@
    ],
    "template": "ni",
    "window_until": "txn_done",
-   "window_inclusive": true,
    "observe_delay": 1,
    "strength": "path",
    "family": "A"
@@ -66,7 +63,6 @@
    ],
    "template": "ni",
    "window_until": "txn_done",
-   "window_inclusive": true,
    "observe_delay": 1,
    "strength": "path",
    "family": "B"
@@ -84,10 +80,10 @@
    ],
    "template": "ni",
    "window_until": "txn_done",
-   "window_inclusive": true,
    "observe_delay": 1,
    "strength": "path",
    "family": "B"
   }
- ]
+ ],
+ "rev": 2
 }

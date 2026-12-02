@@ -43,7 +43,8 @@ def run(out_path, backend_cfg, strategies, samples=1, bench=None, tasks=None, wo
     specs = [s for s in specmod.all_specs(bench) if (not tasks or s["task_id"] in tasks)]
     jobs = [(s["_path"], st, k) for s in specs for st in strategies for k in range(samples)
             if (s["task_id"], st, k) not in done and (not branch_from or (s["task_id"], k) in init)
-            and (st != "cex_pa" or {"A", "B"} <= {c.get("family") for c in s["checks"]})]
+            and (loops.kind(st) != "cex_pa" or {"A", "B"} <= {c.get("family") for c in s["checks"]})
+            and (loops.kind(st) != "tb_amp" or loops.witnesses(s["task_id"]))]
     print(f"{len(jobs)} conversations to run ({len(done)} already done)", flush=True)
     with ProcessPoolExecutor(workers) as ex, open(out, "a") as f:
         tid = {s["_path"]: s["task_id"] for s in specs}

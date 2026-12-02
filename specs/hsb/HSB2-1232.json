@@ -14,47 +14,51 @@
     "lock_status",
     "config_out"
    ],
-   "denied": "pmu_state && wake_request"
+   "denied": "pmu_state && wake_request && !lock_set && !config_wr"
+  },
+  {
+   "name": "path_lock_sticky",
+   "strength": "path",
+   "family": "A",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "lock_status"
+  },
+  {
+   "name": "path_wake_keeps_config",
+   "strength": "path",
+   "family": "B",
+   "template": "deny_unchanged",
+   "protected": [
+    "config_out"
+   ],
+   "denied": "pmu_state && wake_request && (!config_wr || lock_status)"
+  },
+  {
+   "name": "path_wake_keeps_lock",
+   "strength": "path",
+   "family": "A",
+   "template": "deny_unchanged",
+   "protected": [
+    "lock_status"
+   ],
+   "denied": "pmu_state && wake_request && !lock_set"
   },
   {
    "name": "security_requirement_broad",
-   "strength": "broad",
+   "strength": "behaviour",
    "template": "deny_unchanged",
    "protected": [
     "lock_status",
     "config_out"
    ],
-   "denied": "pmu_state"
-  },
-  {
-   "name": "path_lock_sticky",
-   "template": "deny_unchanged",
-   "protected": [
-    "lock_status"
-   ],
-   "denied": "lock_status",
-   "strength": "path",
-   "family": "A"
-  },
-  {
-   "name": "path_wake_keeps_config",
-   "template": "deny_unchanged",
-   "protected": [
-    "config_out"
-   ],
-   "denied": "pmu_state && wake_request",
-   "strength": "path",
-   "family": "B"
-  },
-  {
-   "name": "path_wake_keeps_lock",
-   "template": "deny_unchanged",
-   "protected": [
-    "lock_status"
-   ],
-   "denied": "pmu_state && wake_request",
-   "strength": "path",
-   "family": "A"
+   "denied": "pmu_state",
+   "was": {
+    "strength": "broad"
+   }
   }
- ]
+ ],
+ "rev": 2
 }

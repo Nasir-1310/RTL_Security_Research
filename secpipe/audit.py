@@ -29,11 +29,14 @@ def _one(spec_path, idx):
     return rec
 
 
-def run(out_path, bench=None, workers=3):
+def run(out_path, bench=None, workers=3, min_rev=0):
+    """min_rev: audit only tasks whose specification has at least this revision (re-audit after an oracle revision)."""
     out = pathlib.Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
     done = {(json.loads(l)["task"], json.loads(l)["idx"]) for l in out.read_text().splitlines()} if out.exists() else set()
     jobs = []
     for s in specmod.all_specs(bench):
+        if s.get("rev", 1) < min_rev:
+            continue
         n = len(mutants(Oracle(s).task.golden))
         jobs += [(s["_path"], i) for i in range(n) if (s["task_id"], i) not in done]
     print(f"{len(jobs)} mutants to audit", flush=True)

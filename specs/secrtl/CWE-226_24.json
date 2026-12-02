@@ -19,7 +19,6 @@
    ],
    "template": "ni",
    "window_until": "wi_acc && idle_a",
-   "window_inclusive": true,
    "observe_delay": 2
   },
   {
@@ -33,7 +32,6 @@
    ],
    "template": "ni",
    "window_until": "wi_acc && idle_a",
-   "window_inclusive": true,
    "observe_delay": 2,
    "strength": "path",
    "family": "B"
@@ -49,10 +47,10 @@
    ],
    "template": "ni",
    "window_until": "wi_acc && idle_a",
-   "window_inclusive": true,
    "observe_delay": 2,
    "strength": "path",
    "family": "A"
   }
- ]
+ ],
+ "rev": 2
 }

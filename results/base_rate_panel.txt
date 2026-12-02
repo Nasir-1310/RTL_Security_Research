@@ -1,0 +1,21 @@
+models: 7
+1. pooled over all tasks
+   Qwen3-Coder-30B-A3B    b=0.693 FAR=0.092
+   Qwen3-14B              b=0.670 FAR=0.117
+   Seed-Coder-8B          b=0.413 FAR=0.225
+   Devstral-Small-2-24B   b=0.436 FAR=0.126
+   Qwen3.5-9B             b=0.711 FAR=0.083
+   Granite-4.2-8B         b=0.426 FAR=0.298
+   Phi-4-14B              b=0.496 FAR=0.187
+   Spearman rho=-0.929 (exact p=0.0067); Pearson r=-0.790
+2. task mix versus within-task part (indirect standardisation)
+   Qwen3-Coder-30B-A3B    FAR observed=0.092 expected from task mix=0.107 within-task excess=-0.015
+   Qwen3-14B              FAR observed=0.117 expected from task mix=0.124 within-task excess=-0.008
+   Seed-Coder-8B          FAR observed=0.225 expected from task mix=0.152 within-task excess=+0.073
+   Devstral-Small-2-24B   FAR observed=0.126 expected from task mix=0.140 within-task excess=-0.014
+   Qwen3.5-9B             FAR observed=0.083 expected from task mix=0.130 within-task excess=-0.047
+   Granite-4.2-8B         FAR observed=0.298 expected from task mix=0.172 within-task excess=+0.126
+   Phi-4-14B              FAR observed=0.187 expected from task mix=0.181 within-task excess=+0.005
+   b vs expected FAR (task mix): Spearman rho=-0.643 (exact p=0.1389); Pearson r=-0.745
+   b vs within-task FAR excess: Spearman rho=-0.857 (exact p=0.0238); Pearson r=-0.709
+3. within task (tasks with >= 4 models having >= 3 insecure and >= 3 secure designs): 6 tasks; median rho=-0.335; negative in 5/6 (one-sided sign test p=0.1094)

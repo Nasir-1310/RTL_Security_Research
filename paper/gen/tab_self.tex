@@ -1,0 +1,33 @@
+\begin{table}[t]\centering
+\caption{Security testbenches written by the models (four per task), run on functionally correct designs with a certified verdict (percent). Accepts: share of (testbench, design) pairs accepted, for insecure and for secure designs; a useful verifier accepts secure designs far more often. Deficit: insecure share among accepted pairs, with 95\% task-clustered interval. Valid: testbenches that accept the golden design. Own, others: designs of the author model and of the other models.}\label{tab:self}
+\setlength{\tabcolsep}{3.5pt}
+\fitcol{%
+\begin{tabular}{@{}llrrr@{}}\toprule
+ & & \multicolumn{2}{c}{Accepts} & \\
+Testbenches & Designs & insecure & secure & Deficit \\\midrule
+\multicolumn{5}{@{}l}{\emph{Written by Devstral-S2-24B} (17.8\% valid)} \\
+\quad all that compile & own & 8.4 & 31.2 & 23.1 [10.6, 38.5] \\
+\quad all that compile & others & 7.6 & 26.8 & 31.9 [19.4, 44.4] \\
+\quad valid only & own & 22.3 & 97.6 & 15.7 [5.6, 29.0] \\
+\quad benchmark's & own & 11.0 & 98.2 & 12.7 [6.3, 20.5] \\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\emph{Written by Qwen3-14B} (28.2\% valid)} \\
+\quad all that compile & own & 17.9 & 39.2 & 46.8 [32.4, 61.6] \\
+\quad all that compile & others & 18.3 & 34.9 & 45.5 [36.0, 55.4] \\
+\quad valid only & own & 29.7 & 88.4 & 31.0 [16.9, 46.6] \\
+\quad benchmark's & own & 8.1 & 96.4 & 14.2 [4.6, 25.2] \\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\emph{Written by Qwen3-Coder-30B} (20.8\% valid)} \\
+\quad all that compile & own & 22.3 & 31.1 & 64.5 [49.3, 78.3] \\
+\quad all that compile & others & 24.0 & 23.1 & 61.3 [49.7, 71.8] \\
+\quad valid only & own & 33.5 & 94.2 & 39.4 [18.9, 59.2] \\
+\quad benchmark's & own & 4.4 & 95.0 & 10.5 [2.9, 21.5] \\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\emph{Written by Seed-Coder-8B} (21.2\% valid)} \\
+\quad all that compile & own & 22.3 & 32.1 & 32.2 [21.5, 45.3] \\
+\quad all that compile & others & 16.5 & 28.3 & 53.8 [43.1, 65.5] \\
+\quad valid only & own & 57.8 & 95.7 & 23.5 [13.0, 36.3] \\
+\quad benchmark's & own & 19.5 & 95.2 & 12.5 [6.0, 20.6] \\
+\bottomrule
+\end{tabular}}
+\end{table}

@@ -55,9 +55,42 @@ if CFG.get("mode") == "reeval":
     for g in gens:
         name = os.path.basename(g).replace("gen_", "full_")
         cache = f"{WORK}/results/{name}.cache"
-        for prev in glob.glob(f"/kaggle/input/**/{name}.cache", recursive=True):
-            shutil.copy(prev, cache)
+        with open(cache, "w") as cf:                       # merge the caches of all attached re-evaluation kernels
+            for prev in sorted(glob.glob(f"/kaggle/input/**/{name}.cache", recursive=True)):
+                cf.write(open(prev).read())
         sh(f"cd {proj} && {sys.executable} -m secpipe reeval --in {g} --out {WORK}/results/{name} --cache {cache} --workers {CFG['workers']} 2>&1 | tail -5", check=False)
+    say("DONE")
+    raise SystemExit(0)
+if CFG.get("mode") in ("witness", "tbx", "deep"):
+    # witness: mining + amplified-testbench matrix + minimal counterexample depth; tbx: model-written testbenches on all
+    # designs; deep: doubled bound, temporal induction and PDR. Inputs are the attached kernels' output files.
+    os.environ["SECPIPE_DEADLINE"] = str(T0 + CFG["budget_h"] * 3600)
+
+    def inputs(pattern):
+        uniq = {}
+        for p in sorted(glob.glob(f"/kaggle/input/**/{pattern}", recursive=True)):
+            uniq.setdefault(os.path.basename(p), p)          # several attached kernels may carry the same file
+        return list(uniq.values())
+    bases = inputs("full_*_base.jsonl")
+    say("base files:", bases)
+    name = {"witness": "witness.jsonl", "tbx": "tbx.jsonl", "deep": "deep.jsonl"}[CFG["mode"]]
+    outp = f"{WORK}/results/{name}"
+    for prev in glob.glob(f"/kaggle/input/**/{name}", recursive=True):
+        if not os.path.exists(outp):
+            shutil.copy(prev, outp)
+            say("resuming from", prev)
+    if CFG["mode"] == "witness":
+        cmd = f"-m secpipe witness --base {' '.join(bases)} --out {outp} --mine '{CFG.get('mine', '')}' --workers {CFG['workers']}"
+    elif CFG["mode"] == "tbx":
+        tbs = inputs("tbgen_*.jsonl")
+        say("testbench files:", tbs)
+        cmd = f"-m secpipe tbx --tb {' '.join(tbs)} --designs {' '.join(bases)} --out {outp} --workers {CFG['workers']}"
+    else:
+        sh("which sby yosys-abc; sby --version", check=False)
+        cmd = (f"-m secpipe deep --base {' '.join(bases)} --out {outp} --sample {CFG['sample']} --workers {CFG['workers']}"
+               + (f" --limit {CFG['limit']}" if CFG.get("limit") else ""))
+    sh(f"cd {proj} && {sys.executable} {cmd} > {outp}.log 2>&1", check=False)
+    sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
     say("DONE")
     raise SystemExit(0)
 sh(f"cd {proj} && {sys.executable} analysis/validate_some.py all > {WORK}/results/validate.txt 2>&1", check=False)
@@ -68,7 +101,8 @@ os.makedirs(os.path.dirname(out), exist_ok=True)
 for prev in glob.glob(f"/kaggle/input/**/{CFG['out']}", recursive=True):
     shutil.copy(prev, out)
     say("resuming from", prev)
-p = subprocess.Popen(f"cd {proj} && {sys.executable} -m secpipe audit --out {out} --workers {CFG['workers']} > {out}.log 2>&1", shell=True)
+p = subprocess.Popen(f"cd {proj} && {sys.executable} -m secpipe audit --out {out} --workers {CFG['workers']} "
+                     f"--min-rev {CFG.get('min_rev', 0)} > {out}.log 2>&1", shell=True)
 last = 0
 while p.poll() is None:
     time.sleep(30)
@@ -82,5 +116,6 @@ while p.poll() is None:
 for f in (out, out + ".log"):
     if os.path.exists(f):
         shutil.copy(f, f"{WORK}/results/")
+shutil.copy(f"{WORK}/results/validate.txt", f"{WORK}/results/validate_{CFG['out']}.txt")
 sh(f"cd {proj} && {sys.executable} -m secpipe audit-summary {out}", check=False)
 say("DONE")

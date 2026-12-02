@@ -1,0 +1,1 @@
+{"kind": "golden", "task": "HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d", "dk": "golden", "model": "golden", "check": "imr_writable_under_lock", "strength": "narrow", "template": "shadow", "D": 20, "bmc2x": "proved_bmc", "induct": "proved", "steps": 2, "seconds": 7.8}

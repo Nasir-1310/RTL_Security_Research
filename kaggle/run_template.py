@@ -82,6 +82,27 @@ assert mdir, "model download failed for all of " + str(CFG["repos"])
 slug = CFG["slug"]
 vlog = f"{WORK}/results/vllm_{slug}.log"
 env = dict(os.environ, VLLM_USE_FLASHINFER_SAMPLER="0")
+# FlashInfer JIT kernels (e.g. the norm op of Qwen3.5) link with -lcuda; Kaggle images ship only libcuda.so.1,
+# so provide a libcuda.so symlink on the linker search path.
+_libcuda = subprocess.run(
+    "(ldconfig -p | grep -o '/[^ ]*libcuda\\.so\\.1'; "
+    "ls /usr/local/nvidia/lib64/libcuda.so.1 /usr/lib64-nvidia/libcuda.so.1 /usr/lib/x86_64-linux-gnu/libcuda.so.1 "
+    "/usr/local/cuda/compat/libcuda.so.1 /usr/lib64/libcuda.so.1 2>/dev/null; "
+    "find / -xdev -name 'libcuda.so.1' 2>/dev/null) | head -1", shell=True, capture_output=True, text=True).stdout.strip()
+_linked = []
+if _libcuda:
+    for _d in ("/usr/local/cuda/lib64/stubs", "/usr/local/cuda/lib64", f"{TMP}/libcuda"):
+        try:
+            os.makedirs(_d, exist_ok=True)
+            if not os.path.exists(f"{_d}/libcuda.so"):
+                os.symlink(_libcuda, f"{_d}/libcuda.so")
+            _linked.append(_d)
+        except OSError as e:
+            say("could not link libcuda into", _d, repr(e))
+    env["LIBRARY_PATH"] = f"{TMP}/libcuda:" + env.get("LIBRARY_PATH", "")
+with open(f"{WORK}/results/libcuda_check.txt", "w") as _f:
+    _f.write(f"libcuda.so.1: {_libcuda or 'NOT FOUND'}\nlinked into: {_linked}\n")
+say("libcuda for JIT linking:", _libcuda or "NOT FOUND", _linked)
 server = subprocess.Popen([VPY, "-m", "vllm.entrypoints.openai.api_server", "--model", mdir, "--served-model-name", slug,
                            "--host", "127.0.0.1", "--port", "8000", "--max-model-len", str(CFG["max_model_len"]),
                            "--gpu-memory-utilization", "0.92", "--dtype", "half",
@@ -165,9 +186,30 @@ def generate(out, extra):
 
 
 generate(base, f"--strategies vanilla --samples {CFG['base_samples']} --rounds 0")
-generate(rep, f"--strategies {CFG.get('arms', 'tb_feedback,cex_trace_only,cex_pa')} --samples {CFG['branch_samples']} --rounds {CFG['rounds']} --branch-from {base}")
+tbf = f"{res}/tbgen_{slug}.jsonl"
+if CFG.get("tb_samples"):       # model-written security testbenches (self-verification study); small, so it runs first
+    for prev in glob.glob(f"/kaggle/input/**/tbgen_{slug}.jsonl", recursive=True):
+        if not os.path.exists(tbf):
+            shutil.copy(prev, tbf)
+    sh(f"cd {proj} && {sys.executable} -m secpipe gentb --out {tbf} --samples {CFG['tb_samples']} --workers {CFG['workers']}"
+       + (f" --tasks '{CFG['tasks']}'" if CFG.get("tasks") else "") + f" > {tbf}.log 2>&1", check=False)
+    sh(f"tail -2 {tbf}.log", check=False)
+    for f in (tbf, tbf + ".log"):
+        if os.path.exists(f):
+            shutil.copy(f, f"{WORK}/results/")
+wit = f"{proj}/specs/witness_amp.json"      # witness tests of the amplified testbench (arm tb_amp)
+if os.path.exists(wit):
+    os.environ["SECPIPE_WITNESS"] = wit
+# repair stages: [[arms, branches], ...]; the default is the original three-arm grid
+stages = CFG.get("stages") or ([[CFG.get("arms", "tb_feedback,cex_trace_only,cex_pa"), CFG["branch_samples"]]] if CFG["branch_samples"] > 0 else [])
+hintf = f"{res}/gen_{slug}_hint.jsonl"      # unbranched samples of another prompt variant: stage ["base:<strategy>", samples]
+for arms, nbr in stages:
+    if arms.startswith("base:"):
+        generate(hintf, f"--strategies {arms[5:]} --samples {nbr} --rounds 0")
+    else:
+        generate(rep, f"--strategies {arms} --samples {nbr} --rounds {CFG['rounds']} --branch-from {base}")
 server.terminate()
-for f in (base, rep):
+for f in (base, rep, tbf, hintf):
     if os.path.exists(f):
         rs = [json.loads(l) for l in open(f)]
         say(os.path.basename(f), "records", len(rs), "errors", sum("error" in r for r in rs))

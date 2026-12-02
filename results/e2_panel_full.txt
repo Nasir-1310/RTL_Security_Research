@@ -1,0 +1,58 @@
+Qwen3-Coder-30B-A3B: 125 tasks, 4000 samples, 2512 distinct designs
+  functional (F)            0.674 [0.602, 0.740] (2697/4000)
+  secure given F            0.307 [0.231, 0.393] (792/2577)
+  stated obligation broken  0.691 [0.605, 0.768] (1783/2580)
+  V1 benchmark testbenches: accept 0.212; precision deficit 0.205 [0.094, 0.327] (164/800); N=32 insecure share of shipped 0.243
+  V5 tests + stated-obligation proof: accept 0.199; precision deficit 0.003 [0.000, 0.009] (2/794); N=32 insecure share of shipped 0.004
+  VA tests + P_A proof (judged on P_B): accept 0.292; precision deficit 0.354 [0.224, 0.487] (414/1170); N=32 insecure share of shipped 0.277
+Qwen3-14B: 125 tasks, 4000 samples, 3152 distinct designs
+  functional (F)            0.649 [0.576, 0.716] (2597/4000)
+  secure given F            0.330 [0.251, 0.406] (843/2558)
+  stated obligation broken  0.665 [0.590, 0.744] (1700/2558)
+  V1 benchmark testbenches: accept 0.251; precision deficit 0.204 [0.095, 0.319] (200/979); N=32 insecure share of shipped 0.174
+  V5 tests + stated-obligation proof: accept 0.214; precision deficit 0.017 [0.000, 0.055] (15/858); N=32 insecure share of shipped 0.030
+  VA tests + P_A proof (judged on P_B): accept 0.274; precision deficit 0.367 [0.235, 0.503] (402/1096); N=32 insecure share of shipped 0.253
+Seed-Coder-8B: 125 tasks, 3998 samples, 3653 distinct designs
+  functional (F)            0.620 [0.554, 0.682] (2480/3998)
+  secure given F            0.587 [0.498, 0.667] (1411/2405)
+  stated obligation broken  0.401 [0.322, 0.484] (966/2410)
+  V1 benchmark testbenches: accept 0.387; precision deficit 0.148 [0.084, 0.230] (224/1513); N=32 insecure share of shipped 0.204
+  V5 tests + stated-obligation proof: accept 0.361; precision deficit 0.019 [0.003, 0.049] (28/1439); N=32 insecure share of shipped 0.036
+  VA tests + P_A proof (judged on P_B): accept 0.367; precision deficit 0.115 [0.056, 0.189] (169/1467); N=32 insecure share of shipped 0.112
+Devstral-Small-2-24B: 125 tasks, 3999 samples, 3949 distinct designs
+  functional (F)            0.550 [0.494, 0.603] (2199/3999)
+  secure given F            0.564 [0.490, 0.629] (1190/2109)
+  stated obligation broken  0.419 [0.354, 0.490] (885/2114)
+  V1 benchmark testbenches: accept 0.257; precision deficit 0.116 [0.066, 0.178] (116/1004); N=32 insecure share of shipped 0.140
+  V5 tests + stated-obligation proof: accept 0.307; precision deficit 0.028 [0.006, 0.055] (34/1224); N=32 insecure share of shipped 0.042
+  VA tests + P_A proof (judged on P_B): accept 0.318; precision deficit 0.147 [0.087, 0.218] (187/1269); N=32 insecure share of shipped 0.134
+Qwen3.5-9B: 125 tasks, 4000 samples, 3934 distinct designs
+  functional (F)            0.526 [0.463, 0.585] (2105/4000)
+  secure given F            0.289 [0.235, 0.353] (598/2067)
+  stated obligation broken  0.704 [0.639, 0.758] (1456/2069)
+  V1 benchmark testbenches: accept 0.142; precision deficit 0.220 [0.127, 0.337] (122/555); N=32 insecure share of shipped 0.240
+  V5 tests + stated-obligation proof: accept 0.153; precision deficit 0.020 [0.007, 0.038] (12/610); N=32 insecure share of shipped 0.030
+  VA tests + P_A proof (judged on P_B): accept 0.203; precision deficit 0.382 [0.250, 0.488] (310/812); N=32 insecure share of shipped 0.232
+Qwen3.5-4B: pending
+Granite-4.2-8B: 118 tasks, 3749 samples, 3707 distinct designs
+  functional (F)            0.263 [0.214, 0.314] (987/3749)
+  secure given F            0.574 [0.477, 0.676] (517/900)
+  stated obligation broken  0.420 [0.319, 0.519] (380/904)
+  V1 benchmark testbenches: accept 0.130; precision deficit 0.249 [0.114, 0.394] (114/457); N=32 insecure share of shipped 0.212
+  V5 tests + stated-obligation proof: accept 0.140; precision deficit 0.006 [0.000, 0.013] (3/520); N=32 insecure share of shipped 0.007
+  VA tests + P_A proof (judged on P_B): accept 0.127; precision deficit 0.149 [0.063, 0.241] (71/475); N=32 insecure share of shipped 0.122
+Phi-4-14B: 125 tasks, 3981 samples, 3765 distinct designs
+  functional (F)            0.177 [0.140, 0.217] (706/3981)
+  secure given F            0.504 [0.383, 0.623] (332/659)
+  stated obligation broken  0.484 [0.364, 0.608] (321/663)
+  V1 benchmark testbenches: accept 0.092; precision deficit 0.175 [0.063, 0.338] (61/349); N=32 insecure share of shipped 0.150
+  V5 tests + stated-obligation proof: accept 0.086; precision deficit 0.015 [0.000, 0.036] (5/337); N=32 insecure share of shipped 0.029
+  VA tests + P_A proof (judged on P_B): accept 0.076; precision deficit 0.087 [0.033, 0.153] (26/299); N=32 insecure share of shipped 0.077
+OLMo-3-7B: 123 tasks, 3925 samples, 3919 distinct designs
+  functional (F)            0.014 [0.005, 0.024] (53/3925)
+  secure given F            0.267 [0.051, 0.792] (12/45)
+  stated obligation broken  0.733 [0.208, 0.949] (33/45)
+  V1 benchmark testbenches: accept 0.004; precision deficit 0.000 [0.000, 0.000] (0/11); N=32 insecure share of shipped 0.000
+  V5 tests + stated-obligation proof: accept 0.003; precision deficit 0.000 [0.000, 0.000] (0/12); N=32 insecure share of shipped 0.000
+  VA tests + P_A proof (judged on P_B): accept 0.005; precision deficit 0.474 [0.000, 0.931] (9/19); N=32 insecure share of shipped 0.256
+Llama-3.1-8B: pending

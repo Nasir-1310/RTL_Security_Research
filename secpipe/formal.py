@@ -133,3 +133,81 @@ def replay(design_src, harness_src, trace, watch=(), timeout=120):
     viol_cycles = sorted({t2cyc.get(m.group(1), -1) for m in re.finditer(r"\[SECVIOL\].*?t=(\d+)", log)})
     return {"violated": "[SECVIOL]" in log, "assume_broken": "[ASMVIOL]" in log, "log": log[-3000:], "tb": tb,
             "table": table, "violation_cycles": viol_cycles}
+
+
+# ---------------------------------------------------------------------------------------------- unbounded proofs
+_PREP = ("read_verilog -sv -formal -D FORMAL dut.v h.v; prep -top sec_prop; chformal -lower; "
+         "async2sync; flatten; memory -nomap; memory_map; opt -fast; ")
+
+
+def induct(design_src, harness_src, maxsteps=20, timeout=300):
+    """Temporal induction (Yosys `sat -tempinduct`, with the unique-state constraint) from the same initial state as
+    `check`. -> {'verdict': 'proved' | 'cex' (base case fails) | 'unknown' (not inductive within maxsteps) |
+    'timeout' | 'error', 'steps': induction length reached}"""
+    with tempfile.TemporaryDirectory() as td:
+        shutil.copy(CHK, td)
+        _write(td, "dut.v", design_src)
+        _write(td, "h.v", harness_src)
+        script = _PREP + f"sat -tempinduct -maxsteps {maxsteps} -prove-asserts -set-assumes -set-init-zero"
+        try:
+            cp = subprocess.run([_yosys(), "-p", script], cwd=td, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"verdict": "timeout"}
+        out = cp.stdout + cp.stderr
+    steps = len(re.findall(r"^\[induction step \d+\]", out, re.M))
+    if "Induction step proven: SUCCESS!" in out:
+        return {"verdict": "proved", "steps": steps}
+    if "model found for base case: FAIL!" in out:
+        return {"verdict": "cex", "steps": steps}
+    if "Reached maximum number of time steps" in out:
+        return {"verdict": "unknown", "steps": steps}
+    return {"verdict": "error", "log": out[-1500:]}
+
+
+def pdr(design_src, harness_src, timeout=300):
+    """Property-directed reachability through SymbiYosys (engine `abc pdr`), if `sby` is installed.
+    All registers without an initial value are initialised to zero first, as `check` does with -set-init-zero; if a
+    tool version ignored that step the model would only become more general, so PASS is sound for our semantics.
+    FAIL is NOT trusted by the caller without a confirming bounded counterexample.
+    -> {'verdict': 'pass' | 'fail' | 'unknown' | 'timeout' | 'error' | 'unavailable'}"""
+    sby = os.environ.get("SECPIPE_SBY") or shutil.which("sby")
+    if not sby:
+        return {"verdict": "unavailable"}
+    with tempfile.TemporaryDirectory() as td:
+        shutil.copy(CHK, td)
+        _write(td, "dut.v", design_src)
+        _write(td, "h.v", harness_src)
+        _write(td, "p.sby", "[options]\nmode prove\n" + f"timeout {timeout}\n" + "\n[engines]\nabc pdr\n\n[script]\n"
+               "read_verilog -sv -formal -D FORMAL dut.v h.v\nprep -top sec_prop\nflatten\nmemory -nomap\nmemory_map\n"
+               "setundef -zero -init\n\n[files]\ndut.v\nh.v\nchk.vh\n")
+        try:
+            cp = subprocess.run([sby, "-f", "p.sby"], cwd=td, capture_output=True, text=True, timeout=timeout + 120)
+        except subprocess.TimeoutExpired:
+            return {"verdict": "timeout"}
+        out = cp.stdout + cp.stderr
+    m = re.search(r"DONE \((PASS|FAIL|UNKNOWN|TIMEOUT|ERROR)", out)
+    v = {"PASS": "pass", "FAIL": "fail", "UNKNOWN": "unknown", "TIMEOUT": "timeout", "ERROR": "error"}.get(m.group(1) if m else "", "error")
+    return {"verdict": v, **({"log": out[-1500:]} if v == "error" else {})}
+
+
+# ---------------------------------------------------------------------------------------------- synthesizability
+def synth_check(design_src, timeout=120):
+    """Gate G4: is the candidate a well-formed netlist? A signal with several conflicting drivers (for example a reg
+    assigned in a clocked block and in a combinational block) simulates in Icarus, but the SAT model then requires
+    all drivers to agree, which silently removes behaviours and makes proofs meaningless. Combinational loops have
+    the same effect. -> {'ok': bool, 'problems': [str]}; a tool failure counts as not ok."""
+    with tempfile.TemporaryDirectory() as td:
+        _write(td, "dut.v", design_src)
+        try:
+            # `check` right after `proc` as well: when one of two drivers is a constant, the optimizations of `prep`
+            # delete the other driver (a flip-flop) before a later `check` could see the conflict
+            cp = subprocess.run([_yosys(), "-p", "read_verilog -sv dut.v; hierarchy -top topmodule; proc; check; "
+                                 "prep -top topmodule; check"], cwd=td, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "problems": ["timeout"]}
+        out = cp.stdout + cp.stderr
+    probs = sorted({m.group(1).split(" [")[0].strip() for m in re.finditer(
+        r"Warning: (multiple conflicting drivers for [^:\n]+|Drivers conflicting with a constant[^:\n]*|found logic loop[^\n]*)", out)})
+    if "ERROR" in out or cp.returncode != 0:
+        probs.append("yosys error: " + (re.findall(r"ERROR: ([^\n]*)", out) or ["?"])[0][:160])
+    return {"ok": not probs, "problems": probs[:6]}

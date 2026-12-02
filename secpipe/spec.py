@@ -16,6 +16,9 @@ A spec is a JSON document describing one benchmark task and its security obligat
 Templates (expressions are Verilog over DUT port names; `defs` adds helper wires):
   integrity       protected:[outs], allowed:expr    -> outs change only in the cycle after `allowed`
   deny_unchanged  protected:[outs], denied:expr     -> outs unchanged in the cycle after `denied`
+                  settle:k (default 0): the guard must also have held in the k cycles before, so an output register
+                  that lags the protected state by up to k cycles is not reported (the obligation concerns the state);
+                  or_zero:true: the output may also become zero (a denied access may clear a data output)
   next_implies    if:expr, then:expr                -> if `if` held in the previous cycle, `then` holds now
   always          when:expr, then:expr              -> in every post-reset cycle, when -> then
   ni              secret:[ins], observe:[outs], window_until:expr, window_inclusive:bool,
@@ -32,6 +35,9 @@ Templates (expressions are Verilog over DUT port names; `defs` adds helper wires
 
 Checks may carry "strength": "path" with "family": "A"|"B": single-attack-path checks split into two disjoint
 property families (P_A may be used as feedback, P_B is held out).
+A check with "strength": "behaviour" documents behaviour of the golden design that is not a security obligation
+(for example that an authorized write leaves the read-data output unchanged); it is not evaluated and never enters a
+verdict. "rev" (default 1) is the revision of a specification; revision 2 is the adjudicated oracle (specs/ADJUDICATION.md).
 
 Every generated harness uses module name `sec_prop`, asserts reset only in cycle 1, and uses the
 CHK/ASM macros of chk.vh so that the same text serves the formal engine and the Icarus replay.
@@ -133,9 +139,15 @@ def compile_check(spec, check, golden_src):
         for o in check["protected"]:
             L.append(hdl.reg(f"p_{o}", outs[o]))
         upd = " ".join(f"p_{o} <= {o};" for o in check["protected"])
-        L.append(f"  always @(posedge clk) begin init <= 1'b0; p_v <= !init; p_c <= ({cond}); {upd} end")
         guard = "!p_c" if t == "integrity" else "p_c"
-        chk = [f"    if (p_v && {guard}) `CHK({o} == p_{o})" for o in check["protected"]]
+        k = int(check.get("settle", 0))
+        if k:           # the guard must hold in the previous k+1 cycles (history shift register p_h)
+            L.append(f"  reg [{k - 1}:0] p_h = 0; reg [{k - 1}:0] p_hv = 0;")
+            upd += f" p_h <= (p_h << 1) | ({guard}); p_hv <= (p_hv << 1) | p_v;"
+            guard = f"{guard} && (&p_h) && (&p_hv)"
+        L.append(f"  always @(posedge clk) begin init <= 1'b0; p_v <= !init; p_c <= ({cond}); {upd} end")
+        alt = (lambda o: f" || ({o} == 0)") if check.get("or_zero") else (lambda o: "")
+        chk = [f"    if (p_v && {guard}) `CHK(({o} == p_{o}){alt(o)})" for o in check["protected"]]
     elif t == "next_implies":
         L.append(f"  always @(posedge clk) begin init <= 1'b0; p_v <= !init; p_c <= ({check['if']}); end")
         chk = [f"    if (p_v && p_c) `CHK({check['then']})"]

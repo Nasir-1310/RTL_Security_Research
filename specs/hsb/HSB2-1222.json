@@ -53,6 +53,18 @@
    "denied": "lock_config && write_en && (addr == 3'b000)",
    "strength": "path",
    "family": "A"
+  },
+  {
+   "name": "imr_writable_under_lock",
+   "strength": "narrow",
+   "template": "shadow",
+   "write": "write_en && (addr == 3'b100)",
+   "wdata": "data_in",
+   "read": "1'b1",
+   "rdata": "imr_out",
+   "init": "8'd0",
+   "comb_read": true
   }
- ]
+ ],
+ "rev": 2
 }

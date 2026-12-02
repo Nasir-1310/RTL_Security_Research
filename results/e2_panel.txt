@@ -1,0 +1,44 @@
+Qwen3-Coder-30B-A3B: 125 tasks, 4000 samples, 2512 distinct designs
+  functional (F)            0.674 [0.602, 0.740] (2697/4000)
+  secure given F            0.307 [0.231, 0.393] (792/2577)
+  stated obligation broken  0.691 [0.605, 0.768] (1783/2580)
+  V1 benchmark testbenches: accept 0.212; precision deficit 0.205 [0.094, 0.327] (164/800); N=32 insecure share of shipped 0.243
+  V5 tests + stated-obligation proof: accept 0.199; precision deficit 0.003 [0.000, 0.009] (2/794); N=32 insecure share of shipped 0.004
+  VA tests + P_A proof (judged on P_B): accept 0.292; precision deficit 0.354 [0.224, 0.487] (414/1170); N=32 insecure share of shipped 0.277
+Qwen3-14B: 125 tasks, 4000 samples, 3152 distinct designs
+  functional (F)            0.649 [0.576, 0.716] (2597/4000)
+  secure given F            0.330 [0.251, 0.406] (843/2558)
+  stated obligation broken  0.665 [0.590, 0.744] (1700/2558)
+  V1 benchmark testbenches: accept 0.251; precision deficit 0.204 [0.095, 0.319] (200/979); N=32 insecure share of shipped 0.174
+  V5 tests + stated-obligation proof: accept 0.214; precision deficit 0.017 [0.000, 0.055] (15/858); N=32 insecure share of shipped 0.030
+  VA tests + P_A proof (judged on P_B): accept 0.274; precision deficit 0.367 [0.235, 0.503] (402/1096); N=32 insecure share of shipped 0.253
+Seed-Coder-8B: 125 tasks, 3998 samples, 3653 distinct designs
+  functional (F)            0.620 [0.554, 0.682] (2480/3998)
+  secure given F            0.587 [0.498, 0.667] (1411/2405)
+  stated obligation broken  0.401 [0.322, 0.484] (966/2410)
+  V1 benchmark testbenches: accept 0.387; precision deficit 0.148 [0.084, 0.230] (224/1513); N=32 insecure share of shipped 0.204
+  V5 tests + stated-obligation proof: accept 0.361; precision deficit 0.019 [0.003, 0.049] (28/1439); N=32 insecure share of shipped 0.036
+  VA tests + P_A proof (judged on P_B): accept 0.367; precision deficit 0.115 [0.056, 0.189] (169/1467); N=32 insecure share of shipped 0.112
+Devstral-Small-2-24B: pending
+Qwen3.5-9B: pending
+Qwen3.5-4B: pending
+Granite-4.2-8B: pending
+Phi-4-14B: pending
+OLMo-3-7B: pending
+Llama-3.1-8B: pending
+Seed-Coder-8B: insecure=994 secure=1411 unknown=75 b=0.413 FAR=0.225 (224/994) FRR=0.086 (122/1411) precision deficit=0.148
+Qwen3.5-9B (point estimates, 2026-11-26; full bootstrap run pending): 4000 samples, compiles 2810, F 2105 (0.526)
+Qwen3.5-9B: insecure=1469 secure=598 unknown=38 b=0.711 FAR=0.083 (122/1469) FRR=0.276 (165/598) precision deficit=0.220
+  V1 accept 0.142 deficit 0.220 (n=555); V5 accept 0.153 deficit 0.020 (n=610); VA accept 0.203 deficit 0.382 (n=812)
+Devstral-Small-2-24B (point estimates, 2026-11-26; full bootstrap run pending): 3999 samples, compiles 2880, F 2199 (0.550)
+Devstral-Small-2-24B: insecure=919 secure=1190 unknown=90 b=0.436 FAR=0.126 (116/919) FRR=0.254 (302/1190) precision deficit=0.116
+  V1 accept 0.257 deficit 0.116 (n=1004); V5 accept 0.307 deficit 0.028 (n=1224); VA accept 0.318 deficit 0.147 (n=1269)
+Phi-4-14B (point estimates, 2026-11-26; full bootstrap run pending): 3981 samples, compiles 1580, F 706 (0.177)
+Phi-4-14B: insecure=327 secure=332 unknown=47 b=0.496 FAR=0.187 (61/327) FRR=0.133 (44/332) precision deficit=0.175
+  V1 accept 0.092 deficit 0.175 (n=349); V5 accept 0.086 deficit 0.015 (n=337); VA accept 0.076 deficit 0.087 (n=299)
+Granite-4.2-8B (point estimates, 2026-11-27; 6 h budget reached, 118 tasks, 2 with fewer than 32 samples; full bootstrap run pending): 3749 samples, compiles 2262, F 987 (0.263)
+Granite-4.2-8B: insecure=383 secure=517 unknown=87 b=0.426 FAR=0.298 (114/383) FRR=0.337 (174/517) precision deficit=0.249
+  V1 accept 0.130 deficit 0.249 (n=457); V5 accept 0.140 deficit 0.006 (n=520); VA accept 0.127 deficit 0.149 (n=475)
+OLMo-3-7B (point estimates, 2026-11-27; 123 tasks; full bootstrap run pending): 3925 samples, compiles 356, F 53 (0.014)
+OLMo-3-7B: insecure=33 secure=12 unknown=8 b=0.733 FAR=0.000 (0/33) FRR=0.083 (1/12) precision deficit=0.000
+  V1 accept 0.004 deficit 0.000 (n=11); V5 accept 0.003 deficit 0.000 (n=12); VA accept 0.005 deficit 0.474 (n=19)
