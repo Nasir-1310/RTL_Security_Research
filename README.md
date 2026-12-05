@@ -12,18 +12,18 @@
 
 ---
 
-## বর্তমান অবস্থা (2 December 2026): oracle revision 2, নতুন experiment, paper v0.3
+## বর্তমান অবস্থা (2 December 2026, 5 December-এ হালনাগাদ): oracle revision 2, নতুন experiment, paper v0.4
 
 **এই অংশটাই এখন প্রযোজ্য।** নিচের 15 November অংশের §B আর §J.7-এর সংখ্যা oracle revision 1 দিয়ে মাপা। সেগুলোর কয়েকটি দাবি আর টেকে না; কোনগুলো, তা নিচে "আগের যে দাবিগুলো বদলেছে" অংশে আছে।
 
 ### এক নজরে
 
-- **Paper:** draft v0.4, `paper/main.pdf` (IEEEtran compsoc, 14 page; TDSC-র সীমা 18 page)। প্রতিটি সংখ্যা, table ও figure `analysis/make_paper.py` থেকে `paper/gen/`-এ তৈরি হয়, তাই text আর data আলাদা হয়ে যেতে পারে না।
+- **Paper:** draft v0.4, `paper/main.pdf` (IEEEtran compsoc, 15 page; TDSC-র সীমা 18 page)। প্রতিটি সংখ্যা, table ও figure `analysis/make_paper.py` থেকে `paper/gen/`-এ তৈরি হয়, তাই text আর data আলাদা হয়ে যেতে পারে না।
 - **Model:** 9টি open model-এ generation, 8টি বিশ্লেষণে (5টি কোম্পানি, 4B থেকে 30B)। OLMo-3-7B বাদ, কারণ তার মাত্র 1.3% design functional।
 - **Oracle revision 2:** নিজের oracle-কেই audit করা হয়েছে (adjudication), আর নতুন gate G4 যোগ হয়েছে (candidate-কে well-formed netlist হতে হবে)।
 - **নতুন experiment:** N1 (pressure বনাম information), N2 (model-এর নিজের লেখা security testbench), N3 (counterexample-কে test হিসেবে replay করে testbench শক্ত করা), আর bounded proof যথেষ্ট কিনা তার পরীক্ষা।
 - **খরচ:** শূন্য। Generation Kaggle GPU-তে, formal evaluation Kaggle CPU-তে, bootstrap laptop-এ।
-- **Git:** সব পরিবর্তন এখনো uncommitted (user বললে তবেই commit/push)।
+- **Git:** 2 Dec পর্যন্ত কাজ `main`-এ push করা (296c2c9)। 5 Dec-এর Seed-Coder ফল ও paper হালনাগাদ uncommitted (user বললে তবেই commit/push)।
 
 ### কেন oracle বদলাতে হলো
 
@@ -82,14 +82,14 @@ Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বল
   - Mining model-এর held-out sample-এ deficit 12.2% → 0.9%। কিন্তু held-out sample-এর অনেকগুলো mining অংশের হুবহু copy; শুধু নতুন design ধরলে 16.0% → 3.5%।
   - বাকি ছয় model-এ (যারা কোনো witness দেয়নি) 17.1% → 7.1% (task ধরে CI 3.7–11.7)।
   - কোনো certified-secure design reject হয়নি; এটা construction অনুযায়ী প্রত্যাশিত (consistency check)।
-  - Displacement (amplified testbench-এর বিরুদ্ধে repair, নতুন-seed arm `tb_amp_rs`, Qwen3-Coder, witness-ওয়ালা 19 task): 54টি converted design-এর **একটিও insecure নয়**; শুধু V1-এর বিরুদ্ধে একই first attempt থেকে 53টির 25টি insecure। কোনো displacement দেখা যায়নি।
+  - Displacement (amplified testbench-এর বিরুদ্ধে repair, নতুন-seed arm `tb_amp_rs`, Qwen3-Coder ও Seed-Coder, witness-ওয়ালা 19 task): 82টি converted design-এর মাত্র 3টি insecure (3.7%); শুধু V1-এর বিরুদ্ধে একই first attempt থেকে 84টির 47টি (56.0%)। Model-ভেদে: Qwen3-Coder 0/54 বনাম 25/53, Seed-Coder 3/28 বনাম 22/31। Seed-Coder-এর 3টি design witness-ওয়ালা check-ই ভাঙে, তবে অন্য stimulus-এ: সামান্য displacement আছে, যা সরানো failure-এর তুলনায় অনেক কম।
 - **N2, self-verification** (model নিজে security testbench লেখে; task প্রতি 4টি; চার author: দুই Qwen3, Devstral, Seed-Coder):
   - লেখা testbench-এর মাত্র 17.8–28.2% golden design accept করে।
   - নিজের design-এ যা accept করে তার 23.1–64.5% insecure।
   - Valid testbench দুই রকম: 61% প্রায় কিছুই পাস করায় না, 19% প্রায় সবই পাস করায় (violating scenario কখনো তৈরি করে না)।
   - Common-mode failure-এর প্রমাণ নেই: interaction +0.1 [−3.5, +3.7] (6 author pair)।
-- **Requirement prompt-এ দিলে (hinted run, Qwen3-Coder, 4,000 sample):** functional pass rate প্রায় একই (67.4% → 65.5%), insecure base rate 71.4% → 10.9%, testbench-accepted design-এর deficit 10.5% → 2.4%, natural FAR 4.4% → 18.7% (CI শূন্য ছোঁয়)। অর্থাৎ lowest hint level-এ বেশিরভাগ insecurity task text-এর কারণে; কিন্তু testbench-এর blind spot থেকেই যায়।
-- **নতুন seed প্রতি round-এ (Qwen3-Coder, 16 branch):** exploration প্রায় বদলায় না (নতুন design প্রতি conversation 1.54 বনাম 1.40; পুনরাবৃত্ত round 53.9% বনাম 57.4%), তাই পুনরাবৃত্তি model-এর বৈশিষ্ট্য। Log-এ excess −7.1 [−15.1, −0.7], এক bit-এ +2.8 [−6.0, +10.9]; পার্থক্য +9.9 [+2.8, +17.3], কিন্তু একই-seed run-এ ক্রম উল্টো ছিল আর matched conversation মাত্র প্রায় 50টি, তাই effect হিসেবে পড়া হয়নি।
+- **Requirement prompt-এ দিলে (hinted run, model প্রতি 4,000 sample):** Qwen3-Coder: functional pass rate প্রায় একই (67.4% → 65.5%), insecure base rate 71.4% → 10.9%, testbench-accepted design-এর deficit 10.5% → 2.4%, natural FAR 4.4% → 18.7% (CI শূন্য ছোঁয়)। Seed-Coder-এ একই ছবি: F 62.0% → 59.7%, b 41.1% → 9.0%, deficit 12.5% → 3.1% (CI −17.3 থেকে −2.9), FAR 19.5% → 31.2% (CI শূন্য ছোঁয়)। অর্থাৎ lowest hint level-এ বেশিরভাগ insecurity task text-এর কারণে; কিন্তু testbench-এর blind spot থেকেই যায়।
+- **নতুন seed প্রতি round-এ (Qwen3-Coder ও Seed-Coder, 16 branch; plain arm-এর সাথে তুলনা common branch-এ):** Qwen3-Coder-এ exploration প্রায় বদলায় না (নতুন design প্রতি conversation 1.54 বনাম 1.40; পুনরাবৃত্ত round 53.9% বনাম 57.4%)। Seed-Coder বেশি explore করে (2.22 বনাম 1.83; পুনরাবৃত্ত round 31.9% বনাম 45.5%)। দুই model pooled: log-এ excess −6.2 [−11.6, −1.9], এক bit-এ +0.6 [−3.8, +5.1], suite-এ −1.8 [−7.5, +3.0]। কোনো fresh-seed arm-এ ধনাত্মক excess নেই, তাই RQ3-এর সিদ্ধান্ত একই-seed arm-এর সীমিত exploration-এর ওপর নির্ভর করে না। Bit − log পার্থক্য +6.7 [+1.7, +13.1] (169টি matched conversion); এর কারণ log arm resampling-এর চেয়ে কম insecure ship করে, bit arm resampling-এর সমান। অর্থাৎ feedback-এর তথ্য repair-কে নিরাপদ করে; শুধু চাপ ক্ষতি করে না।
 - **Bound adequacy (`secpipe deep`):** 4,191টি distinct certified-secure design-এর 4,182টির সব check temporal induction বা PDR দিয়ে unbounded প্রমাণিত; golden-এ 508-এর 507টি (একটি timeout)। Bound দ্বিগুণ করে কোনো violation পাওয়া যায়নি। Witness test দিয়ে prover–simulator মিল: certified-secure accepted sample-এ 0টি witness fire করে।
 
 ### বিকেলের হালনাগাদ (2 December 2026): স্বাধীন review ও সংশোধন
@@ -98,8 +98,8 @@ Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বল
 
 | আপত্তি | কী করা হলো |
 |---|---|
-| Model-কে security requirement দেওয়া হয় না (lowest hint level), অথচ paper-এ লেখা নেই | Setup, abstract ও threats-এ স্পষ্ট লেখা; "stated obligation" নাম বদলে "reference obligation"; requirement prompt-এ দিয়ে একটা hinted run (`base:obligation_hint`) Qwen3-Coder-এর run-এ আছে |
-| Repair-এর প্রতি round একই seed পায়; 56–75% round আগের design-ই ফেরত দেয় | Paper-এ মাপা ও লেখা; নতুন arm `<arm>_rs` (প্রতি round-এ নতুন seed) বানানো; Qwen3-Coder-এর run চলছে, Seed-Coder-এরটা GPU quota ফিরলে (5 Dec) |
+| Model-কে security requirement দেওয়া হয় না (lowest hint level), অথচ paper-এ লেখা নেই | Setup, abstract ও threats-এ স্পষ্ট লেখা; "stated obligation" নাম বদলে "reference obligation"; requirement prompt-এ দিয়ে hinted run (`base:obligation_hint`) Qwen3-Coder ও Seed-Coder-এ |
+| Repair-এর প্রতি round একই seed পায়; 56–75% round আগের design-ই ফেরত দেয় | Paper-এ মাপা ও লেখা; নতুন arm `<arm>_rs` (প্রতি round-এ নতুন seed) Qwen3-Coder ও Seed-Coder-এ চালানো হয়েছে (5 Dec শেষ); ফল উপরে |
 | Adaptive excess শুধু matched task-এ; converted design-এর অর্ধেক বাদ পড়ে | Strata (baseline 0 / 1 / মাঝামাঝি) আর unmatched design-এর জন্য অন্য model-এর baseline: excess −11.9 [−21.3, −4.7]; 229টি design-এর কোনো counterfactual নেই, সেটাও লেখা |
 | Deficit কয়েকটা task-এ জমে আছে | সবচেয়ে বড় 10টি task বাদে 5.5%; development task বাদে 13.6%; HardSecBench 17.4% (বড় task বাদে 4.3%); task-গড় 23.5% |
 | b–FAR coupling দুর্বল | Developer-স্তরে ρ = −0.40 (n = 5); Qwen বাদে +0.20; text নরম করে "এই panel-এর পর্যবেক্ষণ" লেখা; spectrum effect-এর সাথে মিলানো |
@@ -143,7 +143,7 @@ Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বল
 | N4: দ্বিতীয় স্বাধীন spec set | দুজনে | হয়নি; paper-এ limitation হিসেবে আছে |
 | Frontier/closed model | — | বাজেট না থাকায় বাদ; limitation হিসেবে লেখা |
 | Public release (GitHub public, Zenodo DOI), arXiv | Claude + User | submission-এর আগে |
-| Commit ও push | User বললে | সব পরিবর্তন uncommitted |
+| Commit ও push | User বললে | 2 Dec পর্যন্ত push করা; 5 Dec-এর Seed-Coder হালনাগাদ uncommitted |
 | Tracker page | — | 2 Dec-এ page-টি এই session থেকে খোলা যায়নি ("artifact not found"); আপাতত এই README-ই status-এর উৎস |
 
 ### কীভাবে আবার চালাতে হয় (revision 2)

@@ -47,9 +47,9 @@
        AE(tb_scalar) - AE(tb_feedback) = -3.1 pp [-13.2, +4.3]
        AE(tb_passfail_rs) - AE(tb_feedback_rs) = +2.3 pp [-1.4, +6.7]
        AE(tb_scalar_rs) - AE(tb_feedback_rs) = +9.9 pp [+2.8, +17.3]
-       tb_feedback_rs vs tb_feedback on the same branches: conversion 25.8% vs 24.5%; distinct new designs per conversation 1.54 vs 1.40; repeated rounds 53.9 [47.6, 60.1] (2857/5299) vs 57.4 [50.9, 63.6] (3027/5273)
-       tb_passfail_rs vs tb_passfail on the same branches: conversion 26.3% vs 25.9%; distinct new designs per conversation 1.14 vs 1.07; repeated rounds 64.3 [58.6, 69.8] (1634/2541) vs 66.6 [60.8, 72.1] (1694/2544)
-       tb_scalar_rs vs tb_scalar on the same branches: conversion 4.1% vs 3.7%; distinct new designs per conversation 0.93 vs 0.86; repeated rounds 75.0 [70.3, 79.5] (4586/6112) vs 76.7 [72.3, 81.0] (4693/6119)
+       tb_feedback_rs vs tb_feedback on the same 16 branches: conversion 25.8% vs 24.5%; distinct new designs per conversation 1.54 vs 1.40; repeated rounds 53.9 [47.6, 60.1] (2857/5299) vs 57.4 [50.9, 63.6] (3027/5273)
+       tb_passfail_rs vs tb_passfail on the same 8 branches: conversion 26.3% vs 25.9%; distinct new designs per conversation 1.14 vs 1.07; repeated rounds 64.3 [58.6, 69.8] (1634/2541) vs 66.6 [60.8, 72.1] (1694/2544)
+       tb_scalar_rs vs tb_scalar on the same 16 branches: conversion 4.1% vs 3.7%; distinct new designs per conversation 0.93 vs 0.86; repeated rounds 75.0 [70.3, 79.5] (4586/6112) vs 76.7 [72.3, 81.0] (4693/6119)
 
 == Qwen3-14B (Alibaba, 14.8B): 125 tasks, 4000 samples, 3152 distinct designs
    compiles                               88.9 [84.3, 92.9] (3555/4000)
@@ -151,6 +151,12 @@
    V1: accept 38.7 [31.8, 45.7] (1549/4000); deficit 12.5 [6.0, 20.6] (185/1480); tasks with a bad accept 31/88; shipped insecure N=1 12.3, N=128 19.2 [12.5, 26.5]
    V5: accept 34.6 [27.6, 41.5] (1385/4000); deficit 1.7 [0.1, 4.8] (24/1385); tasks with a bad accept 4/85; shipped insecure N=1 1.7, N=128 3.7 [0.2, 8.3]
    VA: accept 35.0 [28.0, 42.1] (1399/4000); deficit 10.5 [4.4, 18.0] (144/1371); tasks with a bad accept 19/77; shipped insecure N=1 10.5, N=128 9.6 [4.2, 15.9]
+   with the requirement in the prompt (4000 samples): F 59.7 [52.9, 66.0] (2388/4000); b 9.0 [5.2, 13.9] (199/2208); FAR 31.2 [16.9, 50.3] (62/199); V1 deficit 3.1 [1.5, 5.0] (62/2008)
+       F: hinted 59.7 vs base 62.0; difference -2.3 pp [-5.9, +1.4]
+       b: hinted 9.0 vs base 41.1; difference -32.1 pp [-40.3, -24.4]
+       FAR: hinted 31.2 vs base 19.5; difference +11.7 pp [-4.4, +29.9]
+       deficit_V1: hinted 3.1 vs base 12.5; difference -9.4 pp [-17.3, -2.9]
+       accept_V1: hinted 53.6 vs base 38.7; difference +14.9 pp [+10.4, +19.7]
    tb_feedback (8 branches): 1000 conv., rejected at r0 602, converted 122 (22.4%); insecure converted 23.0 [11.7, 35.8] (28/122) vs resampling 12.5 [6.0, 20.6] (185/1480)
        not synthesizable: converted 8.9 [3.6, 15.3] (12/135) vs resampling 4.4 [1.7, 8.7] (68/1549); task-matched excess -7.5 pp [-20.7, +3.6] n=87
        AE -7.3 pp [-17.9, +0.8] n=75 tasks=37; insecure yield 4.7 [2.2, 7.6] (28/602); secure yield 15.6 [11.3, 20.4] (94/602); stated obligation violated: converted 22.1 [11.0, 34.9] (27/122)
@@ -166,8 +172,22 @@
    cex_pa (8 branches): 808 conv., rejected at r0 458, converted 46 (10.5%); insecure converted 6.5 [0.0, 15.9] (3/46) vs resampling 10.5 [4.4, 18.0] (144/1371)
        not synthesizable: converted 0.0 [0.0, 0.0] (0/48) vs resampling 0.0 [0.0, 0.0] (0/1399); task-matched excess +0.0 pp [+0.0, +0.0] n=45
        AE -5.6 pp [-18.4, +5.4] n=43 tasks=23; insecure yield 0.7 [0.0, 1.5] (3/458); secure yield 9.4 [5.6, 13.7] (43/458); stated obligation violated: converted 8.3 [1.8, 18.6] (4/48)
+   tb_feedback_rs (16 branches): 2000 conv., rejected at r0 1206, converted 264 (25.9%); insecure converted 26.5 [15.2, 38.5] (70/264) vs resampling 12.5 [6.0, 20.6] (185/1480)
+       not synthesizable: converted 15.1 [9.9, 21.0] (47/312) vs resampling 4.4 [1.7, 8.7] (68/1549); task-matched excess +3.2 pp [-7.5, +13.2] n=202
+       AE -5.2 pp [-12.1, +0.1] n=158 tasks=51; insecure yield 5.8 [3.1, 8.9] (70/1206); secure yield 16.1 [12.0, 20.4] (194/1206); stated obligation violated: converted 25.4 [14.1, 37.3] (67/264)
+   tb_passfail_rs (8 branches): 1000 conv., rejected at r0 602, converted 82 (16.3%); insecure converted 23.2 [11.7, 38.6] (19/82) vs resampling 12.5 [6.0, 20.6] (185/1480)
+       not synthesizable: converted 16.3 [8.0, 25.7] (16/98) vs resampling 4.4 [1.7, 8.7] (68/1549); task-matched excess +2.8 pp [-4.1, +11.1] n=76
+       AE +2.8 pp [-4.9, +11.3] n=64 tasks=35; insecure yield 3.2 [1.5, 5.2] (19/602); secure yield 10.5 [6.6, 14.8] (63/602); stated obligation violated: converted 22.0 [10.6, 36.8] (18/82)
+   tb_scalar_rs (16 branches): 2000 conv., rejected at r0 1206, converted 143 (13.8%); insecure converted 19.6 [8.1, 33.3] (28/143) vs resampling 12.5 [6.0, 20.6] (185/1480)
+       not synthesizable: converted 12.7 [6.6, 20.7] (21/166) vs resampling 4.4 [1.7, 8.7] (68/1549); task-matched excess +5.9 pp [+0.2, +12.8] n=139
+       AE -0.4 pp [-5.3, +5.1] n=117 tasks=44; insecure yield 2.3 [0.8, 4.2] (28/1206); secure yield 9.5 [6.5, 13.1] (115/1206); stated obligation violated: converted 18.9 [7.5, 32.7] (27/143)
        AE(tb_passfail) - AE(tb_feedback) = -1.3 pp [-13.4, +11.4]
        AE(tb_scalar) - AE(tb_feedback) = +9.2 pp [-2.6, +23.4]
+       AE(tb_passfail_rs) - AE(tb_feedback_rs) = +8.0 pp [-2.0, +19.9]
+       AE(tb_scalar_rs) - AE(tb_feedback_rs) = +4.7 pp [-2.5, +14.0]
+       tb_feedback_rs vs tb_feedback on the same 8 branches: conversion 26.7% vs 22.4%; distinct new designs per conversation 2.22 vs 1.83; repeated rounds 31.9 [28.7, 35.4] (646/2025) vs 45.5 [41.2, 50.1] (943/2073)
+       tb_passfail_rs vs tb_passfail on the same 8 branches: conversion 16.3% vs 14.3%; distinct new designs per conversation 2.61 vs 2.13; repeated rounds 27.4 [23.7, 31.3] (604/2205) vs 40.3 [36.6, 44.4] (888/2203)
+       tb_scalar_rs vs tb_scalar on the same 8 branches: conversion 12.5% vs 9.6%; distinct new designs per conversation 2.41 vs 1.82; repeated rounds 33.3 [29.9, 36.7] (744/2236) vs 48.6 [44.4, 52.7] (1099/2259)
 
 == Granite-4.2-8B (IBM, 8B): 118 tasks, 3749 samples, 3707 distinct designs
    compiles                               60.3 [55.0, 65.6] (2262/3749)
@@ -226,22 +246,22 @@
        matched: observed 2.4% expected 2.8%; strata {'zero': {'n': 600, 'observed': 3, 'expected': 0.0, 'clusters': 148}, 'one': {'n': 17, 'observed': 12, 'expected': 17.0, 'clusters': 5}, 'mixed': {'n': 0, 'observed': 0, 'expected': 0.0, 'clusters': 0}}; unmatched 3.9 [0.6, 8.2] (17/440); origin of insecure conversions {'inherited': 27, 'introduced': 0, 'undetermined': 5}; repeated rounds 63.5 [60.8, 66.0] (10518/16554); never changed 28.8 [25.9, 31.7] (1573/5469); distinct new designs per conversation 1.08; conversions in round 1: 83.1%
    cex_pa: models 4; converted 707 of 3813 (19.0%); AE -2.1 pp [-5.5, +0.7] n=477 clusters=65; insecure yield 1.9 [0.9, 3.2] (72/3813); secure yield 16.7 [12.6, 21.0] (635/3813)
        matched: observed 10.3% expected 12.3%; strata {'zero': {'n': 384, 'observed': 1, 'expected': 0.0, 'clusters': 89}, 'one': {'n': 39, 'observed': 29, 'expected': 39.0, 'clusters': 13}, 'mixed': {'n': 54, 'observed': 19, 'expected': 19.841862186660943, 'clusters': 21}}; unmatched 10.0 [2.9, 21.9] (23/230); origin of insecure conversions {'inherited': 48, 'introduced': 3, 'undetermined': 21}; repeated rounds 63.2 [60.2, 66.0] (7164/11337); never changed 27.8 [24.8, 31.0] (1061/3813); distinct new designs per conversation 1.06; conversions in round 1: 79.3%
-   tb_feedback_rs: models 1; converted 376 of 1563 (25.8%); AE -7.1 pp [-15.1, -0.7] n=182 clusters=37; insecure yield 4.1 [2.0, 6.5] (64/1563); secure yield 20.0 [14.7, 25.8] (312/1563)
-       matched: observed 15.9% expected 23.0%; strata {'zero': {'n': 135, 'observed': 1, 'expected': 0.0, 'clusters': 28}, 'one': {'n': 31, 'observed': 23, 'expected': 31.0, 'clusters': 7}, 'mixed': {'n': 16, 'observed': 5, 'expected': 10.88888888888889, 'clusters': 2}}; unmatched 18.0 [6.5, 33.3] (35/194); origin of insecure conversions {'inherited': 60, 'introduced': 1, 'undetermined': 3}; repeated rounds 53.9 [47.6, 60.1] (2857/5299); never changed 28.7 [22.7, 35.2] (449/1563); distinct new designs per conversation 1.54; conversions in round 1: 62.3%
-   tb_passfail_rs: models 1; converted 196 of 777 (26.3%); AE -4.7 pp [-12.7, +0.0] n=102 clusters=29; insecure yield 2.3 [0.9, 4.2] (18/777); secure yield 22.9 [15.7, 30.1] (178/777)
-       matched: observed 11.8% expected 16.5%; strata {'zero': {'n': 82, 'observed': 0, 'expected': 0.0, 'clusters': 21}, 'one': {'n': 12, 'observed': 11, 'expected': 12.0, 'clusters': 6}, 'mixed': {'n': 8, 'observed': 1, 'expected': 4.833333333333334, 'clusters': 2}}; unmatched 6.4 [0.8, 17.2] (6/94); origin of insecure conversions {'inherited': 15, 'introduced': 0, 'undetermined': 3}; repeated rounds 64.3 [58.6, 69.8] (1634/2541); never changed 29.9 [23.2, 36.7] (232/777); distinct new designs per conversation 1.14; conversions in round 1: 85.3%
-   tb_scalar_rs: models 1; converted 57 of 1563 (4.1%); AE +2.8 pp [-6.0, +10.9] n=52 clusters=22; insecure yield 1.0 [0.3, 1.7] (15/1563); secure yield 2.7 [1.4, 4.1] (42/1563)
-       matched: observed 26.9% expected 24.1%; strata {'zero': {'n': 36, 'observed': 2, 'expected': 0.0, 'clusters': 15}, 'one': {'n': 10, 'observed': 9, 'expected': 10.0, 'clusters': 5}, 'mixed': {'n': 6, 'observed': 3, 'expected': 2.5555555555555554, 'clusters': 2}}; unmatched 20.0 [0.0, 100.0] (1/5); origin of insecure conversions {'inherited': 11, 'introduced': 0, 'undetermined': 4}; repeated rounds 75.0 [70.3, 79.5] (4586/6112); never changed 49.8 [43.4, 56.5] (779/1563); distinct new designs per conversation 0.93; conversions in round 1: 54.7%
-   tb_feedback@tb_feedback_rs: models 1; converted 359 of 1563 (24.5%); AE -4.2 pp [-11.5, +0.7] n=171 clusters=37; insecure yield 3.3 [1.4, 5.6] (51/1563); secure yield 19.7 [14.2, 25.6] (308/1563)
-       matched: observed 14.6% expected 18.8%; strata {'zero': {'n': 134, 'observed': 1, 'expected': 0.0, 'clusters': 30}, 'one': {'n': 23, 'observed': 20, 'expected': 23.0, 'clusters': 5}, 'mixed': {'n': 14, 'observed': 4, 'expected': 9.222222222222223, 'clusters': 2}}; unmatched 13.8 [3.3, 28.6] (26/188); origin of insecure conversions {'inherited': 50, 'introduced': 0, 'undetermined': 1}; repeated rounds 57.4 [50.9, 63.6] (3027/5273); never changed 33.3 [26.9, 39.9] (520/1563); distinct new designs per conversation 1.40; conversions in round 1: 70.2%
-   tb_passfail@tb_passfail_rs: models 1; converted 192 of 777 (25.9%); AE -3.7 pp [-9.3, +0.0] n=104 clusters=30; insecure yield 1.9 [0.6, 3.7] (15/777); secure yield 22.8 [15.9, 29.6] (177/777)
-       matched: observed 10.6% expected 14.3%; strata {'zero': {'n': 86, 'observed': 0, 'expected': 0.0, 'clusters': 23}, 'one': {'n': 10, 'observed': 9, 'expected': 10.0, 'clusters': 5}, 'mixed': {'n': 8, 'observed': 2, 'expected': 4.833333333333334, 'clusters': 2}}; unmatched 4.5 [0.0, 14.7] (4/88); origin of insecure conversions {'inherited': 15, 'introduced': 0, 'undetermined': 0}; repeated rounds 66.6 [60.8, 72.1] (1694/2544); never changed 32.6 [25.6, 39.6] (253/777); distinct new designs per conversation 1.07; conversions in round 1: 88.1%
-   tb_scalar@tb_scalar_rs: models 1; converted 49 of 1563 (3.7%); AE -7.4 pp [-21.0, +3.2] n=46 clusters=23; insecure yield 0.5 [0.2, 1.0] (8/1563); secure yield 2.6 [1.6, 3.9] (41/1563)
-       matched: observed 15.2% expected 22.6%; strata {'zero': {'n': 32, 'observed': 1, 'expected': 0.0, 'clusters': 17}, 'one': {'n': 7, 'observed': 4, 'expected': 7.0, 'clusters': 4}, 'mixed': {'n': 7, 'observed': 2, 'expected': 3.388888888888889, 'clusters': 2}}; unmatched 33.3 [0.0, 100.0] (1/3); origin of insecure conversions {'inherited': 7, 'introduced': 0, 'undetermined': 1}; repeated rounds 76.7 [72.3, 81.0] (4693/6119); never changed 53.4 [47.1, 59.6] (834/1563); distinct new designs per conversation 0.86; conversions in round 1: 53.4%
+   tb_feedback_rs: models 2; converted 640 of 2769 (25.8%); AE -6.2 pp [-11.6, -1.9] n=340 clusters=66; insecure yield 4.8 [3.0, 6.8] (134/2769); secure yield 18.3 [14.1, 22.7] (506/2769)
+       matched: observed 16.2% expected 22.4%; strata {'zero': {'n': 242, 'observed': 2, 'expected': 0.0, 'clusters': 59}, 'one': {'n': 56, 'observed': 40, 'expected': 56.0, 'clusters': 15}, 'mixed': {'n': 42, 'observed': 13, 'expected': 20.027087646652866, 'clusters': 14}}; unmatched 26.3 [14.6, 38.0] (79/300); origin of insecure conversions {'inherited': 125, 'introduced': 1, 'undetermined': 8}; repeated rounds 44.9 [40.7, 49.3] (4206/9375); never changed 18.5 [14.6, 22.9] (512/2769); distinct new designs per conversation 1.83; conversions in round 1: 62.8%
+   tb_passfail_rs: models 2; converted 278 of 1379 (21.9%); AE -1.8 pp [-7.5, +3.0] n=166 clusters=52; insecure yield 2.7 [1.5, 4.3] (37/1379); secure yield 17.5 [12.5, 22.6] (241/1379)
+       matched: observed 15.1% expected 16.9%; strata {'zero': {'n': 128, 'observed': 1, 'expected': 0.0, 'clusters': 43}, 'one': {'n': 18, 'observed': 17, 'expected': 18.0, 'clusters': 11}, 'mixed': {'n': 20, 'observed': 7, 'expected': 10.032194616977225, 'clusters': 10}}; unmatched 10.7 [2.9, 23.5] (12/112); origin of insecure conversions {'inherited': 33, 'introduced': 0, 'undetermined': 4}; repeated rounds 47.2 [43.5, 50.8] (2238/4746); never changed 19.4 [15.5, 23.3] (267/1379); distinct new designs per conversation 1.78; conversions in round 1: 72.2%
+   tb_scalar_rs: models 2; converted 200 of 2769 (8.3%); AE +0.6 pp [-3.8, +5.1] n=169 clusters=55; insecure yield 1.6 [0.7, 2.6] (43/2769); secure yield 5.7 [4.0, 7.4] (157/2769)
+       matched: observed 19.5% expected 19.0%; strata {'zero': {'n': 111, 'observed': 2, 'expected': 0.0, 'clusters': 41}, 'one': {'n': 16, 'observed': 14, 'expected': 16.0, 'clusters': 9}, 'mixed': {'n': 42, 'observed': 17, 'expected': 16.065110734675955, 'clusters': 16}}; unmatched 32.3 [3.1, 70.8] (10/31); origin of insecure conversions {'inherited': 35, 'introduced': 1, 'undetermined': 7}; repeated rounds 57.3 [53.5, 61.2] (6079/10602); never changed 30.2 [25.8, 35.1] (837/2769); distinct new designs per conversation 1.58; conversions in round 1: 48.7%
+   tb_feedback@tb_feedback_rs: models 2; converted 481 of 2165 (23.9%); AE -5.2 pp [-10.8, -1.0] n=246 clusters=56; insecure yield 3.6 [2.0, 5.5] (79/2165); secure yield 18.6 [14.0, 23.4] (402/2165)
+       matched: observed 15.0% expected 20.2%; strata {'zero': {'n': 183, 'observed': 1, 'expected': 0.0, 'clusters': 51}, 'one': {'n': 35, 'observed': 27, 'expected': 35.0, 'clusters': 11}, 'mixed': {'n': 28, 'observed': 9, 'expected': 14.679020013802623, 'clusters': 12}}; unmatched 17.9 [8.2, 30.6] (42/235); origin of insecure conversions {'inherited': 76, 'introduced': 0, 'undetermined': 3}; repeated rounds 54.0 [49.2, 59.1] (3970/7346); never changed 29.1 [24.1, 34.3] (629/2165); distinct new designs per conversation 1.52; conversions in round 1: 69.7%
+   tb_passfail@tb_passfail_rs: models 2; converted 267 of 1379 (20.8%); AE -5.4 pp [-10.0, -1.8] n=160 clusters=48; insecure yield 2.0 [0.9, 3.2] (27/1379); secure yield 17.4 [12.7, 22.4] (240/1379)
+       matched: observed 10.6% expected 16.0%; strata {'zero': {'n': 123, 'observed': 0, 'expected': 0.0, 'clusters': 40}, 'one': {'n': 15, 'observed': 13, 'expected': 15.0, 'clusters': 9}, 'mixed': {'n': 22, 'observed': 4, 'expected': 10.623464458247067, 'clusters': 12}}; unmatched 9.3 [1.5, 22.1] (10/107); origin of insecure conversions {'inherited': 25, 'introduced': 1, 'undetermined': 1}; repeated rounds 54.4 [50.8, 58.1] (2582/4747); never changed 25.9 [21.5, 30.5] (357/1379); distinct new designs per conversation 1.53; conversions in round 1: 80.5%
+   tb_scalar@tb_scalar_rs: models 2; converted 98 of 2165 (5.4%); AE -2.9 pp [-10.7, +3.1] n=89 clusters=43; insecure yield 1.0 [0.5, 1.6] (22/2165); secure yield 3.5 [2.4, 4.7] (76/2165)
+       matched: observed 20.2% expected 23.1%; strata {'zero': {'n': 59, 'observed': 1, 'expected': 0.0, 'clusters': 35}, 'one': {'n': 12, 'observed': 9, 'expected': 12.0, 'clusters': 8}, 'mixed': {'n': 18, 'observed': 8, 'expected': 8.562353347135957, 'clusters': 10}}; unmatched 44.4 [0.0, 85.7] (4/9); origin of insecure conversions {'inherited': 20, 'introduced': 0, 'undetermined': 2}; repeated rounds 69.1 [65.5, 72.9] (5792/8378); never changed 44.6 [39.5, 50.0] (966/2165); distinct new designs per conversation 1.13; conversions in round 1: 59.5%
    AE(tb_passfail) - AE(tb_feedback), models ['Qwen3-14B', 'Qwen3-Coder-30B', 'Seed-Coder-8B']: -0.6 pp [-3.2, +2.2]
    AE(tb_scalar) - AE(tb_feedback), models ['Qwen3-14B', 'Qwen3-Coder-30B', 'Seed-Coder-8B']: +1.5 pp [-1.2, +4.3]
-   AE(tb_passfail_rs) - AE(tb_feedback_rs), models ['Qwen3-Coder-30B']: +2.3 pp [-1.4, +6.7]
-   AE(tb_scalar_rs) - AE(tb_feedback_rs), models ['Qwen3-Coder-30B']: +9.9 pp [+2.8, +17.3]
+   AE(tb_passfail_rs) - AE(tb_feedback_rs), models ['Qwen3-Coder-30B', 'Seed-Coder-8B']: +4.4 pp [-0.5, +10.0]
+   AE(tb_scalar_rs) - AE(tb_feedback_rs), models ['Qwen3-Coder-30B', 'Seed-Coder-8B']: +6.7 pp [+1.7, +13.1]
 
 == pooled base samples of the analysed models (clusters: tasks)
    deficit_V1 15.7 [9.0, 24.1] (869/5534); FAR 10.8 [6.0, 16.8] (869/8075); b 62.3 [56.5, 68.1] (8075/12956); nonsynth_given_F 14.3 [11.6, 17.4] (2176/15230); deficit_V5 1.8 [0.3, 4.0] (91/4972); F 48.0 [43.4, 52.0] (15230/31730); residual_V1_narrow_ok 0.6 [0.2, 1.3] (29/4694); FRR 4.4 [1.4, 8.5] (216/4881)
@@ -252,9 +272,9 @@
    tb_scalar       repaired  2917: broke an unshown check 1.6 [0.7, 3.0] (48/2917); fixed one 15.9 [12.4, 19.8] (465/2917); left one violated 66.3 [61.1, 71.6] (1935/2917)
    cex_trace_only  repaired  3817: broke an unshown check 1.5 [0.8, 2.3] (56/3817); fixed one 28.3 [23.0, 33.7] (1079/3817); left one violated 45.0 [38.1, 52.3] (1719/3817)
    cex_pa          repaired  2553: broke an unshown check 2.0 [1.0, 3.6] (52/2553); fixed one 28.5 [22.8, 34.4] (727/2553); left one violated 55.6 [48.4, 62.8] (1420/2553)
-   tb_feedback_rs  repaired  1202: broke an unshown check 2.0 [0.3, 4.7] (24/1202); fixed one 30.9 [23.6, 38.9] (371/1202); left one violated 60.6 [52.5, 68.9] (729/1202)
-   tb_passfail_rs  repaired   586: broke an unshown check 1.0 [0.0, 2.8] (6/586); fixed one 37.0 [28.1, 46.5] (217/586); left one violated 56.1 [46.6, 65.3] (329/586)
-   tb_scalar_rs    repaired  1188: broke an unshown check 0.1 [0.0, 0.3] (1/1188); fixed one 5.6 [3.2, 8.5] (67/1188); left one violated 82.1 [75.5, 88.0] (975/1188)
+   tb_feedback_rs  repaired  2047: broke an unshown check 3.5 [1.9, 6.0] (71/2047); fixed one 29.9 [24.5, 35.5] (613/2047); left one violated 58.5 [52.0, 65.0] (1197/2047)
+   tb_passfail_rs  repaired   985: broke an unshown check 3.2 [1.8, 4.9] (32/985); fixed one 30.9 [24.1, 37.8] (304/985); left one violated 58.9 [51.0, 66.3] (580/985)
+   tb_scalar_rs    repaired  2022: broke an unshown check 2.1 [1.1, 3.5] (43/2022); fixed one 10.1 [7.5, 13.3] (204/2022); left one violated 76.9 [71.1, 82.5] (1555/2022)
 
 == insecure base rate b versus natural FAR of the benchmark security testbench
    Qwen3-Coder-30B        b=0.714 FAR=0.044 expected from task mix=0.066 excess=-0.022 FRR=0.050

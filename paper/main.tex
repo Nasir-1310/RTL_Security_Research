@@ -37,8 +37,8 @@ well-formed netlists. Of the designs that the security testbenches accept, \V{po
 (\V{rng.v1def.min}--\V{rng.v1def.max}\% per model), although the testbenches catch about nine in ten insecure designs;
 the accepted insecure designs concentrate on a few blind spots. More
 samples do not reduce this precision deficit, and on tasks that resampling also solves, repair ships no more insecure
-designs than resampling, whether the feedback is a full log or one pass/fail bit. Stating the requirement in the prompt lowered the deficit from
-\V{hint.qc.deficit_V1.base}\% to \V{hint.qc.deficit_V1.hint}\% for one model. A proof of the task's security obligation
+designs than resampling, whether the feedback is a full log or one pass/fail bit. Stating the requirement in the prompt lowered the deficit of two
+models to \V{hint.qc.deficit_V1.hint}\% and \V{hint.sc.deficit_V1.hint}\%. A proof of the task's security obligation
 leaves at most \V{rng.v5def.max}\% of the accepted designs insecure on the remaining checks, and replaying mined
 counterexamples as tests cuts the deficit from \V{wit.heldout_novel.0.def}\% to \V{wit.heldout_novel.8.def}\% on
 held-out designs and from \V{wit.transfer.0.def}\% to \V{wit.transfer.8.def}\% on other models. Adjudicating our own
@@ -140,12 +140,14 @@ against a binary reward converge to the verifier's precision on base samples~\ci
 testbenches that precision is \V{rng.v1def.min}--\V{rng.v1def.max}\% short of perfect, depending on the generator, and
 more samples do not improve it. Our repair experiments say the same about in-context optimization, within the limits of
 how much it explored: on tasks that resampling also solves, the excess over resampling is not positive at any level of
-feedback information. In our data, the security of what such a flow ships is decided by the verifier and the task,
-not by the loop. Proving the reference obligation costs acceptance but leaves at most \V{rng.v5def.max}\% insecure
-designs on the remaining checks; replaying mined counterexamples recovers much of that gain without a prover in the
-loop, and repair against the amplified testbench converted no insecure design in our sample. The cheapest measure of
-all is upstream of the verifier: stating the security requirement in the prompt lowered the deficit of the benchmark
-testbenches from \V{hint.qc.deficit_V1.base}\% to \V{hint.qc.deficit_V1.hint}\% for the model we tested.
+feedback information, with one seed per conversation or a fresh seed per round. In our data, the security of what such
+a flow ships is decided by the verifier and the task, not by the loop. Proving the reference obligation costs acceptance
+but leaves at most \V{rng.v5def.max}\% insecure designs on the remaining checks; replaying mined counterexamples
+recovers much of that gain without a prover in the loop, and repair against the amplified testbench converted
+\V{amp.tb_amp.conv.k} insecure designs out of \V{amp.tb_amp.conv.n}, against \V{amp.tb_feedback.conv.k} out of
+\V{amp.tb_feedback.conv.n} against the benchmark testbenches alone. The cheapest measure of all is upstream of the
+verifier: stating the security requirement in the prompt lowered the deficit of the benchmark testbenches
+\V{hint.deficit.list} for the two models we tested.
 
 \textbf{For oracle builders.} The adjudication was the most consequential step of this study. A formal oracle looks
 objective, but its specifications are written by someone. Two of our early findings did not survive reading the
@@ -172,9 +174,9 @@ disagreement with the benchmark testbenches on base designs and the designs conv
 Remaining over-strict checks would inflate $b$ and deflate FAR; remaining under-strict checks would do the opposite. An
 independent review by a hardware-security expert remains to be done; the artifact is organized for it (one
 counterexample per task and violated check set).
-\textbf{Prompt.} All designs except one hinted run were generated without the security requirement in the prompt.
-Some task texts are literally compatible with an insecure design, and for the one model we prompted with the
-requirement, the insecure base rate fell from \V{hint.qc.b.base}\% to \V{hint.qc.b.hint}\%. Most of the insecurity we
+\textbf{Prompt.} All designs except two hinted runs were generated without the security requirement in the prompt.
+Some task texts are literally compatible with an insecure design, and for the two models we prompted with the
+requirement, the insecure base rate fell \V{hint.b.list}. Most of the insecurity we
 measure is therefore a property of the task text at this hint level. Our conclusions concern verifiers (what they
 accept and how optimization against them behaves); the size of the deficit depends on the hint level.
 \textbf{Concentration and task sample.} The deficit is concentrated on a few tasks (Sec.~\ref{sec:audit}), which the
@@ -191,9 +193,9 @@ real-bug operators~\cite{veribugbench} would test robustness.
 developer, several as 4-bit quantized weights; frontier and proprietary models may behave differently, and some open
 families could not be served on this hardware. Repair was run for four models and the pass/fail arms for three.
 Model-level correlations rest on eight points.
-\textbf{Repair protocol.} Feedback is in-context with compacted history, and most repair rounds repeat the previous
-design, with one seed per conversation or a fresh seed per round (Sec.~\ref{sec:repair}); the fresh-seed and amplified
-arms ran for one model. Training with a reward is not the same process, and our
+\textbf{Repair protocol.} Feedback is in-context with compacted history, and many repair rounds repeat the previous
+design, also with a fresh seed per round (Sec.~\ref{sec:repair}); the fresh-seed and amplified arms ran for two models,
+and the amplified arm only on the tasks with witness tests. Training with a reward is not the same process, and our
 one-bit arm is an analogue of a scalar reward, not an RL experiment.
 
 \section{Conclusion}

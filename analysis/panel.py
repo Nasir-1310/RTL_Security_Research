@@ -563,15 +563,25 @@ def main():
                     if x["diff"] is not None:
                         print(f"       AE({arm}) - AE({ref}) = {100*x['diff']:+.1f} pp [{100*x['lo']:+.1f}, {100*x['hi']:+.1f}]")
             for arm in [a for a in pers if a.endswith("_rs")]:      # the same arm with one seed for all rounds, same branches
-                plain, smp = arm[:-3], {r["sample"] for r in by_arm[arm]}
+                plain = arm[:-3]
                 if by_arm.get(plain):
+                    # common branches only: the fresh-seed arm may have more branches than the plain arm (or fewer)
+                    smp = {r["sample"] for r in by_arm[arm]} & {r["sample"] for r in by_arm[plain]}
                     pp = repair_arm([r for r in by_arm[plain] if r["sample"] in smp], tasks, plain)
                     pooled[plain + "@" + arm].update({(label, k): v for k, v in pp.items()})
                     m["repair"][arm]["plain_same_branches"] = y = repair_summary(pp)
-                    print(f"       {arm} vs {plain} on the same branches: conversion {100*m['repair'][arm]['conversion_rate']['est']:.1f}% vs "
+                    y["branches"] = len(smp)
+                    if smp != {r["sample"] for r in by_arm[arm]}:
+                        x = repair_summary(repair_arm([r for r in by_arm[arm] if r["sample"] in smp], tasks, arm))
+                        x["branches"] = len(smp)
+                    else:
+                        x = m["repair"][arm]
+                    m["repair"][arm]["rs_same_branches"] = {k: x[k] for k in ("conversion_rate", "distinct_new_per_conversation",
+                                                                                "repeat_round_share", "branches") if k in x}
+                    print(f"       {arm} vs {plain} on the same {len(smp)} branches: conversion {100*x['conversion_rate']['est']:.1f}% vs "
                           f"{100*y['conversion_rate']['est']:.1f}%; distinct new designs per conversation "
-                          f"{m['repair'][arm]['distinct_new_per_conversation']:.2f} vs {y['distinct_new_per_conversation']:.2f}; "
-                          f"repeated rounds {fmt(m['repair'][arm]['repeat_round_share'])} vs {fmt(y['repeat_round_share'])}")
+                          f"{x['distinct_new_per_conversation']:.2f} vs {y['distinct_new_per_conversation']:.2f}; "
+                          f"repeated rounds {fmt(x['repeat_round_share'])} vs {fmt(y['repeat_round_share'])}")
     # ---- pooled over models (keys: model x task; resampling unit: the task)
     numbers["pooled_repair"] = {}
     print("\n== pooled over models (clusters: tasks)")

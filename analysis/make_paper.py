@@ -70,6 +70,10 @@ def enum(parts):
     return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
 
 
+def enum_words(n):
+    return ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] if n < 10 else str(n)
+
+
 def rng(vals, signed=False):
     vals = [v for v in vals if v is not None]
     f = (lambda x: f"{100 * x:+.1f}") if signed else p1
@@ -480,10 +484,17 @@ def displacement(D):
         if sum(v.values()):
             txt += (f" Of the insecure designs that the amplified testbench accepts after repair, {v.get('same check as a witness, other stimulus', 0)} "
                     f"violate a check that a witness test covers, on another stimulus, and {v.get('check without a witness', 0)} a check without a witness:"
-                    " the stronger test moves some failures to scenarios it does not exercise.")
+                    " the stronger test moves a few failures to stimuli it does not exercise, far fewer than it removes.")
         else:
+            nm = len(D["models"])
             txt += (" No design that the amplified testbench accepts after repair is insecure, so in this sample the stronger test "
-                    "did not move the failures to scenarios it does not exercise; the sample is one model on the tasks with witness tests.")
+                    "did not move the failures to scenarios it does not exercise; the sample is "
+                    f"{'one model' if nm == 1 else enum_words(nm) + ' models'} on the tasks with witness tests.")
+        if len(D["models"]) > 1:
+            txt += " Per model: " + "; ".join(
+                f"{TEXNAME[m]} {int(dm['tb_amp']['insecure_converted']['k'])} of {int(dm['tb_amp']['insecure_converted']['n'])} "
+                f"against {int(dm['tb_feedback']['insecure_converted']['k'])} of {int(dm['tb_feedback']['insecure_converted']['n'])}"
+                for m, dm in D["models"].items() if "tb_amp" in dm and "tb_feedback" in dm) + "."
         K["amp.sentence"] = txt
 
 
@@ -716,56 +727,93 @@ def repair_extra(P):
 
 def fresh_seed(P):
     """rs.sentence: the testbench arms with a fresh seed in every repair round, against the same arms with one seed."""
-    parts = []
+    dn, rows, ae_pos = "distinct_new_per_conversation", [], False
     for m, dm in P["models"].items():
         rp = dm.get("repair", {})
         fb, sc = rp.get("tb_feedback_rs"), rp.get("tb_scalar_rs")
-        if not fb:
+        if not fb or not fb.get("plain_same_branches"):
             continue
-        y = fb.get("plain_same_branches")
-        s = (f"With a fresh seed in every round ({TEXNAME[m]}, {fb['branches']} branches), a conversation with test logs produces "
-             f"{fb['distinct_new_per_conversation']:.2f} new designs instead of {y['distinct_new_per_conversation']:.2f}, "
-             f"{p1(fb['repeat_round_share']['est'])}% of the rounds repeat the previous design instead of {p1(y['repeat_round_share']['est'])}%, "
-             f"and {p1(fb['conversion_rate']['est'])}% of the rejected first attempts are converted instead of {p1(y['conversion_rate']['est'])}%")
+        y, x = fb["plain_same_branches"], fb.get("rs_same_branches", fb)
+        z = w = None
         if sc and sc.get("plain_same_branches"):
-            z = sc["plain_same_branches"]
-            s += f" ({p1(sc['conversion_rate']['est'])}% instead of {p1(z['conversion_rate']['est'])}% with one bit)"
-        s += (f". The adaptive excess is ${sp(fb['ae'])}$ points (CI ${sp(fb['lo'])}$ to ${sp(fb['hi'])}$) with test logs"
-              if fb.get("ae") is not None else "")
-        if sc and sc.get("ae") is not None:
-            s += f" and ${sp(sc['ae'])}$ (CI ${sp(sc['lo'])}$ to ${sp(sc['hi'])}$) with one bit"
-        parts.append(s + ".")
-    if parts:
-        parts.append("A fresh seed hardly changes how much a conversation explores: the repetition comes from the model, which "
+            z, w = sc["plain_same_branches"], sc.get("rs_same_branches", sc)
+        rows.append((m, x, y, w, z))
+        ae_pos |= any(rp.get(a, {}).get("lo") is not None and rp[a]["lo"] > 0 for a in ("tb_feedback_rs", "tb_scalar_rs", "tb_passfail_rs"))
+    K["rs.available"] = "yes" if rows else "no"
+    if not rows:
+        K["rs.sentence"] = ("Repeating the arms with a fresh seed per round is part of our released configuration; at the time of "
+                            "writing its results were not available, and the conclusions of this section are conditional on this "
+                            "limited exploration.")
+        return
+    pc = lambda d, k="conversion_rate": p1(d[k]["est"])
+    s = ("With a fresh seed in every round, a conversation with test logs produces "
+         + enum(f"{x[dn]:.2f} new designs instead of {y[dn]:.2f} for {TEXNAME[m]} ({y['branches']} common branches), with "
+                f"{pc(x, 'repeat_round_share')}% instead of {pc(y, 'repeat_round_share')}% of the rounds repeating the previous design"
+                for m, x, y, w, z in rows)
+         + "; the share of rejected first attempts that are converted changes "
+         + enum(f"from {pc(y)}% to {pc(x)}%" for m, x, y, w, z in rows))
+    if all(w for *_, w, z in rows):
+        s += " (with one bit, " + enum(f"from {pc(z)}% to {pc(w)}%" for *_, w, z in rows) + ")"
+    parts = [s + "."]
+    pr = P.get("pooled_repair", {})
+    arms = [(a, lab) for a, lab in (("tb_feedback_rs", "with test logs"), ("tb_scalar_rs", "with one bit"),
+                                     ("tb_passfail_rs", "with the failing suite")) if pr.get(a, {}).get("ae") is not None]
+    if arms:
+        first = True
+        segs = []
+        for a, lab in arms:
+            d = pr[a]
+            segs.append(f"${sp(d['ae'])}$ points (CI ${sp(d['lo'])}$ to ${sp(d['hi'])}$) {lab}" if first else
+                        f"${sp(d['ae'])}$ (CI ${sp(d['lo'])}$ to ${sp(d['hi'])}$) {lab}")
+            first = False
+        parts.append(("Pooled over the two models" if len(rows) == 2 else ("For this model" if len(rows) == 1 else "Pooled over the models"))
+                     + ", the adaptive excess with a fresh seed is " + enum(segs) + ".")
+    gain = [x[dn] - y[dn] for m, x, y, w, z in rows]
+    if max(abs(g) for g in gain) < 0.35:
+        parts.append(("A fresh seed hardly changes" if len(rows) == 1 else "For each model, a fresh seed hardly changes")
+                     + " how much a conversation explores: the repetition comes from the model, which "
                      "answers the same prompt with the same design, not from our choice of seed.")
-    K["rs.sentence"] = " ".join(parts) if parts else (
-        "Repeating the arms with a fresh seed per round is part of our released configuration; at the time of writing its "
-        "results were not available, and the conclusions of this section are conditional on this limited exploration.")
-    K["rs.available"] = "yes" if parts else "no"
+    else:
+        more = [TEXNAME[m] for (m, *_), g in zip(rows, gain) if g >= 0.35]
+        parts.append(f"A fresh seed makes {enum(more)} explore more, but the repetition remains substantial"
+                     + ("" if ae_pos else ", and no testbench arm with a fresh seed has a positive adaptive excess for either model, "
+                        "so the conclusions of this section do not rest on the limited exploration of the arms with one seed") + ".")
+    K["rs.sentence"] = " ".join(parts)
 
 
 def hinted(P):
     """hint.paragraph: base samples with the security requirement stated in the prompt (strategy obligation_hint)."""
-    parts = []
-    for m, dm in P["models"].items():
-        h = dm.get("hint")
-        if not h:
-            continue
-        d = h["minus_base"]
-        f = lambda x: f"{p1(x['b'])}% to {p1(x['a'])}% (difference ${sp(x['diff'])}$ points, CI ${sp(x['lo'])}$ to ${sp(x['hi'])}$)"
-        txt = (f"We repeated the base samples of {TEXNAME[m]} with the reference obligation appended to the prompt ({h['samples']:,} samples). "
-               f"On the same tasks, "
-               f"the functional pass rate changes from {f(d['F'])}, the insecure base rate from {f(d['b'])}, the natural FAR from {f(d['FAR'])}, "
-               f"and the deficit of the benchmark testbenches from {f(d['deficit_V1'])}.")
-        parts.append(txt)
+    rows = [(m, dm["hint"]) for m, dm in P["models"].items() if dm.get("hint")]
+    for m, h in rows:
         k = SHORT[m]
         for name in ("F", "b", "FAR", "deficit_V1"):
-            x = d[name]
+            x = h["minus_base"][name]
             if x["diff"] is not None:
                 K[f"hint.{k}.{name}.base"], K[f"hint.{k}.{name}.hint"] = p1(x["b"]), p1(x["a"])
                 K[f"hint.{k}.{name}.diff"] = f"{100 * x['diff']:+.1f}"
-    K["hint.paragraph"] = (r"\textbf{With the requirement in the prompt.} " + " ".join(parts)) if parts else ""
-    K["hint.available"] = "yes" if parts else "no"
+    K["hint.available"] = "yes" if rows else "no"
+    K["hint.models"] = str(len(rows))
+    if not rows:
+        K["hint.paragraph"] = ""
+        return
+    ab = lambda x: f"{p1(x['b'])}% to {p1(x['a'])}%"
+    ci = lambda x: f"difference ${sp(x['diff'])}$ points, CI ${sp(x['lo'])}$ to ${sp(x['hi'])}$"
+
+    def clause(name):
+        if len(rows) == 1:
+            x = rows[0][1]["minus_base"][name]
+            return f"{ab(x)} ({ci(x)})"
+        return enum(f"{'' if i == 0 else 'from '}{ab(h['minus_base'][name])} for {TEXNAME[m]} ({ci(h['minus_base'][name])})"
+                    for i, (m, h) in enumerate(rows))
+    n = sorted({h["samples"] for _, h in rows})
+    txt = (f"We repeated the base samples of {enum(TEXNAME[m] for m, _ in rows)} with the reference obligation appended to the "
+           f"prompt ({n[0]:,} samples{' per model' if len(rows) > 1 else ''}). On the same tasks, the insecure base rate changes from "
+           f"{clause('b')}; the deficit of the benchmark testbenches from {clause('deficit_V1')}; the natural FAR from "
+           f"{clause('FAR')}; and the functional pass rate from {clause('F')}.")
+    K["hint.paragraph"] = r"\textbf{With the requirement in the prompt.} " + txt
+    # compact list for abstract and discussion: '10.5% to 2.4% and 18.0% to 5.1%'
+    K["hint.deficit.list"] = enum("from " + ab(h["minus_base"]["deficit_V1"]) for _, h in rows)
+    K["hint.b.list"] = enum("from " + ab(h["minus_base"]["b"]) for _, h in rows)
 
 
 def robust(R):

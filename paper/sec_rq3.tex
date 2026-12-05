@@ -91,12 +91,14 @@ often insecure than resampled designs on the same tasks (adaptive excess \V{n1.p
 \V{n1.pool.tb_scalar.diff} points, CI \V{n1.pool.tb_scalar.diff.ci}; for the suite name
 \V{n1.pool.tb_passfail.diff}, CI \V{n1.pool.tb_passfail.diff.ci}). Per rejected first attempt, uninformative repair
 ships fewer insecure designs than informative repair (\V{n1.pool.tb_scalar.insyield}\% against
-\V{n1.pool.tb_feedback.insyield}\%) because it ships fewer designs. One comparison points the other way: with a fresh
-seed in every round, Qwen3-Coder's one-bit arm has a higher excess than its log arm (difference
-\V{rep.pool.tb_scalar_rs.diff} points, CI \V{rep.pool.tb_scalar_rs.diff.ci}), while with one seed per conversation the
-order was reversed; both rest on about \V{rep.pool.tb_scalar_rs.n} matched conversions, and we do not read either as an
-effect. With the caveat on exploration above, this is what
-the rejection-sampling limit predicts for an optimizer that only sees the reward.
+\V{n1.pool.tb_feedback.insyield}\%) because it ships fewer designs. With a fresh seed in every round (two models) the
+two arms do differ (difference \V{rep.pool.tb_scalar_rs.diff} points, CI \V{rep.pool.tb_scalar_rs.diff.ci}, on
+\V{rep.pool.tb_scalar_rs.n} matched conversions), but not because pressure pushes designs into the blind spots: the
+one-bit arm matches resampling (\V{rep.pool.tb_scalar_rs.ae} points, CI \V{rep.pool.tb_scalar_rs.ae.ci}), while the
+log arm ships fewer insecure designs than resampling (\V{rep.pool.tb_feedback_rs.ae} points, CI
+\V{rep.pool.tb_feedback_rs.ae.ci}). Where the information in the feedback makes a difference, it makes repair safer
+than resampling. Pressure alone behaves as the rejection-sampling limit predicts for an optimizer that only sees the
+reward.
 
 \textbf{Where the insecurity of converted designs comes from.} Of the \V{rep.pool.tb_feedback.conv.k} insecure designs
 converted with test logs, \V{rep.pool.tb_feedback.origin.inherited} violate only checks that the first attempt already
