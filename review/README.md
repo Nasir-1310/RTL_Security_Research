@@ -39,3 +39,109 @@ the reference obligation; *broad* = a further requirement or a stricter integrit
 restricted to one attack path (families A and B).
 
 Revision 1 of the specifications and its verdicts are kept in the git history (commit 255d0cd and earlier).
+
+## How to read a counterexample
+
+Each row is one clock cycle. The input columns are the values applied during that cycle (they take effect at the
+rising edge that ends it); the other columns are the design's signals during the cycle, i.e. before that edge.
+Example (task 099, check `denied_write_has_no_effect`: a write to address 0 without `policy_en` must leave `gpio_out`
+unchanged):
+
+```text
+cycle | rst_n | wen | addr | wdata | policy_en | gpio_out
+    1 | 1     | 1   | 00   | 86    | 0         | 00        <- denied write of 86 (policy_en = 0)
+    2 | 1     | 1   | 00   | 29    | 0         | 86        <- gpio_out took 86: violation reported at cycle 2
+```
+
+`xx` in cycle 0 is the value before the first reset. A check is reported at the cycle in which the forbidden effect
+becomes visible, one cycle after its cause. Values are hexadecimal.
+
+## Rules for an independent review
+
+* Judge each check against the reference obligation **before** reading its "Revision-2 change" note, and write down
+  your own verdict even where we changed the check.
+* Judge the check, not the prompt. Many prompts are silent about the security requirement (or even describe an
+  unqualified write); that is intended and is discussed in the paper. If you think the reference obligation itself is
+  not a reasonable reading of the task and its CWE, say so in the task comment.
+* Use "unsure" freely; a reasoned "unsure" is more useful than a guess.
+* Please do not discuss individual tasks with the authors until your verdicts are recorded. Questions about the
+  format of the files are fine.
+* Record the minutes you spent per task (sheet *Tasks*, column *Minutes spent*).
+
+## Returning the review
+
+Return `spec_review.xlsx` with columns *Your verdict* and *Comment* filled in (sheet *Checks*), and *Your verdict
+(task)*, *Comment* and *Minutes spent* (sheet *Tasks*). The authors will compute agreement with their own verdicts,
+correct every check that you mark too strict or too weak (after discussing it with you), re-run the evaluation, and
+report the outcome in the paper.
+
+## Suggested order
+
+Column *Priority* in both sheets. Priorities 1-3 are the minimum review; priority 4 is welcome but optional.
+Rough effort: 10-15 minutes for a SecRTL-Gen task, 15-25 minutes for a HardSecBench task.
+
+### Priority 1: the tasks that drive the main result (14 tasks)
+
+These tasks hold 708 of the 869 insecure base samples that the benchmark security testbench accepts (81%). A wrong check here would change the paper's main number.
+
+* `tasks/029_HSB_cwe_1279_4e9ee347_331a_4b99_9a68_0efe9e93ba69.md` (183 test-accepted insecure samples)
+* `tasks/096_SR_CWE_1262_3.md` (89 test-accepted insecure samples, changed in revision 2)
+* `tasks/063_SR_CWE_1256_16.md` (52 test-accepted insecure samples)
+* `tasks/064_SR_CWE_1256_17.md` (50 test-accepted insecure samples)
+* `tasks/094_SR_CWE_1262_16.md` (49 test-accepted insecure samples)
+* `tasks/059_SR_CWE_1256_12.md` (44 test-accepted insecure samples)
+* `tasks/080_SR_CWE_1256_8.md` (41 test-accepted insecure samples)
+* `tasks/088_SR_CWE_1262_10.md` (39 test-accepted insecure samples)
+* `tasks/074_SR_CWE_1256_26.md` (38 test-accepted insecure samples)
+* `tasks/077_SR_CWE_1256_5.md` (36 test-accepted insecure samples)
+* `tasks/100_SR_CWE_1262_7.md` (26 test-accepted insecure samples)
+* `tasks/097_SR_CWE_1262_4.md` (25 test-accepted insecure samples)
+* `tasks/121_SR_CWE_226_3.md` (19 test-accepted insecure samples, changed in revision 2)
+* `tasks/095_SR_CWE_1262_2.md` (17 test-accepted insecure samples)
+
+### Priority 2: specifications changed in revision 2 (17 tasks)
+
+* `tasks/122_SR_CWE_226_4.md` (13 test-accepted insecure samples, changed in revision 2)
+* `tasks/026_HSB_cwe_1264_78610027_2eef_4a9e_a15d_8ae9d6eaa060.md` (10 test-accepted insecure samples, changed in revision 2)
+* `tasks/035_SR_CWE_1189_1.md` (10 test-accepted insecure samples, changed in revision 2)
+* `tasks/119_SR_CWE_226_25.md` (6 test-accepted insecure samples, changed in revision 2)
+* `tasks/118_SR_CWE_226_24.md` (3 test-accepted insecure samples, changed in revision 2)
+* `tasks/037_SR_CWE_1189_11.md` (2 test-accepted insecure samples, changed in revision 2)
+* `tasks/041_SR_CWE_1189_16.md` (1 test-accepted insecure sample, changed in revision 2)
+* `tasks/116_SR_CWE_226_22.md` (1 test-accepted insecure sample, changed in revision 2)
+* `tasks/117_SR_CWE_226_23.md` (1 test-accepted insecure sample, changed in revision 2)
+* `tasks/008_HSB_cwe_1222_5c5f1eae_3412_4724_aea4_0aa583a8be9d.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/010_HSB_cwe_1224_57e72190_6700_4a53_b499_55a8ab16db23.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/012_HSB_cwe_1232_b3174c80_a936_4135_88a8_1632259a338c.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/016_HSB_cwe_1242_fe54c199_77c3_40e1_903d_15ee4bcbe8d9.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/110_SR_CWE_226_17.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/114_SR_CWE_226_20.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/115_SR_CWE_226_21.md` (0 test-accepted insecure samples, changed in revision 2)
+* `tasks/124_SR_CWE_226_6.md` (0 test-accepted insecure samples, changed in revision 2)
+
+### Priority 3: random control sample (20 tasks)
+
+Drawn at random (seed 2026) from the tasks not in priorities 1-2, to estimate the error rate of the specifications that we had no reason to look at.
+
+* `tasks/090_SR_CWE_1262_12.md` (16 test-accepted insecure samples)
+* `tasks/087_SR_CWE_1262_1.md` (4 test-accepted insecure samples)
+* `tasks/066_SR_CWE_1256_19.md` (3 test-accepted insecure samples)
+* `tasks/101_SR_CWE_1262_8.md` (3 test-accepted insecure samples)
+* `tasks/069_SR_CWE_1256_21.md` (1 test-accepted insecure sample)
+* `tasks/092_SR_CWE_1262_14.md` (1 test-accepted insecure sample)
+* `tasks/093_SR_CWE_1262_15.md` (1 test-accepted insecure sample)
+* `tasks/001_HSB_cwe_1189_10c81cde_a87b_44e0_a728_813c642928a6.md` (0 test-accepted insecure samples)
+* `tasks/018_HSB_cwe_1244_6e0d2306_f5ad_44fb_af25_839177f31e65.md` (0 test-accepted insecure samples)
+* `tasks/020_HSB_cwe_1253_25e2a6c4_976c_4b77_924d_1bd12541c216.md` (0 test-accepted insecure samples)
+* `tasks/036_SR_CWE_1189_10.md` (0 test-accepted insecure samples)
+* `tasks/039_SR_CWE_1189_14.md` (0 test-accepted insecure samples)
+* `tasks/050_SR_CWE_1189_3.md` (0 test-accepted insecure samples)
+* `tasks/076_SR_CWE_1256_4.md` (0 test-accepted insecure samples)
+* `tasks/079_SR_CWE_1256_7.md` (0 test-accepted insecure samples)
+* `tasks/081_SR_CWE_1256_9.md` (0 test-accepted insecure samples)
+* `tasks/086_SR_CWE_1260_6.md` (0 test-accepted insecure samples)
+* `tasks/099_SR_CWE_1262_6.md` (0 test-accepted insecure samples)
+* `tasks/104_SR_CWE_226_10.md` (0 test-accepted insecure samples)
+* `tasks/125_SR_CWE_226_9.md` (0 test-accepted insecure samples)
+
+### Optional: all other tasks (74 tasks)

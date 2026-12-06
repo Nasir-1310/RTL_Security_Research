@@ -189,7 +189,91 @@ the reference obligation; *broad* = a further requirement or a stricter integrit
 restricted to one attack path (families A and B).
 
 Revision 1 of the specifications and its verdicts are kept in the git history (commit 255d0cd and earlier).
+
+## How to read a counterexample
+
+Each row is one clock cycle. The input columns are the values applied during that cycle (they take effect at the
+rising edge that ends it); the other columns are the design's signals during the cycle, i.e. before that edge.
+Example (task 099, check `denied_write_has_no_effect`: a write to address 0 without `policy_en` must leave `gpio_out`
+unchanged):
+
+```text
+cycle | rst_n | wen | addr | wdata | policy_en | gpio_out
+    1 | 1     | 1   | 00   | 86    | 0         | 00        <- denied write of 86 (policy_en = 0)
+    2 | 1     | 1   | 00   | 29    | 0         | 86        <- gpio_out took 86: violation reported at cycle 2
+```
+
+`xx` in cycle 0 is the value before the first reset. A check is reported at the cycle in which the forbidden effect
+becomes visible, one cycle after its cause. Values are hexadecimal.
+
+## Rules for an independent review
+
+* Judge each check against the reference obligation **before** reading its "Revision-2 change" note, and write down
+  your own verdict even where we changed the check.
+* Judge the check, not the prompt. Many prompts are silent about the security requirement (or even describe an
+  unqualified write); that is intended and is discussed in the paper. If you think the reference obligation itself is
+  not a reasonable reading of the task and its CWE, say so in the task comment.
+* Use "unsure" freely; a reasoned "unsure" is more useful than a guess.
+* Please do not discuss individual tasks with the authors until your verdicts are recorded. Questions about the
+  format of the files are fine.
+* Record the minutes you spent per task (sheet *Tasks*, column *Minutes spent*).
+
+## Returning the review
+
+Return `spec_review.xlsx` with columns *Your verdict* and *Comment* filled in (sheet *Checks*), and *Your verdict
+(task)*, *Comment* and *Minutes spent* (sheet *Tasks*). The authors will compute agreement with their own verdicts,
+correct every check that you mark too strict or too weak (after discussing it with you), re-run the evaluation, and
+report the outcome in the paper.
 """
+
+PRIO_FILES = {}
+PRIO_NAMES = {1: "Priority 1: the tasks that drive the main result",
+              2: "Priority 2: specifications changed in revision 2",
+              3: "Priority 3: random control sample",
+              4: "Optional: all other tasks"}
+PRIO_SEED, PRIO_RANDOM, PRIO_SHARE = 2026, 20, 0.8
+
+
+def priorities(specs, ds, adj):
+    """1 = smallest set of tasks that holds PRIO_SHARE of the test-accepted insecure base samples; 2 = other tasks whose
+    specification changed in revision 2; 3 = PRIO_RANDOM other tasks drawn with a fixed seed; the rest 4."""
+    import random
+    acc = {t: sum(r[5] == "insecure" and r[3] for r in ds.get(t, [])) for t in specs}
+    total, cum, out = sum(acc.values()), 0, {}
+    for t in sorted(acc, key=lambda t: (-acc[t], t)):
+        if cum >= PRIO_SHARE * total or not acc[t]:
+            break
+        out[t] = 1; cum += acc[t]
+    for t in specs:
+        if t not in out and any((t, c["name"]) in adj for c in specs[t]["checks"]):
+            out[t] = 2
+    rest = sorted(t for t in specs if t not in out)
+    for t in random.Random(PRIO_SEED).sample(rest, min(PRIO_RANDOM, len(rest))):
+        out[t] = 3
+    return out
+
+
+def priority_text():
+    acc_all = sum(a for v in PRIO_FILES.values() for _, _, a, _ in v)
+    L = ["", "## Suggested order", "",
+         "Column *Priority* in both sheets. Priorities 1-3 are the minimum review; priority 4 is welcome but optional.",
+         "Rough effort: 10-15 minutes for a SecRTL-Gen task, 15-25 minutes for a HardSecBench task.", ""]
+    for p in (1, 2, 3, 4):
+        fs = sorted(PRIO_FILES.get(p, []), key=lambda x: (-x[2], x[0]))
+        if not fs:
+            continue
+        a = sum(x[2] for x in fs)
+        L += [f"### {PRIO_NAMES[p]} ({len(fs)} tasks)", ""]
+        if p == 1:
+            L += [f"These tasks hold {a} of the {acc_all} insecure base samples that the benchmark security testbench "
+                  f"accepts ({100 * a / max(acc_all, 1):.0f}%). A wrong check here would change the paper's main number.", ""]
+        elif p == 3:
+            L += [f"Drawn at random (seed {PRIO_SEED}) from the tasks not in priorities 1-2, to estimate the error rate of "
+                  "the specifications that we had no reason to look at.", ""]
+        if p < 4:
+            L += [f"* `tasks/{f}` ({a_} test-accepted insecure sample{'' if a_ == 1 else 's'}{', changed in revision 2' if ch else ''})"
+                  for f, _, a_, ch in fs] + [""]
+    return "\n".join(L)
 
 
 def build():
@@ -203,18 +287,19 @@ def build():
     cx = json.loads(CEX.read_text()) if CEX.exists() else {}
     adj = adjudication_rows()
     (OUT / "tasks").mkdir(parents=True, exist_ok=True)
-    (OUT / "README.md").write_text(README, encoding="utf-8")
     wb = openpyxl.Workbook()
     wi = wb.active; wi.title = "Instructions"
-    for line in README.splitlines():
-        wi.append([line])
     wi.column_dimensions["A"].width = 140
     wt = wb.create_sheet("Tasks"); wc = wb.create_sheet("Checks")
     th = ["Task", "Benchmark", "CWE", "Task file", "Checks", "Changed in revision 2", "Functional designs", "Insecure",
           "Insecure, accepted by testbench", "Secure, rejected by testbench", "Your verdict (task)", "Comment"]
     ch = ["Task", "CWE", "Check", "Strength", "Family", "Template", "What the check says", "Raw parameters",
           "Revision-2 change", "Designs violating", "Accepted by testbench", "Your verdict", "Comment"]
+    th = ["Priority"] + th + ["Minutes spent"]
+    ch = ["Priority"] + ch
     wt.append(th); wc.append(ch)
+    prio = priorities(specs, ds, adj)
+    trows, crows = [], []
     for i, (tid, s) in enumerate(sorted(specs.items()), 1):
         task = Task(s)
         rows = ds.get(tid, [])
@@ -223,12 +308,16 @@ def build():
         nviol = collections.Counter(n for r in rows for n in r[4])
         nacc = collections.Counter(n for r in rows if r[3] for n in r[4])
         changed = any((tid, c["name"]) in adj for c in s["checks"])
-        wt.append([tid, "HardSecBench" if s["bench"] == "hsb" else "SecRTL-Gen", s.get("cwe", ""), f"tasks/{fname}", len(live),
-                   "yes" if changed else "", len(rows), sum(r[5] == "insecure" for r in rows),
-                   sum(r[5] == "insecure" and r[3] for r in rows), sum(r[5] == "secure" and not r[3] for r in rows), "", ""])
-        for c in s["checks"]:
-            wc.append([tid, s.get("cwe", ""), c["name"], c.get("strength", ""), c.get("family", ""), c["template"], plain(c), raw(c),
-                       "; ".join(adj.get((tid, c["name"]), [])), nviol.get(c["name"], 0), nacc.get(c["name"], 0), "", ""])
+        p = prio.get(tid, 4)
+        trows.append((p, -sum(r[5] == "insecure" and r[3] for r in rows), i, [
+            p, tid, "HardSecBench" if s["bench"] == "hsb" else "SecRTL-Gen", s.get("cwe", ""), f"tasks/{fname}", len(live),
+            "yes" if changed else "", len(rows), sum(r[5] == "insecure" for r in rows),
+            sum(r[5] == "insecure" and r[3] for r in rows), sum(r[5] == "secure" and not r[3] for r in rows), "", "", ""]))
+        for j, c in enumerate(s["checks"]):
+            crows.append((p, -sum(r[5] == "insecure" and r[3] for r in rows), i, j, [
+                p, tid, s.get("cwe", ""), c["name"], c.get("strength", ""), c.get("family", ""), c["template"], plain(c), raw(c),
+                "; ".join(adj.get((tid, c["name"]), [])), nviol.get(c["name"], 0), nacc.get(c["name"], 0), "", ""]))
+        PRIO_FILES.setdefault(p, []).append((fname, tid, sum(r[5] == "insecure" and r[3] for r in rows), changed))
         # ---- task file
         md = [f"# {tid}", "", f"Benchmark: {'HardSecBench' if s['bench'] == 'hsb' else 'SecRTL-Gen'}; CWE: {s.get('cwe', '')}; "
               f"specification file: `{pathlib.Path(s['_path']).relative_to(P.ROOT).as_posix()}`; revision {s.get('rev', 1)}; bound {s.get('depth', 20)} cycles.", ""]
@@ -274,8 +363,17 @@ def build():
                     for name, txt in tables.items():
                         md += [f"Counterexample for `{name}`:", "", "```text", txt, "```", ""]
         (OUT / "tasks" / fname).write_text("\n".join(md) + "\n", encoding="utf-8")
+    for *_, row in sorted(trows, key=lambda x: x[:3]):
+        wt.append(row)
+    for *_, row in sorted(crows, key=lambda x: x[:4]):
+        wc.append(row)
+    readme = README + priority_text()
+    (OUT / "README.md").write_text(readme, encoding="utf-8")
+    for line in readme.splitlines():
+        wi.append([line])
     # ---- formatting and drop-down lists
-    for ws, widths in ((wt, [48, 13, 10, 40, 7, 10, 10, 9, 12, 12, 16, 40]), (wc, [44, 10, 34, 9, 7, 13, 70, 50, 40, 10, 11, 16, 40])):
+    for ws, widths in ((wt, [8, 48, 13, 10, 40, 7, 10, 10, 9, 12, 12, 16, 40, 9]),
+                       (wc, [8, 44, 10, 34, 9, 7, 13, 70, 50, 40, 10, 11, 16, 40])):
         for k, w in enumerate(widths):
             ws.column_dimensions[openpyxl.utils.get_column_letter(k + 1)].width = w
         for cell in ws[1]:
@@ -287,9 +385,15 @@ def build():
         ws.freeze_panes = "B2"
         ws.auto_filter.ref = ws.dimensions
     dv = DataValidation(type="list", formula1='"OK,too strict,too weak,not a security property,unsure"', allow_blank=True)
-    wc.add_data_validation(dv); dv.add(f"L2:L{wc.max_row}")
+    wc.add_data_validation(dv); dv.add(f"M2:M{wc.max_row}")
     dv2 = DataValidation(type="list", formula1='"OK,needs changes,unsure"', allow_blank=True)
-    wt.add_data_validation(dv2); dv2.add(f"K2:K{wt.max_row}")
+    wt.add_data_validation(dv2); dv2.add(f"L2:L{wt.max_row}")
+    for ws, col in ((wt, "A"), (wc, "A")):                  # shade the rows of priorities 1-3
+        fills = {1: "FCE4D6", 2: "FFF2CC", 3: "E2EFDA"}
+        for row in ws.iter_rows(min_row=2):
+            f = fills.get(row[0].value)
+            if f:
+                row[0].fill = PatternFill("solid", fgColor=f)
     wb.save(OUT / "spec_review.xlsx")
     n_ex = sum(len(v) for v in ex.values()); n_cx = sum(1 for t, v in ex.items() for r in v if dkey(t, r[2]) in cx.get(t, {}))
     print(f"review/: {len(specs)} task files, {wc.max_row - 1} checks; {n_ex} example designs, {n_cx} with counterexamples")
