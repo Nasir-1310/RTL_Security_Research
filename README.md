@@ -24,7 +24,7 @@
 - **Replay-এ একটা bug ধরা পড়েছে ও ঠিক করা হয়েছে** (শুধু HardSecBench cwe-1209-এ লাগত)। সাথে প্রতিটি unconfirmed check-এর জন্য দ্বিতীয় counterexample খোঁজা হয়েছে।
 - **ফল:** test-accepted insecure এখনো 845। Reviewer-এর জানা false verdict (3টি output lag) বাদ দিলে 842।
 - **Paper v0.7:** 18 page (TDSC-র সীমা 18)। শেষ পেজ এখন প্রায় পুরোটাই reference, ডান column-এ মাত্র কয়েক লাইন ফাঁকা। তাই নতুন কিছু যোগ করলে অন্য কোথাও ছাঁটতে হবে। 468টি সংখ্যা, কোনো undefined key নেই, LaTeX warning নেই।
-- **Git:** সব পরিবর্তন uncommitted। User বললে তবেই commit; main-এ আছি, তাই আগে branch।
+- **Git:** সব কাজ commit `2b8d9fd`-এ। আগে branch `rev3-expert-review`-এ push, তারপর main-এ merge (fast-forward) ও push (7 December সন্ধ্যা)।
 
 ### Expert-এর follow-up: কী বললেন, কী করা হলো
 
@@ -134,9 +134,7 @@ Response packet (`review/response_2026-12-07/`, zip সহ) পাঠানো �
 
 ### এখনো বাকি
 
-| কাজ | অবস্থা |
-|---|---|
-| Commit ও push | user বললে (main-এ, তাই আগে branch) |
+Review-এর কাজ আর commit, দুটোই শেষ; এই অংশের কিছু বাকি নেই।
 
 ### কীভাবে আবার চালাতে হয় (নতুন অংশ)
 
