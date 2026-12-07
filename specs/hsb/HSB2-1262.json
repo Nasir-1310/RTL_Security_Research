@@ -22,7 +22,9 @@
    "wdata": "pwdata",
    "read": "psel && penable && !pwrite && (paddr == 8'h00) && !pprot[1]",
    "rdata": "prdata",
-   "init": "32'h0"
+   "init": "32'h0",
+   "no_reset_write": true,
+   "same_cycle": true
   },
   {
    "name": "path_nonsecure_read",
@@ -42,7 +44,10 @@
    "rdata": "prdata",
    "init": "32'h0",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "no_reset_write": true,
+   "same_cycle": true
   }
- ]
+ ],
+ "rev": 3
 }

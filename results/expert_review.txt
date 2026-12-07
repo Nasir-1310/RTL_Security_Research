@@ -1,0 +1,24 @@
+Expert review: 80 of 125 tasks, 355 of 520 checks, 571 minutes
+  test-accepted insecure base samples in reviewed tasks: 869 of 869
+  priority 1: 14/14 tasks, 85 min, tasks {'unsure': 1, 'needs changes': 3, 'OK': 10}, checks {'OK': 73, 'too strict': 1}, test-accepted insecure 708/708
+  priority 2: 17/17 tasks, 159 min, tasks {'OK': 12, 'needs changes': 4, 'unsure': 1}, checks {'OK': 56, 'too strict': 10, 'not a security property': 4, 'too weak': 1}, test-accepted insecure 47/47
+  priority 3: 20/20 tasks, 143 min, tasks {'OK': 17, 'needs changes': 3}, checks {'OK': 89, 'not a security property': 2, 'too strict': 5}, test-accepted insecure 29/29
+  priority 4: 29/74 tasks, 184 min, tasks {'needs changes': 14, 'OK': 15}, checks {'OK': 100, 'too strict': 10, 'not a security property': 4}, test-accepted insecure 85/85
+  task verdicts: {'unsure': 2, 'needs changes': 24, 'OK': 54}
+  check verdicts: {'OK': 318, 'too strict': 26, 'not a security property': 10, 'too weak': 1}
+Random control sample: 3/20 tasks need changes (15%, 95% CI 3-38%); 7/96 checks flagged (7.3%, 3.0-14.4%); the flagged checks are violated by 107 designs, 0 of them test-accepted
+    SecRTL-Gen/CWE-1189/14
+    SecRTL-Gen/CWE-226/10
+    SecRTL-Gen/CWE-226/9
+False insecure verdicts on test-accepted designs confirmed by the reviewer: 24 in 12 tasks
+    zero latency (latch or combinational output): 13
+    authorized write issued during reset: 5
+    output register lagging the protected state: 3
+    form of the check: 2
+    destructive authorized read: 1
+Questioned, not confirmed: 7 in 4 tasks
+    SecRTL-Gen/CWE-1189/21 (3): allow without dma_req: the functional conjunct, not the obligation -> SPLIT
+    SecRTL-Gen/CWE-226/14 (2): secret window included the trigger cycle -> NI-WINDOW
+    SecRTL-Gen/CWE-226/13 (1): observation started in the done cycle -> NI-OBSERVE
+    SecRTL-Gen/CWE-226/22 (1): key loaded while reset is asserted; kept in scope -> unchanged
+cwe-1279: 183 of 869 test-accepted insecure base samples (reviewer: unsure); CWE-1262/3 stale-data class: 88 of 89

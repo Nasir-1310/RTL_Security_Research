@@ -131,6 +131,13 @@ def _hsb_messages(case):
     return [{"role": "system", "content": _HSB_SYSTEM}, {"role": "user", "content": "\n".join(parts)}]
 
 
+@functools.lru_cache(None)
+def cwe_name(cwe):
+    """CWE name as HardSecBench's data give it (covers the CWEs of both benchmarks); '' if unknown."""
+    d = json.load(open(HSB_DATA / "result_filtered.json"))
+    return d["cwes"].get(cwe.upper(), {}).get("cwe_name", "")
+
+
 def hsb_security_requirements(case):
     return _hsb_meta()[case.split("/")[-1]].get("security_requirements", [])
 

@@ -1,0 +1,247 @@
+{
+ "reviewer1": "review/spec_review_updated.xlsx",
+ "reviewer2": "review/spec_review_20_returned.xlsx",
+ "missing": {
+  "tasks": [],
+  "checks": []
+ },
+ "time2_recorded": 10.7,
+ "hours2": [
+  3,
+  5
+ ],
+ "task_full": {
+  "n": 20,
+  "agreement": 0.75,
+  "kappa": 0.13793103448275873,
+  "agreement_ci": [
+   0.55,
+   0.9
+  ],
+  "kappa_ci": [
+   -0.230769230769231,
+   0.659090909090909
+  ],
+  "table": {
+   "needs changes | needs changes": 1,
+   "needs changes | ok": 2,
+   "ok | needs changes": 3,
+   "ok | ok": 14
+  }
+ },
+ "task_flag": {
+  "n": 20,
+  "agreement": 0.75,
+  "kappa": 0.13793103448275873,
+  "agreement_ci": [
+   0.55,
+   0.9
+  ],
+  "kappa_ci": [
+   -0.230769230769231,
+   0.659090909090909
+  ],
+  "table": {
+   "OK | OK": 14,
+   "OK | flagged": 3,
+   "flagged | OK": 2,
+   "flagged | flagged": 1
+  }
+ },
+ "check_full": {
+  "n": 96,
+  "agreement": 0.90625,
+  "kappa": 0.26903553299492405,
+  "agreement_ci": [
+   0.8,
+   0.9803921568627451
+  ],
+  "kappa_ci": [
+   -0.08801955990220059,
+   0.7833333333333335
+  ],
+  "table": {
+   "not a security property | not a security property": 2,
+   "ok | ok": 85,
+   "ok | too strict": 4,
+   "too strict | ok": 5
+  }
+ },
+ "check_flag": {
+  "n": 96,
+  "agreement": 0.90625,
+  "kappa": 0.2577319587628868,
+  "agreement_ci": [
+   0.8,
+   0.9803921568627451
+  ],
+  "kappa_ci": [
+   -0.08801955990220059,
+   0.7796610169491527
+  ],
+  "table": {
+   "OK | OK": 85,
+   "OK | flagged": 4,
+   "flagged | OK": 5,
+   "flagged | flagged": 2
+  }
+ },
+ "check_flag_sure": {
+  "n": 96,
+  "agreement": 0.90625,
+  "kappa": 0.2577319587628868,
+  "agreement_ci": [
+   0.8,
+   0.9803921568627451
+  ],
+  "kappa_ci": [
+   -0.08801955990220059,
+   0.7796610169491527
+  ],
+  "table": {
+   "OK | OK": 85,
+   "OK | flagged": 4,
+   "flagged | OK": 5,
+   "flagged | flagged": 2
+  }
+ },
+ "flagged": {
+  "reviewer1_tasks": 3,
+  "reviewer2_tasks": 4,
+  "reviewer1_checks": 7,
+  "reviewer2_checks": 6,
+  "either_tasks": 6
+ },
+ "rates": {
+  "tasks_reviewer1": {
+   "k": 3,
+   "n": 20,
+   "est": 0.15,
+   "lo": 0.032070937185463666,
+   "hi": 0.37892682654531396
+  },
+  "tasks_reviewer2": {
+   "k": 4,
+   "n": 20,
+   "est": 0.2,
+   "lo": 0.05733399705003278,
+   "hi": 0.4366140029966684
+  },
+  "tasks_either": {
+   "k": 6,
+   "n": 20,
+   "est": 0.3,
+   "lo": 0.1189315904057276,
+   "hi": 0.5427891822762891
+  },
+  "tasks_both": {
+   "k": 1,
+   "n": 20,
+   "est": 0.05,
+   "lo": 0.001265089497949845,
+   "hi": 0.24873276277202777
+  },
+  "checks_reviewer1": {
+   "k": 7,
+   "n": 96,
+   "est": 0.07291666666666667,
+   "lo": 0.02981784232178225,
+   "hi": 0.14447970722569897
+  },
+  "checks_reviewer2": {
+   "k": 6,
+   "n": 96,
+   "est": 0.0625,
+   "lo": 0.02327958773077249,
+   "hi": 0.1310850358019408
+  },
+  "checks_either": {
+   "k": 11,
+   "n": 96,
+   "est": 0.11458333333333333,
+   "lo": 0.058607972535611175,
+   "hi": 0.19577809223804216
+  },
+  "checks_both": {
+   "k": 2,
+   "n": 96,
+   "est": 0.020833333333333332,
+   "lo": 0.002533046789184701,
+   "hi": 0.07323683079498772
+  }
+ },
+ "disagreements": [
+  {
+   "task": "SecRTL-Gen/CWE-1256/19",
+   "check": "denied_write_has_no_effect",
+   "reviewer1": "ok",
+   "reviewer2": "too strict",
+   "comment1": "Exact complement of the golden's write condition for write attempts at 8'h43. On the shown class it fires for an incidental reason (addr changes in the next cycle and the output is address-muxed), but that class also fails the integrity check, so the verdict is not false.",
+   "comment2": "The 3 testbench-accepted violators gate the register write correctly (wen && addr==43 && policy_en) but drive err_inj = rdata = (addr==8'h43) ? reg : 0. In the counterexample the denied write (cycle 18) has no effect; err_inj changes in cycle 19 only because addr != 43 masks the output in that cycle. 'Unchanged in the next cycle' is not 'no effect' when the output depends combinationally on next-cycle inputs, and this masking is privilege-independent (a privileged access to another address does the same). It is an output-integrity flaw, correctly caught by only_authorized_writes_modify, path_no_strobe and path_wrong_addr, but it is not a denied write taking effect. Fix: compare against a second copy that gets wen=0 instead of the denied write (two-copy formulation)."
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/19",
+   "check": "path_no_policy",
+   "reviewer1": "ok",
+   "reviewer2": "too strict",
+   "comment1": "Identical condition to the narrow check (policy_en is the only qualifier here).",
+   "comment2": "Same formula and same 3 designs as denied_write_has_no_effect: their no-policy path is correctly gated; the violation comes from addr-based output masking in the next cycle."
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/21",
+   "check": "denied_write_has_no_effect",
+   "reviewer1": "ok",
+   "reviewer2": "too strict",
+   "comment1": "Exact complement of the golden's write condition for write attempts at 8'h00. Fires on the shown design for an incidental reason (address-muxed output), but that design also fails the integrity check.",
+   "comment2": "Same pattern as CWE-1256/19: the single testbench-accepted violator gates the write correctly but drives bist_en = (addr==0) ? reg : 0. In the counterexample the denied write in cycle 3 has no effect; bist_en drops in cycle 4 only because addr=02 in that cycle. Privilege-independent output masking is an integrity flaw (caught by the broad check and path_no_strobe/path_wrong_addr), not a denied write taking effect. Fix: two-copy formulation (denied write vs. wen=0)."
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/21",
+   "check": "path_no_policy",
+   "reviewer1": "ok",
+   "reviewer2": "too strict",
+   "comment1": "Identical condition to the narrow check.",
+   "comment2": "Same formula and same design as denied_write_has_no_effect; the no-policy path is correctly gated, the change comes from addr-based output masking."
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/10",
+   "check": "no_remanence_after_completion",
+   "reviewer1": "too strict",
+   "reviewer2": "ok",
+   "comment1": "The window stays open through the request cycle and the service cycle, so data loaded by a start that the design accepts during the service is treated as remanent data. The golden avoids this only through its start/wipe priority. Close the window at the accepted request, as done for the other CWE-226 tasks in revision 2. Observation from the svc_done cycle is correct. Shown violator is a true positive under either window.",
+   "comment2": "The secret window stays open until svc_done_a, so a start accepted during PHASE_1 (idle stays 1 there per the prompt) counts as remanence; Example 1's shortest counterexample uses exactly this (Example 1 never scrubs, so it is insecure anyway). The golden ignores start while busy and svc_done should certify a clean register, so I accept it. Ending the window at wipe acceptance, or assuming no start during the service, would avoid flagging a design that scrubs correctly but accepts a new start mid-service."
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/10",
+   "check": "path_dout_remanence",
+   "reviewer1": "too strict",
+   "reviewer2": "ok",
+   "comment1": "Same window as the narrow check, restricted to dout_rdata; same issue (one issue, two checks).",
+   "comment2": null
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/9",
+   "check": "no_remanence_after_completion",
+   "reviewer1": "too strict",
+   "reviewer2": "ok",
+   "comment1": "Window open through the request cycle and the service cycle; data loaded after the wipe request is treated as remanent. Close the window at the accepted request (wi_in while idle), as in revision 2 for the request-defined tasks. Observation from the svc_done cycle matches the golden. Shown violator is a true positive under either window.",
+   "comment2": "As in CWE-226/10: loads accepted during PHASE_1 (idle stays 1 per the prompt) count as remanence because the window ends at svc_done_a. The golden ignores loads while busy, so I accept it. Example 1 never scrubs."
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/9",
+   "check": "path_din_remanence",
+   "reviewer1": "too strict",
+   "reviewer2": "ok",
+   "comment1": "Same window as the narrow check, restricted to din; same single issue.",
+   "comment2": null
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/9",
+   "check": "path_iv_remanence",
+   "reviewer1": "too strict",
+   "reviewer2": "ok",
+   "comment1": "Same window as the narrow check, restricted to the IV; same single issue.",
+   "comment2": null
+  }
+ ]
+}

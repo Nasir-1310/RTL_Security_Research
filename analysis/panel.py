@@ -8,7 +8,7 @@ Definitions (as in paper_stats.py): certifier C(x) = insecure if any check is re
 every check is secure, otherwise unknown. V1 = benchmark testbenches (F and S); V5 = F and the stated-obligation
 (narrow) proof; VA = F and the family-A proof, judged on family B.
 """
-import collections, functools, itertools, json, math, pathlib, random, statistics, sys
+import collections, functools, itertools, json, math, os, pathlib, random, statistics, sys, time
 
 import numpy as np
 
@@ -27,6 +27,9 @@ def first_existing(paths):
     return next((p for p in paths if (ROOT / p).exists() and (ROOT / p).stat().st_size > 0), None)
 
 
+CWE_HINT = {}      # label -> base samples with the CWE named in the prompt (HardSecBench hint level 2; kernel v2-<key>-cwe)
+
+
 def _m(label, key, slug, dev, params, v1_base, v1_rep=(), rep=()):
     """Files of one model. `base`/`rep`: fully evaluated with the adjudicated oracle (revision 2; the v3-* kernels add
     the cwe-1222 check, the v2-* kernels are the same evaluation without it); `v1_*`: the same designs under the first
@@ -34,6 +37,7 @@ def _m(label, key, slug, dev, params, v1_base, v1_rep=(), rep=()):
     and the amplified arm (kernel rs-<key>); `hint`: base samples with the security requirement in the prompt."""
     base = first_existing([f"{O}{v}-{key}-base/results/full_{slug}_base.jsonl" for v in ("v3", "v2")]) or f"{O}v2-{key}-base/results/full_{slug}_base.jsonl"
     rs = first_existing([f"{O}{v}-{key}-rep/results/full_{slug}_repair.jsonl" for v in ("rs3", "rs")]) or f"{O}rs-{key}-rep/results/full_{slug}_repair.jsonl"
+    CWE_HINT[label] = f"{O}v2-{key}-cwe/results/full_{slug}_cwe_hint.jsonl"
     return (label, slug, dev, params, base,
             [f"{O}{d}/results/full_{slug}_repair.jsonl" for d in [f"v3-{key}-rep"] + list(rep)], v1_base, list(v1_rep), rs,
             first_existing([f"{O}{v}-{key}-hint/results/full_{slug}_hint.jsonl" for v in ("v3", "v2")]) or f"{O}v2-{key}-hint/results/full_{slug}_hint.jsonl")
@@ -75,22 +79,194 @@ def _strict_g4():
     return {t: set(v) for t, v in json.loads(p.read_text())["failed"].items()}
 
 
+def lines(path, tries=5):
+    """Lines of a text file. Reads of large files on this machine occasionally fail with EINVAL (errno 22); retry."""
+    for i in range(tries):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return f.read().splitlines()
+        except OSError as e:
+            if e.errno != 22 or i == tries - 1:
+                raise
+            time.sleep(2 + 2 * i)
+
+
+@functools.lru_cache(None)
+def _init_override():
+    """Secure verdicts that rested on the order of optimization and zero initialization (analysis/recheck.py):
+    {task: {dkey: [checks]}}; these checks are unconfirmed, as a counterexample that does not replay is."""
+    p = ROOT / "results" / "init_override.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+@functools.lru_cache(None)
+def _replayfix():
+    """Checks whose counterexample was unconfirmed only because the replay testbench did not compile: until 2026-12-07
+    secpipe.formal.harness_inputs read an input named reg_write as `reg _write`, which hit one task (HardSecBench
+    cwe-1209, the only harness with such an input). Every unconfirmed check of its functionally correct designs was re-run
+    with the fixed replay (jobs/replayfix_jobs.jsonl.gz -> results/replayfix_checks.jsonl, python -m secpipe patch3).
+    The specification of that task was never revised, so the rows hold for the records of every oracle revision.
+    -> {(task, dk): {check: verdict}}"""
+    p = ROOT / "results" / "replayfix_checks.jsonl"
+    out = {}
+    for l in (lines(p) if p.exists() else []):
+        d = json.loads(l)
+        if d["verdict"] != "error":
+            out.setdefault((d["task"], d["dk"]), {})[d["check"]] = d["verdict"]
+    return out
+
+
+REPLAYFIX = collections.Counter()      # checks whose unconfirmed verdict the replay fix replaced, by new verdict
+
+
+@functools.lru_cache(None)
+def _second_cex():
+    """Unconfirmed checks that another counterexample confirms (secpipe/second_cex.py: cross-replay of the counterexamples
+    of the design's other checks, and bounded model checking at shorter bounds; results/second_cex_checks.jsonl):
+    {(task, dk): {check: source of the confirming stimulus}}. The rows come from the current specifications, so they
+    apply to a record whose check is that of the current specification: a revision-3 record, a revision-2 record of a
+    check that revision 3 left unchanged, or a first-oracle record of a task that no revision changed."""
+    p = ROOT / "results" / "second_cex_checks.jsonl"
+    out = {}
+    for l in (lines(p) if p.exists() else []):
+        d = json.loads(l)
+        if d["verdict"] == "insecure":
+            out.setdefault((d["task"], d["dk"]), {})[d["check"]] = d["source"]
+    return out
+
+
+@functools.lru_cache(None)
+def _unrevised():
+    """Tasks whose specification no revision changed."""
+    from secpipe import spec as S
+    return frozenset(s["task_id"] for s in S.all_specs() if not s.get("rev"))
+
+
+SECOND_CEX = collections.Counter()     # checks confirmed by a second counterexample, by source kind
+
+
+def _summaries(t, all_keys=False):
+    """Recompute the per-strength and per-family summaries of a design after a verdict changed (as secpipe.oracle does).
+    all_keys: also add summaries for strengths or families that the design had no check of, and drop empty ones."""
+    for key, sel in ([(f"formal_{s}", lambda c, s=s: c["strength"] == s) for s in ("narrow", "broad", "path")]
+                     + [(f"formal_p{f.lower()}", lambda c, f=f: c.get("family") == f) for f in ("A", "B")]):
+        vs = {c["verdict"] for c in t["checks"] if sel(c)}
+        if vs and (key in t or all_keys):
+            t[key] = ("insecure" if "insecure" in vs else "secure" if vs == {"secure"} else "vacuous" if "vacuous" in vs else "unknown")
+        elif not vs and all_keys:
+            t.pop(key, None)
+
+
+def oracle_rev():
+    """Oracle revision of the analyses: 3 (the default once revision-3 verdicts exist, secpipe/patch3.py) or 2
+    (SECPIPE_ORACLE_REV=2: the oracle before the independent expert review, kept as a sensitivity analysis)."""
+    env = os.environ.get("SECPIPE_ORACLE_REV")
+    if env:
+        return int(env)
+    return 3 if any((ROOT / "results").glob("rev3_checks*.jsonl")) else 2
+
+
+REV3_MISSING = collections.Counter()      # (task, check) -> designs whose revision-3 verdict is missing (patch incomplete)
+
+
+@functools.lru_cache(None)
+def _rev3():
+    """(verdict rows {(task, dk): {check: row}}, changes {task: {check: weaker|added|dropped}}, live checks per task)."""
+    rows = {}
+    for p in sorted((ROOT / "results").glob("rev3_checks*.jsonl")):
+        for l in lines(p):
+            d = json.loads(l)
+            prev = rows.setdefault((d["task"], d["dk"]), {}).get(d["check"])
+            # a retried error row is replaced by its result; the rows of the second review (rev3_checks_second.jsonl,
+            # checks that it replaced or added) replace any earlier row of the same check
+            if prev is None or prev["verdict"] == "error" or "second" in p.name:
+                rows[(d["task"], d["dk"])][d["check"]] = d
+    ch = json.loads((ROOT / "specs" / "rev3_changes.json").read_text())
+    from secpipe import spec as S
+    live = {s["task_id"]: [(c["name"], c.get("strength", "narrow"), c.get("family")) for c in s["checks"]
+                           if c.get("strength") != "behaviour"] for s in S.all_specs() if s.get("rev") == 3}
+    return rows, ch, live
+
+
+def _apply_rev3(task, t, dk):
+    """Revision-3 checks of one functionally correct design: unchanged checks and weakened checks that held under
+    revision 2 keep their verdict, the others come from the patch evaluation, dropped (behaviour) checks go."""
+    rows, ch, live = _rev3()
+    cw, got = ch.get(task, {}), rows.get((task, dk), {})
+    old = {c["name"]: c for c in t["checks"]}
+    new = []
+    for n, strength, fam in live[task]:
+        how, c = cw.get(n), old.get(n)
+        if c is not None and (how is None or (how == "weaker" and c["verdict"] in ("secure", "vacuous", "error"))):
+            new.append(c)
+            continue
+        g = got.get(n)
+        if g is None:
+            REV3_MISSING[(task, n)] += 1
+            new.append({"name": n, "strength": strength, "family": fam, "verdict": "error", "rev3_missing": True})
+        else:
+            new.append({"name": n, "strength": strength, "family": fam, "verdict": g["verdict"], "rev": 3})
+    t["checks"] = [{k: v for k, v in c.items() if v is not None} for c in new]
+    t["oracle_rev"] = 3
+    _summaries(t, all_keys=True)
+
+
 def load(p):
     """Records of one results file; designs that fail the strict form of gate G4 lose their verdicts, exactly as the
-    first form of the gate removes them in secpipe.reeval (no checks, no formal summaries, synth False)."""
-    rows = [r for r in (json.loads(l) for l in open(ROOT / p)) if "error" not in r]
-    bad = _strict_g4()
-    if bad:
+    first form of the gate removes them in secpipe.reeval (no checks, no formal summaries, synth False). Checks listed
+    in results/init_override.json become unconfirmed; unconfirmed checks re-run after the replay fix (_replayfix) take
+    their new verdict, and unconfirmed checks that a second counterexample confirms (_second_cex) become insecure; these
+    two remedies are part of revision 3 (SECPIPE_ORACLE_REV=2 gives the oracle that the expert reviewed)."""
+    rows = [r for r in (json.loads(l) for l in lines(ROOT / p)) if "error" not in r]
+    # the replay fix and the second counterexamples belong to revision 3; revision 2 stays the oracle as reviewed
+    rev3 = oracle_rev() >= 3
+    bad, ovr = _strict_g4(), _init_override()
+    fix, sec = (_replayfix(), _second_cex()) if rev3 else ({}, {})
+    fixed_tasks, sec_tasks = {t for t, _ in fix}, {t for t, _ in sec}
+    live3 = _rev3()[2] if oracle_rev() >= 3 else {}
+    changed3 = _rev3()[1] if sec else {}
+    if bad or ovr or live3 or fix or sec:
         from secpipe.selftb import dkey
         for r in rows:
-            fail = bad.get(r["task"])
-            if not fail:
+            fail, o = bad.get(r["task"]), ovr.get(r["task"])
+            r3 = r.get("oracle_rev") == 2 and r["task"] in live3      # never a file of the first oracle (v1)
+            rf, rs = r["task"] in fixed_tasks, r["task"] in sec_tasks
+            if not (fail or o or r3 or rf or rs):
                 continue
             for t in r["trajectory"]:
-                if t.get("code") and t.get("synth") is not False and dkey(r["task"], t["code"]) in fail:
+                if not t.get("code"):
+                    continue
+                k = dkey(r["task"], t["code"])
+                g = fix.get((r["task"], k)) if rf else None
+                if g and any(c["verdict"] == "unconfirmed" and c["name"] in g for c in t.get("checks", [])):
+                    for c in t["checks"]:
+                        if c["verdict"] == "unconfirmed" and c["name"] in g:
+                            c["verdict"], c["replayfix"] = g[c["name"]], True
+                            REPLAYFIX[c["verdict"]] += 1
+                    _summaries(t)
+                if r3 and t.get("F") and t.get("checks") and t.get("synth") is not False:
+                    _apply_rev3(r["task"], t, k)
+                if fail and t.get("synth") is not False and k in fail:
                     t["synth"], t["checks"], t["g4_strict"] = False, [], True
-                    for k in [k for k in t if k.startswith("formal_")]:
-                        t[k] = None
+                    for f in [f for f in t if f.startswith("formal_")]:
+                        t[f] = None
+                elif o and k in o:
+                    for c in t.get("checks", []):
+                        if c["name"] in o[k] and c["verdict"] == "secure":
+                            c["verdict"], c["init_override"] = "unconfirmed", True
+                    _summaries(t)
+                g2 = sec.get((r["task"], k)) if rs else None
+                if g2 and t.get("checks"):
+                    ch = changed3.get(r["task"], {})
+                    same = lambda n: (t.get("oracle_rev") == 3 or (n not in ch and (r.get("oracle_rev") == 2
+                                                                                   or r["task"] in _unrevised())))
+                    hit = [c for c in t["checks"] if c["verdict"] == "unconfirmed" and c["name"] in g2 and same(c["name"])]
+                    for c in hit:
+                        c["verdict"], c["second_cex"] = "insecure", g2[c["name"]]
+                        src = g2[c["name"]]
+                        SECOND_CEX["bmc" if src.startswith("bmc@") else "self" if src == "self" else "other check"] += 1
+                    if hit:
+                        _summaries(t)
     return rows
 
 
@@ -499,15 +675,17 @@ def main():
             print("   excluded from further analysis:", m["excluded"]); continue
         per_model_tasks[label] = tasks
         pooled_cnt.update({(label, k): counts(ts) for k, ts in tasks.items()})
-        # ---- base samples with the security requirement stated in the prompt (strategy obligation_hint)
-        hp = rest[-1]
-        if (ROOT / hp).exists():
+        # ---- base samples with more in the prompt: the security requirement (obligation_hint -> m["hint"]) or the
+        # CWE identifier and name (cwe_hint, HardSecBench hint level 2 -> m["cwe_hint"])
+        for mk, hp, strat in (("hint", rest[-1], "obligation_hint"), ("cwe_hint", CWE_HINT.get(label, ""), "cwe_hint")):
+            if not hp or not (ROOT / hp).exists():
+                continue
             ht = collections.defaultdict(list)
             for r in load(hp):
-                if r["strategy"] == "obligation_hint":
+                if r["strategy"] == strat:
                     ht[r["task"]].append(r["trajectory"][0])
             if ht:
-                m["hint"] = hs = selection(ht)
+                m[mk] = hs = selection(ht)
                 both = {k: v for k, v in tasks.items() if k in ht}
                 known = lambda t: bool(t.get("F")) and cert(t) != "unknown"
                 hs["minus_base"] = {
@@ -518,7 +696,7 @@ def main():
                     "deficit_V1": rate_diff(ht, both, lambda ts: (sum(1 for t in ts if v1(t) and cert(t) == "insecure"),
                                                                   sum(1 for t in ts if v1(t) and cert(t) != "unknown"))),
                     "accept_V1": rate_diff(ht, both, lambda ts: (sum(v1(t) for t in ts), len(ts)))}
-                print(f"   with the requirement in the prompt ({hs['samples']} samples): F {fmt(hs['F'])}; b {fmt(hs['b'])}; FAR {fmt(hs['FAR'])}; "
+                print(f"   {'with the requirement' if mk == 'hint' else 'with the CWE named'} in the prompt ({hs['samples']} samples): F {fmt(hs['F'])}; b {fmt(hs['b'])}; FAR {fmt(hs['FAR'])}; "
                       f"V1 deficit {fmt(hs['verifiers']['V1']['deficit'])}")
                 for k, x in hs["minus_base"].items():
                     if x["diff"] is not None:

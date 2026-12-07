@@ -4,7 +4,9 @@ mutants predict natural failures.
   python analysis/audit_v2.py      -> results/audit_v2_numbers.json and a text report
 
 Mutant rows of tasks whose specification was revised come from the re-audit (kaggle/out/e1-audit-rev2); rows of the
-other tasks come from the first audit with the checks that revision 2 marks as golden behaviour removed.
+other tasks come from the first audit with the checks that revision 2 marks as golden behaviour removed. Under oracle
+revision 3 (panel.oracle_rev) the whole audit was run again with the revision-3 specifications and the current Yosys
+build (kaggle/out/e1-audit-r3), and those rows are used for every task.
 """
 import collections, json, pathlib, sys
 
@@ -17,10 +19,14 @@ from secpipe.reeval import summarize  # noqa: E402
 
 OLD = "results/audit_v2_125.jsonl"
 NEW = "kaggle/out/e1-audit-rev2/results/audit_rev2.jsonl"
+NEW3 = "kaggle/out/e1-audit-r3/results/audit_v4.jsonl"        # the full audit under revision 3
 
 
 def load():
     specs = {s["task_id"]: s for s in specmod.all_specs()}
+    if P.oracle_rev() >= 3 and (P.ROOT / NEW3).exists():
+        rows = [json.loads(l) for l in open(P.ROOT / NEW3)]
+        return rows, sorted(set(specs) - {r["task"] for r in rows}), specs
     behaviour = {t: {c["name"] for c in s["checks"] if c.get("strength") == "behaviour"} for t, s in specs.items()}
     rev2 = {t for t, s in specs.items() if s.get("rev", 1) >= 2}
     new = [json.loads(l) for l in open(P.ROOT / NEW)] if (P.ROOT / NEW).exists() else []

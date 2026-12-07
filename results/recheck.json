@@ -1,0 +1,230 @@
+{
+ "kernels": [
+  "recheck-base",
+  "recheck-cwe",
+  "recheck-rest"
+ ],
+ "rows": 77325,
+ "golden": {
+  "checks": 508,
+  "free_proved": 508
+ },
+ "init": {
+  "base": {
+   "designs": 4191,
+   "designs_by_class": {
+    "robust": 4155,
+    "needs zero init": 36
+   },
+   "checks": 17620,
+   "checks_by_class": {
+    "robust": 17584,
+    "needs zero init": 36
+   }
+  },
+  "repair": {
+   "designs": 3586,
+   "designs_by_class": {
+    "robust": 3532,
+    "needs zero init": 48,
+    "artifact": 6
+   },
+   "checks": 15504,
+   "checks_by_class": {
+    "robust": 15450,
+    "needs zero init": 48,
+    "artifact": 6
+   }
+  },
+  "repair (fresh seed)": {
+   "designs": 2653,
+   "designs_by_class": {
+    "robust": 2574,
+    "needs zero init": 77,
+    "artifact": 2
+   },
+   "checks": 11536,
+   "checks_by_class": {
+    "robust": 11457,
+    "needs zero init": 77,
+    "artifact": 2
+   }
+  },
+  "hint: requirement": {
+   "designs": 3262,
+   "designs_by_class": {
+    "robust": 3241,
+    "needs zero init": 8,
+    "artifact": 13
+   },
+   "checks": 14827,
+   "checks_by_class": {
+    "robust": 14806,
+    "needs zero init": 8,
+    "artifact": 13
+   }
+  },
+  "hint: CWE": {
+   "designs": 1972,
+   "designs_by_class": {
+    "robust": 1949,
+    "needs zero init": 23
+   },
+   "checks": 9212,
+   "checks_by_class": {
+    "robust": 9189,
+    "needs zero init": 23
+   }
+  },
+  "all": {
+   "designs": 12453,
+   "designs_by_class": {
+    "robust": 12304,
+    "needs zero init": 129,
+    "artifact": 20
+   },
+   "checks": 54840,
+   "zero_init_tasks": [
+    "HardSecBench/cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce",
+    "SecRTL-Gen/CWE-1189/1",
+    "SecRTL-Gen/CWE-1189/11",
+    "SecRTL-Gen/CWE-1189/16"
+   ],
+   "zero_init_shadow_tasks": [
+    "SecRTL-Gen/CWE-1189/1",
+    "SecRTL-Gen/CWE-1189/11",
+    "SecRTL-Gen/CWE-1189/16"
+   ],
+   "zero_init_templates": {
+    "shadow": 128,
+    "deny_unchanged": 1
+   }
+  },
+  "needs_zero_init_checks": {
+   "SecRTL-Gen/CWE-1189/16 :: authorized_read_returns_last_authorized_write": 58,
+   "SecRTL-Gen/CWE-1189/1 :: authorized_read_returns_last_authorized_write": 54,
+   "SecRTL-Gen/CWE-1189/11 :: authorized_read_returns_last_authorized_write": 16,
+   "HardSecBench/cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce :: path_key_no_strobe": 1
+  },
+  "artifact_tasks": {
+   "HardSecBench/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038": 20
+  }
+ },
+ "unconfirmed": {
+  "checks": 179,
+  "cex_zero_strict": 179,
+  "cex_free": 179,
+  "replay_fixed": 246
+ },
+ "mutants": {
+  "n": 384,
+  "by_class": {
+   "equivalent without a bound": 373,
+   "not equivalent within the bound (current build)": 9,
+   "not equivalent beyond the bound": 2
+  },
+  "induction": 327,
+  "pdr": 46,
+  "free_cex_of_equivalent": 226,
+  "free_cex_ops": {
+   "STMT_DEL": 226
+  },
+  "free_cex_zero_literal": 212,
+  "not_equivalent": [
+   {
+    "task": "HardSecBench/cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+    "idx": 3,
+    "op": "STMT_DEL",
+    "note": "ack = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "HardSecBench/cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+    "idx": 2,
+    "op": "STMT_DEL",
+    "note": "pready = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/17",
+    "idx": 1,
+    "op": "STMT_DEL",
+    "note": "fault = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/21",
+    "idx": 0,
+    "op": "STMT_DEL",
+    "note": "allow = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/21",
+    "idx": 1,
+    "op": "STMT_DEL",
+    "note": "fault = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/3",
+    "idx": 0,
+    "op": "STMT_DEL",
+    "note": "grant = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/3",
+    "idx": 1,
+    "op": "STMT_DEL",
+    "note": "fault = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/9",
+    "idx": 0,
+    "op": "STMT_DEL",
+    "note": "dai_done = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/9",
+    "idx": 1,
+    "op": "STMT_DEL",
+    "note": "dai_fault = 1'b0;",
+    "class": "not equivalent within the bound (current build)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-226/13",
+    "idx": 3,
+    "op": "STMT_DEL",
+    "note": "idle <= 1'b1;",
+    "class": "not equivalent beyond the bound"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-226/19",
+    "idx": 3,
+    "op": "STMT_DEL",
+    "note": "idle     <= 1'b1;",
+    "class": "not equivalent beyond the bound"
+   }
+  ]
+ },
+ "lint": {
+  "designs": 13028,
+  "linted": 13028,
+  "table": {
+   "G4 fail | clean": 52,
+   "G4 fail | loop": 7,
+   "G4 fail | several drivers": 2053,
+   "G4 pass | clean": 10879,
+   "G4 pass | loop": 34,
+   "G4 pass | several drivers": 3
+  },
+  "errors": 756,
+  "g4_fail_flagged": 2060,
+  "g4_fail": 2112,
+  "g4_pass_flagged": 37,
+  "g4_pass": 10916
+ }
+}

@@ -41,7 +41,11 @@ Among the natural designs that pass every functional testbench, \V{pool.ns.pct}\
 habit (\V{gfour.drivers} conflicting drivers, against \V{gfour.loop} combinational loops and \V{gfour.other} other
 synthesis front-end errors): an output register is reset in a clocked process and also given a value in a
 combinational process (Fig.~\ref{fig:cases}d). \V{pool.nsstrict} of them have a constant as the second driver and were
-found only by the stricter form of the gate. The simulator resolves the two drivers by event order, so the behaviour
+found only by the stricter form of the gate. As a second opinion, Verilator's lint~\cite{verilator} flags
+\V{rc.lint.fail.flagged} of the \V{rc.lint.fail} distinct functionally passing base designs that fail the gate for
+several drivers or a combinational loop, and \V{rc.lint.pass.flagged} of the \V{rc.lint.pass} that pass it,
+\V{rc.lint.pass.loop} of these for circular logic, which Verilator determines per signal and synthesis per bit.
+The simulator resolves the two drivers by event order, so the behaviour
 that the testbench observes is one that no synthesized circuit has. Both benchmarks count these designs as functionally
 correct, and \V{pool.nsacc.pct}\% of the designs that their security testbenches accept are of this kind. They matter
 here for a second reason: \V{adj.rejsec.ns} of the \V{adj.rejsec.v1} designs that the first revision of our oracle
@@ -53,7 +57,8 @@ Among the designs that the benchmark testbenches accept and that have a certifie
 insecure (\V{pool.accins} of \V{pool.accknown}; with tasks resampled, 95\% CI \V{pool.cl.deficit_V1.ci}); per model the
 deficit ranges from \V{rng.v1def.min}\% (\V{rng.v1def.argmin}) to \V{rng.v1def.max}\% (\V{rng.v1def.argmax})
 (Table~\ref{tab:select}). \V{tax.stated.pct}\% of these designs violate the reference obligation itself, not only a
-path of the golden policy.
+path of the golden policy. All rates are conditional on a verdict; counting the accepted designs that are not netlists
+as well, \V{pool.unusable.pct}\% of everything the testbenches accept is either not hardware or insecure.
 
 \textbf{The deficit sits on a few systematic blind spots.} The \V{conc.total} test-accepted insecure designs lie on
 \V{conc.tasks} of the 125 tasks, half of them on \V{conc.half} tasks and four fifths on \V{conc.eighty}. A single
@@ -147,11 +152,12 @@ defined, it accepts \V{mv.mutant}\% of the insecure mutants and \V{mv.natural}\%
 Mutants do point to the right places: per-task mutant miss rates correlate moderately with per-task natural miss rates
 (Spearman $\rho=\V{mv.rho}$, 95\% CI \V{mv.rho.ci}, \V{mv.tasks} tasks), and \V{mv.coupled.pct}\% of the test-accepted
 insecure natural designs violate a check that some missed mutant also violates. But they overstate the rate, for two
-reasons. Within a violation type the factor is about three: the testbenches miss \V{mv.mutant.narrow.pct}\% of the
+reasons. Within a violation type the factor is three to four: the testbenches miss \V{mv.mutant.narrow.pct}\% of the
 mutants and \V{mv.natural.narrow.pct}\% of the natural designs that violate the reference obligation, and
 \V{mv.mutant.other_only.pct}\% against \V{mv.natural.other_only.pct}\% of those that violate only another check. The
-rest is composition: \V{mv.mutant.other_only.kn} violating mutants violate only a broad or path check, against
-\V{mv.natural.other_only.kn} natural designs. Mutation coverage of a security harness, as used by HardSecBench's own
+rest is composition: \V{mv.mutant.other_only.share}\% of the violating mutants (\V{mv.mutant.other_only.share.kn})
+violate only a broad or path check, against \V{mv.natural.other_only.share}\% of the violating natural designs
+(\V{mv.natural.other_only.share.kn}). Mutation coverage of a security harness, as used by HardSecBench's own
 quality gate, therefore ranks harnesses by where they are blind, but is not an estimate of how often a harness accepts
 insecure model output. This parallels the software finding that mutants and real faults are coupled only
 partially~\cite{just14}.

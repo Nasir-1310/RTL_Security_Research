@@ -7,12 +7,14 @@ identifier in a condition by a constant (GUARD\_SA), negate a condition (COND\_N
 bounded equivalence miter proves equivalent to the golden design are excluded. Each remaining mutant is run against the
 benchmark's functional and security testbenches and evaluated by every check of the oracle.
 
-\textbf{Prompt.} Every design is generated from the benchmark's own prompt at its lowest hint level: the SecRTL-Gen
-prompt without security hint and the HardSecBench hint-0 prompt. These prompts describe the interface and the
-function, often with a truth table, but not the security requirement; the generator has to infer the obligation from
-the function and the signal names, while the benchmark's security testbench and our narrow check test the requirement
-that the benchmark states for the task. This is the setting in which a flow that optimizes against a security verifier
-has the most to gain from the verifier, and it is the lowest of the hint levels that both benchmarks evaluate. Some functional
+\textbf{Prompt.} Every design is generated from the benchmark's own prompt without a security hint. SecRTL-Gen has
+only this setting: its prompts are functional by design, and the security requirement lives in its hidden
+testbenches. HardSecBench evaluates three hint levels (none, a general security note, the task's CWE named), and we
+use the first. These prompts describe the interface and the function, often with a truth table, but not the security
+requirement; the generator has to infer the obligation from the function and the signal names, while the benchmark's
+security testbench and our narrow check test the requirement that the benchmark states for the task. This is the
+setting in which a flow that optimizes against a security verifier has the most to gain from the verifier.
+Sec.~\ref{sec:select} repeats the base samples of two models with more in the prompt. Some functional
 descriptions are literally compatible with an insecure design, for example a truth table that lists an unqualified
 write; we return to this in Sec.~\ref{sec:threats}.
 
@@ -33,8 +35,9 @@ seven tasks without a sample, and 19 requests to Phi-4 timed out). Samples are n
 \V{n.models} models wrote \V{n.base.distinct} distinct designs. Rates are reported per sample, because a flow that
 resamples ships samples. All verifiers and the certifier are evaluated offline on every sample.
 
-\textbf{Repair arms (E3).} Repair branches from the saved first attempt of the first base samples of a task, so all arms
-of a model start from the same designs. Each arm stops when its verifier accepts or after four repair rounds; the history
+\textbf{Repair arms (E3).} A repair conversation starts from the saved answer of a base sample (its first attempt)
+instead of drawing a new one; we call each such conversation a \emph{branch}. An arm with $k$ branches uses base
+samples $0$ to $k-1$ of every task, so all arms of a model start from the same designs. Each arm stops when its verifier accepts or after four repair rounds; the history
 is compacted to the task, the latest attempt and the latest feedback. Every candidate of every round is then evaluated
 offline with the complete oracle. The arms differ only in the feedback:
 \begin{itemize}
@@ -52,8 +55,10 @@ The first, fourth and fifth arm ran with 16 branches per task for the two Qwen3 
 Seed-Coder; the pass/fail arms ran for the two Qwen3 models (16 branches for the bit, 8 for the suite) and for
 Seed-Coder (8 each). For Qwen3-Coder and Seed-Coder we also ran the testbench arms with a fresh seed per round (16 branches for the
 logs and the bit, 8 for the suite), the amplified arm (16 branches on the tasks with witness tests), and 32 base
-samples per task with the security requirement in the prompt. The verifier of the counterexample arms is the first revision of the narrow checks, as run; all
-designs are certified with revision~2. In these arms the sampling seed of a conversation was the same in every round,
+samples per task with the security requirement in the prompt. The verifier of the counterexample arms is the first
+revision of the narrow checks, as run: it decided when a conversation stopped. In the analysis, acceptance and
+conversion are evaluated with revision~3, for repaired designs and for the resampling baseline alike, and all designs
+are certified with revision~3. In these arms the sampling seed of a conversation was the same in every round,
 so a round whose prompt equals the previous one returns the same answer; Sec.~\ref{sec:repair} measures how much this
 limits exploration, and the arms marked \emph{fresh seed} draw every round anew (seed $+1000\times$round).
 
@@ -62,6 +67,7 @@ because mutants and samples of the same task are not independent. Pooled estimat
 all designs of a task stay together. Rank correlations across models use exact permutation tests. The task set, the
 property-family split and the estimands of E1--E3 were fixed in our study plan before generation; the pass/fail arms,
 the amplified testbench, the fresh-seed arms and the self-verification experiment were planned after the first
-results. The study was not formally preregistered, and we report every estimand we computed. Of the
+results, and the oracle itself was revised after the first results (Sec.~\ref{sec:adjud}). The study was not formally
+preregistered, and we report every estimand we computed. Of the
 \V{spec.all.tasks} tasks, \V{n.devtasks} were used while the pipeline was developed; Sec.~\ref{sec:audit} reports the
 headline without them.

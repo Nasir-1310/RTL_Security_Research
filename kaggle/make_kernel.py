@@ -98,6 +98,10 @@ RS = {"stages": [["tb_feedback_rs", 8], ["tb_scalar_rs", 8], ["tb_amp_rs", 16], 
 CONFIGS.update({f"rs-{k}": {**COMMON, **MODELS[k], **RS} for k in MODELS})
 CONFIGS.update({f"rss-{k}": {**COMMON, **MODELS[k], **SMOKE, "stages": [["tb_feedback_rs,tb_scalar_rs,tb_amp_rs", 2], ["base:obligation_hint", 2]]}
                 for k in MODELS})
+# Intermediate hint level (2026-12-06): base samples with HardSecBench's hint-level-2 text (CWE id and name) for both
+# benchmarks -> gen_<slug>_cwe_hint.jsonl. Attach the rs-<key> kernel with --prev so the base samples are not redrawn.
+CONFIGS.update({f"cw-{k}": {**COMMON, **MODELS[k], "stages": [["base:cwe_hint", 32]], "budget_h": 5.0} for k in MODELS})
+CONFIGS.update({f"cws-{k}": {**COMMON, **MODELS[k], **SMOKE, "stages": [["base:cwe_hint", 2]]} for k in MODELS})
 CONFIGS["k1-smoke"] = {**COMMON, **MODELS["qwen"], "base_samples": 3, "branch_samples": 2, "rounds": 2, "workers": 8, "budget_h": 1.0,
                        "tasks": "SecRTL-Gen/CWE-226/1,SecRTL-Gen/CWE-1189/21,SecRTL-Gen/CWE-1262/9"}
 CONFIGS["k1-smoke-rl"] = {**COMMON, **MODELS["rl"], "base_samples": 4, "branch_samples": 2, "rounds": 1, "workers": 8, "budget_h": 1.0,
@@ -127,11 +131,13 @@ for _name, _cfg in list(CPU.items()):
 # A v2-* kernel takes the generation kernel and the earlier re-evaluation kernel (cache) with --prev: unchanged tasks come
 # from the cache (plus gate G4), revised tasks are evaluated again.
 CPU["e1-audit-rev2"] = dict(out="audit_rev2.jsonl", workers=4, budget_h=8.0, min_rev=2)
+CPU["e1-audit-y"] = dict(out="audit_v3.jsonl", workers=4, budget_h=11.0)   # the whole audit again with the current Yosys build
 for _k, _v in MODELS.items():
     CPU[f"v2-{_k}-base"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_v['slug']}_base.jsonl")
     CPU[f"v2-{_k}-rep"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_v['slug']}_repair.jsonl")
     CPU[f"v2-{_k}-hint"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_v['slug']}_hint.jsonl")   # hinted base samples (rs-* kernels)
     CPU[f"rs-{_k}-rep"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_v['slug']}_repair.jsonl")    # repair file of an rs-* kernel
+    CPU[f"v2-{_k}-cwe"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_v['slug']}_cwe_hint.jsonl")  # cw-* kernels
     # 2026-12-02 (afternoon): check added to HardSecBench cwe-1222 and the strict form of gate G4; attach the generation
     # kernel and the v2-* kernel (cache): only the cwe-1222 designs are evaluated again
     CPU[f"v3-{_k}-base"] = dict(mode="reeval", workers=4, budget_h=11.0, match=f"{_v['slug']}_base.jsonl")
@@ -144,6 +150,26 @@ CPU["witness"] = dict(mode="witness", workers=4, budget_h=11.0, mine="qwen3-code
 # bounded-proof validity: doubled bound, temporal induction and PDR on certified-secure designs and golden designs
 CPU["deep"] = dict(mode="deep", workers=4, budget_h=11.0, sample=100000)      # every certified-secure functional base design
 CPU["deep-smoke"] = dict(mode="deep", workers=4, budget_h=1.0, sample=4, limit=40)
+# conventions of the oracle (2026-12-06): secure verdicts under other initial states, equivalent mutants by induction,
+# Verilator lint against gate G4 (python -m secpipe recheck). recheck-base: attach the v3-*-base kernels; recheck-rest:
+# the v3-*-rep, rs-*-rep and v2-*-hint kernels; recheck-cwe: the v2-*-cwe kernels. --prev secaudit-recheck-* resumes.
+CPU["recheck-base"] = dict(mode="recheck", workers=4, budget_h=11.0)
+CPU["recheck-rest"] = dict(mode="recheck", workers=4, budget_h=11.0, parts="init")
+CPU["recheck-cwe"] = dict(mode="recheck", workers=4, budget_h=11.0, parts="init")
+CPU["recheck-smoke"] = dict(mode="recheck", workers=4, budget_h=0.5, limit=3)
+
+# specification revision 3 (secpipe/revise3.py, after the independent expert review, 2026-12-07): the patch evaluation
+# in four shards of the frozen job list (jobs/rev3_jobs.jsonl.gz) and the mutation audit with the revised specifications
+for _i in range(4):
+    CPU[f"p3-{_i}"] = dict(mode="patch3", workers=4, budget_h=11.5, shard=f"{_i}/4")
+for _i in range(2):     # latency sensitivity (lag=3) on the test-accepted designs and a sample of the others
+    CPU[f"lag3-{_i}"] = dict(mode="patch3", kind="lag3", workers=4, budget_h=11.5, shard=f"{_i}/2")
+CPU["e1-audit-r3"] = dict(out="audit_v4.jsonl", workers=4, budget_h=11.0)
+# bound adequacy of revision 3: the added checks and the designs that became certified-secure (jobs/deep3_jobs.jsonl.gz)
+CPU["deep3"] = dict(mode="deepjobs", jobs="jobs/deep3_jobs.jsonl.gz", out="deep_rev3.jsonl", workers=4, budget_h=8.0)
+# the monitor control of the witness tests (secpipe/monitor.py) in four shards; attach the v3-*-base kernels with --prev
+for _i in range(4):
+    CPU[f"mon-{_i}"] = dict(mode="monitor", workers=4, budget_h=11.5, shard=f"{_i}/4")
 
 if __name__ == "__main__":
     name = sys.argv[1]

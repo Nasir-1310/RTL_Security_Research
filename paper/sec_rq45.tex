@@ -9,15 +9,14 @@ transfer to designs that played no part in the mining, and to other generators.
 
 \textbf{Mining.} From the base samples 16--31 of the two Qwen3 models we took the designs that the benchmark testbenches
 accept and the oracle certifies insecure, at most eight per task and model, and kept one witness per violated check:
-\V{wit.n} witness tests on \V{wit.tasks} tasks. The amplified testbench $V_1{+}k$ accepts a design when the benchmark
+\V{wit.n} witness tests on \V{wit.tasks} tasks. The amplified testbench $V_{\mathrm{TB}}{+}k$ accepts a design when the benchmark
 testbenches accept it and none of the first $k$ witness tests of its task fails. We measure it on designs that played
 no part in the mining: samples 0--15 of the two mining models, and all samples of the other six models.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_amp.pdf}
-\caption{Left: insecure share among designs accepted by the benchmark testbenches plus $k$ witness tests per task, on
-held-out samples of the two mining models and on the six other models. Shaded: 95\% bootstrap intervals. Right: share of
-violated checks whose counterexample is found within a given bound (the oracle's bound is 20).}\label{fig:amp}
+\caption{Insecure share among designs accepted by the benchmark testbenches plus $k$ witness tests per task, on
+held-out samples of the two mining models and on the six other models. Shaded: 95\% bootstrap intervals.}\label{fig:amp}
 \end{figure}
 
 \textbf{A few witnesses remove most of the deficit, and they transfer.} On held-out samples of the mining models, the
@@ -31,18 +30,32 @@ that contributed no witness it falls from \V{wit.transfer.0.def}\% to \V{wit.tra
 \V{wit.transfer.8.def.ci}). The transfer is partial because the witnesses cover only the tasks on which the mining
 models fail (\V{wit.tasks} of the \V{tax.tasks} tasks with a test-accepted insecure design), and other models fail on
 other tasks. The cost is the acceptance rate, which drops only by the insecure designs removed
-(\V{wit.transfer.0.acc}\% to \V{wit.transfer.8.acc}\%). A witness test is the property monitor applied to one stimulus,
-so part of the gain may come from the monitor rather than from the mined stimulus; running the monitors on the
-benchmark's own stimuli would separate the two.
+(\V{wit.transfer.0.acc}\% to \V{wit.transfer.8.acc}\%).
+
+\textbf{The gain comes from the stimulus, not from the monitor.} A witness test is the property monitor applied to one
+stimulus, so part of the gain could come from the monitor alone. We therefore attached the oracle's property monitors to
+the benchmark testbenches and ran all \V{mon.designs} distinct functionally correct designs on the benchmark's own
+stimuli, on the \V{mon.tasks} tasks whose golden design passes with the monitors attached. The attached monitors fire
+on no golden design, change no testbench verdict, and fire on \V{mon.self.agree.pct}\% of the pairs of a design and a
+mined trace on which the harness replay fires. On the benchmark's stimuli they fire on \V{mon.rejins.pct}\% of the
+insecure designs that the testbenches reject, but on only \V{mon.accins.pct}\% of those they accept. On the six models
+that contributed no witness, the monitors reject \V{mon.transfer.m.insrej}\% (CI \V{mon.transfer.m.insrej.ci}) of
+the test-accepted insecure designs and lower the insecure share among accepted designs from
+\V{mon.transfer.tb.def}\% to \V{mon.transfer.m.def}\%; eight witness tests reject \V{mon.transfer.w8.insrej}\%. The
+benchmark stimuli rarely drive an accepted insecure design into the violating scenario, and that scenario is what a
+witness test adds.
 
 \textbf{Consistency.} A design that satisfies a property for all inputs cannot fail a witness test of that property, so
-a witness test can never reject a certified-secure design unless prover and simulator disagree. None does
-(\V{wit.transfer.8.secrej} certified-secure accepted designs of the other models on the tasks with witness tests;
-Sec.~\ref{sec:bound}).
+a witness test can never reject a certified-secure design unless prover and simulator disagree. None does: no witness
+test fires on any of the \V{wit.cons.n} certified-secure accepted samples of the eight models on the tasks with witness
+tests (Sec.~\ref{sec:bound}), \V{wit.transfer.8.secrej.n} of which come from the models that contributed no witness.
+The witness tests, like the monitors, carry the checks of oracle revision~2, and they inherit its conventions: under
+revision~3, \V{wit.cons.rev3.text} fail a witness test, because the expert review weakened the check from which the test was mined
+(Sec.~\ref{sec:review}). A mined test is only as right as the verdict it was mined from.
 
 \textbf{Displacement.} A stronger test could simply move the failures elsewhere. We therefore repeated testbench repair
-against $V_1{+}8$ for Qwen3-Coder and Seed-Coder, from the same first attempts and with a fresh seed per round, next to repair against
-$V_1$ alone; a failing witness test is shown to the model as its trace. \V{amp.sentence}
+against $V_{\mathrm{TB}}{+}8$ for Qwen3-Coder and Seed-Coder, from the same first attempts and with a fresh seed per round, next to repair against
+$V_{\mathrm{TB}}$ alone; a failing witness test is shown to the model as its trace. \V{amp.sentence}
 
 %=====================================================================================================================
 \section{RQ5: Can a Model Verify Its Own Design?}\label{sec:self}

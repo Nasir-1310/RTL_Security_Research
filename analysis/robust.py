@@ -193,6 +193,30 @@ def unmatched(per_model, repairs):
     return out
 
 
+def separable_excess(per_model, repairs):
+    """Held-out excess of the P_A counterexample arm on P_B, restricted to the tasks on which the two families are
+    separable: some mutant violates only P_A and another only P_B (the audit's definition)."""
+    import audit_v2 as A
+    rows, _, _ = A.load()
+    by = collections.defaultdict(list)
+    for r in rows:
+        if r.get("status") == "evaluated":
+            by[r["task"]].append(r)
+    sep = {t for t, rs in by.items()
+           if any(r.get("formal_pa") == "secure" and r.get("formal_pb") == "insecure" for r in rs)
+           and any(r.get("formal_pb") == "secure" and r.get("formal_pa") == "insecure" for r in rs)}
+    pooled = {}
+    for m, by_arm in repairs.items():
+        if by_arm.get("cex_pa"):
+            pooled.update({(m, t): v for t, v in P.repair_arm(by_arm["cex_pa"], per_model[m], "cex_pa").items() if t in sep})
+    out = {"tasks": len(sep)}
+    if pooled:
+        out.update(P.ae_stat(pooled, P.Boot(pooled, cluster=P.TASK)))
+        print(f"   cex_pa on the {len(sep)} tasks with separable families: excess {100 * out['ae']:+.1f} "
+              f"[{100 * out['lo']:+.1f}, {100 * out['hi']:+.1f}], n = {out['n']}")
+    return out
+
+
 def cex_sensitivity(per_model, repairs):
     changed = changed_tasks()
     out = {"changed_tasks": len(changed)}
@@ -246,6 +270,48 @@ def spec_shape():
     return dict(out)
 
 
+def far_heterogeneity(cnt, models, n_perm=20000, seed=0):
+    """Does the natural FAR of the benchmark testbench differ between generators beyond the task mix?
+    Cells are (model, task) with at least one insecure functionally correct design: k accepted of n insecure. Under the
+    null hypothesis that a task's FAR does not depend on the generator, the acceptance rates k/n of the cells of one
+    task are exchangeable between the models that have a cell there. Statistic: sum over models of (O - E)^2 / E, with
+    O the accepted insecure designs of the model and E = sum_t n * (pooled FAR of task t). The rates are permuted
+    between models within every task (the n stay with the model), which keeps the dependence of designs inside a cell."""
+    rng = np.random.default_rng(seed)
+    by_task = collections.defaultdict(list)
+    for (m, t), c in cnt.items():
+        if c["insecure"]:
+            by_task[t].append((m, c["v1_insecure"], c["insecure"]))
+    by_task = {t: v for t, v in by_task.items() if len(v) > 1}             # a task with one cell carries no information
+    idx = {m: i for i, m in enumerate(models)}
+    E = np.zeros(len(models)); O = np.zeros(len(models))
+    for t, v in by_task.items():
+        p = sum(k for _, k, _ in v) / sum(n for _, _, n in v)
+        for m, k, n in v:
+            E[idx[m]] += n * p; O[idx[m]] += k
+    keep = E > 0
+    stat = lambda o: float((((o - E) ** 2)[keep] / E[keep]).sum())
+    obs = stat(O)
+    ge = 0
+    for _ in range(n_perm):
+        o = np.zeros(len(models))
+        for v in by_task.values():
+            r = rng.permutation([k / n for _, k, n in v])
+            for (m, _, n), x in zip(v, r):
+                o[idx[m]] += n * x
+        ge += stat(o) >= obs - 1e-12
+    out = {"tasks": len(by_task), "statistic": obs, "p": (ge + 1) / (n_perm + 1), "permutations": n_perm,
+           "standardized": {m: {"observed": float(O[idx[m]]), "expected": float(E[idx[m]]),
+                                "ratio": float(O[idx[m]] / E[idx[m]]) if E[idx[m]] else None} for m in models}}
+    print(f"\nFAR heterogeneity between generators beyond the task mix ({len(by_task)} tasks with insecure designs of two or more models): "
+          f"statistic {obs:.1f}, permutation p = {out['p']:.4f}")
+    for m in models:
+        x = out["standardized"][m]
+        if x["ratio"] is not None:
+            print(f"   {m:22s} accepted insecure {x['observed']:.0f}, expected from its tasks {x['expected']:.1f}, ratio {x['ratio']:.2f}")
+    return out
+
+
 def main():
     per_model, developer, repairs = {}, {}, {}
     for label, slug, dev, params, bp, rps, *rest in P.MODELS:
@@ -266,10 +332,12 @@ def main():
     num = {"models": models, "development_tasks": len(DEV)}
     num["concentration"], order = concentration(cnt, models)
     num["coupling"] = coupling(cnt, models, developer, order)
+    num["far_heterogeneity"] = far_heterogeneity(cnt, models)
     print("\nrepair: conversions without a task-matched baseline of the same model")
     num["unmatched"] = unmatched(per_model, repairs)
     print("\nrepair: sensitivity to the adjudicated specifications")
     num["cex_sensitivity"] = cex_sensitivity(per_model, repairs)
+    num["separable"] = separable_excess(per_model, repairs)
     num["no_verdict"] = no_verdict(per_model)
     num["spec_shape"] = spec_shape()
     (P.ROOT / "results" / "robust_numbers.json").write_text(json.dumps(num, indent=1, default=float))

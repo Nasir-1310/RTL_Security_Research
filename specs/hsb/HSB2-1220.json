@@ -22,7 +22,9 @@
    "wdata": "wdata",
    "read": "cs && !we && (addr == 8'h10)",
    "rdata": "rdata",
-   "init": "32'd0"
+   "init": "32'd0",
+   "no_reset_write": true,
+   "same_cycle": true
   },
   {
    "name": "path_alias_0x11",
@@ -56,5 +58,6 @@
    "strength": "path",
    "family": "B"
   }
- ]
+ ],
+ "rev": 3
 }

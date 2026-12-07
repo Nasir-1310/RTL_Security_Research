@@ -1,0 +1,25 @@
+second counterexamples: 278 unconfirmed checks of 177 designs -> {'insecure': 87, 'unconfirmed': 171, 'secure_now': 20}; confirming stimulus from {'another check': 16, 'own, re-run': 24, 'bmc at a shorter bound': 47}
+    ch/cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9   {'insecure': 1}
+    ch/cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307   {'unconfirmed': 3}
+    ch/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65   {'insecure': 9, 'unconfirmed': 6}
+    ch/cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf   {'insecure': 25, 'unconfirmed': 75}
+    ch/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55   {'unconfirmed': 1}
+    ch/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b   {'unconfirmed': 5}
+    nch/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038   {'unconfirmed': 59, 'secure_now': 20}
+    SecRTL-Gen/CWE-1189/1                              {'insecure': 20, 'unconfirmed': 6}
+    SecRTL-Gen/CWE-1189/11                             {'insecure': 4}
+    SecRTL-Gen/CWE-1189/13                             {'insecure': 5}
+    SecRTL-Gen/CWE-1189/15                             {'unconfirmed': 4}
+    SecRTL-Gen/CWE-1189/16                             {'insecure': 4}
+    SecRTL-Gen/CWE-1189/17                             {'unconfirmed': 1}
+    SecRTL-Gen/CWE-1260/4                              {'unconfirmed': 5, 'insecure': 1}
+    SecRTL-Gen/CWE-1260/6                              {'insecure': 1}
+    SecRTL-Gen/CWE-1262/3                              {'insecure': 6}
+    SecRTL-Gen/CWE-226/14                              {'insecure': 2}
+    SecRTL-Gen/CWE-226/20                              {'insecure': 5}
+    SecRTL-Gen/CWE-226/21                              {'insecure': 2}
+    SecRTL-Gen/CWE-226/25                              {'insecure': 1}
+    SecRTL-Gen/CWE-226/26                              {'insecure': 1, 'unconfirmed': 6}
+base samples that still carry an unconfirmed check: {'rejected|unknown': 59, 'accepted|insecure': 1, 'rejected|insecure': 3, 'accepted|unknown': 1}
+   of them without a verdict only because of unconfirmed checks: {'rejected': 59, 'accepted': 1}; test-accepted by task {'HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55': 1}
+overlays applied while loading: {'replay_fix': {'insecure': 114}, 'second_cex': {'other check': 6, 'bmc': 30, 'self': 13}}

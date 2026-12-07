@@ -3,7 +3,7 @@ unbounded proofs, prover/simulator consistency, and a classification of what the
 
   python analysis/validity.py     -> results/validity.json and a text report
 """
-import collections, json, pathlib, re, sys
+import collections, json, os, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
@@ -33,14 +33,32 @@ def kind(task):
 
 
 # ------------------------------------------------------------------------------------------------ revision 1 -> 2
+def _load_rev(path, rev):
+    """Records of a results file under oracle revision `rev` (panel.load reads SECPIPE_ORACLE_REV)."""
+    keep = os.environ.get("SECPIPE_ORACLE_REV")
+    os.environ["SECPIPE_ORACLE_REV"] = str(rev)
+    try:
+        return P.load(path)
+    finally:
+        if keep is None:
+            os.environ.pop("SECPIPE_ORACLE_REV", None)
+        else:
+            os.environ["SECPIPE_ORACLE_REV"] = keep
+
+
 def adjudication():
-    out, tot, tasks_v1, tasks_v2 = {}, collections.Counter(), set(), set()
+    """Revision 1 -> 2 (the authors' adjudication) and, where revision-3 verdicts exist, revision 2 -> 3 (the corrections
+    after the independent expert review), on the vanilla base samples."""
+    out, tot, tasks_v1, tasks_v2, tasks_v3 = {}, collections.Counter(), set(), set(), set()
+    rev3 = P.oracle_rev() >= 3
     for label, slug, dev, params, bp, rps, v1b, v1r, *_ in P.MODELS:
         if not ((P.ROOT / bp).exists() and (P.ROOT / v1b).exists()):
             continue
         old = {(r["task"], r["sample"]): r["trajectory"][0] for r in P.load(v1b) if r["strategy"] == "vanilla"}
+        new = ({(r["task"], r["sample"]): r["trajectory"][0] for r in _load_rev(bp, 3) if r["strategy"] == "vanilla"}
+               if rev3 else {})
         c = collections.Counter()
-        for r in P.load(bp):
+        for r in _load_rev(bp, 2):
             if r["strategy"] != "vanilla":
                 continue
             t = r["trajectory"][0]; o = old.get((r["task"], r["sample"]))
@@ -70,14 +88,32 @@ def adjudication():
                 c["new:" + (kind(r["task"]) or "other")] += 1
             if cert(o) == "secure" and cert(t) != "secure":
                 c["secure_lost:" + ("G4" if t.get("synth") is False else kind(r["task"]) or "other")] += 1
+            n3 = new.get((r["task"], r["sample"]))
+            if n3 is not None:
+                c["acc_ins_v3"] += cert(n3) == "insecure"; c["acc_sec_v3"] += cert(n3) == "secure"
+                if cert(n3) == "insecure":
+                    tasks_v3.add(r["task"])
+                c["rev3_removed"] += cert(t) == "insecure" and cert(n3) != "insecure"
+                c["rev3_added"] += cert(t) != "insecure" and cert(n3) == "insecure"
+                if cert(t) != "insecure" and cert(n3) == "insecure":
+                    # what added the label: the authors' correction of HardSecBench cwe-1209 (after the replay fix), a
+                    # second counterexample for a check that was unconfirmed, or a check that revision 3 added or changed
+                    ins = [x for x in n3.get("checks", []) if x["verdict"] == "insecure"]
+                    why = ("cwe1209" if "/cwe-1209/" in r["task"] else
+                           "second" if ins and all(x.get("second_cex") for x in ins) else "checks")
+                    c["rev3_added:" + why] += 1
         if c["F"] < P.MIN_F:                 # too few functional designs (OLMo-3): not part of the analysed panel
             continue
         out[label] = dict(c); tot.update(c)
         d1 = c["acc_ins_v1"] / max(c["acc_ins_v1"] + c["acc_sec_v1"], 1); d2 = c["acc_ins_v2"] / max(c["acc_ins_v2"] + c["acc_sec_v2"], 1)
         print(f"{label:22s} F {c['F']:5d} non-synth {100*c['F_nonsynth']/c['F']:5.1f}% | accepted {c['acc']:5d} (non-synth {c['acc_nonsynth']:4d}) "
-              f"| accepted insecure v1 {c['acc_ins_v1']:4d} -> v2 {c['acc_ins_v2']:4d} | deficit {100*d1:.1f}% -> {100*d2:.1f}% | "
+              f"| accepted insecure v1 {c['acc_ins_v1']:4d} -> v2 {c['acc_ins_v2']:4d}"
+              + (f" -> v3 {c['acc_ins_v3']:4d} (-{c['rev3_removed']} +{c['rev3_added']})" if rev3 else "")
+              + f" | deficit {100*d1:.1f}% -> {100*d2:.1f}% | "
               + ", ".join(f"{k} {v}" for k, v in sorted(c.items()) if ":" in k))
     tot["tasks_acc_ins_v1"], tot["tasks_acc_ins_v2"] = len(tasks_v1), len(tasks_v2)
+    if rev3:
+        tot["tasks_acc_ins_v3"] = len(tasks_v3)
     out["_total"] = dict(tot)
     print("total:", ", ".join(f"{k} {v}" for k, v in sorted(tot.items())))
     return out
@@ -107,12 +143,28 @@ def deep():
     if not (P.ROOT / DEEP).exists():
         return None
     rows = [json.loads(l) for l in open(P.ROOT / DEEP)]
-    loc = P.ROOT / "results" / "deep_local.jsonl"          # checks added after the Kaggle run, proved locally
-    if loc.exists():
-        rows += [json.loads(l) for l in open(loc)]
+    # deep_local: checks added after the Kaggle run, proved locally; deep_rev3: the checks that revision 3 added and the
+    # designs that it made certified-secure (Kaggle kernel deep3, which also retried doubled bounds that timed out);
+    # deep_second: the checks that the second review replaced or added (local), read last so that they replace the rows
+    # of the replaced checks' earlier form
+    for extra in ("deep_local.jsonl", "deep_rev3.jsonl", "deep_second.jsonl"):
+        if (P.ROOT / "results" / extra).exists():
+            rows += [json.loads(l) for l in open(P.ROOT / "results" / extra)]
     # a run that stops at its deadline may leave the designs in flight with a part of their checks: keep complete designs
-    expected = {s["task_id"]: sum(c.get("strength") != "behaviour" for c in s["checks"]) for s in specmod.all_specs()}
-    out = {"errors": sum(r.get("kind") == "error" for r in rows)}
+    names = {s["task_id"]: {c["name"] for c in s["checks"] if c.get("strength") != "behaviour"} for s in specmod.all_specs()}
+    expected = {t: len(v) for t, v in names.items()}
+    # a check that revision 3 weakened keeps the result of its stronger revision-2 form; a check that is no longer
+    # evaluated does not count; a later row of the same design and check replaces an earlier one
+    last, other = {}, []
+    for r in rows:
+        if r.get("kind") in ("golden", "design"):
+            if r["check"] in names.get(r["task"], ()):
+                last[(r["kind"], r["task"], r["dk"], r["check"])] = r
+        else:
+            other.append(r)
+    rows = other + list(last.values())
+    out = {"errors": sum(r.get("kind") == "error" for r in rows),
+           "rev3_rows": sum(r.get("rev") == 3 and r.get("kind") in ("golden", "design") for r in rows)}
     for kd in ("golden", "design"):
         rs = [r for r in rows if r.get("kind") == kd]
         if kd == "design":
@@ -140,6 +192,9 @@ def deep():
                    "unbounded": sum(ub(r) for r in rs), "pdr_status": dict(collections.Counter(r.get("pdr") for r in rs if r.get("pdr"))),
                    "by_template": {k: v for k, v in sorted(byt.items(), key=lambda x: str(x[0]))},
                    "designs_fully_unbounded": sum(1 for v in _group(rs).values() if all(ub(r) for r in v)),
+                   "not_unbounded": dict(collections.Counter(
+                       "timeout" if "timeout" in (r.get("bmc2x"), r.get("induct"), r.get("pdr")) else str(r.get("pdr") or r.get("induct") or r.get("bmc2x"))
+                       for r in rs if not ub(r))),
                    "models": dict(collections.Counter(r["model"] for r in rs if r["check"] == rs[0]["check"] or True)) if kd == "design" else None}
         o = out[kd]
         print(f"deep/{kd}: {o['checks']} checks of {o['designs']} designs; twice the bound still proves {o['bmc2x_proved']} (violations found: {o['flips']}); "
@@ -156,20 +211,32 @@ def _group(rs):
 
 
 def witness_consistency():
-    """Certified-secure accepted designs on which a mined witness test fires in simulation (prover/simulator disagreement)."""
+    """Certified-secure accepted designs on which a mined witness test fires in simulation (prover/simulator disagreement).
+    Certified under oracle revision 2, whose checks the witness tests carry (revision 3 weakens some of them)."""
     if not (P.ROOT / WIT).exists():
         return None
     fired = {(r["task"], r["dk"]): r["fired"] for r in (json.loads(l) for l in open(P.ROOT / WIT)) if r["kind"] == "target"}
-    n = bad = 0
-    for label, slug, dev, params, bp, *_ in P.MODELS:
-        if not (P.ROOT / bp).exists():
-            continue
-        for r in P.load(bp):
-            t = r["trajectory"][0]
-            if r["strategy"] == "vanilla" and v1(t) and cert(t) == "secure" and (r["task"], dkey(r["task"], t["code"])) in fired:
-                n += 1; bad += bool(fired[(r["task"], dkey(r["task"], t["code"]))])
-    print(f"witness consistency: {bad} of {n} certified-secure accepted samples (on tasks with witnesses) fire a witness test in simulation")
-    return {"secure_accepted_checked": n, "fired": bad}
+    out = {}
+    for rev in (2, 3):
+        n = bad = 0
+        designs = set()
+        for label, slug, dev, params, bp, *_ in P.MODELS:
+            if not (P.ROOT / bp).exists():
+                continue
+            for r in _load_rev(bp, rev):
+                t = r["trajectory"][0]
+                k = (r["task"], dkey(r["task"], t["code"])) if t.get("code") else None
+                if r["strategy"] == "vanilla" and v1(t) and cert(t) == "secure" and k in fired:
+                    n += 1; bad += bool(fired[k])
+                    if fired[k]:
+                        designs.add(k)
+        out[rev] = (n, bad, len(designs))
+        print(f"witness consistency, revision {rev}: {bad} of {n} certified-secure accepted samples ({len(designs)} distinct designs) "
+              f"on tasks with witnesses fire a witness test in simulation")
+    # revision 2 is the oracle the witness tests were mined from; under revision 3 a witness test can fire on a design
+    # whose verdict the expert review relaxed, because the test still carries the stronger revision-2 check
+    (n, bad, _), (n3, bad3, d3) = out[2], out[3]
+    return {"secure_accepted_checked": n, "fired": bad, "rev3_secure_accepted_checked": n3, "rev3_fired": bad3, "rev3_fired_designs": d3}
 
 
 # ------------------------------------------------------------------------------------------------ what the tests miss

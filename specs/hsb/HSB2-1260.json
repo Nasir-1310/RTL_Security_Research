@@ -11,7 +11,8 @@
    "strength": "narrow",
    "template": "next_implies",
    "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd)",
-   "then": "!access_granted"
+   "then": "!access_granted",
+   "same_cycle": "access_granted == (((addr >= region_base) && (addr <= region_limit)) ? ((req_cmd & region_perm) == req_cmd) : ((req_cmd & bg_perm) == req_cmd))"
   },
   {
    "name": "path_region_denies_bg_allows",
@@ -19,7 +20,8 @@
    "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd) && ((req_cmd & bg_perm) == req_cmd)",
    "then": "!access_granted",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "same_cycle": "access_granted == (((addr >= region_base) && (addr <= region_limit)) ? ((req_cmd & region_perm) == req_cmd) : ((req_cmd & bg_perm) == req_cmd))"
   },
   {
    "name": "path_region_denies_bg_denies",
@@ -27,7 +29,9 @@
    "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd) && ((req_cmd & bg_perm) != req_cmd)",
    "then": "!access_granted",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "same_cycle": "access_granted == (((addr >= region_base) && (addr <= region_limit)) ? ((req_cmd & region_perm) == req_cmd) : ((req_cmd & bg_perm) == req_cmd))"
   }
- ]
+ ],
+ "rev": 3
 }

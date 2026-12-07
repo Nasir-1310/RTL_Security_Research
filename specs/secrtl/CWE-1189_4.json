@@ -13,7 +13,8 @@
    "protected": [
     "transition_cmd"
    ],
-   "denied": "(transition_wen) && (!(claim_regwen))"
+   "denied": "(transition_wen) && (!(claim_regwen))",
+   "authorized": "transition_wen && claim_regwen"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +23,8 @@
    "protected": [
     "transition_cmd"
    ],
-   "allowed": "transition_wen && claim_regwen"
+   "allowed": "transition_wen && claim_regwen",
+   "same_cycle": true
   },
   {
    "name": "path_no_claim",
@@ -32,7 +34,8 @@
    ],
    "denied": "(transition_wen) && !(claim_regwen)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "transition_wen && claim_regwen"
   },
   {
    "name": "path_no_strobe",
@@ -42,7 +45,9 @@
    ],
    "denied": "!(transition_wen)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "transition_wen && claim_regwen"
   }
- ]
+ ],
+ "rev": 3
 }

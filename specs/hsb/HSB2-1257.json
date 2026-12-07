@@ -15,7 +15,10 @@
    "wdata": "wdata",
    "read": "cs && ((addr == 8'h10) || (addr == 8'h90))",
    "rdata": "rdata",
-   "init": "8'h00"
+   "init": "8'h00",
+   "no_reset_write": true,
+   "same_cycle": true
   }
- ]
+ ],
+ "rev": 3
 }

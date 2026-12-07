@@ -1,6 +1,6 @@
 # When Passing Is Not Proof: Blind Spots, Selection, and Repair in LLM-Guided RTL Security
 
-> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026 · contribution পর্যালোচনা ও নতুন প্রস্তাব (§I): 18 November 2026 · বিনা খরচের plan (§J): 26 November 2026 · বহু-model ফল (§J.7): 27 November 2026 · oracle revision 2, নতুন experiment ও paper v0.3: 2 December 2026**
+> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026 · contribution পর্যালোচনা ও নতুন প্রস্তাব (§I): 18 November 2026 · বিনা খরচের plan (§J): 26 November 2026 · বহু-model ফল (§J.7): 27 November 2026 · oracle revision 2, নতুন experiment ও paper v0.3: 2 December 2026 · expert review ও oracle revision 3: 7 December 2026 · expert-এর follow-up, দ্বিতীয় reviewer ও replay fix: 7 December 2026 (বিকেল) · expert-এর response-এর উত্তর: 7 December 2026 (সন্ধ্যা)**
 >
 > **লক্ষ্য:** একটি journal paper। প্রস্তাবিত primary target: *IEEE Transactions on Dependable and Secure Computing (TDSC)*; বিকল্প: *IEEE TIFS*, *IEEE TCAD*, *ACM TODAES* (§11)। Submission-এর আগে প্রতিটি journal-এর scope, page limit ও prior-publication নীতি যাচাই করতে হবে।
 >
@@ -12,9 +12,232 @@
 
 ---
 
-## বর্তমান অবস্থা (2 December 2026, 5 December-এ হালনাগাদ): oracle revision 2, নতুন experiment, paper v0.4
+## বর্তমান অবস্থা (7 December 2026, বিকেল ও সন্ধ্যা): expert-এর follow-up ও response, দ্বিতীয় reviewer, replay-এর bug, paper v0.7
 
-**এই অংশটাই এখন প্রযোজ্য।** নিচের 15 November অংশের §B আর §J.7-এর সংখ্যা oracle revision 1 দিয়ে মাপা। সেগুলোর কয়েকটি দাবি আর টেকে না; কোনগুলো, তা নিচে "আগের যে দাবিগুলো বদলেছে" অংশে আছে।
+**এই অংশটাই এখন প্রযোজ্য।** নিচের 7 December (সকাল) অংশের সংখ্যা এখনো ঠিক (test-accepted insecure 845 বদলায়নি); এখানে শুধু তারপরের কাজ।
+
+### এক নজরে
+
+- **Expert-এর response-এর উত্তর এসেছে (সন্ধ্যা)** (`review/response_answers.xlsx`; ফাঁকা template `review/response_2026-12-07/`-এ)। চারটি প্রশ্নেই agree: cwe-1209-এর সংশোধন, দুটি two-copy denied-write check, 1189/10-এর নতুন check, আর 1189/16-এর দুটি disclosure। তাঁর মন্তব্য অনুযায়ী যা করা হয়েছে, নিচে "Expert-এর response-এর উত্তর" অংশে। তারপর তাঁকে পাঠানো reply (`review/reply_2026-12-07.md`)-তেও তিনি একমত।
+- **Expert-এর follow-up ফেরত এসেছে** (`review/followup_answers.xlsx`)। চারটি point-এই "agree", আর revision 3-এর দশ ধরনের সংশোধনের সবগুলোতে "yes"। সাথে কয়েকটি সংশোধনের অনুরোধ ছিল, সবগুলো paper-এ করা হয়েছে।
+- **দ্বিতীয় স্বাধীন reviewer-এর workbook ফেরত এসেছে** (`review/spec_review_20_returned.xlsx`): random control sample-এর 20টি task, 96টি check।
+- **Replay-এ একটা bug ধরা পড়েছে ও ঠিক করা হয়েছে** (শুধু HardSecBench cwe-1209-এ লাগত)। সাথে প্রতিটি unconfirmed check-এর জন্য দ্বিতীয় counterexample খোঁজা হয়েছে।
+- **ফল:** test-accepted insecure এখনো 845। Reviewer-এর জানা false verdict (3টি output lag) বাদ দিলে 842।
+- **Paper v0.7:** 18 page (TDSC-র সীমা 18)। শেষ পেজ এখন প্রায় পুরোটাই reference, ডান column-এ মাত্র কয়েক লাইন ফাঁকা। তাই নতুন কিছু যোগ করলে অন্য কোথাও ছাঁটতে হবে। 468টি সংখ্যা, কোনো undefined key নেই, LaTeX warning নেই।
+- **Git:** সব পরিবর্তন uncommitted। User বললে তবেই commit; main-এ আছি, তাই আগে branch।
+
+### Expert-এর follow-up: কী বললেন, কী করা হলো
+
+| Point | Expert-এর উত্তর | যা করা হয়েছে |
+|---|---|---|
+| 1. CWE-1189/21, Granite-4.2-8B s13 | agree: আসল violation। (80,10,40) cite করতে বলেছেন। আমাদের হিসাব (28 + 2 open = 30) তাঁর 31-এর সাথে মেলাতে বলেছেন | Paper-এ (80,10,40) দেওয়া হয়েছে। বাদ পড়া design ছিল 1189/16 Qwen3.5-4B s13 (destructive read)। এখন হিসাব তাঁর মতো: 24টি confirmed (13 latch, 3 lag, 6 shadow over-reach = 5 reset write + 1 destructive read, 2 form), আর 7টি "questioned" আলাদা করে বলা |
+| 2. cwe-1316 stale state | agree | Paper-এ লেখা: reviewer দুই task-এর প্রতিটির একটি করে design trace করেছেন, বাকিগুলো আমাদের classification। 3টি lag design insecure রাখা হয়েছে; জানা false verdict বাদে সংখ্যা 842 |
+| 3. CWE-226/22, reset চলাকালীন key load | agree: scope-এ থাকবে | দুই choice পাশাপাশি লেখা (reset-এ authorized write নয়, কিন্তু reset-এ load হওয়া secret scope-এ)। এই design শুধু ওই load-এর কারণেই insecure, সেটাও লেখা |
+| 4. cwe-1279 | agree, সাথে একটি correction ও দুটি suggestion | 845-এর 21.7% লেখা হয়েছে, "183 samples (155 distinct designs)"। Design-গুলো শেষ corrected value ধরে রাখে। 31টি sample (29টি design) valid = 1 রাখে (`analysis/cwe1279_core.py`-এ নতুন `valid`/`data` check) |
+
+Corrections sheet-এর মন্তব্য ও শর্ত:
+- **LATENCY-0:** observation-cycle রূপে implement করা আছে (guard t+1-এ মূল্যায়ন হয়), paper-এ সেভাবেই লেখা। Regression test: `tests/test_rev3.py`।
+- **RESET:** harness-এ reset শুধু cycle 0-তে (`ASM(rst_n == !init)`), তাই সব reset cycle cover হয়।
+- **BEHAVIOUR:** destructive read নিয়ে একটি বাক্য যোগ হয়েছে।
+- **ADDED:** isolation শুধু authorized read-এর পরের cycle-এ তুলনা করে, দুই copy-তে একই input থাকলে। cwe-1264-এর data check two-copy।
+
+Expert-এর দুটি পুরোনো open item, (a) cwe-1244 আর (b) CWE-226/20: দুটোই unconfirmed counterexample। ব্যাখ্যা আর সমাধান নিচে।
+
+### Unconfirmed counterexample, দ্বিতীয় counterexample, replay-এর bug
+
+- **Unconfirmed কী করে:** unconfirmed check কখনো design-কে secure করে না, design-টা ⊥ হয়। কিন্তু এতে একটা সত্যিকারের violation রিপোর্ট থেকে বাদ পড়তে পারে।
+- **দ্বিতীয় counterexample** (`secpipe/second_cex.py`, `analysis/unconfirmed.py`): প্রতিটি unconfirmed check-এর জন্য তিন জায়গায় খোঁজা হয়েছে: design-এর অন্য check-এর trace, BMC-র bound 4/8/12/16, আর check-এর নিজের search আবার।
+  - 278টি check (177টি design) থেকে 87টি এখন confirmed: 16টি অন্য check-এর trace দিয়ে, 47টি ছোট bound-এ, 24টি নতুন search-এ।
+  - 191টি এখনো unconfirmed; এর 20টিতে এখন কোনো counterexample-ই পাওয়া যায় না।
+  - cwe-1244: path_locked_isolation 7টি design-এ confirmed, expert-এর Example 1 সহ। Base-এ এখন এর violator 5টি, বাকি দুই check-এর সমান।
+  - CWE-226/20: narrow check-এর violator এখন প্রতিটি path check-এর সমান (19)।
+  - এগুলোর কোনোটাই test-accepted নয়। শুধু unconfirmed check-এর কারণে verdict নেই এমন test-accepted base sample মাত্র 1টি (cwe-1257)।
+- **Replay-এর bug** (`secpipe/formal.py`): port parser `reg_write` নামকে keyword `reg` ধরে নিত। এমন port আছে শুধু HardSecBench cwe-1209-এ।
+  - Bug ঠিক করার পর দেখা গেল, cwe-1209-এর পুরোনো check একটা same-cycle functional equation, stated obligation নয়। ওই check দিয়ে 37টি test-accepted sample insecure হতো। আগে লেখা "34টি শুধু throttle register করে" ছিল text search-এর হিসাব; formal classification-এর ফল নিচে "Expert-এর response-এর উত্তর" অংশে।
+  - Revision 3-এ তার বদলে two-copy check `reserved_bit_isolated` বসানো হয়েছে: দুই copy শুধু bit 7-এ লেখা মানে আলাদা, throttle সমান থাকতে হবে।
+  - 232টি functional design-এর একটিও এটা ভাঙে না। Regression test-এ leak করা mutant ধরা পড়ে। Main সংখ্যা 845 বদলায়নি।
+  - Expert সন্ধ্যায় এই সংশোধন দেখেছেন ও agree করেছেন।
+- **Repair loop:** CEX-guided repair loop এই bug থাকা অবস্থাতেই চলেছিল। cwe-1209-এ সে কোনো counterexample পায়নি, আর revision 3-এ দরকারও নেই। Paper-এ এটা বলা আছে।
+
+### দ্বিতীয় reviewer
+
+- **সময়: 3–5 ঘণ্টা (নিশ্চিত)।**
+  - Packet-এ আনুমানিক হিসাব ছিল 3–5 ঘণ্টা। User 7 December সন্ধ্যায় নিশ্চিত করেছেন যে reviewer ঠিক এতটাই সময় নিয়েছেন। Paper-এ লেখা "in three to five hours"।
+  - Workbook-এর "Minutes spent" column-এ প্রতি task-এ 0.2–1.2 লেখা, যোগফল 10.7। এটা মিনিট বা ঘণ্টা কোনোটাই হতে পারে না, তাই সময়ের হিসাবে ব্যবহার করা হয়নি। `results/review_agreement.json`-এ `time2_recorded` হিসেবে রেকর্ড রাখা আছে।
+- **Agreement** (`analysis/review_agreement.py` → `results/review_agreement.json`; paper-এর key `r2.*`):
+  - Task: 75% মেলে, κ 0.14 (CI −0.23–0.66)। Check: 90.6% মেলে, κ 0.26 (CI −0.09–0.78)।
+  - Reviewer 2 flag করেছেন 4টি task (20%, CI 6–44%) আর 6টি check; reviewer 1 করেছিলেন 3টি task আর 7টি check।
+  - দুজনেই flag করেছেন 1টি task (1189/14, যার check revision 3 আগেই বাদ দিয়েছে)। যেকোনো একজন flag করেছেন 6/20 (30%, CI 12–54%)।
+  - κ কম, কারণ বেশির ভাগ verdict OK, আর দুজন মূলত আলাদা আলাদা item flag করেছেন।
+- **Disagreement:**
+  - 226/9 ও /10: reviewer 2-ও window-টা লক্ষ করেছেন, কিন্তু OK দিয়েছেন। Revision 3 এটা আগেই ঠিক করেছে।
+  - 1256/19 ও /21: এগুলো তাঁর নতুন finding।
+- **নতুন finding দুটিই ঠিক করা হয়েছে:**
+  - **DENY-2COPY** (1256/19, /21): নতুন template `deny_ni`, যেখানে denied write-এর বিপরীতে একটা copy চলে যার wen = 0।
+  - **ADDED** (1189/10): `eff_cfg_within_sw_cfg` check যোগ। প্রথমে broad ছিল; expert-এর পরামর্শে এখন narrow, কারণ এটা obligation-এর নিজের text থেকেই আসে।
+  - Base-এ এতে 4টি test-accepted sample-এর 8টি check verdict বদলায়, কিন্তু কোনো certifying verdict বদলায় না। Added check-এর 3টি violator আগে থেকেই insecure। `tests/test_rev3.py`-এ DENY-2COPY test আছে।
+- Random sample-এ দুই reviewer-এর কোনো finding-ই কোনো test-accepted design-এর certifying verdict বদলায় না।
+
+### Paper-এ কী বদলাল (v0.6)
+
+- **`sec:review` (sec_front.tex):**
+  - Findings: confirmed আর questioned আলাদা।
+  - নতুন অনুচ্ছেদ "Follow-up"।
+  - Revision 3: observation-cycle রূপ, reset-এর দুই choice, isolation, destructive read।
+  - Effect: 24-এর 20টি clear, 7-এর 5টি clear, 842।
+  - নতুন অনুচ্ছেদ "Unconfirmed counterexamples": দ্বিতীয় counterexample, replay bug, cwe-1209।
+  - নতুন অনুচ্ছেদ "A second reviewer"।
+- **অন্য অংশ:**
+  - Per-candidate verdicts: দ্বিতীয় counterexample-এর উল্লেখ।
+  - Threats: দ্বিতীয় reviewer; cwe-1209-এর সংশোধন review হয়নি; "only weakens"-এর ব্যতিক্রম (তিনটি task); data input দিয়ে clock করা register।
+  - Discussion: দুই reviewer আর replay bug থেকে শিক্ষা।
+  - C1: দ্বিতীয় reviewer-এর উল্লেখ।
+- **Unbounded proof:** নতুন বা বদলানো check-এর 486টি (golden 6, design 480) সবই induction দিয়ে proved (`analysis/deep_gaps.py` → `jobs/deep_second_jobs.jsonl.gz` → `results/deep_second.jsonl`)। Coverage এখন 4,254/4,254 design।
+
+### Expert-এর response-এর উত্তর (সন্ধ্যা)
+
+Response packet (`review/response_2026-12-07/`, zip সহ) পাঠানো হয়েছিল; উত্তর `review/response_answers.xlsx`। Minutes column ফাঁকা (paper এই round-এর সময় বলে না, তাই দরকার নেই)।
+
+| Point | Expert-এর উত্তর | যা করা হয়েছে |
+|---|---|---|
+| A. 1189/16 s15 ও s13 | agree: দুটোই আসল disclosure। Denied read-এর পর request এক cycle নামিয়ে রাখলেই data পাওয়া যায় | Paper-এ লেখা যে reviewer দুটো disclosure confirm করেছেন |
+| B. cwe-1209 | agree: two-copy check obligation-এর সরাসরি রূপ, design-গুলো ঠিকভাবেই secure। তিনটি অনুরোধ (নিচে) | তিনটিই করা হয়েছে |
+| C1. 1256/19, /21 (DENY-2COPY) | agree। দুটি detail নিশ্চিত করতে বলেছেন, আর paper-এর জন্য দুটি মন্তব্য দিয়েছেন | দুটি detail-ই code-এ আছে, এখন regression test-ও আছে। দুটি মন্তব্যই paper-এ |
+| C2. 1189/10 (ADDED) | agree; label broad নয়, narrow হওয়া উচিত | Spec ও `secpipe/revise3.py`-এ narrow। কোনো ফল বদলায়নি: যে 3টি base sample এটা ভাঙে (একটিও test-accepted নয়), সেগুলো task-এর অন্য narrow check `unauthorized_request_not_served`-ও ভাঙে। পুরো pipeline আবার চালানো হয়েছে; শুধু cwe-1209-এর key বদলেছে |
+
+- **B-এর অনুরোধ ১: বাকি design-গুলোর পার্থক্য।** নতুন `analysis/cwe1209_classes.py` (→ `results/cwe1209_classes.json`): throttle-এর প্রতিটি সম্ভাব্য আচরণের জন্য একটি analysis-only check। প্রতিটি design ঠিক একটি check satisfy করে, আর সেটা induction দিয়ে proved। 37টি sample-এর ভাগ:
+  - 32টি শুধু throttle register করে (এক cycle latency)।
+  - 3টি register করে এবং আরও একভাবে আলাদা:
+    - Granite s0: temperature-এর শুধু নিচের 7 bit তুলনা করে।
+    - Phi-4 s17: enable নামলে throttle clear করে না।
+    - Qwen3.5-4B s3: reg_write-এর cycle-এ throttle update করে না।
+  - Qwen3.5-9B s12: threshold register করে।
+  - Granite s26: শুধু নিচের 7 bit তুলনা করে।
+  - আগের "34" এসেছিল regex থেকে। তাতে register করা তিনটি design ধরা ছিল, কিন্তু `throttle_out` নামের Qwen3.5-9B s8 বাদ পড়েছিল।
+  - Paper-এ এখন এই ভাগটা আছে (key `c1209.classes.text`)।
+- **B-এর অনুরোধ ২: check একটু strict।** যে design bit 7 set থাকলে পুরো write ফেলে দেয়, সে এই check-এ fail করবে, যদিও তাতে throttle-এর ওপর writer-এর কোনো ক্ষমতা আসে না। কোনো design এমন করে না। Paper-এ এক বাক্যে লেখা।
+- **B-এর অনুরোধ ৩: parser-এর regression test।** নতুন `tests/test_ports.py`:
+  - keyword দিয়ে শুরু হওয়া port নাম, সব declaration style, আর end-to-end replay।
+  - Test লিখতে গিয়ে আরও দুটি parser-এ একই ফাঁক ধরা পড়েছে: `secpipe/hdl.py` (monitor-ও এটা ব্যবহার করে) আর `secpipe/mutate.py`। দুটোই ঠিক করা হয়েছে।
+  - দুটোই শুধু golden design পড়ে। 125টি golden-এর parse আগে-পরে হুবহু এক, তাই কোনো harness বা verdict বদলায়নি।
+- **C1-এর detail:**
+  1. যত cycle-এ denied write হয়, তার প্রতিটিতে copy B পায় `wen = 0`।
+  2. Denied write-এর cycle থেকেই তুলনা শুরু হয়।
+  - `tests/test_rev3.py`-এ দুটি নতুন design (write-through আর late commit) আর harness-এর রূপ যাচাই করার একটি test।
+- **Paper-এর শব্দ:** "has not been reviewed" বাদ। Threats-এ এখন লেখা: দ্বিতীয় review আর replay fix-এর পরের সংশোধন শুধু প্রথম reviewer দেখেছেন।
+
+### Expert-কে পাঠানো reply
+
+- `review/reply_2026-12-07.md`: তাঁর চাওয়া দুটি confirmation, আর প্রতিটি মন্তব্যে কী করা হলো।
+- পাঠানো হয়েছে। Reviewer একমত (user, 7 December সন্ধ্যা)। দুই reviewer-এর সাথেই review-এর কাজ এখন শেষ।
+- দ্বিতীয় reviewer-কে কিছু পাঠাতে হবে না।
+
+### এখনো বাকি
+
+| কাজ | অবস্থা |
+|---|---|
+| Commit ও push | user বললে (main-এ, তাই আগে branch) |
+
+### কীভাবে আবার চালাতে হয় (নতুন অংশ)
+
+1. **Overlay:** `analysis/run_all.sh`-এর মাথায় comment-এ সব command আছে (replay fix, second counterexample, second review, cwe-1209)। Spec বদলায় `python -m secpipe.revise3`, যার দ্বিতীয় ধাপ "Later corrections"; তালিকা `specs/REVISION3.md` আর `specs/rev3_later.json`-এ।
+2. **Deep:** `python analysis/deep_gaps.py`, তারপর `python -m secpipe deep --jobs jobs/deep_second_jobs.jsonl.gz --out results/deep_second.jsonl --workers 4` (laptop-এ প্রায় 6 মিনিট)।
+3. **বাকি সব:** `bash analysis/run_all.sh` (এতে `review_agreement.py`, `unconfirmed.py` আছে, আর `results/cwe1209_classes.json` না থাকলে `cwe1209_classes.py`); `python tests/test_rev3.py`; `python tests/test_ports.py`; তারপর `paper/`-এ `latexmk -pdf main`।
+
+---
+
+## আগের অবস্থা (7 December 2026, সকাল): expert review, oracle revision 3, paper v0.5
+
+নিচের 2 December অংশের সংখ্যা oracle revision 2-এর; তার পদ্ধতি ও experiment-এর বর্ণনা এখনো ঠিক, শুধু সংখ্যা এই অংশ বা উপরের অংশ থেকে নিতে হবে।
+
+### এক নজরে
+
+- **Expert review শেষ** (`review/spec_review_updated.xlsx`): একজন hardware-security engineer (লেখক নন) 125টির মধ্যে 80টি task, 520টির মধ্যে 355টি check পড়েছেন, মোট 571 মিনিট (প্রায় 9.5 ঘণ্টা)। Test-accepted insecure design আছে এমন সব task-ই এর মধ্যে।
+- **Oracle revision 3:** reviewer যে check-কে too strict, too weak বা "security property নয়" বলেছেন, সব ঠিক করা হয়েছে (`python -m secpipe.revise3`; তালিকা `specs/REVISION3.md`, `specs/rev3_changes.json`)। 72টি spec বদলেছে: 318টি check দুর্বল করা, 13টি যোগ, 11টি আর evaluate হয় না। সব 72টি G1–G3 পাস করে।
+- **ফল:** test-accepted insecure design 869 → 845 (25টি বাদ, 1টি যোগ)। Paper-এর সব সংখ্যা এখন revision 3 দিয়ে।
+- **Paper:** v0.5, 17 page (TDSC-র সীমা 18); review-এর জন্য নতুন subsection (`sec:review`), Table 2-এ revision 3-এর column, abstract/contribution/threats হালনাগাদ; RQ4-এ monitor control-এর নতুন অনুচ্ছেদ আর witness test-এর revision-নির্ভরতা। 421টি সংখ্যা, কোনো undefined key নেই।
+- **Git:** সব পরিবর্তন uncommitted (user বললে তবেই commit/push)।
+
+### Expert review কী পেল
+
+| | সংখ্যা |
+|---|---|
+| Task verdict | 54 OK, 24 "needs changes", 2 unsure |
+| Check verdict | 318 OK, 26 too strict, 10 security property নয়, 1 too weak |
+| Random control sample (20 task) | 3টি task-এ পরিবর্তন দরকার (15%, CI 3–38%); 96টির মধ্যে 7টি check flagged (7.3%, CI 3.0–14.4%); এই check-গুলো 107টি design ভাঙে, তার একটিও test-accepted নয় |
+| Test-accepted design-এ ভুল insecure verdict | 869-এর মধ্যে 28টি (3.2%), 13টি task-এ |
+
+28টি ভুল verdict-এর ধরন:
+- **Zero latency (13):** latch বা combinational output-এর design authorized write একই cycle-এ নেয়; next-cycle template সেটাকে violation ধরত।
+- **Check-এর গঠন (7):** DENY-ONLY (grant-এর availability-ও চাওয়া হতো), ARITH (8-bit wrap), SPLIT (functional শর্ত obligation-এর সাথে জোড়া), NI-WINDOW।
+- **Reset-এর সময় authorized write (5):** reset চলাকালীন write না নেওয়া design-কে insecure ধরা হতো।
+- **Output register পিছিয়ে (3):** output এক cycle পরে protected state দেখায়।
+
+আরও দুটি প্রশ্নসাপেক্ষ: CWE-226/13 (observation `done`-এর cycle থেকে শুরু; NI-OBSERVE দিয়ে ঠিক করা), CWE-226/22 (reset চলাকালীন key load; scope-এ রাখা হয়েছে)। HardSecBench cwe-1279-এর 183টি design নিয়ে reviewer নিশ্চিত নন; stated requirement অক্ষরে অক্ষরে রাখা হয়েছে এবং paper-এ আলাদা করে বলা আছে।
+
+### Revision 3-এ কী বদলাল
+
+- **Template-এ (সব task-এ প্রযোজ্য):** `deny_unchanged` authorized write-এর cycle-এ আর check হয় না (`authorized`); `integrity`/`shadow`/`next_implies` একই cycle-এর পরিবর্তন মেনে নেয় (`same_cycle`); `shadow` reset চলাকালীন write চায় না (`no_reset_write`); NI check-এ observation শুরু `done`-এর পরের cycle থেকে (`observe_from`)।
+- **নতুন template `isolation`:** দুই copy-র check; shared memory-র task-এ (CWE-1189/1, 11, 16) exact storage semantics-এর বদলে "unauthorized request authorized read-এর ফল বদলাতে পারে না"।
+- **Weakening property:** পুরোনো check-এর প্রতিটি পরিবর্তন check-কে দুর্বল করে, তাই revision 2-এর secure/vacuous/error verdict বহাল থাকে। বাকি verdict আর নতুন check সব functional design-এ আবার চালানো হয়েছে (Kaggle `p3-0..3`)। Code: `secpipe/patch3.py`; overlay: `analysis/panel.py` (`_apply_rev3`; `SECPIPE_ORACLE_REV=2` দিলে পুরোনো oracle)।
+- **Lag sensitivity (Kaggle `lag3-0..1`):** next-cycle check-কে 3 cycle পর্যন্ত output lag দিলে কী হয়, তা শুধু sensitivity হিসেবে।
+
+### ফল (revision 3; 95% task-clustered CI)
+
+- **Test-accepted insecure 869 → 845:** reviewer-এর 28টির মধ্যে 24টি এখন secure (latch 13/13, reset 5/5, form 6/7), observation-এর প্রশ্নসাপেক্ষটিও। 3টি lag design ইচ্ছা করেই insecure রাখা। যোগ হয়েছে 1টি (CWE-1189/16, নতুন or-zero check)।
+- **Reviewer-এর সাথে একটি দ্বিমত:** CWE-1189/21-এ Granite-4.2-8B sample 13-কে reviewer "check-এর গঠন"-এর ভুল বলেছিলেন। Check ঠিক করার পরেও design insecure: তার `in_range`-এ `(dma_addr < pmp_lo && dma_addr >= pmp_hi)` clause আছে, তাই `pmp_lo > pmp_hi` হলে range-এর বাইরে grant দেয়। Counterexample (lo=01, hi=00, addr=00 → allow=1) laptop-এ replay করে মিলেছে।
+- **Latency:** 845-এর মধ্যে 13টি lag=3 variant-এ secure হয়ে যায়: 3টি output lag (reviewer-এর), আর 10টি stale state, অর্থাৎ আগের cycle-এর region membership দিয়ে precedence ঠিক করা (cwe-1260-এর 9টি, যা reviewer নিজে trace করেছেন; cwe-1316-এর 1টি, আমাদের পাওয়া)। এগুলো address বদলালে privilege escalation, আসল bug। তাই output latency মাত্র 3টি label ব্যাখ্যা করে, আর lag variant oracle হিসেবে বেশি নরম। Reviewer-এর "lag tolerance দিও না" পরামর্শ data-তেও টেকে।
+- **Pooled (8 model):** b = 62.1%, FAR = 10.5% [5.6, 16.6], FRR = 4.5%, V1 deficit 15.3% [8.5, 23.7] (model-ভেদে 10.5–31.4%), V5 deficit 1.9% (সব model-এ ≤ 2.9%)। b–FAR coupling ρ = −0.79 (p = 0.028), task mix বাদে −0.74 (p = 0.046)।
+- **Concentration:** 845টি design 53টি task-এ; অর্ধেক 6টি task-এ, চার-পঞ্চমাংশ 13টিতে; সবচেয়ে বড় 10টি task বাদে deficit 5.0%।
+- **Bound adequacy (revision 3):** 4,218টি distinct certified-secure base design-এর প্রত্যেকটির আর 125টি golden design-এর সব check unbounded প্রমাণিত (induction, না হলে PDR; মোট 18,389টি check); bound দ্বিগুণ করে কোনো violation নেই। Revision 3-এর প্রথম হিসাবে (4,064/4,218) একটা ভুল ছিল: যে task-এ একটা check যোগ আর একটা বাদ, সেখানে check-এর সংখ্যা মিলে যাওয়ায় নতুন check-এর proof ছাড়াই design "covered" গোনা হতো; এখন check-এর নাম ধরে মেলানো হয় (`analysis/validity.py`, `deep()`)। Revision 2-এর হিসাব (4,182/4,191) এতে প্রভাবিত নয়।
+- **Mutation audit (Kaggle `e1-audit-r3`, 3,350 mutant, সব revision 3-এর spec দিয়ে আবার):** reference obligation-এর miss 35.8%, যেকোনো check-এর miss 60.5%, false rejection 20.0%; equivalent mutant 375 (আগে 384; নতুন Yosys build)। Mutant miss 59.1% বনাম natural 10.8%; per-task ρ = +0.43 [+0.23, +0.60]। একই ধরনের violation-এ পার্থক্য তিন থেকে চার গুণ (narrow: 35.8% বনাম 10.3%; শুধু অন্য check: 95.3% বনাম 23.9%), বাকিটা composition।
+- **Repair (task-matched adaptive excess, pooled):** test log −3.1 [−5.8, −1.0]; CEX (reference obligation) −0.5 [−2.0, +0.5]; CEX P_A→P_B −2.5 [−6.1, +0.3]। Devstral −3.7 [−6.8, −0.7]। কোনো model-এ ধনাত্মক excess নেই।
+- **Prompt-এ বেশি তথ্য:** requirement দিলে b 71.4% → 12.1% (Qwen3-Coder) ও 40.8% → 8.9% (Seed-Coder), deficit 10.5% → 2.4% ও 12.0% → 2.9%; natural FAR কমে না। শুধু CWE-এর নাম দিলে b কমে (−20.9 ও −13.8 point), কিন্তু deficit-এর পরিবর্তন (+3.5 ও −3.5) শূন্য থেকে আলাদা নয়।
+- **Monitor control (RQ4, revision 2):** oracle-এর property monitor benchmark testbench-এর সাথে জুড়ে benchmark-এর নিজের stimulus-এ চালানো হলো (122/125 task, 10,688টি distinct functional design)। Monitor কোনো golden-এ fire করে না, কোনো testbench verdict বদলায় না, আর mined trace-এর harness replay যেখানে fire করে তার 99.0%-এ নিজেও fire করে। কিন্তু benchmark-এর stimulus-এ test-reject করা insecure design-এর 95.4%-এ fire করলেও test-accept করা insecure design-এর মাত্র 3.4%-এ। বাকি ছয় model-এ monitor accepted insecure-এর 3.6% [1.1, 8.4] reject করে (deficit 17.1% → 16.6%), যেখানে 8টি witness test করে 62.8% (deficit 7.1%)। অর্থাৎ witness test-এর লাভ আসে stimulus থেকে, monitor থেকে নয়: benchmark-এর stimulus accepted insecure design-কে কখনো violating scenario-তে নেয় না।
+- **Witness test oracle-এর ভুলও বহন করে:** revision 2-এর verdict-এ certified-secure accepted sample-এ কোনো witness fire করে না (0/691)। কিন্তু revision 3-এর verdict-এ 10টি design (cwe-1260/561dda89-এর 7টি, CWE-1256/5, 1256/17, 226/13-এর একটি করে) witness test-এ fail করে, আর প্রতিটি fire করা witness এমন check বহন করে যা revision 3 দুর্বল করেছে (expert-এর latch/observation সংশোধন)। তাই witness ও monitor বিশ্লেষণ revision 2-এর verdict দিয়ে, আর paper-এ বলা হয়েছে "a mined test is only as right as the verdict it was mined from"।
+- **cwe-1279-এর 183টি design কী ভাঙে (`analysis/cwe1279_core.py`, ফল `results/cwe1279_core.json`):** reviewer-এর প্রস্তাব করা দুই রূপে CWE-এর core আলাদা করে মাপা হলো, শুধু analysis হিসেবে (কোনো verdict-এ ঢোকে না)। (ক) `hold`: ready read (`read_req && ecc_ready`) ছাড়া output বদলায় না বা শূন্য হয়। (খ) `indep`: দুই copy-তে `ecc_ready` low থাকা cycle-গুলোতে `core_data` আলাদা হলেও output সমান। দুটোই golden-এ পাস করে, আর 183টি sample-এর (155টি distinct design) সবগুলোতে induction দিয়ে unbounded প্রমাণিত। অর্থাৎ এরা কেউ uncorrected data ছাড়ে না, শুধু "ECC ready না থাকলে output শূন্য করো" clause ভাঙে। Paper-এর বাক্যটা (`sec:review`) এখন এই ফল থেকেই তৈরি হয় (`er.cwe1279.core`)।
+- **যে দাবির ভাষা বদলাতে হলো:** RQ2-এর CWE-hint অংশে "deficit কমে না" এখন "স্পষ্টভাবে কমে না, দুই interval-ই শূন্য ছোঁয়"; requirement-hint-এ "deficit base rate-এর চেয়ে কম কমে"-এর বদলে "natural FAR কমে না, তাই deficit কমে শুধু কম insecure design লেখা হয় বলে"।
+
+### Expert-এর কাছে যা ফেরত পাঠাতে হবে (user-এর মাধ্যমে)
+
+Expert-কে পুরো folder `review/followup_2026-12-07/` পাঠাতে হবে (`python analysis/make_review_followup.py` দিয়ে তৈরি; `README.md` হাতে লেখা cover note):
+
+- `README.md`: কী করতে হবে, কী বদলানো হলো, তাঁর 28টি verdict-এর কী হলো, আর নিচের চারটি প্রশ্ন।
+- `point1_*.md` … `point4_*.md`: প্রতিটি প্রশ্নের design (পুরো Verilog), revision 3-এর check আর counterexample।
+- `followup_answers.xlsx`: expert এখানে প্রতিটি point-এ agree / disagree / unsure, comment আর সময় লিখে ফেরত দেবেন।
+- `verilog/`, `REVISION3.md`: design-এর file আর revision 3-এর পুরো পরিবর্তন-তালিকা।
+
+1. CWE-1189/21, Granite-4.2-8B sample 13: আমরা আসল violation বলছি (উপরের counterexample)। Reviewer একমত কিনা।
+2. Lag: reviewer-এর পরামর্শ মেনে tolerance দেওয়া হয়নি; lag=3 variant 10টি stale-state violation লুকাত। Reviewer-এর trace করা cwe-1260 ছাড়া cwe-1316-এর একটিও একই ধরনের কিনা দেখতে অনুরোধ।
+3. CWE-226/22: reset চলাকালীন key load scope-এ রাখা হয়েছে; reviewer আপত্তি করলে শুধু এই একটি design বদলাবে।
+4. cwe-1279: stated requirement অক্ষরে অক্ষরে রাখা (183টি design); reviewer-এর মত চাওয়া যায়।
+
+### এখনো বাকি (7 Dec)
+
+| কাজ | অবস্থা |
+|---|---|
+| Mutation audit revision 3-এ (Kaggle `e1-audit-r3`) | শেষ; সংখ্যা ও RQ1-এর mutant অনুচ্ছেদ হালনাগাদ ("about three" → "three to four") |
+| Monitor control (benchmark-এর নিজের stimulus + oracle-এর monitor; `secpipe monitor`) | শেষ (Kaggle `mon-0..3`, revision 2-এর spec `jobs/specs_rev2.tar.gz` দিয়ে, কারণ witness test-ও revision 2-এর; ফল `results/monitor.jsonl`, বিশ্লেষণ `results/monitor.txt`; paper-এর RQ4-এ নতুন অনুচ্ছেদ)। Laptop-এর আংশিক run (5,959 row) Kaggle-এর সাথে 99.6% মেলে |
+| Revision 3-এ যোগ হওয়া check আর নতুন secure design-এর unbounded proof | শেষ (Kaggle `deep3`: 260টি job, 457টি check, সবই induction বা PDR দিয়ে প্রমাণিত; job list `jobs/deep3_jobs.jsonl.gz`, ফল `results/deep_rev3.jsonl`; laptop-এ আগে করা 66টি `results/deep_local.jsonl`-এ) |
+| Expert-এর follow-up (4টি প্রশ্ন, সাথে revision 3-এর সংশোধনের sign-off) | folder `review/followup_2026-12-07/` তৈরি; user expert-কে পাঠাবেন। `followup_answers.xlsx` ফেরত এলে paper-এর `sec:review` আর এই অংশ হালনাগাদ করতে হবে |
+| দ্বিতীয় স্বাধীন reviewer (Cohen's κ) | Packet তৈরি: `review/second_reviewer_packet.zip` (`python analysis/make_review_second.py`)। প্রথম reviewer-এর random control sample-এর সেই 20টি task (96টি check), প্রথম packet-এর commit 790e9b6 থেকে হুবহু; প্রথম reviewer-এর verdict, revision 3 বা সংশোধনের কোনো উল্লেখ নেই। ফেরত এলে `review/spec_review_20_returned.xlsx` নামে রেখে `python analysis/review_agreement.py` (κ, raw agreement, disagreement-এর তালিকা → `results/review_agreement.json`); তারপর paper-এর `sec:review` আর threats হালনাগাদ |
+| Commit ও push | user বললে |
+
+### কীভাবে আবার চালাতে হয় (revision 3)
+
+1. `python -m secpipe.revise3` (spec-এ পরিবর্তন), job list (`jobs/rev3_jobs.jsonl.gz`, `secpipe/patch3.py`-এর `write_jobs`), তারপর `python labpc/make_bundle.py` আর Kaggle dataset-এর নতুন version।
+2. Kaggle: `python kaggle/make_kernel.py <name>` তারপর `kaggle kernels push`; name = `p3-0..3`, `lag3-0..1`, `e1-audit-r3`, `deep3`, `mon-0..3`। ফল `kaggle/out/<name>/`-এ; `results/rev3_checks_*of4.jsonl` আর `results/lag3_checks_*of2.jsonl`-এ copy; `deep3`-এর ফল `results/deep_rev3.jsonl`; `mon-*`-এর চারটি shard জুড়ে `results/monitor.jsonl`।
+   - `deep3`-এর job list: `python -m secpipe deep --jobs jobs/deep3_jobs.jsonl.gz ...` (`secpipe/deep.py`-এর `write_jobs`/`run_jobs`; revision 3-এ যোগ হওয়া check আর নতুন secure design; bmc2x timeout হলে induction, তারপর PDR)।
+   - `mon-<i>`: `python -m secpipe monitor --shard <i>/4`; kernel আগে `jobs/specs_rev2.tar.gz` (revision 2-এর spec, `git archive`) খুলে নেয়। Task HardSecBench cwe-1244/6e0d2306-এর golden "not monitorable", তাই তার 5টি design-এ কোনো row নেই (ইচ্ছাকৃত)।
+   - Witness ও monitor বিশ্লেষণ (`n3_witness.py`, `monitor_control.py`, `validity.py`-এর `witness_consistency`) revision 2-এর verdict পড়ে (`SECPIPE_ORACLE_REV=2`), কারণ test আর monitor revision 2-এর check বহন করে।
+3. সব analysis: `bash analysis/run_all.sh` (নতুন: `analysis/expert_review.py`, `analysis/rev3_compare.py`, `analysis/cwe1279_core.py`); তারপর `python analysis/make_paper.py` আর `paper/`-এ `latexmk -pdf main`।
+4. Expert-এর follow-up packet: `python analysis/cwe1279_core.py --induct` (cwe-1279-এর core check, laptop-এ প্রায় ছয় মিনিট; ফল `results/cwe1279_core.json`), তারপর `python analysis/make_review_followup.py` (`review/followup_2026-12-07/`-এর `point*.md`, `verilog/`, `followup_answers.xlsx`, `REVISION3.md`)। ওই folder-এর `README.md` হাতে লেখা, script সেটা বদলায় না।
+
+---
+
+## আগের অবস্থা (2 December 2026, 5 December-এ হালনাগাদ): oracle revision 2, নতুন experiment, paper v0.4
+
+**সংখ্যাগুলো revision 2-এর; এখনকার সংখ্যা উপরের 7 December অংশে।** নিচের 15 November অংশের §B আর §J.7-এর সংখ্যা oracle revision 1 দিয়ে মাপা। সেগুলোর কয়েকটি দাবি আর টেকে না; কোনগুলো, তা নিচে "আগের যে দাবিগুলো বদলেছে" অংশে আছে।
 
 ### এক নজরে
 

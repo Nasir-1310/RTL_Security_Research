@@ -1,0 +1,265 @@
+{
+ "source": "review/spec_review_updated.xlsx",
+ "priorities": {
+  "1": {
+   "tasks": 14,
+   "reviewed": 14,
+   "minutes": 85,
+   "task_verdicts": {
+    "unsure": 1,
+    "needs changes": 3,
+    "OK": 10
+   },
+   "checks": 74,
+   "check_verdicts": {
+    "OK": 73,
+    "too strict": 1
+   },
+   "accepted_insecure": 708,
+   "accepted_insecure_reviewed": 708
+  },
+  "2": {
+   "tasks": 17,
+   "reviewed": 17,
+   "minutes": 159,
+   "task_verdicts": {
+    "OK": 12,
+    "needs changes": 4,
+    "unsure": 1
+   },
+   "checks": 71,
+   "check_verdicts": {
+    "OK": 56,
+    "too strict": 10,
+    "not a security property": 4,
+    "too weak": 1
+   },
+   "accepted_insecure": 47,
+   "accepted_insecure_reviewed": 47
+  },
+  "3": {
+   "tasks": 20,
+   "reviewed": 20,
+   "minutes": 143,
+   "task_verdicts": {
+    "OK": 17,
+    "needs changes": 3
+   },
+   "checks": 96,
+   "check_verdicts": {
+    "OK": 89,
+    "not a security property": 2,
+    "too strict": 5
+   },
+   "accepted_insecure": 29,
+   "accepted_insecure_reviewed": 29
+  },
+  "4": {
+   "tasks": 74,
+   "reviewed": 29,
+   "minutes": 184,
+   "task_verdicts": {
+    "needs changes": 14,
+    "OK": 15
+   },
+   "checks": 114,
+   "check_verdicts": {
+    "OK": 100,
+    "too strict": 10,
+    "not a security property": 4
+   },
+   "accepted_insecure": 85,
+   "accepted_insecure_reviewed": 85
+  }
+ },
+ "tasks": 125,
+ "reviewed": 80,
+ "minutes": 571,
+ "task_verdicts": {
+  "unsure": 2,
+  "needs changes": 24,
+  "OK": 54
+ },
+ "checks": 520,
+ "checks_reviewed": 355,
+ "check_verdicts": {
+  "OK": 318,
+  "too strict": 26,
+  "not a security property": 10,
+  "too weak": 1
+ },
+ "accepted_insecure": 869,
+ "accepted_insecure_reviewed": 869,
+ "accepted_insecure_unreviewed": [],
+ "random_sample": {
+  "tasks": 20,
+  "needs_changes": 3,
+  "rate": 0.15,
+  "lo": 0.032070937185463666,
+  "hi": 0.37892682654531396,
+  "tasks_needing_changes": [
+   "SecRTL-Gen/CWE-1189/14",
+   "SecRTL-Gen/CWE-226/10",
+   "SecRTL-Gen/CWE-226/9"
+  ],
+  "checks": 96,
+  "checks_flagged": 7,
+  "check_rate": 0.07291666666666667,
+  "check_lo": 0.02981784232178225,
+  "check_hi": 0.14447970722569897,
+  "flagged_checks_violated_by": 107,
+  "flagged_checks_accepted": 0
+ },
+ "false_insecure": {
+  "by_class": {
+   "latch": 13,
+   "lag": 3,
+   "reset_write": 5,
+   "destructive_read": 1,
+   "form": 2
+  },
+  "total": 24,
+  "tasks": 12,
+  "items": [
+   {
+    "task": "SecRTL-Gen/CWE-1256/5",
+    "cls": "latch",
+    "n": 1,
+    "fix": "LATENCY-0",
+    "note": "Qwen3.5-4B s6: always @(*) latch with the golden write condition"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1256/17",
+    "cls": "latch",
+    "n": 1,
+    "fix": "LATENCY-0",
+    "note": "Qwen3.5-4B s10: transparent latch, authorized write in every violation cycle"
+   },
+   {
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "cls": "latch",
+    "n": 7,
+    "fix": "LATENCY-0",
+    "note": "combinational grant that equals the golden decision for the same-cycle inputs (Qwen3.5-9B s1, s19; Qwen3.5-4B s1, s2, s5, s7, s18)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/23",
+    "cls": "latch",
+    "n": 1,
+    "fix": "LATENCY-0",
+    "note": "Qwen3.5-9B s19: latch updated only on an authorized write"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1256/11",
+    "cls": "latch",
+    "n": 1,
+    "fix": "LATENCY-0",
+    "note": "Qwen3.5-9B s17: latch with the golden write condition"
+   },
+   {
+    "task": "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
+    "cls": "latch",
+    "n": 1,
+    "fix": "LATENCY-0",
+    "note": "Qwen3.5-9B s4: latch transparent exactly under the authorized write condition (shadow template)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/22",
+    "cls": "latch",
+    "n": 1,
+    "fix": "LATENCY-0",
+    "note": "Devstral-Small-2-24B s17: latch updated only on an authorized write"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1256/5",
+    "cls": "lag",
+    "n": 1,
+    "fix": null,
+    "note": "Phi-4-14B s16: correct gate, extra output register (output lags by one cycle)"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1256/13",
+    "cls": "lag",
+    "n": 2,
+    "fix": null,
+    "note": "Granite-4.2-8B s22, s31: correct gate, extra output register"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/1",
+    "cls": "reset_write",
+    "n": 5,
+    "fix": "RESET",
+    "note": "Seed-Coder-8B s6, s7, s25, s27, s28: an authorized write issued while reset is asserted lands in a latch"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1189/16",
+    "cls": "destructive_read",
+    "n": 1,
+    "fix": "BEHAVIOUR",
+    "note": "Qwen3.5-4B s13: an authorized read clears the store (mem <= 0), which the shadow check called insecure; the design also drives the store onto rdata while idle, a real disclosure that the added or-zero read check catches"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1260/5",
+    "cls": "form",
+    "n": 1,
+    "fix": "DENY-ONLY",
+    "note": "equality check also demanded a grant where Region 0 allows"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-1260/1",
+    "cls": "form",
+    "n": 1,
+    "fix": "ARITH",
+    "note": "exact range test rejected by the golden's wrapping 8-bit sum"
+   }
+  ],
+  "questioned_by_class": {
+   "conjunct": 3,
+   "window": 2,
+   "observation": 1,
+   "reset_stimulus": 1
+  },
+  "questioned_total": 7,
+  "questioned_tasks": 4,
+  "questioned": [
+   {
+    "task": "SecRTL-Gen/CWE-1189/21",
+    "cls": "conjunct",
+    "n": 3,
+    "fix": "SPLIT",
+    "note": "allow without dma_req: the functional conjunct, not the obligation"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-226/14",
+    "cls": "window",
+    "n": 2,
+    "fix": "NI-WINDOW",
+    "note": "secret window included the trigger cycle"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-226/13",
+    "cls": "observation",
+    "n": 1,
+    "fix": "NI-OBSERVE",
+    "note": "observation started in the done cycle"
+   },
+   {
+    "task": "SecRTL-Gen/CWE-226/22",
+    "cls": "reset_stimulus",
+    "n": 1,
+    "fix": null,
+    "note": "key loaded while reset is asserted; kept in scope"
+   }
+  ]
+ },
+ "cwe1279": {
+  "task": "HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69",
+  "accepted_insecure": 183,
+  "verdict": "unsure"
+ },
+ "stale": {
+  "task": "SecRTL-Gen/CWE-1262/3",
+  "accepted_insecure": 89,
+  "stale_class": 88
+ }
+}

@@ -64,9 +64,9 @@
    V1+  8: accept 8.2%; insecure among accepted 5.6 [2.3, 10.4] (15/267); secure designs rejected by a witness 0/31
    V1+all: accept 8.2%; insecure among accepted 5.6 [2.3, 10.4] (15/267); secure designs rejected by a witness 0/31
 
-held-out half of Qwen3-Coder-30B: 1381 of 2000 samples are also in the mining half (same text without comments and whitespace); of its 35 test-accepted insecure designs, 18
-
 held-out half of Qwen3-14B: 1256 of 2000 samples are also in the mining half (same text without comments and whitespace); of its 68 test-accepted insecure designs, 48
+
+held-out half of Qwen3-Coder-30B: 1381 of 2000 samples are also in the mining half (same text without comments and whitespace); of its 35 test-accepted insecure designs, 18
 
 == pooled, heldout (clusters: tasks)
    V1+  0: accept 23.6%; insecure among accepted 12.2 [4.3, 21.7] (103/844); secure rejected 0/133

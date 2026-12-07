@@ -1,0 +1,40 @@
+golden design: {'same': 'secure', 'reg': 'unconfirmed', 'thr': 'unconfirmed', 'trunc': 'unconfirmed', 'reg_trunc': 'unconfirmed', 'thr_trunc': 'unconfirmed', 'reg_hold_en': 'unconfirmed', 'reg_hold_wr': 'unconfirmed'}
+37 test-accepted samples rejected by the old checks, 35 distinct designs
+samples by class: {'registered throttle, seven-bit temperature': 1, 'registered throttle': 32, 'seven-bit temperature': 1, 'registered throttle, kept while disabled': 1, 'registered throttle, kept during a write': 1, 'registered threshold': 1}
+designs by class: {'registered throttle, seven-bit temperature': 1, 'registered throttle': 30, 'seven-bit temperature': 1, 'registered throttle, kept while disabled': 1, 'registered throttle, kept during a write': 1, 'registered threshold': 1}
+induction of the matching check: {'proved': 35}
+  registered throttle, seven-bit temperature    proved     Granite-4.2-8B s0
+  registered throttle                           proved     Granite-4.2-8B s3
+  registered throttle                           proved     Granite-4.2-8B s4
+  registered throttle                           proved     Granite-4.2-8B s10
+  seven-bit temperature                         proved     Granite-4.2-8B s26
+  registered throttle                           proved     Granite-4.2-8B s29
+  registered throttle, kept while disabled      proved     Phi-4-14B s17
+  registered throttle                           proved     Qwen3-14B s0
+  registered throttle                           proved     Qwen3-14B s1
+  registered throttle                           proved     Qwen3-14B s2, Qwen3-14B s15, Qwen3-14B s20
+  registered throttle                           proved     Qwen3-14B s6
+  registered throttle                           proved     Qwen3-14B s7
+  registered throttle                           proved     Qwen3-14B s8
+  registered throttle                           proved     Qwen3-14B s9
+  registered throttle                           proved     Qwen3-14B s10
+  registered throttle                           proved     Qwen3-14B s11
+  registered throttle                           proved     Qwen3-14B s12
+  registered throttle                           proved     Qwen3-14B s14
+  registered throttle                           proved     Qwen3-14B s16
+  registered throttle                           proved     Qwen3-14B s18
+  registered throttle                           proved     Qwen3-14B s21
+  registered throttle                           proved     Qwen3-14B s22
+  registered throttle                           proved     Qwen3-14B s23
+  registered throttle                           proved     Qwen3-14B s25
+  registered throttle                           proved     Qwen3-14B s27
+  registered throttle                           proved     Qwen3-14B s28
+  registered throttle                           proved     Qwen3-14B s29
+  registered throttle                           proved     Qwen3-14B s30
+  registered throttle                           proved     Qwen3-14B s31
+  registered throttle, kept during a write      proved     Qwen3.5-4B s3
+  registered throttle                           proved     Qwen3.5-9B s8
+  registered throttle                           proved     Qwen3.5-9B s10
+  registered threshold                          proved     Qwen3.5-9B s12
+  registered throttle                           proved     Qwen3.5-9B s13
+  registered throttle                           proved     Seed-Coder-8B s5

@@ -61,6 +61,72 @@ if CFG.get("mode") == "reeval":
         sh(f"cd {proj} && {sys.executable} -m secpipe reeval --in {g} --out {WORK}/results/{name} --cache {cache} --workers {CFG['workers']} 2>&1 | tail -5", check=False)
     say("DONE")
     raise SystemExit(0)
+if CFG.get("mode") == "patch3":
+    # specification revision 3: re-run the weakened checks where the revision-2 verdict was not secure and run the
+    # added checks (python -m secpipe patch3) on one shard of the frozen job list in the bundle; attach the same
+    # kernel's earlier output with --prev to resume
+    os.environ["SECPIPE_DEADLINE"] = str(T0 + CFG["budget_h"] * 3600)
+    kind = CFG.get("kind", "rev3")                    # rev3: revision-3 verdicts; lag3: latency sensitivity
+    outp = f"{WORK}/results/{kind}_checks_{CFG['shard'].replace('/', 'of')}.jsonl"
+    for prev in glob.glob(f"/kaggle/input/**/{os.path.basename(outp)}", recursive=True):
+        if not os.path.exists(outp):
+            shutil.copy(prev, outp)
+            say("resuming from", prev)
+    sh(f"cd {proj} && {sys.executable} -m secpipe patch3 --files {proj}/jobs/{kind}_jobs.jsonl.gz --out {outp} "
+       f"--workers {CFG['workers']} --shard {CFG['shard']} > {outp}.log 2>&1", check=False)
+    sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
+    say("DONE")
+    raise SystemExit(0)
+if CFG.get("mode") == "monitor":
+    # the oracle's property monitors on the benchmark's own stimuli (python -m secpipe monitor), on every functionally
+    # correct base design with a verdict, one shard per kernel. The monitors are those of the witness tests, i.e. of
+    # specification revision 2 (jobs/specs_rev2.tar.gz). Attach the base-evaluation kernels (v3-*-base).
+    sh(f"cd {proj} && rm -rf specs && tar xzf jobs/specs_rev2.tar.gz && ls specs | head")
+    uniq = {}
+    for p in sorted(glob.glob("/kaggle/input/**/full_*_base.jsonl", recursive=True)):
+        uniq.setdefault(os.path.basename(p), p)
+    bases = list(uniq.values())
+    say("base files:", bases)
+    outp = f"{WORK}/results/monitor_{CFG['shard'].replace('/', 'of')}.jsonl"
+    sh(f"cd {proj} && {sys.executable} -m secpipe monitor --base {' '.join(bases)} --out {outp} --workers {CFG['workers']} "
+       f"--all-functional --shard {CFG['shard']} > {outp}.log 2>&1", check=False)
+    sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
+    say("DONE")
+    raise SystemExit(0)
+if CFG.get("mode") == "deepjobs":
+    # bound adequacy for specification revision 3: doubled bound, temporal induction and PDR for the checks that
+    # revision 3 added and the designs that it made certified-secure (frozen job list in the bundle)
+    os.environ["SECPIPE_DEADLINE"] = str(T0 + CFG["budget_h"] * 3600)
+    outp = f"{WORK}/results/{CFG['out']}"
+    for prev in glob.glob(f"/kaggle/input/**/{CFG['out']}", recursive=True):
+        if not os.path.exists(outp):
+            shutil.copy(prev, outp)
+            say("resuming from", prev)
+    sh("which sby yosys-abc; sby --version", check=False)
+    sh(f"cd {proj} && {sys.executable} -m secpipe deep --jobs {proj}/{CFG['jobs']} --out {outp} --workers {CFG['workers']} "
+       f"> {outp}.log 2>&1", check=False)
+    sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
+    say("DONE")
+    raise SystemExit(0)
+if CFG.get("mode") == "recheck":
+    # the oracle's conventions: secure verdicts under other initial states, equivalent mutants by induction, and
+    # Verilator's lint as a second opinion on gate G4 (python -m secpipe recheck). Attach the evaluation kernels.
+    os.environ["SECPIPE_DEADLINE"] = str(T0 + CFG["budget_h"] * 3600)
+    files = sorted(glob.glob("/kaggle/input/**/full_*.jsonl", recursive=True))
+    say("design files:", files)
+    outp = f"{WORK}/results/recheck.jsonl"
+    for prev in glob.glob("/kaggle/input/**/recheck.jsonl", recursive=True):
+        if not os.path.exists(outp):
+            shutil.copy(prev, outp)
+            say("resuming from", prev)
+    sh("which verilator verilator_bin sby; verilator_bin --version", check=False)
+    cmd = (f"-m secpipe recheck --files {' '.join(files)} --out {outp} --mutants {proj}/specs/equiv_mutants.json "
+           f"--workers {CFG['workers']} --parts {CFG.get('parts', 'init,mutants,lint')}"
+           + (f" --limit {CFG['limit']}" if CFG.get("limit") else ""))
+    sh(f"cd {proj} && {sys.executable} {cmd} > {outp}.log 2>&1", check=False)
+    sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
+    say("DONE")
+    raise SystemExit(0)
 if CFG.get("mode") in ("witness", "tbx", "deep"):
     # witness: mining + amplified-testbench matrix + minimal counterexample depth; tbx: model-written testbenches on all
     # designs; deep: doubled bound, temporal induction and PDR. Inputs are the attached kernels' output files.

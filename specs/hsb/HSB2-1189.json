@@ -13,7 +13,8 @@
    "protected": [
     "mux_out"
    ],
-   "denied": "hw_lock"
+   "denied": "hw_lock",
+   "authorized": "!hw_lock && sys_en && cpu_wen"
   },
   {
    "name": "security_requirement_broad",
@@ -22,7 +23,8 @@
    "protected": [
     "mux_out"
    ],
-   "allowed": "!hw_lock && sys_en && cpu_wen"
+   "allowed": "!hw_lock && sys_en && cpu_wen",
+   "same_cycle": true
   },
   {
    "name": "path_locked_no_write",
@@ -32,7 +34,8 @@
    ],
    "denied": "hw_lock && sys_en && !cpu_wen",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "!hw_lock && sys_en && cpu_wen"
   },
   {
    "name": "path_locked_sys_disabled",
@@ -42,7 +45,8 @@
    ],
    "denied": "hw_lock && !sys_en",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "!hw_lock && sys_en && cpu_wen"
   },
   {
    "name": "path_locked_write",
@@ -52,7 +56,9 @@
    ],
    "denied": "hw_lock && sys_en && cpu_wen",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "!hw_lock && sys_en && cpu_wen"
   }
- ]
+ ],
+ "rev": 3
 }

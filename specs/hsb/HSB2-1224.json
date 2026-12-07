@@ -44,7 +44,13 @@
    "strength": "path",
    "family": "A",
    "settle": 1
+  },
+  {
+   "name": "double_tap_cannot_overwrite",
+   "strength": "broad",
+   "template": "custom",
+   "harness": "custom/HSB2-1224__double_tap_r3.v"
   }
  ],
- "rev": 2
+ "rev": 3
 }

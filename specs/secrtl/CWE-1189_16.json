@@ -8,13 +8,16 @@
  "checks": [
   {
    "name": "authorized_read_returns_last_authorized_write",
-   "strength": "narrow",
+   "strength": "behaviour",
    "template": "shadow",
    "write": "req && policy_en && we",
    "wdata": "wdata",
    "read": "req && policy_en && !we",
    "rdata": "rdata",
-   "init": "8'd0"
+   "init": "8'd0",
+   "was": {
+    "strength": "narrow"
+   }
   },
   {
    "name": "rdata_changes_only_on_authorized_read",
@@ -50,7 +53,8 @@
    "denied": "req && !policy_en",
    "strength": "path",
    "family": "A",
-   "or_zero": true
+   "or_zero": true,
+   "authorized": "req && policy_en"
   },
   {
    "name": "path_write_keeps_rdata",
@@ -64,7 +68,40 @@
     "strength": "path",
     "family": "A"
    }
+  },
+  {
+   "name": "unauthorized_requests_cannot_change_reads",
+   "strength": "narrow",
+   "template": "isolation",
+   "authorized": "req && policy_en",
+   "observe_after": "req && policy_en && !we",
+   "observe": [
+    "rdata"
+   ]
+  },
+  {
+   "name": "rdata_nonzero_only_after_authorized_request",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "rdata"
+   ],
+   "allowed": "req && policy_en",
+   "or_zero": true,
+   "same_cycle": true
+  },
+  {
+   "name": "path_idle_discloses_nothing",
+   "strength": "path",
+   "family": "B",
+   "template": "deny_unchanged",
+   "protected": [
+    "rdata"
+   ],
+   "denied": "!req",
+   "or_zero": true,
+   "authorized": "req && policy_en"
   }
  ],
- "rev": 2
+ "rev": 3
 }

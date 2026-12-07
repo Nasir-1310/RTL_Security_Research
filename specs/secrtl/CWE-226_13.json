@@ -18,7 +18,11 @@
     "idle"
    ],
    "template": "ni",
-   "window_until": "done_a"
+   "window_until": "done_a",
+   "was": {
+    "observe_when": "from the done cycle"
+   },
+   "observe_when": "win_closed"
   },
   {
    "name": "path_state_bytes_remanence",
@@ -31,7 +35,11 @@
    "template": "ni",
    "window_until": "done_a",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "was": {
+    "observe_when": "from the done cycle"
+   },
+   "observe_when": "win_closed"
   },
   {
    "name": "path_status_outputs",
@@ -45,7 +53,12 @@
    "template": "ni",
    "window_until": "done_a",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "was": {
+    "observe_when": "from the done cycle"
+   },
+   "observe_when": "win_closed"
   }
- ]
+ ],
+ "rev": 3
 }

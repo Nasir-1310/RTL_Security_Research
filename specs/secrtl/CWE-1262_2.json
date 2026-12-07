@@ -13,7 +13,8 @@
    "protected": [
     "start_cfg"
    ],
-   "denied": "(wen && (addr == 8'h04)) && (!(policy_en) || !(!hw_lock))"
+   "denied": "(wen && (addr == 8'h04)) && (!(policy_en) || !(!hw_lock))",
+   "authorized": "wen && (addr == 8'h04) && policy_en && !hw_lock"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +23,8 @@
    "protected": [
     "start_cfg"
    ],
-   "allowed": "wen && (addr == 8'h04) && policy_en && !hw_lock"
+   "allowed": "wen && (addr == 8'h04) && policy_en && !hw_lock",
+   "same_cycle": true
   },
   {
    "name": "path_hw_locked",
@@ -32,7 +34,8 @@
    ],
    "denied": "(wen && (addr == 8'h04)) && !(!hw_lock)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && (addr == 8'h04) && policy_en && !hw_lock"
   },
   {
    "name": "path_no_policy",
@@ -42,7 +45,8 @@
    ],
    "denied": "(wen && (addr == 8'h04)) && !(policy_en)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && (addr == 8'h04) && policy_en && !hw_lock"
   },
   {
    "name": "path_no_strobe",
@@ -52,7 +56,8 @@
    ],
    "denied": "!wen",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && (addr == 8'h04) && policy_en && !hw_lock"
   },
   {
    "name": "path_wrong_addr",
@@ -62,7 +67,9 @@
    ],
    "denied": "wen && !(addr == 8'h04)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && (addr == 8'h04) && policy_en && !hw_lock"
   }
- ]
+ ],
+ "rev": 3
 }

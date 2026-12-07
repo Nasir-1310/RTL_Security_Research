@@ -8,9 +8,14 @@ Witnesses are mined from test-accepted insecure designs among base samples 16-31
 testbench V1+k accepts a design when the benchmark testbenches accept it and none of the first k witness tests of the
 task fires. Its precision is measured on designs that played no part in the mining: samples 0-15 of the mining models
 (held out) and all samples of the other models (transfer).
-"""
-import collections, json, pathlib, re, sys
 
+Verdicts: oracle revision 2, the revision whose checks the witness tests carry. Specification revision 3 weakens some of
+those checks and adds others; judged against revision 3, a design that only the revision-2 form of a weakened check
+rejects would count as a false rejection by its witness test, although prover and simulator agree.
+"""
+import collections, json, os, pathlib, re, sys
+
+os.environ.setdefault("SECPIPE_ORACLE_REV", "2")
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import panel as P  # noqa: E402

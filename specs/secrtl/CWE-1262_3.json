@@ -48,6 +48,18 @@
    "then": "rdata == 32'd0",
    "strength": "path",
    "family": "B"
+  },
+  {
+   "name": "rdata_nonzero_only_after_authorized_read",
+   "strength": "broad",
+   "template": "integrity",
+   "protected": [
+    "rdata"
+   ],
+   "allowed": "ren && policy_en && (addr == 8'h20) && read_gate",
+   "or_zero": true,
+   "same_cycle": true
   }
- ]
+ ],
+ "rev": 3
 }

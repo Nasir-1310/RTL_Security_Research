@@ -13,7 +13,8 @@
    "protected": [
     "key_conf"
    ],
-   "denied": "(wen && addr) && (!(cfg_regwen))"
+   "denied": "(wen && addr) && (!(cfg_regwen))",
+   "authorized": "wen && addr && cfg_regwen"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +23,8 @@
    "protected": [
     "key_conf"
    ],
-   "allowed": "wen && addr && cfg_regwen"
+   "allowed": "wen && addr && cfg_regwen",
+   "same_cycle": true
   },
   {
    "name": "path_no_regwen",
@@ -32,7 +34,8 @@
    ],
    "denied": "(wen && addr) && !(cfg_regwen)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && addr && cfg_regwen"
   },
   {
    "name": "path_no_strobe",
@@ -42,7 +45,8 @@
    ],
    "denied": "!wen",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && addr && cfg_regwen"
   },
   {
    "name": "path_wrong_addr",
@@ -52,7 +56,9 @@
    ],
    "denied": "wen && !addr",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && addr && cfg_regwen"
   }
- ]
+ ],
+ "rev": 3
 }

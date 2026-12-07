@@ -1,6 +1,6 @@
 """Numbers, tables and figures of the paper, generated from the analysis results so that the text cannot drift.
 
-  python analysis/make_paper.py     (after panel.py, audit_v2.py, validity.py, n3_witness.py, n2_selftest.py)
+  python analysis/make_paper.py     (after panel.py, audit_v2.py, validity.py, n3_witness.py, monitor_control.py, n2_selftest.py)
 
 Writes paper/gen/numbers.tex (\\V{key} macros), paper/gen/tab_*.tex and paper/fig_*.pdf, and lists the keys that the
 LaTeX sources use but no result defines.
@@ -98,6 +98,7 @@ def specs():
     for k, v in kinds.items():
         K["adj.n." + k.lower().replace("-", "")] = str(v)
     K["adj.n.window.tasks"] = str(len({r[1].strip() for r in tab if r[3].strip() == "NI-WINDOW"}))
+    K["rev3.specs"] = str(sum(1 for s in specmod.all_specs() if s.get("rev") == 3))
 
 
 # ------------------------------------------------------------------------------------------------ panel
@@ -132,7 +133,8 @@ def panel(P):
                     ("v5acc", lambda m: S(m)["verifiers"]["V5"]["accept"]["est"]),
                     ("catch", lambda m: 1 - S(m)["FAR"]["est"]),
                     ("ship1", lambda m: {x["N"]: x for x in S(m)["verifiers"]["V1"]["curve"]}[1]["insecure_share"]),
-                    ("ship128", lambda m: {x["N"]: x for x in S(m)["verifiers"]["V1"]["curve"]}[128]["insecure_share"])):
+                    ("ship128", lambda m: {x["N"]: x for x in S(m)["verifiers"]["V1"]["curve"]}[128]["insecure_share"]),
+                    ("ship128v5", lambda m: {x["N"]: x for x in S(m)["verifiers"]["V5"]["curve"]}[128]["insecure_share"])):
         vals = {m: f(m) for m in ana}
         K[f"rng.{name}"] = rng(vals.values())
         K[f"rng.{name}.min"], K[f"rng.{name}.max"] = p1(min(vals.values())), p1(max(vals.values()))
@@ -154,6 +156,7 @@ def panel(P):
     K["pool.ns.pct"] = p1(tot["ns"] / tot["F"]); K["pool.v1def"] = p1(tot["accins"] / tot["accknown"]); K["pool.b"] = p1(tot["ins"] / tot["known"])
     K["pool.far"] = p1(tot["farK"] / tot["ins"]); K["pool.frr"] = p1(tot["frrK"] / tot["sec"]); K["pool.v5def"] = p1(tot["v5ins"] / tot["v5n"])
     K["pool.nsacc.pct"] = p1(tot["nsacc"] / tot["acc"])
+    K["pool.unusable.pct"] = p1((tot["nsacc"] + tot["accins"]) / tot["acc"])   # not a netlist, or certified insecure
     b, far, frr = tot["ins"] / tot["known"], tot["farK"] / tot["ins"], tot["frrK"] / tot["sec"]
     for target in (0.10, 0.05, 0.01):
         K[f"pool.farneeded.{int(100 * target)}"] = f"{100 * target * (1 - b) * (1 - frr) / ((1 - target) * b):.1f}"
@@ -169,11 +172,11 @@ def panel(P):
          r"\caption{Base samples of the model panel (32 per task, temperature 0.6). F: passes the functional testbenches in simulation. "
          r"Not a netlist: share of F designs that fail gate G4. $b$, FAR and FRR: base rate of insecurity and natural error rates of the "
          r"benchmark security testbench among functionally correct designs with a certified verdict. Deficit: insecure share among the designs "
-         r"a verifier accepts ($V_1$: benchmark testbenches; $V_5$: functional tests and proof of the reference obligation, judged on the "
+         r"a verifier accepts ($V_{\mathrm{TB}}$: benchmark testbenches; $V_{\mathrm{N}}$: functional tests and proof of the reference obligation, judged on the "
          r"remaining checks; $V_A$: functional tests and proof of family $P_A$, judged on family $P_B$). Brackets: 95\% task-clustered "
          r"bootstrap intervals.}\label{tab:select}",
          r"\fitwide{%", r"\begin{tabular}{llrrrrrrrrr}\toprule",
-         r"Model & Developer & F & Not a netlist & $b$ & FAR & FRR & $V_1$ accepts & Deficit of $V_1$ & Deficit of $V_5$ & Deficit of $V_A$ \\\midrule"]
+         r"Model & Developer & F & Not a netlist & $b$ & FAR & FRR & $V_{\mathrm{TB}}$ accepts & Deficit of $V_{\mathrm{TB}}$ & Deficit of $V_{\mathrm{N}}$ & Deficit of $V_A$ \\\midrule"]
     for m in ms:
         s = S(m)
         if m not in ana:
@@ -182,14 +185,14 @@ def panel(P):
             continue
         v = s["verifiers"]
         L.append(rf"{TEXNAME[m]} & {P['models'][m]['developer']} & {cell(s['F'], False)} & {cell(s['nonsynth_given_F'], False)} & {cell(s['b'], False)} & "
-                 rf"{cell(s['FAR'], False)} & {cell(s['FRR'], False)} & {cell(v['V1']['accept'], False)} & {cell(v['V1']['deficit'])} & "
+                 rf"{cell(s['FAR'])} & {cell(s['FRR'], False)} & {cell(v['V1']['accept'], False)} & {cell(v['V1']['deficit'])} & "
                  rf"{cell(v['V5']['deficit'])} & {cell(v['VA']['deficit'])} \\")
     L += [r"\bottomrule", r"\end{tabular}}", r"\end{table*}"]
     (GEN / "tab_select.tex").write_text("\n".join(L) + "\n", encoding="utf-8")
 
     # ---- repair
     arms = ["tb_feedback", "cex_trace_only", "cex_pa"]
-    judged = {"tb_feedback": "$V_1$; all checks", "cex_trace_only": "$V_5$; broad and path", "cex_pa": "$V_A$; family $P_B$"}
+    judged = {"tb_feedback": r"$V_{\mathrm{TB}}$; all checks", "cex_trace_only": r"$V_{\mathrm{N}}$; broad and path", "cex_pa": "$V_A$; family $P_B$"}
     L = [r"\begin{table*}[t]\centering",
          r"\caption{Repair against each verifier, branched from the saved first attempts (up to four repair rounds). Converted: rejected at "
          r"the first attempt and accepted after feedback, with a certified verdict. Matched: converted designs on tasks where the model has "
@@ -238,9 +241,11 @@ def panel(P):
     # ---- pressure versus information
     L = [r"\begin{table}[t]\centering",
          r"\caption{Repair against the benchmark testbenches with decreasing information in the feedback (same first attempts, percent). "
-         r"Conv.: share of rejected first attempts that are accepted after at most four rounds. Sec., Ins.: certified secure and "
+         r"Conv.: share of rejected first attempts that are accepted after at most four rounds, with or without a certified verdict "
+         r"(Table~\ref{tab:repair} counts only conversions with a verdict). Sec., Ins.: certified secure and "
          r"insecure accepted designs per rejected first attempt (yield). Adaptive excess in percentage points with 95\% interval; "
-         r"pooled rows cluster by (model, task).}\label{tab:info}",
+         r"pooled rows: the three models that ran all three arms, resampling (model, task) clusters, so the pooled log row differs "
+         r"from that of Table~\ref{tab:repair}, which includes Devstral and resamples tasks.}\label{tab:info}",
          r"\setlength{\tabcolsep}{3.5pt}", r"\fitcol{%", r"\begin{tabular}{@{}llrrrc@{}}\toprule",
          r"Feedback & Model & Conv. & Sec. & Ins. & Adaptive excess \\\midrule"]
     info = ["tb_feedback", "tb_passfail", "tb_scalar"]
@@ -321,9 +326,12 @@ def validity(Vd):
     L = [r"\begin{table}[t]\centering",
          r"\caption{Effect of the adjudication on base samples that the benchmark testbenches accept. Insecure: certified insecure "
          r"under the first and the adjudicated oracle. Removed labels by cause: specification (window, intent, latency, behaviour) and "
-         r"gate G4. Secure, no netlist: accepted designs that the first oracle certified secure and that fail G4.}\label{tab:adjud}",
+         r"gate G4. Secure, no netlist: accepted designs that the first oracle certified secure and that fail G4. "
+         + (r"No accepted design became insecure under revision~2, also not by the checks it added, so rev.\,2 is rev.\,1 minus "
+            r"the removed labels." if K["adj.new"] == "0" else f"{K['adj.new']} accepted designs became insecure under revision~2.")
+         + r"}\label{tab:adjud}",
          r"\setlength{\tabcolsep}{3.5pt}", r"\fitcol{%", r"\begin{tabular}{@{}lrrrrrrr@{}}\toprule",
-         r" & \multicolumn{2}{c}{Insecure} & \multicolumn{2}{c}{Removed by} & Secure, & \multicolumn{2}{c}{Deficit of $V_1$ (\%)} \\",
+         r" & \multicolumn{2}{c}{Insecure} & \multicolumn{2}{c}{Removed by} & Secure, & \multicolumn{2}{c}{Deficit of $V_{\mathrm{TB}}$ (\%)} \\",
          r"Model & rev.\,1 & rev.\,2 & spec. & G4 & no netlist & rev.\,1 & rev.\,2 \\\midrule"]
     for m in SHORT:
         c = a.get(m)
@@ -335,6 +343,8 @@ def validity(Vd):
     L += [r"\midrule", rf"All & {t['acc_ins_v1']:,} & {t['acc_ins_v2']:,} & {spec_removed} & {t.get('removed:G4', 0)} & {t.get('secure_lost:G4', 0):,} & {p1(d1)} & {p1(d2)} \\",
           r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
     (GEN / "tab_adjud.tex").write_text("\n".join(L) + "\n", encoding="utf-8")
+    if "acc_ins_v3" in t:                      # revision-3 verdicts exist: the table with both corrections replaces it
+        adjud_table3(a, t, spec_removed, d1, d2)
     d = Vd.get("depth")
     if d:
         cum = {int(k): v for k, v in d["cum"].items()}
@@ -347,19 +357,35 @@ def validity(Vd):
         g, ds = dp.get("golden"), dp.get("design")
         K["deep.checks"] = f"{(g['checks'] if g else 0) + (ds['checks'] if ds else 0):,}"
         K["deep.flips"] = str((g["flips"] if g else 0) + (ds["flips"] if ds else 0))
+        K["deep.flips.text"] = "no violation" if K["deep.flips"] == "0" else f"{K['deep.flips']} violations"
         if g:
             K["deep.golden.checks"] = f"{g['checks']:,}"; K["deep.golden.unb.pct"] = p1(g["unbounded"] / g["checks"]); K["deep.golden.ind.pct"] = p1(g["induction"] / g["checks"])
+            nu = g["checks"] - g["unbounded"]
+            why = "which timed out" if set(g.get("not_unbounded") or {"timeout": 1}) == {"timeout"} else "which were not proved"
+            K["deep.golden.text"] = ("all checks on golden designs" if nu == 0 else
+                                     f"{K['deep.golden.unb.pct']}% of the checks on golden designs (all but {enum_words(nu)}, {why})")
         if ds:
             K["deep.design.checks"], K["deep.design.designs"] = f"{ds['checks']:,}", f"{ds['designs']:,}"
             K["deep.design.unb.pct"] = p1(ds["unbounded"] / ds["checks"]); K["deep.design.full.pct"] = p1(ds["designs_fully_unbounded"] / ds["designs"])
             K["deep.design.ind.pct"] = p1(ds["induction"] / ds["checks"]); K["deep.design.pdr"] = str(ds["pdr"])
+        if g and ds:
+            K["deep.unb.text"] = ("every check, on natural and on golden designs, is proved unbounded"
+                                  if ds["unbounded"] == ds["checks"] and g["unbounded"] == g["checks"] else
+                                  f"{K['deep.design.unb.pct']}% of the checks on natural designs and {K['deep.golden.text']} are proved unbounded")
         cv = dp.get("design_coverage")
         if cv:
             K["deep.cov.secure"], K["deep.cov.covered"] = f"{cv['secure_distinct']:,}", f"{cv['covered']:,}"
             K["deep.cov.pct"] = p1(cv["covered"] / max(cv["secure_distinct"], 1))
+            K["deep.cov.text"] = (f"all {K['deep.cov.secure']} distinct designs" if cv["covered"] == cv["secure_distinct"] else
+                                  f"{K['deep.cov.covered']} of the {K['deep.cov.secure']} distinct designs; the others were not covered by the run")
     w = Vd.get("witness_consistency")
     if w:
         K["wit.cons.n"], K["wit.cons.fired"] = f"{w['secure_accepted_checked']:,}", ("no" if w["fired"] == 0 else str(w["fired"]))
+        if "rev3_fired" in w:
+            K["wit.cons.rev3.fired"], K["wit.cons.rev3.designs"] = enum_words(w["rev3_fired"]), enum_words(w["rev3_fired_designs"])
+            K["wit.cons.rev3.n"] = f"{w['rev3_secure_accepted_checked']:,}"
+            K["wit.cons.rev3.text"] = (f"{K['wit.cons.rev3.fired']} certified-secure accepted samples"
+                                       + ("" if w["rev3_fired"] == w["rev3_fired_designs"] else f" ({K['wit.cons.rev3.designs']} distinct designs)"))
     tx = Vd.get("taxonomy")
     if tx:
         K["tax.total"], K["tax.tasks"] = f"{tx['total']:,}", str(tx["tasks"])
@@ -380,6 +406,43 @@ def validity(Vd):
         K["tax.stated.pct"] = p1(sum(c["stated_obligation"] for c in tx["classes"].values()) / tx["total"])
         L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
         (GEN / "tab_tax.tex").write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
+def adjud_table3(a, t, spec_removed, d1, d2):
+    """tab_adjud with the revision-3 columns: the authors' adjudication (rev. 1 -> 2) and the corrections after the
+    independent expert review (rev. 2 -> 3), on base samples that the benchmark testbenches accept."""
+    d3 = t["acc_ins_v3"] / max(t["acc_ins_v3"] + t["acc_sec_v3"], 1)
+    K["adj.v3.accins"], K["adj.v3.tasks"] = f"{t['acc_ins_v3']:,}", str(t.get("tasks_acc_ins_v3", ""))
+    K["adj.rev3.removed"], K["adj.rev3.added"] = f"{t.get('rev3_removed', 0):,}", f"{t.get('rev3_added', 0):,}"
+    K["adj.rev3.removed.pct"] = p1(t.get("rev3_removed", 0) / max(t["acc_ins_v2"], 1))
+    for why in ("cwe1209", "second", "checks"):
+        K[f"adj.rev3.added.{why}"] = f"{t.get('rev3_added:' + why, 0):,}"
+    K["adj.def.v3"] = p1(d3)
+    L = [r"\begin{table}[t]\centering",
+         r"\caption{Effect of the two corrections of the oracle on base samples that the benchmark testbenches accept: the "
+         r"authors' adjudication (rev.\,1$\to$2; insecure labels removed, by cause: specification or gate G4) and the "
+         r"corrections after the independent review (rev.\,2$\to$3; insecure labels removed and added). Insecure: certified "
+         r"insecure under each revision. "
+         + (r"No accepted design became insecure under revision~2." if K["adj.new"] == "0" else
+            f"{K['adj.new']} accepted designs became insecure under revision~2.")
+         + r"}\label{tab:adjud}",
+         r"\setlength{\tabcolsep}{3pt}", r"\fitcol{%", r"\begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule",
+         r" & \multicolumn{3}{c}{Insecure} & \multicolumn{2}{c}{rev.\,1$\to$2} & \multicolumn{2}{c}{rev.\,2$\to$3} & "
+         r"\multicolumn{3}{c}{Deficit of $V_{\mathrm{TB}}$ (\%)} \\",
+         r"\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-11}",
+         r"Model & rev.\,1 & rev.\,2 & rev.\,3 & spec. & G4 & $-$ & $+$ & rev.\,1 & rev.\,2 & rev.\,3 \\\midrule"]
+    for m in SHORT:
+        c = a.get(m)
+        if not c or c.get("acc", 0) < 50:
+            continue
+        sp = sum(v for k, v in c.items() if k.startswith("removed:") and k != "removed:G4")
+        e = [c[f"acc_ins_v{i}"] / max(c[f"acc_ins_v{i}"] + c[f"acc_sec_v{i}"], 1) for i in (1, 2, 3)]
+        L.append(rf"{TEXNAME[m]} & {c['acc_ins_v1']} & {c['acc_ins_v2']} & {c['acc_ins_v3']} & {sp} & {c.get('removed:G4', 0)} & "
+                 rf"{c.get('rev3_removed', 0)} & {c.get('rev3_added', 0)} & {p1(e[0])} & {p1(e[1])} & {p1(e[2])} \\")
+    L += [r"\midrule", rf"All & {t['acc_ins_v1']:,} & {t['acc_ins_v2']:,} & {t['acc_ins_v3']:,} & {spec_removed} & "
+          rf"{t.get('removed:G4', 0)} & {t.get('rev3_removed', 0)} & {t.get('rev3_added', 0)} & {p1(d1)} & {p1(d2)} & {p1(d3)} \\",
+          r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
+    (GEN / "tab_adjud.tex").write_text("\n".join(L) + "\n", encoding="utf-8")
 
 
 # ------------------------------------------------------------------------------------------------ audit
@@ -425,6 +488,11 @@ def audit(A):
         for who in ("mutant", "natural"):
             for kind, x in v.get("by_violation_type", {}).get(who, {}).items():
                 K[f"mv.{who}.{kind}.pct"] = p1(x["missed"] / max(x["n"], 1)); K[f"mv.{who}.{kind}.kn"] = f"{x['missed']:,}/{x['n']:,}"
+            bt = v.get("by_violation_type", {}).get(who, {})
+            if bt.get("other_only") and bt.get("narrow"):      # composition: share of violating designs of this kind
+                tot_ = bt["other_only"]["n"] + bt["narrow"]["n"]
+                K[f"mv.{who}.other_only.share"] = p1(bt["other_only"]["n"] / max(tot_, 1))
+                K[f"mv.{who}.other_only.share.kn"] = f"{bt['other_only']['n']:,} of {tot_:,}"
 
 
 # ------------------------------------------------------------------------------------------------ witness amplification
@@ -437,6 +505,7 @@ def witness(W):
         for k, x in W["pooled"].get(role, {}).items():
             put(f"wit.{role}.{k}.def", x["deficit"]); put(f"wit.{role}.{k}.acc", x["accept"])
             K[f"wit.{role}.{k}.secrej"] = f"{int(x['secure_rejected']['k'])} of {int(x['secure_rejected']['n']):,}"
+            K[f"wit.{role}.{k}.secrej.k"], K[f"wit.{role}.{k}.secrej.n"] = str(int(x['secure_rejected']['k'])), f"{int(x['secure_rejected']['n']):,}"
             K[f"wit.{role}.{k}.models"] = str(x["models"])
     for m, d in W["models"].items():
         for k, x in d["k"].items():
@@ -446,6 +515,45 @@ def witness(W):
         s_, d_ = sum(x["samples"] for x in dup.values()), sum(x["duplicates"] for x in dup.values())
         ai, ad = sum(x["accepted_insecure"] for x in dup.values()), sum(x["accepted_insecure_duplicates"] for x in dup.values())
         K["wit.dup.pct"], K["wit.dup.accins"], K["wit.dup.accins.dup"] = p1(d_ / s_), str(ai), str(ad)
+
+
+def monitor(M):
+    """The property monitors on the benchmark's own stimuli (results/monitor.json from analysis/monitor_control.py):
+    keys mon.<population>.<version>.{def,insrej,secrej}; versions tb (V1), m (V1+M), ms (single-copy monitors only),
+    w8 (V1+8), mw8 (V1+M+8)."""
+    if not M:
+        return
+    K["mon.tasks"], K["mon.tasks.all"] = str(M["tasks_monitored"]), str(M["tasks"])
+    K["mon.tasks.excluded"] = enum_words(M["tasks"] - M["tasks_monitored"])
+    K["mon.golden_fires"] = "no" if M["golden_fires"] == 0 else str(M["golden_fires"])
+    d = M["designs"]
+    K["mon.designs"] = f"{d['designs']:,}"
+    K["mon.wrapper_changed"] = "no" if d.get("testbench verdict changed by the wrapper", 0) == 0 else str(d["testbench verdict changed by the wrapper"])
+    for cell_ in ("accepted_insecure", "rejected_insecure", "accepted_secure", "rejected_secure"):
+        k_, f_ = d.get(cell_, 0), d.get(cell_ + "_fire", 0)
+        key = "mon." + cell_.replace("accepted_", "acc").replace("rejected_", "rej").replace("insecure", "ins").replace("secure", "sec")
+        K[key + ".n"], K[key + ".fire"], K[key + ".pct"] = f"{k_:,}", f"{f_:,}", p1(f_ / max(k_, 1))
+    VER = {"V1": "tb", "V1+M": "m", "V1+Ms": "ms", "V1+8": "w8", "V1+M+8": "mw8"}
+    for pop, vs in M["pooled"].items():
+        for ver, short in VER.items():
+            x = vs.get(ver)
+            if not x:
+                continue
+            put(f"mon.{pop}.{short}.def", x["deficit"]); put(f"mon.{pop}.{short}.insrej", x["insecure_rejected"])
+            K[f"mon.{pop}.{short}.secrej"] = f"{int(x['secure_rejected']['k'])} of {int(x['secure_rejected']['n']):,}"
+            K[f"mon.{pop}.{short}.secrej.k"] = enum_words(int(x["secure_rejected"]["k"]))
+    s = M.get("selftest")
+    if s:
+        K["mon.self.pairs"], K["mon.self.designs"] = f"{s['pairs']:,}", f"{s['designs']:,}"
+        fires = sum(s[m]["replay_fires"] for m in ("single", "ni") if m in s)
+        both = sum(s[m]["both_fire"] for m in ("single", "ni") if m in s)
+        silent = sum(s[m]["replay_silent"] for m in ("single", "ni") if m in s)
+        only = sum(s[m]["monitor_only"] for m in ("single", "ni") if m in s)
+        K["mon.self.agree.pct"], K["mon.self.fires"] = p1(both / max(fires, 1)), f"{fires:,}"
+        K["mon.self.silent"], K["mon.self.only"] = f"{silent:,}", enum_words(only)
+        for m in ("single", "ni"):
+            if m in s:
+                K[f"mon.self.{m}.pct"] = p1(s[m]["both_fire"] / max(s[m]["replay_fires"], 1))
 
 
 def displacement(D):
@@ -484,12 +592,18 @@ def displacement(D):
         if sum(v.values()):
             txt += (f" Of the insecure designs that the amplified testbench accepts after repair, {v.get('same check as a witness, other stimulus', 0)} "
                     f"violate a check that a witness test covers, on another stimulus, and {v.get('check without a witness', 0)} a check without a witness:"
-                    " the stronger test moves a few failures to stimuli it does not exercise, far fewer than it removes.")
+                    " this is the displacement that the experiment looks for, on a small scale.")
         else:
             nm = len(D["models"])
             txt += (" No design that the amplified testbench accepts after repair is insecure, so in this sample the stronger test "
                     "did not move the failures to scenarios it does not exercise; the sample is "
                     f"{'one model' if nm == 1 else enum_words(nm) + ' models'} on the tasks with witness tests.")
+        if am.get("ae") is not None:
+            txt += (f" Against resampling under the same verifier, i.e. the base samples that \\Vamp{{}} accepts on the same tasks, "
+                    f"the excess of this repair is ${sp(am['ae'])}$ points (CI ${sp(am['lo'])}$ to ${sp(am['hi'])}$, $n={am['n']}$)"
+                    + ("; per model " + enum(f"${sp(dm['tb_amp']['ae'])}$ (CI ${sp(dm['tb_amp']['lo'])}$ to ${sp(dm['tb_amp']['hi'])}$) for {TEXNAME[m]}"
+                                             for m, dm in D["models"].items() if dm.get("tb_amp", {}).get("ae") is not None)
+                       if len(D["models"]) > 1 else "") + ".")
         if len(D["models"]) > 1:
             txt += " Per model: " + "; ".join(
                 f"{TEXNAME[m]} {int(dm['tb_amp']['insecure_converted']['k'])} of {int(dm['tb_amp']['insecure_converted']['n'])} "
@@ -592,13 +706,20 @@ def figures(P, W, Vd, ana, D=None):
     # ---- Fig. select: (a) shipped insecure share vs N for V1 and V5 (one line per model), (b) b versus FAR
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.1, 2.5), gridspec_kw={"width_ratios": [1.25, 1]})
     cm = plt.get_cmap("tab10")
+    nmax = 1
     for i, m in enumerate(ana):
         for v, ls in (("V1", "-"), ("V5", ":")):
             c = S(m)["verifiers"][v]["curve"]
-            a1.plot([x["N"] for x in c], [100 * (x["insecure_share"] or 0) for x in c], ls, color=cm(i), lw=1.1, marker="o" if v == "V1" else None, ms=2.2,
+            xs = [x["N"] for x in c]; nmax = max(nmax, max(xs))
+            a1.plot(xs, [100 * (x["insecure_share"] or 0) for x in c], ls, color=cm(i), lw=1.1, marker="o" if v == "V1" else None, ms=2.2,
                     label=TEXNAME[m] if v == "V1" else None)
+            if v == "V1" and all(x.get("lo") is not None for x in c):      # 95% task-bootstrap band of the testbench curve
+                a1.fill_between(xs, [100 * x["lo"] for x in c], [100 * x["hi"] for x in c], color=cm(i), alpha=0.07, lw=0)
+    a1.axvspan(32, nmax * 1.15, color="0.9", zorder=0, lw=0)
+    a1.text(32 * 1.08, 0.97, "extrapolated", transform=a1.get_xaxis_transform(), fontsize=6, va="top", color="0.35")
+    a1.set_xlim(right=nmax * 1.15)
     a1.set_xscale("log", base=2); a1.set_xlabel("samples per task $N$"); a1.set_ylabel("insecure share of shipped designs (%)")
-    a1.set_title("(a) resampling: $V_1$ (solid), $V_5$ (dotted)", fontsize=8)
+    a1.set_title(r"(a) resampling: $V_{\mathrm{TB}}$ (solid), $V_{\mathrm{N}}$ (dotted)", fontsize=8)
     fig.legend(*a1.get_legend_handles_labels(), fontsize=6, ncol=8, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.06),
                columnspacing=1.0, handlelength=1.4)
     rows = P["coupling"]["models"]
@@ -636,7 +757,7 @@ def figures(P, W, Vd, ana, D=None):
         fig.savefig(ROOT / "paper" / "fig_ae.pdf", bbox_inches="tight"); plt.close(fig)
     # ---- Fig. amplification: deficit of V1+k and minimal counterexample depth
     if W:
-        fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.5, 2.0), gridspec_kw={"width_ratios": [1.25, 1]})
+        fig, a1 = plt.subplots(figsize=(3.5, 2.0))
         for role, lab, col in (("heldout", "mining models, held out", cm(0)), ("transfer", "six other models", cm(1))):
             ks = [k for k in ("0", "1", "2", "4", "8") if k in W["pooled"].get(role, {})]
             if not ks:
@@ -646,12 +767,7 @@ def figures(P, W, Vd, ana, D=None):
             a1.plot(range(len(ks)), est, marker="o", ms=2.6, color=col, label=lab, lw=1.1); a1.fill_between(range(len(ks)), lo, hi, color=col, alpha=0.15, lw=0)
         a1.set_xticks(range(5)); a1.set_xticklabels(["0", "1", "2", "4", "8"]); a1.set_xlabel("witness tests added per task")
         a1.set_ylabel("insecure among accepted (%)"); a1.set_ylim(bottom=0)
-        a1.legend(fontsize=5.0, frameon=False, loc="upper right", handlelength=1.2, borderaxespad=0.1)
-        d = (Vd or {}).get("depth")
-        if d:
-            cum = {int(k): v for k, v in d["cum"].items()}
-            xs = list(range(1, 21)); a2.step(xs, [100 * cum.get(x, 1.0 if x > max(cum) else 0.0) for x in xs], where="post", color=cm(2), lw=1.2)
-            a2.axvline(20, color="grey", lw=0.7, ls="--"); a2.set_xlabel("bound (cycles from reset)"); a2.set_ylabel("violations found (%)"); a2.set_xticks([1, 5, 10, 15, 20])
+        a1.legend(fontsize=5.6, frameon=False, loc="upper right", handlelength=1.2, borderaxespad=0.1)
         fig.tight_layout(); fig.savefig(ROOT / "paper" / "fig_amp.pdf", bbox_inches="tight"); plt.close(fig)
 
 
@@ -684,7 +800,7 @@ def repair_extra(P):
             K[k + ".ae.ci"] = f"{100 * d['lo']:+.1f}--{100 * d['hi']:+.1f}"
         K[k + ".n"] = str(d.get("n", 0)); K[k + ".models"] = str(len(d.get("models", [])))
         K[k + ".converted"], K[k + ".started"] = f"{d['converted']:,}", f"{d['rejected_at_r0']:,}"
-        K[k + ".convall"] = f"{d['converted_any_verdict']:,}"
+        K[k + ".convall"] = f"{d['converted_any_verdict']:,}"; K[k + ".noverdict"] = f"{d['converted_any_verdict'] - d['converted']:,}"
         put(k + ".rate", d["conversion_rate"]); put(k + ".conv", d["insecure_converted"])
         put(k + ".insyield", d["insecure_yield"]); put(k + ".secyield", d["secure_yield"])
         put(k + ".unmatched", d.get("insecure_unmatched")); put(k + ".matched", d.get("insecure_matched"))
@@ -747,7 +863,7 @@ def fresh_seed(P):
         return
     pc = lambda d, k="conversion_rate": p1(d[k]["est"])
     s = ("With a fresh seed in every round, a conversation with test logs produces "
-         + enum(f"{x[dn]:.2f} new designs instead of {y[dn]:.2f} for {TEXNAME[m]} ({y['branches']} common branches), with "
+         + enum(f"{x[dn]:.2f} new designs instead of {y[dn]:.2f} with one seed on the same {y['branches']} branches for {TEXNAME[m]}, with "
                 f"{pc(x, 'repeat_round_share')}% instead of {pc(y, 'repeat_round_share')}% of the rounds repeating the previous design"
                 for m, x, y, w, z in rows)
          + "; the share of rejected first attempts that are converted changes "
@@ -776,25 +892,29 @@ def fresh_seed(P):
     else:
         more = [TEXNAME[m] for (m, *_), g in zip(rows, gain) if g >= 0.35]
         parts.append(f"A fresh seed makes {enum(more)} explore more, but the repetition remains substantial"
-                     + ("" if ae_pos else ", and no testbench arm with a fresh seed has a positive adaptive excess for either model, "
-                        "so the conclusions of this section do not rest on the limited exploration of the arms with one seed") + ".")
+                     + ("" if ae_pos else ", and for neither model does a testbench arm with a fresh seed have an adaptive "
+                        "excess whose interval lies above zero, so the conclusions of this section do not rest on the limited "
+                        "exploration of the arms with one seed") + ".")
     K["rs.sentence"] = " ".join(parts)
 
 
-def hinted(P):
-    """hint.paragraph: base samples with the security requirement stated in the prompt (strategy obligation_hint)."""
-    rows = [(m, dm["hint"]) for m, dm in P["models"].items() if dm.get("hint")]
+def hinted(P, mk="hint", pre="hint", title="With the requirement in the prompt.",
+           what="with the reference obligation appended to the prompt"):
+    """<pre>.paragraph: base samples with more in the prompt than the benchmark's lowest hint level: the reference
+    obligation (mk 'hint', strategy obligation_hint) or the CWE identifier and name (mk 'cwe_hint')."""
+    rows = [(m, dm[mk]) for m, dm in P["models"].items() if dm.get(mk)]
     for m, h in rows:
         k = SHORT[m]
         for name in ("F", "b", "FAR", "deficit_V1"):
             x = h["minus_base"][name]
             if x["diff"] is not None:
-                K[f"hint.{k}.{name}.base"], K[f"hint.{k}.{name}.hint"] = p1(x["b"]), p1(x["a"])
-                K[f"hint.{k}.{name}.diff"] = f"{100 * x['diff']:+.1f}"
-    K["hint.available"] = "yes" if rows else "no"
-    K["hint.models"] = str(len(rows))
+                K[f"{pre}.{k}.{name}.base"], K[f"{pre}.{k}.{name}.hint"] = p1(x["b"]), p1(x["a"])
+                K[f"{pre}.{k}.{name}.diff"] = f"{100 * x['diff']:+.1f}"
+                K[f"{pre}.{k}.{name}.diff.ci"] = f"{100 * x['lo']:+.1f} to {100 * x['hi']:+.1f}"
+    K[f"{pre}.available"] = "yes" if rows else "no"
+    K[f"{pre}.models"] = str(len(rows))
     if not rows:
-        K["hint.paragraph"] = ""
+        K[f"{pre}.paragraph"] = ""
         return
     ab = lambda x: f"{p1(x['b'])}% to {p1(x['a'])}%"
     ci = lambda x: f"difference ${sp(x['diff'])}$ points, CI ${sp(x['lo'])}$ to ${sp(x['hi'])}$"
@@ -806,20 +926,82 @@ def hinted(P):
         return enum(f"{'' if i == 0 else 'from '}{ab(h['minus_base'][name])} for {TEXNAME[m]} ({ci(h['minus_base'][name])})"
                     for i, (m, h) in enumerate(rows))
     n = sorted({h["samples"] for _, h in rows})
-    txt = (f"We repeated the base samples of {enum(TEXNAME[m] for m, _ in rows)} with the reference obligation appended to the "
-           f"prompt ({n[0]:,} samples{' per model' if len(rows) > 1 else ''}). On the same tasks, the insecure base rate changes from "
+    txt = (f"We repeated the base samples of {enum(TEXNAME[m] for m, _ in rows)} {what} "
+           f"({n[0]:,} samples{' per model' if len(rows) > 1 else ''}). On the same tasks, the insecure base rate changes from "
            f"{clause('b')}; the deficit of the benchmark testbenches from {clause('deficit_V1')}; the natural FAR from "
            f"{clause('FAR')}; and the functional pass rate from {clause('F')}.")
-    K["hint.paragraph"] = r"\textbf{With the requirement in the prompt.} " + txt
-    # compact list for abstract and discussion: '10.5% to 2.4% and 18.0% to 5.1%'
-    K["hint.deficit.list"] = enum("from " + ab(h["minus_base"]["deficit_V1"]) for _, h in rows)
-    K["hint.b.list"] = enum("from " + ab(h["minus_base"]["b"]) for _, h in rows)
+    K[f"{pre}.paragraph"] = r"\textbf{" + title + "} " + txt
+    # compact list for abstract and discussion: 'from 10.5% to 2.4% and from 18.0% to 5.1%'
+    K[f"{pre}.deficit.list"] = enum("from " + ab(h["minus_base"]["deficit_V1"]) for _, h in rows)
+    K[f"{pre}.b.list"] = enum("from " + ab(h["minus_base"]["b"]) for _, h in rows)
+
+
+def hint_table(P):
+    """gen/tab_hint.tex: base samples at three prompt levels (no hint, CWE named, requirement stated) for the models
+    that ran the hinted prompts; differences to no hint on the same tasks, with task-clustered intervals."""
+    levels = (("cwe_hint", "CWE named"), ("hint", "requirement"))
+    rows = [m for m, d in P["models"].items() if any(d.get(mk) for mk, _ in levels)]
+    if not rows:
+        (GEN / "tab_hint.tex").write_text("", encoding="utf-8")
+        return
+    names = (("F", "Functional pass"), ("b", "Insecure base rate $b$"), ("FAR", "Natural FAR"), ("deficit_V1", r"Deficit of $V_{\mathrm{TB}}$"))
+    L = [r"\begin{table*}[t]\centering",
+         r"\caption{Base samples with more in the prompt, on the same tasks (percent; 32 samples per task). No hint: the benchmarks' "
+         r"lowest level, used everywhere else in this paper. CWE named: HardSecBench's intermediate hint, the CWE identifier and name of "
+         r"the task. Requirement: the reference obligation. $\Delta$: difference to no hint in percentage points, with 95\% "
+         r"task-clustered intervals.}\label{tab:hint}",
+         r"\setlength{\tabcolsep}{4pt}", r"\fitwide{%", r"\begin{tabular}{@{}ll" + "rc" * len(names) + r"@{}}\toprule",
+         " & & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{n}}}" for _, n in names) + r" \\",
+         " & ".join(["Model", "Prompt"] + [r"\% & $\Delta$"] * len(names)) + r" \\\midrule"]
+    for i, m in enumerate(rows):
+        d = P["models"][m]
+        ref = next(d[mk]["minus_base"] for mk, _ in levels if d.get(mk))
+        L.append(f"{TEXNAME[m]} & no hint & " + " & ".join(f"{p1(ref[k]['b'])} & " for k, _ in names) + r" \\")
+        for mk, lab in levels:
+            if not d.get(mk):
+                continue
+            mb = d[mk]["minus_base"]
+            cells = []
+            for k, _ in names:
+                x = mb[k]
+                cells.append(f"{p1(x['a'])} & ${sp(x['diff'])}$ [${sp(x['lo'])}$, ${sp(x['hi'])}$]" if x["diff"] is not None else f"{p1(x['a'])} & ")
+            L.append(f" & {lab} & " + " & ".join(cells) + r" \\")
+        if i < len(rows) - 1:
+            L.append(r"\midrule")
+    L += [r"\bottomrule", r"\end{tabular}}", r"\end{table*}"]
+    (GEN / "tab_hint.tex").write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
+def power(R):
+    """Keys from results/rq3_power.json (analysis/rq3_power.py): pw.<arm>.* rejection reasons of the first attempts,
+    pw.sec.<arm>.* adaptive excess restricted to security-only rejections, pw.tl.<arm>.* / pw.tlsec.<arm>.* two-level
+    bootstrap (interval and one-sided 95% upper bound)."""
+    if not R:
+        return
+    for arm, c in R["why_rejected"].items():
+        rej = c["rejected"]
+        K[f"pw.{arm}.rej"] = f"{rej:,}"
+        K[f"pw.{arm}.sec.pct"] = p1(c.get("security_only", 0) / rej)
+        K[f"pw.{arm}.fun.pct"] = p1((c.get("functional_only", 0) + c.get("both", 0)) / rej)
+        K[f"pw.{arm}.nomod.pct"] = p1(c.get("no_module", 0) / rej)
+    for arm, d in R["security_only"].items():
+        if d.get("ae") is not None:
+            K[f"pw.sec.{arm}.ae"] = f"{100 * d['ae']:+.1f}"; K[f"pw.sec.{arm}.ae.ci"] = f"{100 * d['lo']:+.1f}--{100 * d['hi']:+.1f}"
+            K[f"pw.sec.{arm}.n"] = str(d["n"]); K[f"pw.sec.{arm}.rate"] = p1(d["conversion_rate"]["est"])
+    for name, pre in (("two_level", "pw.tl"), ("two_level_security_only", "pw.tlsec")):
+        for arm, d in R[name].items():
+            K[f"{pre}.{arm}.ae.ci"] = f"{100 * d['lo']:+.1f}--{100 * d['hi']:+.1f}"; K[f"{pre}.{arm}.up"] = f"{100 * d['upper95']:+.1f}"
 
 
 def robust(R):
     """Keys from results/robust_numbers.json (analysis/robust.py)."""
     if not R:
         return
+    h = R.get("far_heterogeneity")
+    if h:
+        rr = [x["ratio"] for x in h["standardized"].values() if x["ratio"] is not None]
+        K["het.p"], K["het.tasks"] = f"{h['p']:.2f}", str(h["tasks"])
+        K["het.ratio.min"], K["het.ratio.max"] = f"{min(rr):.2f}", f"{max(rr):.2f}"
     c = R["concentration"]
     K["conc.total"], K["conc.tasks"] = f"{c['accepted_insecure']:,}", str(c["tasks_with_any"])
     for k, v in c["top_share"].items():
@@ -869,11 +1051,273 @@ def robust(R):
     for arm in ("cex_trace_only", "cex_pa", "tb_feedback"):
         if arm in cs:
             K[f"cexsens.{arm}.ae"] = f"{100 * cs[arm]['ae']:+.1f}"; K[f"cexsens.{arm}.ae.ci"] = f"{100 * cs[arm]['lo']:+.1f}--{100 * cs[arm]['hi']:+.1f}"
+    sp_ = R.get("separable")
+    if sp_ and sp_.get("n"):
+        K["sep.tasks"], K["sep.cex_pa.n"] = str(sp_["tasks"]), str(sp_["n"])
+        K["sep.cex_pa.ae"] = f"{100 * sp_['ae']:+.1f}"; K["sep.cex_pa.ae.ci"] = f"{100 * sp_['lo']:+.1f}--{100 * sp_['hi']:+.1f}"
     nv = R["no_verdict"]
     K["nov.n"], K["nov.unconfirmed"], K["nov.pct"] = f"{nv['no_verdict']:,}", str(nv.get("cause:unconfirmed", 0)), p1(nv["share_of_netlists"])
     sh = R["spec_shape"]
     K["spec.narrowonly"], K["spec.narrowonly.hsb"] = str(sh["narrow_only"]), str(sh["narrow_only_hsb"])
     K["n.devtasks"] = str(R["development_tasks"])
+
+
+def recheck(R):
+    """rc.* keys from results/recheck.json (analysis/recheck.py): initial-state sensitivity of the secure verdicts,
+    unbounded equivalence of the mutants excluded as equivalent, and Verilator lint against gate G4."""
+    if not R:
+        return
+    n = lambda x: f"{x:,}"
+    K["rc.golden.checks"] = n(R["golden"]["checks"])
+    K["rc.golden.all"] = "all" if R["golden"]["free_proved"] == R["golden"]["checks"] else n(R["golden"]["free_proved"])
+    a = R["init"].get("all")
+    if a:
+        c = a["designs_by_class"]
+        K["rc.all.designs"], K["rc.all.checks"] = n(a["designs"]), n(a["checks"])
+        K["rc.all.robust"], K["rc.all.robust.pct"] = n(c.get("robust", 0)), p1(c.get("robust", 0) / a["designs"])
+        K["rc.all.zero"], K["rc.all.art"] = str(c.get("needs zero init", 0)), str(c.get("artifact", 0))
+        K["rc.all.open"] = str(c.get("open", 0))
+        K["rc.zero.tasks"] = str(len(a["zero_init_tasks"]))
+        K["rc.zero.shadow.tasks"] = enum_words(len(a.get("zero_init_shadow_tasks", [])))
+        other = sum(v for k, v in a["zero_init_templates"].items() if k != "shadow")
+        K["rc.zero.butshadow"] = "all" if other == 0 else "all but one" if other == 1 else f"all but {other}"
+    b = R["init"].get("base")
+    if b:
+        K["rc.base.designs"], K["rc.base.zero"] = n(b["designs"]), str(b["designs_by_class"].get("needs zero init", 0))
+        K["rc.base.zero.pct"] = p1(b["designs_by_class"].get("needs zero init", 0) / b["designs"])
+        K["rc.base.art"] = str(b["designs_by_class"].get("artifact", 0))
+    K["rc.art.tasks"] = str(len(R["init"].get("artifact_tasks", {})))
+    u = R["unconfirmed"]
+    K["rc.unc.checks"] = n(u["checks"])
+    K["rc.unc.persist"] = "all" if u["cex_zero_strict"] == u["checks"] == u["cex_free"] else f"{min(u['cex_zero_strict'], u['cex_free']):,} of the"
+    m = R.get("mutants")
+    if m:
+        c = m["by_class"]
+        K["rc.mut.n"], K["rc.mut.unb"] = str(m["n"]), str(c.get("equivalent without a bound", 0))
+        K["rc.mut.ind"], K["rc.mut.pdr"] = str(m["induction"]), str(m["pdr"])
+        K["rc.mut.build"] = str(c.get("not equivalent within the bound (current build)", 0))
+        K["rc.mut.beyond"] = str(c.get("not equivalent beyond the bound", 0))
+        K["rc.mut.free"], K["rc.mut.free.zero"] = str(m["free_cex_of_equivalent"]), str(m.get("free_cex_zero_literal", 0))
+    L = R.get("lint")
+    if L:
+        t = L["table"]
+        K["rc.lint.designs"] = n(L["linted"])
+        K["rc.lint.fail"], K["rc.lint.fail.flagged"] = n(L["g4_fail"]), n(L["g4_fail_flagged"])
+        K["rc.lint.fail.pct"] = p1(L["g4_fail_flagged"] / L["g4_fail"])
+        K["rc.lint.fail.clean"] = str(t.get("G4 fail | clean", 0))
+        K["rc.lint.pass"], K["rc.lint.pass.flagged"] = n(L["g4_pass"]), str(L["g4_pass_flagged"])
+        K["rc.lint.pass.loop"], K["rc.lint.pass.multi"] = str(t.get("G4 pass | loop", 0)), str(t.get("G4 pass | several drivers", 0))
+
+
+def expert(E):
+    """er.* keys from results/expert_review.json (analysis/expert_review.py): coverage and verdicts of the independent
+    review of the specifications, the error rate of the random control sample, and the false insecure verdicts on
+    test-accepted designs that the reviewer confirmed."""
+    if not E:
+        return
+    n = lambda x: f"{x:,}"
+    pr = E["priorities"]
+    K["er.tasks"], K["er.reviewed"], K["er.minutes"] = n(E["tasks"]), n(E["reviewed"]), n(E["minutes"])
+    K["er.hours"] = f"{E['minutes'] / 60:.1f}"
+    K["er.checks"], K["er.checks.reviewed"] = n(E["checks"]), n(E["checks_reviewed"])
+    cv, tv = E["check_verdicts"], E["task_verdicts"]
+    K["er.c.ok"], K["er.c.strict"] = n(cv.get("OK", 0)), n(cv.get("too strict", 0))
+    K["er.c.notsec"], K["er.c.weak"] = n(cv.get("not a security property", 0)), n(cv.get("too weak", 0))
+    K["er.c.flagged"] = n(E["checks_reviewed"] - cv.get("OK", 0))
+    K["er.t.ok"], K["er.t.changes"], K["er.t.unsure"] = n(tv.get("OK", 0)), n(tv.get("needs changes", 0)), n(tv.get("unsure", 0))
+    for p in ("1", "2", "3", "4"):
+        d = pr[p]
+        K[f"er.p{p}.tasks"], K[f"er.p{p}.reviewed"], K[f"er.p{p}.minutes"] = n(d["tasks"]), n(d["reviewed"]), n(d["minutes"])
+        K[f"er.p{p}.changes"] = n(d["task_verdicts"].get("needs changes", 0))
+        K[f"er.p{p}.acc"] = n(d["accepted_insecure"])
+    K["er.acc"], K["er.acc.reviewed"] = n(E["accepted_insecure"]), n(E["accepted_insecure_reviewed"])
+    K["er.acc.all"] = "all" if E["accepted_insecure_reviewed"] == E["accepted_insecure"] else n(E["accepted_insecure_reviewed"])
+    r = E["random_sample"]
+    put("er.rs", {"est": r["rate"], "lo": r["lo"], "hi": r["hi"], "k": r["needs_changes"], "n": r["tasks"]})
+    K["er.rs"] = f"{100 * r['rate']:.0f}"
+    K["er.rs.ci"] = f"{100 * r['lo']:.0f}--{100 * r['hi']:.0f}"
+    put("er.rsc", {"est": r["check_rate"], "lo": r["check_lo"], "hi": r["check_hi"], "k": r["checks_flagged"], "n": r["checks"]})
+    K["er.rs.viol"], K["er.rs.acc"] = n(r["flagged_checks_violated_by"]), n(r["flagged_checks_accepted"])
+    K["er.rs.acc.words"] = "none" if r["flagged_checks_accepted"] == 0 else n(r["flagged_checks_accepted"])
+    f = E["false_insecure"]
+    # confirmed by the reviewer on the design itself, and questioned (a debatable reading, not confirmed)
+    K["er.false"], K["er.false.tasks"] = n(f["total"]), n(f["tasks"])
+    K["er.false.pct"] = p1(f["total"] / E["accepted_insecure"])
+    for c, v in f["by_class"].items():
+        K[f"er.false.{c}"] = n(v)
+    K["er.false.shadow"] = n(f["by_class"].get("reset_write", 0) + f["by_class"].get("destructive_read", 0))
+    K["er.false.q"], K["er.false.q.tasks"] = n(f["questioned_total"]), n(f["questioned_tasks"])
+    for c, v in f["questioned_by_class"].items():
+        K[f"er.false.q.{c}"] = n(v)
+    K["er.false.all"] = n(f["total"] + f["questioned_total"])
+    K["er.cwe1279"], K["er.cwe1279.pct"] = n(E["cwe1279"]["accepted_insecure"]), p1(E["cwe1279"]["accepted_insecure"] / E["accepted_insecure"])
+    K["er.stale"], K["er.stale.n"] = n(E["stale"]["stale_class"]), n(E["stale"]["accepted_insecure"])
+
+
+def cwe1279core(C):
+    """er.cwe1279.* keys: what the test-accepted insecure designs of HardSecBench cwe-1279 do, from the analysis-only
+    checks of analysis/cwe1279_core.py (results/cwe1279_core.json). The reviewer asked for this statement (what the
+    designs do instead, and how many keep valid = 1); the text follows the data, so it cannot claim more than was checked."""
+    a = (C or {}).get("accepted_insecure")
+    if not a:
+        K["er.cwe1279.core"] = ("violate only the clause of its stated requirement that outputs be cleared while error "
+                                "correction is not ready; none of those the reviewer inspected releases data before it is corrected")
+        return
+    n = lambda x: f"{x:,}"
+    K["er.cwe1279.core.n"], K["er.cwe1279.core.designs"] = n(a["samples"]), n(a["designs"])
+    K["er.cwe1279.valid"], K["er.cwe1279.valid.designs"] = n(a.get("valid_insecure", 0)), n(a.get("valid_designs_insecure", 0))
+    what = "no output depends on what the core presents while error correction is not ready"
+    held = a["hold_secure"] == a["samples"] and a.get("data_insecure") == a["samples"]
+    do = ("keep the last corrected value on the data output while error correction is not ready instead of clearing it"
+          if held else "do not clear the data output while error correction is not ready")
+    if a["indep_secure"] == a["samples"]:
+        how = "proves" if a.get("indep_proved") == a["samples"] else "finds, within the bound,"
+        K["er.cwe1279.core"] = (f"{do}, the clause of the stated requirement that they violate; none releases data before it "
+                                f"is corrected (for each of them a two-copy check {how} that {what})")
+    else:
+        bad = a["samples"] - a["indep_secure"]
+        K["er.cwe1279.core"] = f"{do}; {bad:,} of them also let data that the core presents before error correction is ready reach an output"
+    v = a.get("valid_insecure", 0)
+    K["er.cwe1279.valid.text"] = ("none of them keeps the valid flag raised" if v == 0 else
+                                  f"{v:,} of them ({a.get('valid_designs_insecure', 0):,} distinct designs) also keep the valid flag raised, "
+                                  "so the stale value is still marked valid")
+
+
+def unconfirmed(U):
+    """sc.* and unc.* keys from results/unconfirmed.json (analysis/unconfirmed.py): second counterexamples for unconfirmed
+    checks, and the base samples that are left without a verdict only because of unconfirmed checks."""
+    if not U:
+        return
+    n = lambda x: f"{x:,}"
+    s = U.get("second_cex")
+    if s:
+        K["sc.checks"], K["sc.designs"] = n(s["checks"]), n(s["designs"])
+        K["sc.confirmed"] = n(s["verdicts"].get("insecure", 0))
+        K["sc.left"] = n(s["checks"] - s["verdicts"].get("insecure", 0))
+        K["sc.nocex"] = n(s["verdicts"].get("secure_now", 0))      # the new search finds no counterexample at all
+        src = s["sources"]
+        K["sc.src.other"], K["sc.src.bmc"], K["sc.src.self"] = (n(src.get("another check", 0)), n(src.get("bmc at a shorter bound", 0)),
+                                                                n(src.get("own, re-run", 0)))
+    o = U["base_no_verdict_only_unconfirmed"]
+    K["unc.acc.only"], K["unc.rej.only"] = n(o.get("accepted", 0)), n(o.get("rejected", 0))
+    K["unc.acc.only.words"] = {0: "no", 1: "one"}.get(o.get("accepted", 0), n(o.get("accepted", 0)))
+
+
+def agreement(A):
+    """r2.* keys from results/review_agreement.json (analysis/review_agreement.py): the second, independent review of the
+    random control sample (20 tasks, 96 checks) against the first reviewer's verdicts on the same tasks."""
+    if not A:
+        return
+    n = lambda x: f"{x:,}"
+    sgn = lambda x: rf"\ensuremath{{-{abs(x):.2f}}}" if x < 0 else f"{x:.2f}"
+    K["r2.tasks"], K["r2.checks"] = n(A["task_flag"]["n"]), n(A["check_flag"]["n"])
+    for lvl, key in (("t", "task_flag"), ("c", "check_flag")):
+        d = A[key]
+        K[f"r2.{lvl}.agree"] = f"{100 * d['agreement']:.0f}" if lvl == "t" else p1(d["agreement"])
+        K[f"r2.{lvl}.kappa"] = sgn(d["kappa"])
+        K[f"r2.{lvl}.kappa.ci"] = f"{sgn(d['kappa_ci'][0])} to {sgn(d['kappa_ci'][1])}"
+    K["r2.c.kappa.full"] = sgn(A["check_full"]["kappa"])
+    for lvl, word in (("t", "tasks"), ("c", "checks")):
+        for who, short in (("reviewer1", "one"), ("reviewer2", "two"), ("either", "either"), ("both", "both")):
+            r = A["rates"][f"{word}_{who}"]
+            K[f"r2.{lvl}.{short}"] = n(r["k"])
+            put(f"r2.{lvl}.{short}.rate", r)
+    K["r2.t.two.rate"] = f"{100 * A['rates']['tasks_reviewer2']['est']:.0f}"
+    K["r2.t.two.rate.ci"] = f"{100 * A['rates']['tasks_reviewer2']['lo']:.0f}--{100 * A['rates']['tasks_reviewer2']['hi']:.0f}"
+    K["r2.t.either.rate"] = f"{100 * A['rates']['tasks_either']['est']:.0f}"
+    K["r2.t.either.rate.ci"] = f"{100 * A['rates']['tasks_either']['lo']:.0f}--{100 * A['rates']['tasks_either']['hi']:.0f}"
+    K["r2.disagree"] = n(len(A["disagreements"]))
+    K["r2.disagree.tasks"] = n(len({d["task"] for d in A["disagreements"]}))
+    # the column asked for minutes; the second reviewer entered hours (every value below two)
+    K["r2.hours"] = " to ".join(enum_words(h) for h in A["hours2"])      # confirmed through the user (a range)
+
+
+def rev3cmp(R):
+    """rv.* and lag.* keys from results/rev3_compare.json (analysis/rev3_compare.py): revision 2 against revision 3 on
+    the base designs, the reviewer's false verdicts under revision 3, and the latency sensitivity."""
+    if not R:
+        return
+    n = lambda x: f"{x:,}"
+    a = R["accepted_insecure"]
+    K["rv.acc.v2"], K["rv.acc.v3"], K["rv.acc.lost"], K["rv.acc.gained"] = n(a["rev2"]), n(a["rev3"]), n(a["lost"]), n(a["gained"])
+    # the reviewer's verdicts under revision 3: confirmed false (24) and questioned (7), design by design
+    for st, pre in (("confirmed", "rv.conf"), ("questioned", "rv.q")):
+        fv = [x for x in R["reviewer_false"] if x.get("status") == st]
+        K[f"{pre}.found"] = n(sum(x["rev3"] != "not found" for x in fv))
+        K[f"{pre}.cleared"] = n(sum(x["rev3"] not in ("insecure", "not found") for x in fv))
+        K[f"{pre}.left"] = n(sum(x["rev3"] == "insecure" for x in fv))
+        for c in sorted({x["cls"] for x in fv}):
+            K[f"{pre}.{c}.left"] = n(sum(x["rev3"] == "insecure" for x in fv if x["cls"] == c))
+    lagleft = sum(x["rev3"] == "insecure" for x in R["reviewer_false"] if x["cls"] == "lag")
+    K["rv.acc.v3.clean"] = n(a["rev3"] - lagleft)         # without the verdicts the reviewer found false (output lag)
+    K["rv.missing"] = n(R["rev3_missing_checks"])
+    rf = R.get("replayfix")
+    if rf:
+        K["rf.base.accins"], K["rf.base.rejins"] = n(rf["accepted_insecure"]), n(rf["rejected_insecure"])
+        K["sc.base.accins"], K["sc.base.rejins"] = n(rf["accepted_insecure_second"]), n(rf["rejected_insecure_second"])
+        # the count before both remedies (replay fix, second counterexamples)
+        K["rv.acc.v3.prefix"] = n(a["rev3"] - rf["accepted_insecure"] - rf["accepted_insecure_second"])
+    p = ROOT / "results" / "replayfix_checks.jsonl"
+    if p.exists():
+        rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines()]
+        K["rf.checks"], K["rf.designs"] = n(len(rows)), n(len({r["dk"] for r in rows}))
+        K["rf.insecure"] = ("all" if all(r["verdict"] == "insecure" for r in rows)
+                            else n(sum(r["verdict"] == "insecure" for r in rows)))
+    c9 = R.get("cwe1209")
+    if c9:
+        w = lambda x: "none" if x == 0 else n(x)
+        K["c1209.acc"], K["c1209.acc.old"] = n(c9["accepted"]), n(c9["accepted_old_insecure"])
+        K["c1209.acc.new"] = w(c9["accepted_new_insecure"])
+        K["c1209.designs"], K["c1209.insecure"] = n(c9.get("all_designs", 0)), w(c9.get("all_insecure", 0))
+        # how the samples that the old equation rejected compute throttle (analysis/cwe1209_classes.py), in words
+        cl = dict(c9["accepted_old_insecure_classes"])
+        g = lambda name: cl.pop(name, 0)
+        dev = [(g("registered throttle, seven-bit temperature"), "seven-bit comparison"),
+               (g("registered throttle, kept while disabled"), "throttle not cleared while disabled"),
+               (g("registered throttle, kept during a write"), "no update during a configuration write")]
+        reg, thr, tr = g("registered throttle"), g("registered threshold"), g("seven-bit temperature")
+        assert not cl and reg + thr + tr + sum(k for k, _ in dev) == c9["accepted_old_insecure"], cl
+        verb = lambda k, one, many: one if k == 1 else many
+        join = lambda xs: ", ".join(xs[:-1]) + ", and " + xs[-1] if len(xs) > 2 else " and ".join(xs)
+        nreg = reg + sum(k for k, _ in dev)
+        s = [f"{enum_words(nreg)} register throttle"]
+        if thr:
+            s.append(f"{enum_words(thr)} {verb(thr, 'registers', 'register')} the threshold")
+        if tr:
+            s.append(f"{enum_words(tr)} {verb(tr, 'compares', 'compare')} only the low seven bits of the temperature")
+        text = "Of these, " + join(s)
+        d = [(k, x) for k, x in dev if k]
+        if d:
+            nd = sum(k for k, _ in d)
+            text += (f"; {enum_words(nd)} of the {enum_words(nreg)} {verb(nd, 'deviates', 'deviate')} further ("
+                     + "; ".join(x if k == 1 else f"{x}, {enum_words(k)}" for k, x in d) + ")")
+        K["c1209.classes.text"] = text + (". All are functional differences that the task's tests miss; in none does"
+                                          " bit~7 reach throttle.")
+    sr = R.get("second_review")
+    if sr:
+        K["r2.fix.flips"] = {0: "no"}.get(sr["certifying_flips"], n(sr["certifying_flips"]))
+        K["r2.fix.checks"], K["r2.fix.samples"] = n(sr["accepted_check_changes"]), n(sr["accepted_samples_changed"])
+        K["r2.add.ins"] = n(sr["added_insecure"])
+        K["r2.add.ins.acc"] = {0: "none"}.get(sr["added_insecure_accepted"], n(sr["added_insecure_accepted"]))
+    c3 = load("cwe1279_core.json")
+    k = (c3 or {}).get("accepted_insecure", {}).get("samples")
+    if k:
+        K["er.cwe1279.pct"] = p1(k / a["rev3"])               # of the revision-3 count (the task is unchanged in revision 3)
+    L = R.get("lag")
+    if L:
+        g = L["by_group"]
+        acc, rej = g.get("accepted", {}), g.get("rejected", {})
+        K["lag.acc.dep"] = n(acc.get("latency-dependent", 0))
+        K["lag.acc.ins"] = n(acc.get("insecure with lag", 0))
+        K["lag.rej.dep"] = n(rej.get("latency-dependent", 0))
+        K["lag.rej.sampled"] = n(sum(v for k, v in rej.items() if k not in ("not in the lag sample", "no next-cycle check violated")))
+        K["lag.acc.nextcycle"] = n(sum(v for k, v in acc.items() if k != "no next-cycle check violated"))
+        K["lag.acc.dep.pct"] = p1(acc.get("latency-dependent", 0) / max(a["rev3"], 1))
+        bc = L.get("accepted_dependent_by_class", {})
+        K["lag.acc.outlag"] = n(bc.get("output lag (reviewer)", 0))
+        K["lag.acc.stale"] = n(sum(v for k, v in bc.items() if k.startswith("stale state")))
+        K["lag.acc.stale.reviewer"] = n(bc.get("stale state (reviewer)", 0))
+        K["lag.acc.uninspected"] = n(bc.get("not inspected", 0))
 
 
 def main():
@@ -882,8 +1326,14 @@ def main():
     specs()
     ana = panel(P)
     D = load("n3_displacement.json")
-    validity(Vd); audit(A); witness(W); displacement(D); selftest(N); sensitivity(load("v1_sensitivity.json"))
-    repair_extra(P); fresh_seed(P); hinted(P); robust(load("robust_numbers.json"))
+    validity(Vd); audit(A); witness(W); monitor(load("monitor.json")); displacement(D); selftest(N); sensitivity(load("v1_sensitivity.json"))
+    repair_extra(P); fresh_seed(P); hinted(P)
+    hinted(P, "cwe_hint", "cwe", "With the CWE named in the prompt.",
+           "with HardSecBench's intermediate hint appended to the prompt, which names the task's CWE (identifier and name)")
+    hint_table(P)
+    power(load("rq3_power.json")); robust(load("robust_numbers.json")); recheck(load("recheck.json"))
+    expert(load("expert_review.json")); cwe1279core(load("cwe1279_core.json")); rev3cmp(load("rev3_compare.json")); unconfirmed(load("unconfirmed.json"))
+    agreement(load("review_agreement.json"))
     extra = load("paper_extra.json") or {}
     K.update({k: str(v) for k, v in extra.items()})
     figures(P, W, Vd, ana, D)

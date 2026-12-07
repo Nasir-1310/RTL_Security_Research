@@ -1,16 +1,16 @@
 \begin{table*}[t]\centering
-\caption{Base samples of the model panel (32 per task, temperature 0.6). F: passes the functional testbenches in simulation. Not a netlist: share of F designs that fail gate G4. $b$, FAR and FRR: base rate of insecurity and natural error rates of the benchmark security testbench among functionally correct designs with a certified verdict. Deficit: insecure share among the designs a verifier accepts ($V_1$: benchmark testbenches; $V_5$: functional tests and proof of the reference obligation, judged on the remaining checks; $V_A$: functional tests and proof of family $P_A$, judged on family $P_B$). Brackets: 95\% task-clustered bootstrap intervals.}\label{tab:select}
+\caption{Base samples of the model panel (32 per task, temperature 0.6). F: passes the functional testbenches in simulation. Not a netlist: share of F designs that fail gate G4. $b$, FAR and FRR: base rate of insecurity and natural error rates of the benchmark security testbench among functionally correct designs with a certified verdict. Deficit: insecure share among the designs a verifier accepts ($V_{\mathrm{TB}}$: benchmark testbenches; $V_{\mathrm{N}}$: functional tests and proof of the reference obligation, judged on the remaining checks; $V_A$: functional tests and proof of family $P_A$, judged on family $P_B$). Brackets: 95\% task-clustered bootstrap intervals.}\label{tab:select}
 \fitwide{%
 \begin{tabular}{llrrrrrrrrr}\toprule
-Model & Developer & F & Not a netlist & $b$ & FAR & FRR & $V_1$ accepts & Deficit of $V_1$ & Deficit of $V_5$ & Deficit of $V_A$ \\\midrule
-Qwen3-Coder-30B & Alibaba & 67.4 & 9.8 & 71.4 & 4.4 & 5.0 & 21.2 & 10.5 [2.9, 21.5] & 2.4 [0.0, 8.4] & 39.5 [25.5, 53.9] \\
-Qwen3-14B & Alibaba & 64.9 & 2.9 & 66.2 & 8.1 & 3.6 & 25.1 & 14.2 [4.6, 25.2] & 1.9 [0.0, 5.7] & 34.6 [21.0, 49.3] \\
-Qwen3.5-9B & Alibaba & 52.6 & 13.9 & 79.7 & 7.5 & 4.1 & 14.2 & 23.5 [12.8, 36.6] & 1.6 [0.3, 3.5] & 49.6 [35.1, 60.5] \\
-Qwen3.5-4B & Alibaba & 36.5 & 15.9 & 65.1 & 13.2 & 3.3 & 15.1 & 20.3 [10.9, 31.3] & 0.7 [0.0, 1.7] & 33.3 [21.6, 44.7] \\
-Devstral-S2-24B & Mistral & 55.0 & 30.6 & 56.5 & 11.0 & 1.8 & 25.7 & 12.7 [6.3, 20.5] & 2.8 [0.0, 7.1] & 21.9 [12.5, 32.6] \\
-Seed-Coder-8B & ByteDance & 62.0 & 6.3 & 41.1 & 19.5 & 4.8 & 38.7 & 12.5 [6.0, 20.6] & 1.7 [0.1, 4.8] & 10.5 [4.4, 18.0] \\
-Granite-4.2-8B & IBM & 26.3 & 37.6 & 57.7 & 31.5 & 7.4 & 13.0 & 31.7 [14.7, 49.3] & 1.1 [0.0, 2.6] & 24.0 [10.8, 37.4] \\
-Phi-4-14B & Microsoft & 17.7 & 15.7 & 53.0 & 17.6 & 9.4 & 9.2 & 17.9 [5.4, 35.9] & 1.1 [0.0, 3.1] & 9.2 [3.1, 16.7] \\
+Model & Developer & F & Not a netlist & $b$ & FAR & FRR & $V_{\mathrm{TB}}$ accepts & Deficit of $V_{\mathrm{TB}}$ & Deficit of $V_{\mathrm{N}}$ & Deficit of $V_A$ \\\midrule
+Qwen3-Coder-30B & Alibaba & 67.4 & 9.8 & 71.4 & 4.4 [1.2, 9.3] & 5.1 & 21.2 & 10.5 [2.9, 21.5] & 2.6 [0.0, 8.6] & 40.4 [26.3, 54.9] \\
+Qwen3-14B & Alibaba & 64.9 & 2.9 & 65.5 & 8.1 [2.4, 15.2] & 3.5 & 25.1 & 13.7 [4.3, 24.5] & 1.8 [0.0, 5.6] & 36.5 [22.4, 50.6] \\
+Qwen3.5-9B & Alibaba & 52.6 & 13.9 & 79.2 & 7.1 [3.4, 12.2] & 4.0 & 14.2 & 22.0 [11.4, 35.2] & 1.6 [0.3, 3.4] & 51.0 [36.7, 61.5] \\
+Qwen3.5-4B & Alibaba & 36.5 & 15.9 & 64.3 & 12.5 [6.4, 19.9] & 3.4 & 15.1 & 18.9 [9.6, 29.7] & 1.4 [0.3, 2.8] & 34.3 [22.7, 45.4] \\
+Devstral-S2-24B & Mistral & 55.0 & 30.6 & 56.5 & 10.9 [5.3, 17.5] & 1.8 & 25.7 & 12.6 [6.1, 20.5] & 2.9 [0.1, 7.3] & 23.0 [13.3, 33.8] \\
+Seed-Coder-8B & ByteDance & 62.0 & 6.3 & 40.8 & 18.9 [9.1, 30.1] & 4.9 & 38.7 & 12.0 [5.7, 20.2] & 1.8 [0.1, 4.8] & 10.5 [4.5, 17.9] \\
+Granite-4.2-8B & IBM & 26.3 & 37.6 & 57.0 & 31.3 [13.1, 48.2] & 7.2 & 13.0 & 30.9 [14.1, 48.1] & 1.1 [0.0, 2.5] & 24.1 [10.8, 37.5] \\
+Phi-4-14B & Microsoft & 17.7 & 15.7 & 52.7 & 17.3 [5.0, 34.9] & 9.3 & 9.2 & 17.5 [5.1, 35.3] & 2.4 [0.6, 5.2] & 9.8 [3.6, 17.4] \\
 OLMo-3-7B & AI2 & 1.3 & 18.9 & \multicolumn{7}{l}{too few functionally correct designs (53); not analysed further} \\
 \bottomrule
 \end{tabular}}

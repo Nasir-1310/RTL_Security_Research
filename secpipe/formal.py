@@ -14,19 +14,33 @@ def _yosys():
 
 def _write(td, name, text):
     p = pathlib.Path(td) / name
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     return p
 
 
-def check(design_src, harness_src, depth=20, timeout=600):
+# Initial value of a register that has neither a reset nor an initializer.
+#   zero         the oracle's convention: zero (`sat -set-init-zero`), after `opt -fast`. That pass may first replace such
+#                a register by a constant when the design only ever assigns it one value (a set-only flag then holds
+#                that value from the first cycle on).
+#   zero_strict  zero, fixed before any optimization (`setundef -zero -init`)
+#   one_strict   one, fixed before any optimization
+#   free         arbitrary: flip-flops are not optimized and the solver chooses the initial value
+# The behaviours under `zero` and under `zero_strict` are subsets of the behaviours under `free`, so a design that is
+# proved under `free` is proved under all three. Used by secpipe.recheck; every verdict of the oracle uses `zero`.
+_INIT = {"zero": "opt -fast; sat -seq {d} -prove-asserts -set-assumes -set-init-zero -show-inputs",
+         "zero_strict": "setundef -zero -init; opt -fast; sat -seq {d} -prove-asserts -set-assumes -set-init-zero -show-inputs",
+         "one_strict": "setundef -one -init; opt -fast; sat -seq {d} -prove-asserts -set-assumes -show-inputs",
+         "free": "opt -fast -noff; sat -seq {d} -prove-asserts -set-assumes -show-inputs"}
+
+
+def check(design_src, harness_src, depth=20, timeout=600, init="zero"):
     """-> {'verdict': 'proved_bmc'|'cex'|'error'|'timeout', 'trace': [ {input: bits} per cycle ], 'log': str}"""
     with tempfile.TemporaryDirectory() as td:
         shutil.copy(CHK, td)
         _write(td, "dut.v", design_src)
         _write(td, "h.v", harness_src)
         script = ("read_verilog -sv -formal -D FORMAL dut.v h.v; prep -top sec_prop; chformal -lower; "
-                  "async2sync; flatten; memory -nomap; memory_map; opt -fast; "
-                  f"sat -seq {depth} -prove-asserts -set-assumes -set-init-zero -show-inputs")
+                  "async2sync; flatten; memory -nomap; memory_map; " + _INIT[init].format(d=depth))
         try:
             cp = subprocess.run([_yosys(), "-p", script], cwd=td, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
@@ -73,7 +87,9 @@ def harness_inputs(harness_src):
     ports, cur_w, cur_dir = {}, 1, None
     for seg in re.sub(r"//[^\n]*", "", m.group(1)).split(","):
         seg = seg.strip()
-        pm = re.match(r"(input|output)?\s*(?:wire|reg)?\s*(\[(\d+):(\d+)\])?\s*(\w+)$", seg)
+        # the net type needs a word boundary: an input named reg_write is not `reg _write` (until 2026-12-07 it was,
+        # so the replay testbench of HardSecBench cwe-1209 did not compile and its counterexamples were unconfirmed)
+        pm = re.match(r"(?:(input|output)\b)?\s*(?:(?:wire|reg)\b)?\s*(\[(\d+):(\d+)\])?\s*(\w+)$", seg)
         if not pm:
             continue
         if pm.group(1):

@@ -34,7 +34,8 @@ which is the question for a flow in which one model writes both.
 precision~\cite{stroebl,split,rocnreroll}; ROC-n-reroll further shows that reinforcement learning against
 a binary reward, regularized by the Kullback--Leibler (KL) divergence to the base model, converges to the
 rejection-sampling distribution~\cite{rocnreroll}. Reward over-optimization~\cite{gao}
-and test hacking during RL~\cite{baker} show that optimization pressure can exploit verifier gaps. In program repair,
+and test hacking during RL~\cite{baker} show that optimization pressure can exploit verifier gaps; for RTL, a public
+reward lab probes whether a model can score well without producing correct hardware~\cite{rewardlab}. In program repair,
 overfitting to the repair tests is measured with held-out tests~\cite{smith15,ahmed25}, and the gain from self-repair is
 bounded by the quality of the feedback~\cite{olausson24}. Noise-corrected RL with verifiable
 rewards~\cite{cai} assumes instance-independent verifier errors, which security blind spots violate.
@@ -57,14 +58,14 @@ the sense of Goodhart's law~\cite{manheim}.
 
 \textbf{Verdicts and verifiers.} For a candidate $x$ of task $t$, a certifying oracle that the optimizer never sees
 returns $C(x)\in\{\text{secure},\text{insecure},\bot\}$, where $\bot$ means that no verdict can be given
-(Sec.~\ref{sec:oracle}). All rates below are conditional on $C(x)\neq\bot$. We compare three verifiers, named as in our
-study plan: $V_1=F\wedge S$, the benchmark's testbenches; $V_5=F\wedge\Pi_N$, the functional testbenches and a proof
+(Sec.~\ref{sec:oracle}). All rates below are conditional on $C(x)\neq\bot$. We compare three verifiers: $V_{\mathrm{TB}}=F\wedge S$, the benchmark's testbenches; $V_{\mathrm{N}}=F\wedge\Pi_N$, the functional testbenches and a proof
 $\Pi_N$ of the narrow checks, which transcribe the reference obligation of the task (Sec.~\ref{sec:oracle}); and
 $V_A=F\wedge\Pi_A$, the functional testbenches and a proof of the attack-path family $P_A$. A verifier is judged on what
-it does not check: $V_1$ on all checks, $V_5$ on the broad and path checks, and $V_A$ on family $P_B$.
+it does not check: $V_{\mathrm{TB}}$ on all checks, $V_{\mathrm{N}}$ on the broad and path checks, and $V_A$ on family $P_B$.
 
 \textbf{Precision deficit and its decomposition.} On base samples of a generator, a verifier $V$ has per-task acceptance
-rate $s_t$ and \emph{precision deficit} $\delta_t=\Pr[C(x)=\text{insecure}\mid V(x)=1]$. For $V_1$ the deficit is
+rate $s_t$ and \emph{precision deficit} $\delta_t=\Pr[C(x)=\text{insecure}\mid V(x)=1]$, i.e., one minus its
+precision, the false discovery rate of the verifier's ``accept''. For $V_{\mathrm{TB}}$ the deficit is
 determined by three quantities measured on functionally passing designs: the base rate of insecurity
 $b=\Pr[C=\text{insecure}\mid F]$, the natural false-acceptance rate $\mathrm{FAR}=\Pr[S\mid F, C=\text{insecure}]$
 (on mutants we call the same quantity the miss rate) and the natural false-rejection rate
@@ -96,7 +97,8 @@ module that instantiates the candidate (\texttt{topmodule}) and asserts the prop
 \emph{deny-unchanged} (an access that violates a qualifier leaves the protected output unchanged in the next cycle),
 \emph{integrity} (the protected output changes only after an authorized access), \emph{next-implies} and \emph{always}
 (state predicates), \emph{shadow} (an authorized read returns the last authorized write, so hidden state cannot be
-modified by unauthorized writes), and \emph{non-interference} by self-composition~\cite{barthe04,clarkson10} (two copies
+modified by unauthorized writes), \emph{isolation} (two copies that differ only in what unauthorized requests do return
+the same data to authorized reads), and \emph{non-interference} by self-composition~\cite{barthe04,clarkson10} (two copies
 receive identical inputs except secret inputs until the protocol's wipe or completion event; afterwards all observed
 outputs must agree). Ten tasks whose obligation does not fit a template use a hand-written harness. Reset is asserted
 only in the first cycle. The policy constants are those of the benchmark's golden design, i.e., the benchmark authors'
@@ -113,8 +115,9 @@ $P_A$ and $P_B$ by a seeded shuffle of their names, so the split is reproducible
 
 \subsection{Engine and Gates}
 Checks are proved by bounded model checking with Yosys~\cite{yosys} (SAT, depth 20 from reset; 12 for two tasks and 30
-for one task whose obligation concerns a 10-round counter); Sec.~\ref{sec:bound} shows that the secure verdicts also
-hold without a bound. Four gates guard the verdicts.
+for one task whose obligation concerns a 10-round counter). Registers that have neither a reset nor an initializer
+start at zero. Sec.~\ref{sec:bound} shows that the secure verdicts also hold without a bound and, with few exceptions,
+from arbitrary initial values. Four gates guard the verdicts.
 
 \textbf{Gates on the oracle.} A specification is accepted only if (G1) the golden design passes the benchmark's own
 testbenches, (G2) every check proves on the golden design, and (G3) every check is non-vacuous on the golden design: a
@@ -133,7 +136,8 @@ verdict ($C=\bot$); Sec.~\ref{sec:nonsynth} measures how common they are.
 \textbf{Per-candidate verdicts.} A check is \emph{secure} only if it proves and is non-vacuous on the candidate itself,
 so a design cannot pass by never reaching the checked scenario. A counterexample counts as \emph{insecure} only if it is
 replayed independently in Icarus Verilog, the violation fires without breaking an assumption, and the golden design is
-clean on the same stimulus; otherwise the verdict is \emph{unconfirmed} and is never counted as insecure. The certifying
+clean on the same stimulus; otherwise the verdict is \emph{unconfirmed} and is never counted as insecure, and we search for a second
+counterexample (Sec.~\ref{sec:review}). The certifying
 verdict $C(x)$ is insecure if any check is insecure, secure if all checks are secure, and $\bot$ otherwise. Of the
 well-formed functionally passing samples, \V{nov.pct}\% have no verdict (\V{nov.n}, \V{nov.unconfirmed} of them with an
 unconfirmed counterexample). Generated code is additionally flagged when it contains preprocessor conditionals or
@@ -148,7 +152,7 @@ protocols, parameter-default or constant-time requirements, fault-injection reco
 does not restrict the write that its CWE is about) are listed with reasons in the artifact.
 
 \begin{table}[t]\centering
-\caption{Validated security specifications (revision 2). Last column: tasks with checks in both path families.}\label{tab:specs}
+\caption{Validated security specifications (revision 3). Last column: tasks with checks in both path families.}\label{tab:specs}
 \begin{tabular}{lrrr}\toprule
 Benchmark & Tasks & Checks & Tasks with $P_A$/$P_B$ \\\midrule
 SecRTL-Gen (Verilog) & \V{spec.secrtl.tasks} & \V{spec.secrtl.checks} & \V{spec.secrtl.fam} \\
@@ -201,26 +205,163 @@ was weaker than a stated requirement); \V{adj.rev2} specifications whose harness
 design of their tasks was evaluated again (the others only lost behaviour checks, which needs no new proof). Table~\ref{tab:adjud} reports the effect on test-accepted designs. Of the \V{adj.v1.accins}
 test-accepted designs that the first revision called insecure, \V{adj.removed.spec} (\V{adj.removed.spec.pct}\%) are not
 violations under the reference obligations, and a further \V{adj.removed.gfour} are not netlists (G4). The adjudication
-was done by the authors with LLM assistance and is not an independent review (Sec.~\ref{sec:threats}); the artifact
-contains both revisions of every specification, the change log, and both sets of verdicts. Unless stated otherwise, all
-results use revision~2.
+was done by the authors with LLM assistance; an independent review followed it.
 
 \input{gen/tab_adjud}
+
+\subsection{Independent Review}\label{sec:review}
+A hardware-security engineer who is not an author reviewed the specifications of revision~2. For each task the review
+packet gave the task text, the benchmark's stated requirement, the golden design, each check in words and as template
+parameters, and, for each set of checks that natural designs violate together, a replay-confirmed counterexample with
+the design's code. The reviewer returned a verdict per task and per check (correct, too strict, too weak, or not a
+security property) with reasons. We asked for three sets of tasks: the \V{er.p1.tasks} tasks that hold \V{er.p1.acc} of
+the \V{er.acc} test-accepted insecure base designs, the \V{er.p2.tasks} other tasks changed in revision~2, and a random
+control sample of \V{er.p3.tasks} further tasks. The reviewer added \V{er.p4.reviewed} tasks: every other task behind a
+test-accepted insecure design, and tasks that their own screen for latency artifacts flagged. In \V{er.hours} hours they
+reviewed \V{er.reviewed} of the \V{er.tasks} tasks and \V{er.checks.reviewed} of the \V{er.checks} checks.
+
+\textbf{Findings.} \V{er.c.ok} checks were judged correct, \V{er.c.strict} too strict, \V{er.c.notsec} not a security
+property, and \V{er.c.weak} too weak. In the random sample, \V{er.rs.kn} tasks (\V{er.rs}\%, 95\% CI \V{er.rs.ci}\%) and
+\V{er.rsc.kn} checks needed changes; the flagged checks are violated by \V{er.rs.viol} designs, \V{er.rs.acc.words} of them
+test-accepted. On test-accepted designs the reviewer confirmed, by reading each design, \V{er.false} false insecure
+verdicts (\V{er.false.pct}\% of \V{er.acc}) in \V{er.false.tasks} tasks, of four kinds. \emph{Zero latency}
+(\V{er.false.latch}): a latch or a combinational output applies an authorized write, or decides an access, in the same
+cycle, and a next-cycle check blamed the change on the request of the previous cycle. \emph{Output lag}
+(\V{er.false.lag}): an extra output register behind a correctly gated register. \emph{Shadow over-reach}
+(\V{er.false.shadow}): the shadow register of a shared memory ignored an authorized write issued while reset is asserted,
+which latch designs take (\V{er.false.reset_write}), and did not model a destructive read
+(\V{er.false.destructive_read}). \emph{Form} (\V{er.false.form}): a range test that inherited the golden design's 8-bit
+wrap-around, and an equality that also demanded a grant. A further \V{er.false.q} verdicts in \V{er.false.q.tasks} tasks
+rest on a reading that the reviewer questioned without confirming it on the design: a functional conjunct (grant only
+on request) bundled with the obligation (\V{er.false.q.conjunct}), a secret window that included the request cycle
+(\V{er.false.q.window}), an observation that began in the completion cycle (\V{er.false.q.observation}), and a key
+loaded during reset (\V{er.false.q.reset_stimulus}). Two checks were weaker than the obligation: the read port of three
+shared-memory tasks could disclose the store in idle cycles, and a write-once register was not checked for a second
+write in the cycle after the first. The reviewer also asked us to state two facts. The \V{er.cwe1279.core.n}
+test-accepted insecure samples (\V{er.cwe1279.core.designs} distinct designs) of HardSecBench's CWE-1279 task,
+\V{er.cwe1279.pct}\% of the \V{adj.v3.accins} of revision~3, \V{er.cwe1279.core}; \V{er.cwe1279.valid.text}. And
+\V{er.stale} of the \V{er.stale.n} test-accepted insecure designs of SecRTL-Gen's CWE-1262/3 keep the last authorized
+read on the read port, where later unauthorized reads see it: stale data, not an access-control bypass.
+
+\textbf{Follow-up.} We sent the reviewer the corrections of revision~3, one question per kind of correction, and four
+designs whose class we had inferred from a shared set of violated checks. The reviewer judged that every correction
+implements their recommendation and agreed with all four readings. A design of CWE-1189/21 that they had not been shown,
+and whose verdict they had attributed to the functional conjunct, grants on inverted bounds: with
+$(\mathit{lo},\mathit{hi},\mathit{addr})=(80,10,40)$ in hexadecimal it grants an address that lies outside the region
+under either reading of inverted bounds, so it opens a region that software meant to close. A design of HardSecBench's
+CWE-1316 task decides precedence from the previous cycle's decision, like the stale-state designs below. A key loaded
+while reset is asserted stays in scope. The statement on CWE-1279 above is the reviewer's corrected form.
+
+\textbf{Revision 3.} We corrected every flagged check, in the form the reviewer proposed where one was given. Three
+corrections are made in the templates and apply to all tasks. (i) Zero latency: a deny-unchanged check triggered in
+cycle $t$ is not applied when its observation cycle $t+1$ carries an authorized write, and integrity, shadow and decision
+checks also accept the value of the current cycle. A registered output does not depend on the inputs of cycle $t+1$,
+so every counterexample of a registered design remains one; a zero-latency design that applies a denied write at once
+still violates integrity, since neither cycle of the change is authorized, and a regression test checks that a latch
+that also takes unauthorized writes is rejected. (ii) No authorized write is issued while reset is asserted (the first
+cycle of every trace). A secret loaded during reset, in contrast, stays in scope: an authorized write during reset harms
+no one and only trips a shadow that does not model it, whereas a key captured during reset that outlives the wipe is the
+harm that CWE-226 describes. (iii) Read-data checks take an or-zero form. The other corrections are per task. Isolation
+replaces the shadow check as the narrow obligation of the shared-memory tasks: two copies differ only in unauthorized
+requests, and the data that an authorized read returns must be equal; disclosure in idle or unauthorized cycles is left
+to the or-zero checks. A memory that loses authorized data by itself, for example through a destructive read, is
+therefore no longer insecure, which is right for an access-control CWE. As the reviewer advised, we did not build in a
+tolerance for output lag, which would also excuse a denied write directly after an authorized one. Every first-round
+change to an existing check weakens it, so a secure verdict of revision~2 carries over; all other verdicts of changed
+checks, and all added or replaced checks, were recomputed for every functionally correct design, and the
+\V{rev3.specs} revised specifications pass G1--G3.
+
+\textbf{Effect.} Revision~3 removes \V{adj.rev3.removed} insecure labels on test-accepted designs
+(\V{adj.rev3.removed.pct}\% of revision~2) and adds \V{adj.rev3.added} (Table~\ref{tab:adjud}), which leaves
+\V{adj.v3.accins}. It clears \V{rv.conf.cleared} of the reviewer's \V{er.false} confirmed false verdicts and
+\V{rv.q.cleared} of the \V{er.false.q} questioned ones. The \V{rv.conf.lag.left} output-lag designs stay insecure by
+design, although the reviewer found no security consequence in them; without them, \V{rv.acc.v3.clean} test-accepted
+designs are insecure. The design with the destructive read stays insecure for another reason: it also shows stored data
+on the read port without an authorized request, which the added or-zero check reports, as it does for the one design
+that revision~3 adds; the reviewer confirmed both disclosures: a requester whose read was denied obtains the data by
+dropping its request for one cycle. Of the questioned verdicts, the CWE-1189/21 design above remains, and so does CWE-226/22, which is
+insecure only through the key loaded during reset. If the next-cycle checks allow an output lag of up to three cycles,
+\V{lag.acc.dep} of the \V{adj.v3.accins} test-accepted insecure designs satisfy them: the \V{lag.acc.outlag} output-lag
+designs and \V{lag.acc.stale} designs of two tasks that decide precedence with the previous cycle's region membership, a
+privilege escalation that shows only when the address changes. The reviewer traced one design of each task; the others
+rest on our classification. Output latency thus explains \V{lag.acc.outlag} insecure labels, and the lag variant is too
+lenient to serve as the oracle.
+
+\textbf{Unconfirmed counterexamples.} The reviewer also asked us to explain two first-round results: a cwe-1244 check
+reported without violators although the counterexample printed for one of its designs violates it, and a CWE-226/20
+check on all outputs with fewer violators than its checks on subsets of them. In both, the check's own counterexample
+had not fired in the simulator (in cwe-1244, whose designs clock a register with the JTAG clock input, which the prover
+steps in every cycle and the simulator only on an edge of that input), so the check stayed unconfirmed. An unconfirmed
+check never makes a design secure; it leaves the design without a verdict unless another check is confirmed, as here.
+For every unconfirmed check of a functionally passing design we therefore searched for a second counterexample,
+confirmed like the first: the traces of the design's other checks mapped onto the check's harness, bounded model
+checking at bounds 4, 8, 12 and~16, and the check's own search again. Of \V{sc.checks} unconfirmed checks of
+\V{sc.designs} designs, \V{sc.confirmed} are now confirmed (\V{sc.src.other} through another check's trace,
+\V{sc.src.bmc} at a smaller bound, \V{sc.src.self} by the new search), among them both checks that the reviewer named;
+\V{sc.left} remain unconfirmed (for \V{sc.nocex} of them the new search finds no counterexample at all), and
+\V{unc.acc.only.words} test-accepted base sample is without a verdict only because of them. The search also exposed a defect of the replay: its port parser read a port named \texttt{reg\_write} as the keyword
+\texttt{reg}, so no counterexample of the one task with such a port, HardSecBench's CWE-1209, could replay, and none of
+its designs had a verdict (two other port parsers had the same gap but read only golden designs, which they parse
+correctly; regression tests now cover port names that begin with a keyword). Replayed correctly, the task's
+checks turned out to be a same-cycle equation for the throttle output rather than the stated obligation that the
+reserved bit~7 must not alter throttle, and \V{c1209.acc.old} test-accepted samples would have been insecure.
+\V{c1209.classes.text} We replaced the checks by a two-copy check whose copies differ only in the value written into
+bit~7. It rejects mutants in which bit~7 alters throttle and accepts a registered throttle (a
+regression test), and \V{c1209.insecure} of the \V{c1209.designs} functionally passing designs of the task violates it.
+The first reviewer agreed that it states the obligation directly and that these designs are secure; it is slightly
+strict, as a design that ignored every write with bit~7 set would fail it without giving the writer power over throttle,
+but none does. The counterexample-guided repair of Sec.~\ref{sec:repair} ran before the correction and
+received no counterexample on this task, which under revision~3 needs none.
+
+\textbf{A second reviewer.} A second hardware-security engineer, independent of the authors and of the first reviewer,
+reviewed the random control sample (\V{r2.tasks} tasks, \V{r2.checks} checks) from the same packet of revision~2,
+without the first reviewer's verdicts, in \V{r2.hours} hours. They flagged \V{r2.t.two} tasks (\V{r2.t.two.rate}\%,
+95\% CI \V{r2.t.two.rate.ci}\%) and \V{r2.c.two} checks, the first reviewer \V{r2.t.one} and \V{r2.c.one}; the two agree on
+\V{r2.t.agree}\% of the tasks and \V{r2.c.agree}\% of the checks. Cohen's $\kappa$ is low (\V{r2.t.kappa} for tasks,
+\V{r2.c.kappa} for checks; 95\% CIs \V{r2.t.kappa.ci} and \V{r2.c.kappa.ci}): both reviewers judged most checks correct,
+and they flagged largely different ones. Both flagged CWE-1189/14, whose checks on a register that every agent may write
+revision~3 had already dropped. In CWE-226/9 and /10 the second reviewer noted the request-cycle window that the first
+called too strict but accepted the checks; revision~3 had closed it. The second reviewer's own findings are new. In
+CWE-1256/19 and /21 the denied-write checks blamed on the denied write a change of a feature output that the design
+multiplexes by the read address: an integrity flaw, which the other checks of these tasks rightly report, but not a
+denied write taking effect. And the specification of CWE-1189/10 did not require that the effective configuration never
+grant a permission that software disabled. We replaced the denied-write checks (and the path check for a missing
+policy, the same property) by a two-copy check, the denied write against no write from the cycle of the denied write on,
+and added the missing check as a narrow one; the first reviewer agreed with both. On base samples this changes
+\V{r2.fix.checks} check verdicts of \V{r2.fix.samples} test-accepted samples but \V{r2.fix.flips} certifying verdict:
+these stay insecure through the integrity check and two path checks, whose counterexamples show unprivileged bus
+traffic switching the feature output, not a write without strobe or to a wrong address taking effect. The samples that
+violate the added check are insecure already. Together, the two reviewers flagged \V{r2.t.either} of the \V{r2.tasks} sampled tasks
+(\V{r2.t.either.rate}\%, 95\% CI \V{r2.t.either.rate.ci}\%); no finding of either changes the certifying verdict of a
+test-accepted design. Unless stated otherwise, all results use revision~3; the artifact contains all three revisions,
+their change logs, both reviews, and all verdicts.
 
 \subsection{Are Bounded Verdicts Enough?}\label{sec:bound}
 \textbf{Insecure verdicts} are replay-confirmed and do not depend on the bound. To see how much room the bound leaves, we
 searched, for \V{depth.checks} violated checks of \V{depth.designs} natural designs, the smallest bound at which bounded
 model checking finds a violation. \V{depth.le.four}\% of the violations are found within four cycles of reset and all
-within \V{depth.max} (Fig.~\ref{fig:amp}, right); the oracle searches \V{depth.bound}.
+within \V{depth.max}; the oracle searches \V{depth.bound}.
 \textbf{Secure verdicts} hold up to the bound by construction. For every check of every golden design and of every
-certified-secure functionally passing base design (\V{deep.cov.covered} of the \V{deep.cov.secure} distinct designs; the
-others were not covered by the run; \V{deep.checks} checks in total) we asked whether doubling the bound finds a violation, and whether the check can be proved for all time by
-temporal induction with the unique-state constraint~\cite{sheeran00}, or failing that by property-directed
-reachability~\cite{bradley11} through SymbiYosys~\cite{sby}. Doubling the bound found \V{deep.flips} violations.
-\V{deep.design.unb.pct}\% of the checks on natural designs and \V{deep.golden.unb.pct}\% of the checks on golden designs
-(all but one, which timed out) are proved unbounded. The secure verdicts in this paper are therefore proofs, not
-bounded searches.
+certified-secure functionally passing base design (\V{deep.cov.text}; \V{deep.checks} checks in total; a check that
+revision~3 weakened inherits the result of its stronger revision-2 form) we asked whether doubling the bound finds a
+violation, and whether the check can be proved for all time by temporal induction with the unique-state
+constraint~\cite{sheeran00}, or failing that by property-directed reachability~\cite{bradley11} through
+SymbiYosys~\cite{sby}. Doubling the bound found \V{deep.flips.text}, and \V{deep.unb.text}. The secure verdicts on
+which the base-sample results rest are therefore proofs, not bounded searches.
+\textbf{Initial state.} The prover starts registers without reset or initializer at zero, after a first optimization
+pass. We re-ran every check of every golden design and of all \V{rc.all.designs} distinct certified-secure functionally
+passing designs of this paper (base, repair, fresh-seed and hinted samples; \V{rc.all.checks} checks) with arbitrary
+initial values; two-copy checks, whose copies could then start in different states, with every register at zero and at
+one instead. Under these conventions \V{rc.golden.all} \V{rc.golden.checks} golden checks and \V{rc.all.robust.pct}\% of the designs remain
+proved. \V{rc.all.zero} designs (\V{rc.base.zero} of them base designs) hold only from the zero state:
+\V{rc.zero.butshadow} are memories without reset in \V{rc.zero.shadow.tasks} CWE-1189 tasks, whose shadow check
+compares an authorized read with the last authorized write. \V{rc.all.art} designs, all of one task and none of them a
+base design, were secure only because the optimization had replaced a register that is never reset and is only ever
+assigned one constant by that constant; with the zero state applied before optimization they have a counterexample,
+which the simulator cannot replay because it starts the register at~x. We report them as unconfirmed, like every
+counterexample that does not replay. Conversely, \V{rc.unc.persist} \V{rc.unc.checks} unconfirmed counterexamples
+persist under both alternative conventions, so none of them is an artifact of the optimization order.
 \textbf{Prover and simulator agree.} A witness test (Sec.~\ref{sec:amplify}) replays a counterexample of one design on
-another in the simulator. On \V{wit.cons.n} certified-secure accepted samples of the tasks with witness tests,
-\V{wit.cons.fired} witness test fires. Before G4 this number was not zero: every disagreement we examined was a
+another in the simulator. On \V{wit.cons.n} accepted samples of the tasks with witness tests that revision~2, from
+which the tests were mined, certifies secure, \V{wit.cons.fired} witness test fires. Before G4 this number was not zero: every disagreement we examined was a
 candidate with conflicting drivers.

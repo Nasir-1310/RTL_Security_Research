@@ -7,7 +7,7 @@ always assigns a default, next to a clocked block), `prep` optimizes the flip-fl
 conflict was not reported; the prover then reasons about the constant while the simulator lets the clocked block win.
 secpipe.formal.synth_check now also runs `check` directly after `proc`. Every golden design must pass it.
 
-Designs checked: base samples (all models), hinted base samples, and every round of every repair conversation of the
+Designs checked: base samples (all models), hinted base samples (requirement or CWE in the prompt), and every round of every repair conversation of the
 files in analysis/panel.MODELS, as far as the design passed the first form (synth True, F True).
 Output: {"failed": {task: {dkey: [problems]}}, "checked": {task: [dkey, ...]}, "golden_failed": [...]}
 """
@@ -58,7 +58,7 @@ def multi_assigned(code):
 def designs():
     files = []
     for label, slug, dev, params, bp, rps, *rest in P.MODELS:
-        files += [bp] + [p for p in rps if (P.ROOT / p).exists()] + rest[-2:]
+        files += [bp] + [p for p in rps if (P.ROOT / p).exists()] + rest[-2:] + [P.CWE_HINT.get(label, "")]
     seen = {}
     for f in files:
         if not (P.ROOT / f).exists():

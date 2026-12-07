@@ -13,7 +13,8 @@
    "protected": [
     "reg_val"
    ],
-   "denied": "(wen) && (!(aux))"
+   "denied": "(wen) && (!(aux))",
+   "authorized": "wen && aux"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +23,8 @@
    "protected": [
     "reg_val"
    ],
-   "allowed": "wen && aux"
+   "allowed": "wen && aux",
+   "same_cycle": true
   },
   {
    "name": "path_no_aux",
@@ -32,7 +34,8 @@
    ],
    "denied": "(wen) && !(aux)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && aux"
   },
   {
    "name": "path_no_strobe",
@@ -42,7 +45,9 @@
    ],
    "denied": "!(wen)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && aux"
   }
- ]
+ ],
+ "rev": 3
 }

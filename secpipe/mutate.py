@@ -136,7 +136,7 @@ def ports(src):
     ins, outs, cur, cw = {}, {}, None, 1
     for seg in hdr.split(","):
         seg = re.sub(r"//.*", "", seg).strip()
-        m = re.match(r"(input|output)?\s*(?:wire|reg|logic)?\s*(\[(\d+):(\d+)\])?\s*(\w+)\s*(\[.*\])?$", seg, re.S)
+        m = re.match(r"(?:(input|output)\b)?\s*(?:(?:wire|reg|logic)\b)?\s*(\[(\d+):(\d+)\])?\s*(\w+)\s*(\[.*\])?$", seg, re.S)
         if not m:
             continue
         if m.group(1):

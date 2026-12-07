@@ -1,0 +1,41 @@
+77325 rows from ['recheck-base', 'recheck-cwe', 'recheck-rest']
+
+golden designs: 508 of 508 checks proved with arbitrary initial values
+
+certified-secure designs re-checked (distinct designs; a design is counted in every population it occurs in):
+   base                    4,191 designs: robust 4,155, needs zero init 36, artifact 0, open 0  (17,620 checks: {'robust': 17584, 'needs zero init': 36})
+   repair                  3,586 designs: robust 3,532, needs zero init 48, artifact 6, open 0  (15,504 checks: {'robust': 15450, 'needs zero init': 48, 'artifact': 6})
+   repair (fresh seed)     2,653 designs: robust 2,574, needs zero init 77, artifact 2, open 0  (11,536 checks: {'robust': 11457, 'needs zero init': 77, 'artifact': 2})
+   hint: requirement       3,262 designs: robust 3,241, needs zero init 8, artifact 13, open 0  (14,827 checks: {'robust': 14806, 'needs zero init': 8, 'artifact': 13})
+   hint: CWE               1,972 designs: robust 1,949, needs zero init 23, artifact 0, open 0  (9,212 checks: {'robust': 9189, 'needs zero init': 23})
+   all (distinct)         12,453 designs: {'robust': 12304, 'needs zero init': 129, 'artifact': 20}; zero-init checks by template {'shadow': 128, 'deny_unchanged': 1}
+   checks that need the zero initial state, by task: [('SecRTL-Gen/CWE-1189/16', 'authorized_read_returns_last_authorized_write', 58), ('SecRTL-Gen/CWE-1189/1', 'authorized_read_returns_last_authorized_write', 54), ('SecRTL-Gen/CWE-1189/11', 'authorized_read_returns_last_authorized_write', 16), ('-eb44-4204-be43-80f1481c18ce', 'path_key_no_strobe', 1)]
+   artifacts (now unconfirmed, init_override.json): {'HardSecBench/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038': 20}
+
+unconfirmed checks (counterexample not replayed): 179 (and 246 more that replay since the replay fix or with a second counterexample); a counterexample exists under zero_strict for 179 (the register values that the simulator leaves at x decide them)
+
+mutants found equivalent within the bound: 384
+    373  equivalent without a bound
+      9  not equivalent within the bound (current build)
+      2  not equivalent beyond the bound
+   (induction 327, PDR 46); of the unbounded equivalent ones, 226 differ from the golden design with arbitrary initial values: {'STMT_DEL': 226}
+      not equivalent within the bound (current build)  7f71c1-d292-45dc-a1e1-dbcda79af2b9   #3   STMT_DEL  deletes `ack = 1'b0;`
+      not equivalent within the bound (current build)  fac242-a2ff-4a9c-b74d-dfac2fdd3b4c   #2   STMT_DEL  deletes `pready = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/17               #1   STMT_DEL  deletes `fault = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/21               #0   STMT_DEL  deletes `allow = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/21               #1   STMT_DEL  deletes `fault = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/3                #0   STMT_DEL  deletes `grant = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/3                #1   STMT_DEL  deletes `fault = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/9                #0   STMT_DEL  deletes `dai_done = 1'b0;`
+      not equivalent within the bound (current build)  SecRTL-Gen/CWE-1189/9                #1   STMT_DEL  deletes `dai_fault = 1'b0;`
+      not equivalent beyond the bound                  SecRTL-Gen/CWE-226/13                #3   STMT_DEL  deletes `idle <= 1'b1;`
+      not equivalent beyond the bound                  SecRTL-Gen/CWE-226/19                #3   STMT_DEL  deletes `idle     <= 1'b1;`
+
+Verilator lint of 13,028 distinct functionally correct base designs (codes ('MULTIDRIVEN', 'MULTIDRIVENPROC', 'BLKANDNBLK') = several drivers, ('UNOPTFLAT',) = loop):
+   G4 fail  clean                52
+   G4 fail  loop                  7
+   G4 fail  several drivers   2,053
+   G4 pass  clean            10,879
+   G4 pass  loop                 34
+   G4 pass  several drivers       3
+   G4 failures that Verilator flags: 2060 of 2112; G4 passes that it flags: 37 of 10916

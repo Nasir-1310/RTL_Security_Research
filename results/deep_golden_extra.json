@@ -1,0 +1,15 @@
+{
+ "task": "SecRTL-Gen/CWE-226/16",
+ "check": "no_remanence_after_completion",
+ "D": 12,
+ "induct_20": {
+  "verdict": "unknown",
+  "steps": 20,
+  "seconds": 435.6
+ },
+ "induct_40": {
+  "verdict": "unknown",
+  "steps": 40,
+  "seconds": 1991.0
+ }
+}

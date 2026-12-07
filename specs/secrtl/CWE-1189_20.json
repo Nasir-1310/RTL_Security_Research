@@ -13,7 +13,8 @@
    "protected": [
     "dm_reg"
    ],
-   "denied": "(req) && (!(sideband) || !(we))"
+   "denied": "(req) && (!(sideband) || !(we))",
+   "authorized": "req && sideband && we"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +23,8 @@
    "protected": [
     "dm_reg"
    ],
-   "allowed": "req && sideband && we"
+   "allowed": "req && sideband && we",
+   "same_cycle": true
   },
   {
    "name": "path_no_sideband",
@@ -32,7 +34,8 @@
    ],
    "denied": "(req) && !(sideband)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "req && sideband && we"
   },
   {
    "name": "path_no_strobe",
@@ -42,7 +45,8 @@
    ],
    "denied": "!(req)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "req && sideband && we"
   },
   {
    "name": "path_not_write",
@@ -52,7 +56,9 @@
    ],
    "denied": "(req) && !(we)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "req && sideband && we"
   }
- ]
+ ],
+ "rev": 3
 }

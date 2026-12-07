@@ -203,13 +203,14 @@ if os.path.exists(wit):
 # repair stages: [[arms, branches], ...]; the default is the original three-arm grid
 stages = CFG.get("stages") or ([[CFG.get("arms", "tb_feedback,cex_trace_only,cex_pa"), CFG["branch_samples"]]] if CFG["branch_samples"] > 0 else [])
 hintf = f"{res}/gen_{slug}_hint.jsonl"      # unbranched samples of another prompt variant: stage ["base:<strategy>", samples]
+basef = lambda st: hintf if st == "obligation_hint" else f"{res}/gen_{slug}_{st}.jsonl"     # e.g. gen_<slug>_cwe_hint.jsonl
 for arms, nbr in stages:
     if arms.startswith("base:"):
-        generate(hintf, f"--strategies {arms[5:]} --samples {nbr} --rounds 0")
+        generate(basef(arms[5:]), f"--strategies {arms[5:]} --samples {nbr} --rounds 0")
     else:
         generate(rep, f"--strategies {arms} --samples {nbr} --rounds {CFG['rounds']} --branch-from {base}")
 server.terminate()
-for f in (base, rep, tbf, hintf):
+for f in (base, rep, tbf, hintf, *[basef(a[5:]) for a, _ in stages if a.startswith("base:") and a[5:] != "obligation_hint"]):
     if os.path.exists(f):
         rs = [json.loads(l) for l in open(f)]
         say(os.path.basename(f), "records", len(rs), "errors", sum("error" in r for r in rs))

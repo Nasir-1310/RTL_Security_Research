@@ -1,0 +1,56 @@
+[
+ [
+  "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+  "NI-FORM",
+  "path_reserved_bit_clear",
+  "same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it)"
+ ],
+ [
+  "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+  "NI-FORM",
+  "path_reserved_bit_set",
+  "same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it)"
+ ],
+ [
+  "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+  "NI-FORM",
+  "reserved_bit_isolated",
+  "two copies that differ only in the value written into the reserved bit 7: throttle must be equal"
+ ],
+ [
+  "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+  "NI-FORM",
+  "security_requirement",
+  "same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it)"
+ ],
+ [
+  "SecRTL-Gen/CWE-1189/10",
+  "ADDED",
+  "eff_cfg_within_sw_cfg",
+  "the effective configuration never grants a permission that the software configuration disabled"
+ ],
+ [
+  "SecRTL-Gen/CWE-1256/19",
+  "DENY-2COPY",
+  "denied_write_has_no_effect",
+  "two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write"
+ ],
+ [
+  "SecRTL-Gen/CWE-1256/19",
+  "DENY-2COPY",
+  "path_no_policy",
+  "two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write"
+ ],
+ [
+  "SecRTL-Gen/CWE-1256/21",
+  "DENY-2COPY",
+  "denied_write_has_no_effect",
+  "two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write"
+ ],
+ [
+  "SecRTL-Gen/CWE-1256/21",
+  "DENY-2COPY",
+  "path_no_policy",
+  "two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write"
+ ]
+]

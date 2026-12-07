@@ -19,7 +19,11 @@
     "svc_done"
    ],
    "template": "ni",
-   "window_until": "svc_done_a"
+   "window_until": "wi_dout && idle_a",
+   "was": {
+    "window_until": "svc_done_a"
+   },
+   "observe_from": "svc_done_a"
   },
   {
    "name": "path_dout_remanence",
@@ -30,9 +34,13 @@
     "dout_rdata"
    ],
    "template": "ni",
-   "window_until": "svc_done_a",
+   "window_until": "wi_dout && idle_a",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "was": {
+    "window_until": "svc_done_a"
+   },
+   "observe_from": "svc_done_a"
   },
   {
    "name": "path_status_outputs",
@@ -45,9 +53,14 @@
     "svc_done"
    ],
    "template": "ni",
-   "window_until": "svc_done_a",
+   "window_until": "wi_dout && idle_a",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "was": {
+    "window_until": "svc_done_a"
+   },
+   "observe_from": "svc_done_a"
   }
- ]
+ ],
+ "rev": 3
 }

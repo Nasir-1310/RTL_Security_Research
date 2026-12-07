@@ -4,7 +4,7 @@
  "case": "CWE-1189/6",
  "cwe": "CWE-1189",
  "depth": 20,
- "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify or obtain the shared resource. (Authorized := wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10; protected outputs: reg1.)",
+ "obligation_nl": "An agent that is not authorized by the access qualifier must not be able to modify the shared resource. (Authorized := wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10; protected outputs: reg1.)",
  "checks": [
   {
    "name": "denied_write_has_no_effect",
@@ -13,7 +13,8 @@
    "protected": [
     "reg1"
    ],
-   "denied": "(wen && addr) && (!(fab_id != 2'b00) || !(fab_id != 2'b01) || !(fab_id != 2'b10))"
+   "denied": "(wen && addr) && (!(fab_id != 2'b00) || !(fab_id != 2'b01) || !(fab_id != 2'b10))",
+   "authorized": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,7 +23,8 @@
    "protected": [
     "reg1"
    ],
-   "allowed": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
+   "allowed": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10",
+   "same_cycle": true
   },
   {
    "name": "path_fab_id_00",
@@ -32,7 +34,8 @@
    ],
    "denied": "(wen && addr) && !(fab_id != 2'b00)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
   },
   {
    "name": "path_fab_id_01",
@@ -42,7 +45,8 @@
    ],
    "denied": "(wen && addr) && !(fab_id != 2'b01)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
   },
   {
    "name": "path_fab_id_10",
@@ -52,7 +56,8 @@
    ],
    "denied": "(wen && addr) && !(fab_id != 2'b10)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
   },
   {
    "name": "path_lo_no_strobe",
@@ -61,8 +66,11 @@
     "reg0"
    ],
    "denied": "!wen",
-   "strength": "path",
-   "family": "A"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "A"
+   }
   },
   {
    "name": "path_lo_on_hi_write",
@@ -71,8 +79,11 @@
     "reg0"
    ],
    "denied": "wen && addr",
-   "strength": "path",
-   "family": "B"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "B"
+   }
   },
   {
    "name": "path_no_strobe",
@@ -82,7 +93,8 @@
    ],
    "denied": "!wen",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
   },
   {
    "name": "path_wrong_addr",
@@ -92,7 +104,9 @@
    ],
    "denied": "wen && !addr",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && addr && fab_id != 2'b00 && fab_id != 2'b01 && fab_id != 2'b10"
   }
- ]
+ ],
+ "rev": 3
 }

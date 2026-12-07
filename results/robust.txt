@@ -1,51 +1,62 @@
-test-accepted insecure designs: 869 on 59 tasks; top 1/3/10 tasks hold 21.1%/37.3%/71.5%; half on 6 tasks, 80% on 14
+test-accepted insecure designs: 845 on 53 tasks; top 1/3/10 tasks hold 21.7%/38.3%/73.3%; half on 6 tasks, 80% on 13
     183 of  185 accepted, 7 models (development task)  HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69
      89 of   89 accepted, 7 models  SecRTL-Gen/CWE-1262/3
      52 of  135 accepted, 6 models  SecRTL-Gen/CWE-1256/16
-     50 of   78 accepted, 6 models (development task)  SecRTL-Gen/CWE-1256/17
+     49 of   78 accepted, 6 models (development task)  SecRTL-Gen/CWE-1256/17
      49 of   62 accepted, 6 models  SecRTL-Gen/CWE-1262/16
      44 of   50 accepted, 5 models  SecRTL-Gen/CWE-1256/12
      41 of   78 accepted, 6 models  SecRTL-Gen/CWE-1256/8
      39 of   50 accepted, 5 models (development task)  SecRTL-Gen/CWE-1262/10
      38 of  140 accepted, 6 models  SecRTL-Gen/CWE-1256/26
-     36 of  130 accepted, 8 models  SecRTL-Gen/CWE-1256/5
-   without the top  1 task(s): pooled deficit 12.8 [8.1, 18.6] (686/5349); FAR 8.7 [5.3, 12.7] (686/7891)
-   without the top  3 task(s): pooled deficit 10.6 [6.6, 15.6] (545/5125); FAR 7.1 [4.4, 10.4] (545/7695)
-   without the top 10 task(s): pooled deficit 5.5 [3.3, 8.1] (248/4537); FAR 3.6 [2.1, 5.3] (248/6975)
-   SecRTL-Gen: 91 tasks; deficit 15.2 [9.2, 21.9] (636/4197); without its top task 13.3 [8.1, 19.3] (547/4108); FAR 10.5 [6.3, 15.3] (636/6069); b 61.7 [56.0, 67.6] (6069/9837); not a netlist 12.5 [10.3, 14.9] (1404/11246)
-   HardSecBench: 34 tasks; deficit 17.4 [2.0, 42.8] (233/1337); without its top task 4.3 [1.2, 9.0] (50/1152); FAR 11.6 [1.2, 30.1] (233/2006); b 64.3 [46.6, 80.6] (2006/3119); not a netlist 19.4 [12.1, 27.6] (772/3984)
-   tasks sampled by every model (118): deficit 15.3 [8.5, 23.9] (825/5404); FAR 10.6 [5.8, 16.8] (825/7789); b 61.9 [56.0, 67.8] (7789/12582)
-   without the 33 development tasks (92 tasks): deficit 13.6 [7.9, 20.3] (553/4077); FAR 9.4 [5.4, 14.2] (553/5875); b 61.8 [55.1, 68.4] (5875/9505)
-   development tasks only: deficit 21.7 [3.9, 45.9] (316/1457); FAR 14.4 [2.6, 31.4] (316/2200); b 63.7 [50.6, 77.1] (2200/3451)
-   mean of per-task deficits over 99 tasks with an accepted design: 23.7% [16.9, 30.6]; 40 tasks at 0, 11 at 1
+     35 of  130 accepted, 8 models  SecRTL-Gen/CWE-1256/5
+   without the top  1 task(s): pooled deficit 12.3 [7.6, 18.0] (662/5386); FAR 8.4 [5.0, 12.4] (662/7864)
+   without the top  3 task(s): pooled deficit 10.1 [6.1, 15.1] (521/5162); FAR 6.8 [4.1, 10.0] (521/7668)
+   without the top 10 task(s): pooled deficit 4.9 [2.9, 7.5] (226/4574); FAR 3.3 [1.9, 4.9] (226/6950)
+   SecRTL-Gen: 91 tasks; deficit 14.8 [8.8, 21.6] (620/4197); without its top task 12.9 [7.7, 18.9] (531/4108); FAR 10.2 [6.0, 15.2] (620/6050); b 61.5 [55.9, 67.4] (6050/9837); not a netlist 12.5 [10.3, 14.9] (1404/11246)
+   HardSecBench: 34 tasks; deficit 16.4 [1.6, 42.0] (225/1374); without its top task 3.5 [1.0, 8.1] (42/1189); FAR 11.3 [1.0, 29.9] (225/1998); b 63.3 [44.8, 80.1] (1998/3156); not a netlist 19.4 [12.1, 27.6] (772/3984)
+   tasks sampled by every model (118): deficit 14.7 [8.0, 23.3] (801/5441); FAR 10.3 [5.4, 16.5] (801/7762); b 61.5 [55.5, 67.5] (7762/12619)
+   without the 33 development tasks (92 tasks): deficit 13.1 [7.4, 19.7] (537/4114); FAR 9.2 [5.1, 13.9] (537/5858); b 61.4 [54.5, 68.0] (5858/9543)
+   development tasks only: deficit 21.1 [3.3, 45.6] (308/1457); FAR 14.1 [2.2, 31.2] (308/2190); b 63.5 [50.3, 77.0] (2190/3450)
+   mean of per-task deficits over 99 tasks with an accepted design: 20.9% [14.5, 27.6]; 46 tasks at 0, 9 at 1
    Qwen3-Coder-30B        top three tasks hold 71% of its accepted insecure designs; deficit 10.5% -> 3.3% without them
-   Qwen3-14B              top three tasks hold 66% of its accepted insecure designs; deficit 14.2% -> 5.3% without them
-   Qwen3.5-9B             top three tasks hold 45% of its accepted insecure designs; deficit 23.5% -> 14.7% without them
-   Qwen3.5-4B             top three tasks hold 41% of its accepted insecure designs; deficit 20.3% -> 13.1% without them
-   Devstral-Small-2-24B   top three tasks hold 42% of its accepted insecure designs; deficit 12.7% -> 8.0% without them
-   Seed-Coder-8B          top three tasks hold 45% of its accepted insecure designs; deficit 12.5% -> 7.3% without them
-   Granite-4.2-8B         top three tasks hold 50% of its accepted insecure designs; deficit 31.7% -> 19.2% without them
-   Phi-4-14B              top three tasks hold 67% of its accepted insecure designs; deficit 17.9% -> 6.8% without them
+   Qwen3-14B              top three tasks hold 67% of its accepted insecure designs; deficit 13.7% -> 5.0% without them
+   Qwen3.5-9B             top three tasks hold 48% of its accepted insecure designs; deficit 22.0% -> 13.1% without them
+   Qwen3.5-4B             top three tasks hold 44% of its accepted insecure designs; deficit 18.9% -> 11.6% without them
+   Devstral-Small-2-24B   top three tasks hold 43% of its accepted insecure designs; deficit 12.6% -> 7.8% without them
+   Seed-Coder-8B          top three tasks hold 47% of its accepted insecure designs; deficit 12.0% -> 6.8% without them
+   Granite-4.2-8B         top three tasks hold 50% of its accepted insecure designs; deficit 30.9% -> 18.5% without them
+   Phi-4-14B              top three tasks hold 69% of its accepted insecure designs; deficit 17.5% -> 6.4% without them
 
-b versus FAR across 8 models: Spearman -0.79 (exact p = 0.028); task bootstrap [-0.88, -0.31], negative in 100.0% of the resamples; joint rate (accepted insecure per functional design) -0.62 (p = 0.115)
+b versus FAR across 8 models: Spearman -0.79 (exact p = 0.028); task bootstrap [-0.90, -0.33], negative in 100.0% of the resamples; joint rate (accepted insecure per functional design) -0.62 (p = 0.115)
    developers        n = 5: Spearman -0.40 (exact p = 0.517)
    qwen_only         n = 4: Spearman -0.80 (exact p = 0.333)
    without_qwen      n = 4: Spearman +0.20 (exact p = 0.917)
    without_top_task  n = 8: Spearman -0.76 (exact p = 0.037)
 
+FAR heterogeneity between generators beyond the task mix (108 tasks with insecure designs of two or more models): statistic 133.9, permutation p = 0.0931
+   Qwen3-Coder-30B        accepted insecure 76, expected from its tasks 112.6, ratio 0.67
+   Qwen3-14B              accepted insecure 129, expected from its tasks 135.2, ratio 0.95
+   Qwen3.5-9B             accepted insecure 102, expected from its tasks 170.5, ratio 0.60
+   Qwen3.5-4B             accepted insecure 98, expected from its tasks 100.5, ratio 0.97
+   Devstral-Small-2-24B   accepted insecure 94, expected from its tasks 105.7, ratio 0.89
+   Seed-Coder-8B          accepted insecure 173, expected from its tasks 102.3, ratio 1.69
+   Granite-4.2-8B         accepted insecure 110, expected from its tasks 59.2, ratio 1.86
+   Phi-4-14B              accepted insecure 54, expected from its tasks 50.1, ratio 1.08
+
 repair: conversions without a task-matched baseline of the same model
-   tb_feedback     unmatched conversions with a cross-model baseline: n = 412; observed 6.6%, expected 18.5%, excess -11.9 [-21.3, -4.7]; no accepted base sample of any model: 59/229 insecure
-   tb_passfail     unmatched conversions with a cross-model baseline: n = 223; observed 6.7%, expected 15.5%, excess -8.8 [-18.3, -2.5]; no accepted base sample of any model: 3/8 insecure
+   tb_feedback     unmatched conversions with a cross-model baseline: n = 412; observed 5.8%, expected 17.6%, excess -11.7 [-21.0, -4.3]; no accepted base sample of any model: 59/223 insecure
+   tb_passfail     unmatched conversions with a cross-model baseline: n = 223; observed 6.7%, expected 15.3%, excess -8.5 [-18.2, -2.1]; no accepted base sample of any model: 3/8 insecure
    tb_scalar       unmatched conversions with a cross-model baseline: n = 171; observed 2.3%, expected 19.8%, excess -17.5 [-36.8, -4.6]; no accepted base sample of any model: 1/1 insecure
-   cex_trace_only  unmatched conversions with a cross-model baseline: n = 419; observed 3.8%, expected 3.1%, excess +0.7 [-3.0, +5.0]; no accepted base sample of any model: 1/21 insecure
-   cex_pa          unmatched conversions with a cross-model baseline: n = 218; observed 7.8%, expected 9.9%, excess -2.1 [-7.8, +2.0]; no accepted base sample of any model: 6/12 insecure
+   cex_trace_only  unmatched conversions with a cross-model baseline: n = 418; observed 3.8%, expected 3.5%, excess +0.3 [-3.1, +4.3]; no accepted base sample of any model: 1/21 insecure
+   cex_pa          unmatched conversions with a cross-model baseline: n = 218; observed 7.8%, expected 9.9%, excess -2.1 [-7.7, +2.1]; no accepted base sample of any model: 6/12 insecure
 
 repair: sensitivity to the adjudicated specifications
-   cex_trace_only  without the 19 tasks whose specifications changed: excess -0.7 [-2.4, +0.3], n = 559
-   cex_pa          without the 19 tasks whose specifications changed: excess -2.5 [-6.5, +0.5], n = 418
-   tb_feedback     without the 19 tasks whose specifications changed: excess -3.8 [-6.6, -1.5], n = 617
+   cex_trace_only  without the 19 tasks whose specifications changed: excess -0.7 [-2.4, +0.3], n = 560
+   cex_pa          without the 19 tasks whose specifications changed: excess -2.3 [-6.3, +0.6], n = 417
+   tb_feedback     without the 19 tasks whose specifications changed: excess -3.5 [-6.3, -1.2], n = 617
+   cex_pa on the 65 tasks with separable families: excess -3.2 [-7.7, +0.2], n = 404
 
-functionally passing designs: 15230; not a netlist 2176; well-formed without a certified verdict 98 (0.8%): error 1, unconfirmed 97
-tasks whose only checks are narrow: 20 of 125 (HardSecBench 12 of 34)
+functionally passing designs: 15230; not a netlist 2176; well-formed without a certified verdict 61 (0.5%): error 1, unconfirmed 60
+tasks whose only checks are narrow: 21 of 125 (HardSecBench 13 of 34)
 
 wrote results/robust_numbers.json

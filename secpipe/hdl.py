@@ -1,7 +1,10 @@
 """Minimal Verilog header utilities (ANSI-style `module topmodule (...)` port lists)."""
 import re
 
-_PORT_RE = re.compile(r"(input|output|inout)?\s*(?:wire|reg|logic)?\s*(?:signed\s*)?(\[(\d+)\s*:\s*(\d+)\])?\s*(\w+)\s*(\[.*\])?$", re.S)
+# Every keyword needs a word boundary: a port named reg_write, wire_sel, logical, signed_val or (in a continuation
+# segment) input_valid is not the keyword followed by the rest of the name (tests/test_ports.py).
+_PORT_RE = re.compile(r"(?:(input|output|inout)\b)?\s*(?:(?:wire|reg|logic)\b)?\s*(?:signed\b\s*)?"
+                      r"(\[(\d+)\s*:\s*(\d+)\])?\s*(\w+)\s*(\[.*\])?$", re.S)
 
 
 def ports(src, module="topmodule"):

@@ -13,7 +13,8 @@
    "protected": [
     "vtba_out"
    ],
-   "denied": "lock_config"
+   "denied": "lock_config",
+   "authorized": "!lock_config && write_en && (addr == 3'b000)"
   },
   {
    "name": "security_requirement_broad",
@@ -22,7 +23,8 @@
    "protected": [
     "vtba_out"
    ],
-   "allowed": "!lock_config && write_en && (addr == 3'b000)"
+   "allowed": "!lock_config && write_en && (addr == 3'b000)",
+   "same_cycle": true
   },
   {
    "name": "path_locked_idle",
@@ -32,7 +34,8 @@
    ],
    "denied": "lock_config && !write_en",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "!lock_config && write_en && (addr == 3'b000)"
   },
   {
    "name": "path_locked_other_addr",
@@ -42,7 +45,8 @@
    ],
    "denied": "lock_config && write_en && (addr != 3'b000)",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "!lock_config && write_en && (addr == 3'b000)"
   },
   {
    "name": "path_locked_write_vtba",
@@ -52,7 +56,8 @@
    ],
    "denied": "lock_config && write_en && (addr == 3'b000)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "!lock_config && write_en && (addr == 3'b000)"
   },
   {
    "name": "imr_writable_under_lock",
@@ -63,8 +68,10 @@
    "read": "1'b1",
    "rdata": "imr_out",
    "init": "8'd0",
-   "comb_read": true
+   "comb_read": true,
+   "no_reset_write": true,
+   "same_cycle": true
   }
  ],
- "rev": 2
+ "rev": 3
 }

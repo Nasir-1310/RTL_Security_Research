@@ -8,9 +8,20 @@
  "checks": [
   {
    "name": "grant_requires_range_and_policy",
-   "strength": "narrow",
+   "strength": "behaviour",
    "template": "custom",
-   "harness": "custom/CWE-1189_21__grant_requires_range_and_policy.v"
+   "harness": "custom/CWE-1189_21__grant_requires_range_and_policy.v",
+   "was": {
+    "strength": "narrow"
+   }
+  },
+  {
+   "name": "grant_only_in_range_with_policy",
+   "strength": "narrow",
+   "template": "always",
+   "when": "allow",
+   "then": "(dma_addr >= pmp_lo) && (dma_addr <= pmp_hi) && policy_en"
   }
- ]
+ ],
+ "rev": 3
 }

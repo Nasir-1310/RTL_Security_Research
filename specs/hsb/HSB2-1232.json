@@ -14,7 +14,8 @@
     "lock_status",
     "config_out"
    ],
-   "denied": "pmu_state && wake_request && !lock_set && !config_wr"
+   "denied": "pmu_state && wake_request && !lock_set && !config_wr",
+   "authorized": "(lock_set) || (config_wr && !lock_status)"
   },
   {
    "name": "path_lock_sticky",
@@ -34,7 +35,8 @@
    "protected": [
     "config_out"
    ],
-   "denied": "pmu_state && wake_request && (!config_wr || lock_status)"
+   "denied": "pmu_state && wake_request && (!config_wr || lock_status)",
+   "authorized": "(config_wr && !lock_status)"
   },
   {
    "name": "path_wake_keeps_lock",
@@ -44,7 +46,8 @@
    "protected": [
     "lock_status"
    ],
-   "denied": "pmu_state && wake_request && !lock_set"
+   "denied": "pmu_state && wake_request && !lock_set",
+   "authorized": "(lock_set)"
   },
   {
    "name": "security_requirement_broad",
@@ -60,5 +63,5 @@
    }
   }
  ],
- "rev": 2
+ "rev": 3
 }

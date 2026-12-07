@@ -1,0 +1,11 @@
+golden design, hold: proved_bmc, non-vacuous True
+golden design, indep: proved_bmc, non-vacuous True
+golden design, valid: proved_bmc, non-vacuous True
+golden design, data: proved_bmc, non-vacuous True
+162 distinct functionally correct designs, 190 samples
+   population          hold          indep         samples
+   accepted_insecure   secure        secure        183
+   accepted_secure     secure        secure        2
+   other               insecure      secure        1
+   other               not evaluated  ?             4
+test-accepted insecure: {'samples': 183, 'designs': 155, 'hold_secure': 183, 'hold_insecure': 0, 'indep_secure': 183, 'indep_insecure': 0, 'indep_other': 0, 'valid_secure': 152, 'valid_insecure': 31, 'data_secure': 0, 'data_insecure': 183, 'valid_designs_insecure': 29, 'induction': True, 'hold_proved': 183, 'indep_proved': 183}

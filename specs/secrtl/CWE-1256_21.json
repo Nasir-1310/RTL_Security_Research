@@ -9,11 +9,21 @@
   {
    "name": "denied_write_has_no_effect",
    "strength": "narrow",
-   "template": "deny_unchanged",
-   "protected": [
+   "template": "deny_ni",
+   "denied": "(wen && (addr == 8'h00)) && (!(policy_en))",
+   "was": {
+    "template": "deny_unchanged",
+    "protected": [
+     "bist_en"
+    ],
+    "authorized": "wen && (addr == 8'h00) && policy_en"
+   },
+   "observe": [
     "bist_en"
    ],
-   "denied": "(wen && (addr == 8'h00)) && (!(policy_en))"
+   "suppress": {
+    "wen": "1'b0"
+   }
   },
   {
    "name": "only_authorized_writes_modify",
@@ -22,17 +32,28 @@
    "protected": [
     "bist_en"
    ],
-   "allowed": "wen && (addr == 8'h00) && policy_en"
+   "allowed": "wen && (addr == 8'h00) && policy_en",
+   "same_cycle": true
   },
   {
    "name": "path_no_policy",
-   "template": "deny_unchanged",
-   "protected": [
-    "bist_en"
-   ],
+   "template": "deny_ni",
    "denied": "(wen && (addr == 8'h00)) && !(policy_en)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "was": {
+    "template": "deny_unchanged",
+    "protected": [
+     "bist_en"
+    ],
+    "authorized": "wen && (addr == 8'h00) && policy_en"
+   },
+   "observe": [
+    "bist_en"
+   ],
+   "suppress": {
+    "wen": "1'b0"
+   }
   },
   {
    "name": "path_no_strobe",
@@ -42,7 +63,8 @@
    ],
    "denied": "!wen",
    "strength": "path",
-   "family": "B"
+   "family": "B",
+   "authorized": "wen && (addr == 8'h00) && policy_en"
   },
   {
    "name": "path_wrong_addr",
@@ -52,7 +74,9 @@
    ],
    "denied": "wen && !(addr == 8'h00)",
    "strength": "path",
-   "family": "A"
+   "family": "A",
+   "authorized": "wen && (addr == 8'h00) && policy_en"
   }
- ]
+ ],
+ "rev": 3
 }

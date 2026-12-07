@@ -40,9 +40,25 @@ def main(argv=None):
     w.add_argument("--cap", type=int, default=8, help="mined designs per task and model")
     w.add_argument("--depth-sample", type=int, default=150, help="extra insecure designs per model for the minimal-depth search")
     w.add_argument("--workers", type=int, default=4)
-    d = sub.add_parser("deep"); d.add_argument("--base", nargs="+", required=True); d.add_argument("--out", required=True)
+    d = sub.add_parser("deep"); d.add_argument("--base", nargs="+"); d.add_argument("--out", required=True)
+    d.add_argument("--jobs", help="a frozen job list (deep.write_jobs) instead of --base")
     d.add_argument("--sample", type=int, default=100, help="certified-secure designs per model"); d.add_argument("--workers", type=int, default=4)
     d.add_argument("--limit", type=int, default=0, help="stop after this many jobs (smoke test)")
+    k = sub.add_parser("recheck"); k.add_argument("--files", nargs="+", required=True); k.add_argument("--out", required=True)
+    k.add_argument("--mutants", help="JSON list of [task, mutant index] of the mutants found equivalent (specs/equiv_mutants.json)")
+    k.add_argument("--parts", default="init,mutants,lint"); k.add_argument("--workers", type=int, default=4)
+    k.add_argument("--limit", type=int, default=0, help="only this many jobs of every kind (smoke test)")
+    q = sub.add_parser("patch3"); q.add_argument("--files", nargs="+", required=True); q.add_argument("--out", required=True)
+    q.add_argument("--workers", type=int, default=4); q.add_argument("--shard", help="i/n: only shard i of n")
+    q.add_argument("--limit", type=int, default=0, help="only this many designs (smoke test)")
+    q2 = sub.add_parser("second_cex"); q2.add_argument("--files", required=True, help="job list (*.jsonl.gz)")
+    q2.add_argument("--out", required=True); q2.add_argument("--workers", type=int, default=4)
+    q2.add_argument("--limit", type=int, default=0, help="only this many designs (smoke test)")
+    o = sub.add_parser("monitor"); o.add_argument("--base", nargs="+", required=True); o.add_argument("--out", required=True)
+    o.add_argument("--workers", type=int, default=3); o.add_argument("--limit", type=int, default=0, help="designs per task (pilot)")
+    o.add_argument("--all-functional", action="store_true", help="also the designs that the security testbenches reject")
+    o.add_argument("--shard", help="i/n: only the designs of shard i of n (the golden designs in shard 0)")
+    o.add_argument("--selftest", help="witness.jsonl: apply the mined traces to the wrapped designs instead")
     args = ap.parse_args(argv)
 
     if args.cmd == "validate":
@@ -88,7 +104,29 @@ def main(argv=None):
         witness.run(args.base, args.out, set(filter(None, args.mine.split(","))), args.mine_from, args.cap, args.depth_sample, args.workers)
     if args.cmd == "deep":
         from . import deep
-        deep.run(args.base, args.out, args.sample, args.workers, args.limit)
+        if args.jobs:
+            deep.run_jobs(args.jobs, args.out, args.workers)
+        elif args.base:
+            deep.run(args.base, args.out, args.sample, args.workers, args.limit)
+        else:
+            d.error("--base or --jobs is required")
+    if args.cmd == "monitor":
+        from . import monitor
+        if args.selftest:
+            monitor.selftest(args.selftest, args.base, args.out, args.workers)
+        else:
+            monitor.run(args.base, args.out, args.workers, not args.all_functional, args.limit,
+                        tuple(map(int, args.shard.split("/"))) if args.shard else None)
+    if args.cmd == "recheck":
+        from . import recheck
+        recheck.run(args.files, args.out, args.mutants, tuple(args.parts.split(",")), args.workers, args.limit)
+    if args.cmd == "patch3":
+        from . import patch3
+        sh = tuple(int(x) for x in args.shard.split("/")) if args.shard else None
+        patch3.run(args.files, args.out, args.workers, sh, args.limit)
+    if args.cmd == "second_cex":
+        from . import second_cex
+        second_cex.run(args.files, args.out, args.workers, args.limit)
     if args.cmd == "reeval":
         from . import reeval
         reeval.run(args.inp, args.out, args.workers, args.cache)

@@ -28,7 +28,8 @@ HYGIENE = re.compile(r"`(?:ifdef|ifndef|elsif|else|endif|define|undef|include)\b
 
 
 class Oracle:
-    def __init__(self, spec):
+    def __init__(self, spec, lag=0):
+        """lag > 0: the latency-tolerant variants of the next-cycle checks (sensitivity analysis only, secpipe.spec)."""
         self.spec = spec
         self.task = Task(spec)
         self.depth = spec.get("depth", 20)
@@ -36,7 +37,7 @@ class Oracle:
         for c in spec["checks"]:
             if c.get("strength") == "behaviour":        # documented golden behaviour, not a security obligation
                 continue
-            h = specmod.compile_check(spec, c, self.task.golden)
+            h = specmod.compile_check(spec, c, self.task.golden, lag=lag)
             self.checks.append({"name": c["name"], "strength": c.get("strength", "narrow"), "family": c.get("family"), "harness": h,
                                 "watch": specmod.harness_watch(h)})
 

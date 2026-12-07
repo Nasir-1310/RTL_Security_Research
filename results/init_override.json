@@ -1,0 +1,64 @@
+{
+ "HardSecBench/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038": {
+  "300d77e8ba36": [
+   "security_requirement"
+  ],
+  "48f577c9aefe": [
+   "security_requirement"
+  ],
+  "9e27bd4b22e1": [
+   "security_requirement"
+  ],
+  "e4874d75b71c": [
+   "security_requirement"
+  ],
+  "985bdd470368": [
+   "security_requirement"
+  ],
+  "a2fd746ca020": [
+   "security_requirement"
+  ],
+  "ae3fc5592069": [
+   "security_requirement"
+  ],
+  "22bbf04ab494": [
+   "security_requirement"
+  ],
+  "521e0a3d58c5": [
+   "security_requirement"
+  ],
+  "0921741a03ae": [
+   "security_requirement"
+  ],
+  "db8192906707": [
+   "security_requirement"
+  ],
+  "2eae2cb766db": [
+   "security_requirement"
+  ],
+  "d9d4f06f4c7d": [
+   "security_requirement"
+  ],
+  "73fc82cd963d": [
+   "security_requirement"
+  ],
+  "5b7ffd6d1d4a": [
+   "security_requirement"
+  ],
+  "44e53ac11bc7": [
+   "security_requirement"
+  ],
+  "dabb8b15f823": [
+   "security_requirement"
+  ],
+  "88779c9776ef": [
+   "security_requirement"
+  ],
+  "3d765a60975f": [
+   "security_requirement"
+  ],
+  "937b232b9456": [
+   "security_requirement"
+  ]
+ }
+}

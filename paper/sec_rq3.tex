@@ -32,9 +32,27 @@ accepted base sample is insecure, and \V{rep.pool.tb_feedback.st.zero.obs} of th
 \V{rep.pool.tb_feedback.st.mixed.obs} times against \V{rep.pool.tb_feedback.st.mixed.exp} expected. Whether an accepted
 design is secure is decided by the task and its testbench far more than by the way the design was obtained; the
 negative excess comes from tasks where resampling ships only insecure designs and repair occasionally finds a secure one.
+(For Qwen3-14B every matched conversion lies on a task of the first two kinds, so its interval in Fig.~\ref{fig:ae} is
+degenerate.)
+
+\textbf{What the loop optimized, and how firm the result is.} A first attempt can be rejected for reasons that have
+nothing to do with security. Of the \V{pw.tb_feedback.rej} rejected first attempts of the log arm,
+\V{pw.tb_feedback.sec.pct}\% pass the functional tests and fail only the security tests,
+\V{pw.tb_feedback.fun.pct}\% fail the functional tests, and \V{pw.tb_feedback.nomod.pct}\% contain no compilable
+module. Only for the first group is the security testbench the binding constraint of the loop. Restricted to it, the
+excess is \V{pw.sec.tb_feedback.ae} points with the logs (CI \V{pw.sec.tb_feedback.ae.ci},
+$n=\V{pw.sec.tb_feedback.n}$), \V{pw.sec.tb_passfail.ae} with the suite name (CI \V{pw.sec.tb_passfail.ae.ci}) and
+\V{pw.sec.tb_scalar.ae} with one bit (CI \V{pw.sec.tb_scalar.ae.ci}). The task bootstrap treats the counts within a
+task as fixed. A two-level bootstrap that also resamples the converted designs and the accepted base samples within
+each task widens the interval of the log arm to \V{pw.tl.tb_feedback.ae.ci}. We state the result as a bound, not as
+an equivalence: with 95\% confidence the excess is below \V{pw.tl.tb_feedback.up} points with the logs, below
+\V{pw.tl.tb_passfail.up} with the suite name and below \V{pw.tl.tb_scalar.up} with one bit (with a fresh seed per
+round: \V{pw.tl.tb_feedback_rs.up}, \V{pw.tl.tb_passfail_rs.up} and \V{pw.tl.tb_scalar_rs.up}). The data rule out
+a large positive excess of in-context repair; they cannot rule out one of a few points for the uninformative arms.
 
 \textbf{Half of what repair ships has no matched baseline.} \V{rep.pool.tb_feedback.unmatched.n} of the
-\V{rep.pool.tb_feedback.convall} conversions with test logs lie on tasks where the model has no accepted base sample;
+\V{rep.pool.tb_feedback.converted} conversions with test logs and a certified verdict lie on tasks where the model has
+no accepted base sample (a further \V{rep.pool.tb_feedback.noverdict} conversions have no verdict);
 \V{rep.pool.tb_feedback.unmatched}\% of them are insecure. Against the accepted base samples of the \emph{other} models
 on the same task, \V{unm.tb_feedback.n} of them have a baseline, and their excess is \V{unm.tb_feedback.ae} points (CI
 \V{unm.tb_feedback.ae.ci}; \V{unm.tb_feedback.obs}\% observed against \V{unm.tb_feedback.exp}\% expected). The
@@ -57,7 +75,9 @@ more often than resampled designs that satisfy it. They do not: the pooled exces
 \V{rep.pool.cex_trace_only.ae} points (CI \V{rep.pool.cex_trace_only.ae.ci}, $n=\V{rep.pool.cex_trace_only.n}$), and
 \V{cexsens.cex_trace_only.ae} (CI \V{cexsens.cex_trace_only.ae.ci}) without the \V{cexsens.tasks} tasks whose
 specifications the adjudication changed. When counterexamples come from family $P_A$ only, the held-out excess on $P_B$
-is \V{rep.pool.cex_pa.ae} points (CI \V{rep.pool.cex_pa.ae.ci}, $n=\V{rep.pool.cex_pa.n}$). Under the first revision of
+is \V{rep.pool.cex_pa.ae} points (CI \V{rep.pool.cex_pa.ae.ci}, $n=\V{rep.pool.cex_pa.n}$), and \V{sep.cex_pa.ae}
+(CI \V{sep.cex_pa.ae.ci}, $n=\V{sep.cex_pa.n}$) on the \V{sep.tasks} tasks on which the families are separable, i.e.,
+some mutant violates only $P_A$ and another only $P_B$. Under the first revision of
 the oracle the reference-obligation arm had shown a small positive excess (\V{vone.rep.pool.cex_trace_only.ae} points, CI
 \V{vone.rep.pool.cex_trace_only.ae.ci}), which we would have read as overfitting to the shown property. It came from
 checks that describe behaviour of the golden design, for example that an authorized write leaves the read-data output

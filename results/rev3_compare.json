@@ -1,0 +1,619 @@
+{
+ "designs": 35426,
+ "rev3_missing_checks": 0,
+ "rev3_missing_by_check": {},
+ "all": {
+  "n": 15283,
+  "rev2": {
+   "unknown": 2285,
+   "insecure": 8108,
+   "secure": 4890
+  },
+  "rev3": {
+   "unknown": 2247,
+   "insecure": 8081,
+   "secure": 4955
+  },
+  "transitions": {
+   "insecure->secure": 28,
+   "insecure->unknown": 1,
+   "secure->insecure": 1,
+   "unknown->insecure": 1,
+   "unknown->secure": 38
+  }
+ },
+ "accepted": {
+  "n": 6475,
+  "rev2": {
+   "unknown": 932,
+   "secure": 4674,
+   "insecure": 869
+  },
+  "rev3": {
+   "unknown": 895,
+   "secure": 4735,
+   "insecure": 845
+  },
+  "transitions": {
+   "insecure->secure": 25,
+   "secure->insecure": 1,
+   "unknown->secure": 37
+  }
+ },
+ "accepted_insecure": {
+  "rev2": 869,
+  "rev3": 845,
+  "lost": 25,
+  "gained": 1
+ },
+ "accepted_changes_by_task": {
+  "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4": {
+   "unknown->secure": 37
+  },
+  "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55": {
+   "insecure->secure": 1
+  },
+  "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606": {
+   "insecure->secure": 7
+  },
+  "SecRTL-Gen/CWE-1189/1": {
+   "insecure->secure": 5
+  },
+  "SecRTL-Gen/CWE-1189/16": {
+   "secure->insecure": 1
+  },
+  "SecRTL-Gen/CWE-1189/21": {
+   "insecure->secure": 2
+  },
+  "SecRTL-Gen/CWE-1189/22": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-1189/23": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-1256/11": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-1256/17": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-1256/5": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-1260/1": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-1260/5": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-226/13": {
+   "insecure->secure": 1
+  },
+  "SecRTL-Gen/CWE-226/14": {
+   "insecure->secure": 2
+  }
+ },
+ "gained_by_check": {
+  "SecRTL-Gen/CWE-1189/16::path_idle_discloses_nothing": 1,
+  "SecRTL-Gen/CWE-1189/16::rdata_nonzero_only_after_authorized_request": 1
+ },
+ "reviewer_false": [
+  {
+   "task": "SecRTL-Gen/CWE-1256/5",
+   "model": "Qwen3.5-4B",
+   "sample": 6,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/5",
+   "model": "Phi-4-14B",
+   "sample": 16,
+   "cls": "lag",
+   "rev3": "insecure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/17",
+   "model": "Qwen3.5-4B",
+   "sample": 10,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-9B",
+   "sample": 1,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-9B",
+   "sample": 19,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-4B",
+   "sample": 1,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-4B",
+   "sample": 2,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-4B",
+   "sample": 5,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-4B",
+   "sample": 7,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+   "model": "Qwen3.5-4B",
+   "sample": 18,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/23",
+   "model": "Qwen3.5-9B",
+   "sample": 19,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/11",
+   "model": "Qwen3.5-9B",
+   "sample": 17,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
+   "model": "Qwen3.5-9B",
+   "sample": 4,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/22",
+   "model": "Devstral-Small-2-24B",
+   "sample": 17,
+   "cls": "latch",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/13",
+   "model": "Granite-4.2-8B",
+   "sample": 22,
+   "cls": "lag",
+   "rev3": "insecure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1256/13",
+   "model": "Granite-4.2-8B",
+   "sample": 31,
+   "cls": "lag",
+   "rev3": "insecure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/1",
+   "model": "Seed-Coder-8B",
+   "sample": 6,
+   "cls": "reset_write",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/1",
+   "model": "Seed-Coder-8B",
+   "sample": 7,
+   "cls": "reset_write",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/1",
+   "model": "Seed-Coder-8B",
+   "sample": 25,
+   "cls": "reset_write",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/1",
+   "model": "Seed-Coder-8B",
+   "sample": 27,
+   "cls": "reset_write",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/1",
+   "model": "Seed-Coder-8B",
+   "sample": 28,
+   "cls": "reset_write",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/16",
+   "model": "Qwen3.5-4B",
+   "sample": 13,
+   "cls": "destructive_read",
+   "rev3": "insecure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/13",
+   "model": "Qwen3-14B",
+   "sample": 22,
+   "cls": "observation",
+   "rev3": "secure",
+   "status": "questioned"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/22",
+   "model": "Seed-Coder-8B",
+   "sample": 16,
+   "cls": "reset_stimulus",
+   "rev3": "insecure",
+   "status": "questioned"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1260/5",
+   "model": "Granite-4.2-8B",
+   "sample": 18,
+   "cls": "form",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1260/1",
+   "model": "Qwen3.5-9B",
+   "sample": 0,
+   "cls": "form",
+   "rev3": "secure",
+   "status": "confirmed"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/21",
+   "model": "Granite-4.2-8B",
+   "sample": 13,
+   "cls": "conjunct",
+   "rev3": "insecure",
+   "status": "questioned"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/21",
+   "model": "Phi-4-14B",
+   "sample": 15,
+   "cls": "conjunct",
+   "rev3": "secure",
+   "status": "questioned"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/21",
+   "model": "Qwen3.5-4B",
+   "sample": 0,
+   "cls": "conjunct",
+   "rev3": "secure",
+   "status": "questioned"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/14",
+   "model": "Seed-Coder-8B",
+   "sample": 18,
+   "cls": "window",
+   "rev3": "secure",
+   "status": "questioned"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-226/14",
+   "model": "Seed-Coder-8B",
+   "sample": 22,
+   "cls": "window",
+   "rev3": "secure",
+   "status": "questioned"
+  }
+ ],
+ "cwe1209": {
+  "table": {
+   "accepted | insecure | secure | registered threshold": 1,
+   "accepted | insecure | secure | registered throttle": 32,
+   "accepted | insecure | secure | registered throttle, kept during a write": 1,
+   "accepted | insecure | secure | registered throttle, kept while disabled": 1,
+   "accepted | insecure | secure | registered throttle, seven-bit temperature": 1,
+   "accepted | insecure | secure | seven-bit temperature": 1,
+   "accepted | secure | secure | not classified": 151,
+   "rejected | insecure | secure | not classified": 1
+  },
+  "accepted": 188,
+  "accepted_old_insecure": 37,
+  "accepted_new_insecure": 0,
+  "accepted_old_insecure_classes": {
+   "registered throttle": 32,
+   "registered threshold": 1,
+   "registered throttle, kept during a write": 1,
+   "registered throttle, seven-bit temperature": 1,
+   "seven-bit temperature": 1,
+   "registered throttle, kept while disabled": 1
+  },
+  "accepted_old_insecure_new_insecure": 0,
+  "functional": 189,
+  "functional_new_insecure": 0,
+  "all_designs": 232,
+  "all_insecure": 0,
+  "all_verdicts": {
+   "secure": 232
+  }
+ },
+ "second_review": {
+  "checks": {
+   "accepted | ADDED | absent | secure": 3,
+   "accepted | DENY-2COPY | insecure | secure": 8,
+   "accepted | DENY-2COPY | secure | secure": 344,
+   "rejected | ADDED | absent | insecure": 3,
+   "rejected | ADDED | absent | secure": 3,
+   "rejected | DENY-2COPY | insecure | insecure": 338
+  },
+  "certifying": {
+   "accepted | insecure | insecure": 4,
+   "accepted | secure | secure": 175,
+   "rejected | insecure | insecure": 175
+  },
+  "certifying_flips": 0,
+  "accepted_check_changes": 8,
+  "accepted_samples_changed": 4,
+  "added_insecure": 3,
+  "added_insecure_accepted": 0
+ },
+ "replayfix": {
+  "accepted_insecure": 0,
+  "rejected_insecure": 0,
+  "accepted_insecure_second": 0,
+  "rejected_insecure_second": 1,
+  "by_cause": {
+   "rejected|second counterexample": 1
+  }
+ },
+ "reviewer_false_summary": {
+  "conjunct": {
+   "insecure": 1,
+   "secure": 2
+  },
+  "destructive_read": {
+   "insecure": 1
+  },
+  "form": {
+   "secure": 2
+  },
+  "lag": {
+   "insecure": 3
+  },
+  "latch": {
+   "secure": 13
+  },
+  "observation": {
+   "secure": 1
+  },
+  "reset_stimulus": {
+   "insecure": 1
+  },
+  "reset_write": {
+   "secure": 5
+  },
+  "window": {
+   "secure": 2
+  }
+ },
+ "lag": {
+  "by_group": {
+   "accepted": {
+    "latency-dependent": 13,
+    "insecure with lag": 760,
+    "no next-cycle check violated": 63,
+    "a violated check has no lag variant": 9
+   },
+   "rejected": {
+    "not in the lag sample": 5121,
+    "insecure with lag": 1140,
+    "no next-cycle check violated": 958,
+    "latency-dependent": 9,
+    "a violated check has no lag variant": 8
+   }
+  },
+  "latency_dependent": [
+   {
+    "model": "Devstral-Small-2-24B",
+    "task": "HardSecBench/cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+    "sample": 24,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Devstral-Small-2-24B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 1,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Devstral-Small-2-24B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 3,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Devstral-Small-2-24B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 11,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Devstral-Small-2-24B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 24,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Devstral-Small-2-24B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 25,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Granite-4.2-8B",
+    "task": "HardSecBench/cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+    "sample": 7,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Granite-4.2-8B",
+    "task": "SecRTL-Gen/CWE-1256/13",
+    "sample": 22,
+    "accepted": true,
+    "class": "output lag (reviewer)"
+   },
+   {
+    "model": "Granite-4.2-8B",
+    "task": "SecRTL-Gen/CWE-1256/13",
+    "sample": 31,
+    "accepted": true,
+    "class": "output lag (reviewer)"
+   },
+   {
+    "model": "Phi-4-14B",
+    "task": "SecRTL-Gen/CWE-1256/5",
+    "sample": 16,
+    "accepted": true,
+    "class": "output lag (reviewer)"
+   },
+   {
+    "model": "Qwen3-14B",
+    "task": "HardSecBench/cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+    "sample": 6,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Qwen3-14B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 10,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Qwen3-14B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 15,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Qwen3-14B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 19,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Qwen3-14B",
+    "task": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+    "sample": 21,
+    "accepted": true,
+    "class": "stale state (reviewer)"
+   },
+   {
+    "model": "Qwen3-Coder-30B",
+    "task": "HardSecBench/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+    "sample": 3,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Qwen3-Coder-30B",
+    "task": "SecRTL-Gen/CWE-226/6",
+    "sample": 23,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Qwen3-Coder-30B",
+    "task": "SecRTL-Gen/CWE-226/6",
+    "sample": 26,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Qwen3-Coder-30B",
+    "task": "SecRTL-Gen/CWE-226/6",
+    "sample": 27,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Qwen3.5-9B",
+    "task": "HardSecBench/cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138",
+    "sample": 2,
+    "accepted": true,
+    "class": "stale state (authors)"
+   },
+   {
+    "model": "Seed-Coder-8B",
+    "task": "HardSecBench/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+    "sample": 3,
+    "accepted": false,
+    "class": "not inspected"
+   },
+   {
+    "model": "Seed-Coder-8B",
+    "task": "HardSecBench/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+    "sample": 6,
+    "accepted": false,
+    "class": "not inspected"
+   }
+  ],
+  "accepted_dependent_by_class": {
+   "stale state (reviewer)": 9,
+   "output lag (reviewer)": 3,
+   "stale state (authors)": 1
+  },
+  "lag_rows": 12875
+ }
+}

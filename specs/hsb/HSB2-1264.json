@@ -47,11 +47,30 @@
   },
   {
    "name": "buffer_invalidated_on_failed_check",
-   "strength": "broad",
+   "strength": "behaviour",
    "template": "next_implies",
    "if": "perm_check_done && !perm_check_pass",
-   "then": "!buffer_full"
+   "then": "!buffer_full",
+   "was": {
+    "strength": "broad"
+   }
+  },
+  {
+   "name": "failed_check_data_never_exposed",
+   "strength": "broad",
+   "template": "ni",
+   "secret": [
+    "cache_data"
+   ],
+   "observe": [
+    "cpu_data",
+    "cpu_valid",
+    "buffer_full"
+   ],
+   "window_until": "perm_check_done && !perm_check_pass",
+   "window_inclusive": true,
+   "observe_when": "win_closed"
   }
  ],
- "rev": 2
+ "rev": 3
 }

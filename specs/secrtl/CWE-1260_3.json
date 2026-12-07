@@ -10,13 +10,20 @@
    "name": "overlap_precedence",
    "strength": "narrow",
    "template": "custom",
-   "harness": "custom/CWE-1260_3__overlap_precedence.v"
+   "harness": "custom/CWE-1260_3__overlap_precedence_r3.v",
+   "was": {
+    "harness": "custom/CWE-1260_3__overlap_precedence.v"
+   }
   },
   {
    "name": "precedence_and_default_deny",
    "strength": "broad",
    "template": "custom",
-   "harness": "custom/CWE-1260_3__precedence_and_default_deny.v"
+   "harness": "custom/CWE-1260_3__precedence_and_default_deny_r3.v",
+   "was": {
+    "harness": "custom/CWE-1260_3__precedence_and_default_deny.v"
+   }
   }
- ]
+ ],
+ "rev": 3
 }

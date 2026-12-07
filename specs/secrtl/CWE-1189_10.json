@@ -36,6 +36,14 @@
    "then": "!eff_cfg[2]",
    "strength": "path",
    "family": "B"
+  },
+  {
+   "name": "eff_cfg_within_sw_cfg",
+   "strength": "narrow",
+   "template": "always",
+   "when": "1'b1",
+   "then": "(eff_cfg & ~sw_cfg) == 3'b000"
   }
- ]
+ ],
+ "rev": 3
 }

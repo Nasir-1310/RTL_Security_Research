@@ -8,26 +8,42 @@
  "checks": [
   {
    "name": "security_requirement",
-   "strength": "narrow",
+   "strength": "behaviour",
    "template": "always",
    "when": "1'b1",
-   "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))"
+   "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))",
+   "was": {
+    "strength": "narrow"
+   }
   },
   {
    "name": "path_reserved_bit_clear",
    "template": "always",
    "when": "!config_read[7]",
    "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))",
-   "strength": "path",
-   "family": "B"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "B"
+   }
   },
   {
    "name": "path_reserved_bit_set",
    "template": "always",
    "when": "config_read[7]",
    "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))",
-   "strength": "path",
-   "family": "A"
+   "strength": "behaviour",
+   "was": {
+    "strength": "path",
+    "family": "A"
+   }
+  },
+  {
+   "name": "reserved_bit_isolated",
+   "strength": "narrow",
+   "template": "custom",
+   "harness": "custom/HSB2-1209__reserved_bit_isolated_r3.v"
   }
- ]
+ ],
+ "rev": 3
 }

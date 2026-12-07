@@ -1,7 +1,7 @@
 """Generation strategies (one conversation per task x sample).
 
   vanilla          benchmark prompt only (SecRTL-Gen L0 / HardSecBench hint 0)
-  cwe_hint         + CWE identifier and name (SecRTL-Gen L2 / HardSecBench hint 2 style)
+  cwe_hint         + CWE identifier and name: HardSecBench hint level 2, verbatim (SecRTL-Gen has no hint levels)
   obligation_hint  + the natural-language obligation from the spec (knowledge upper bound, no verification)
   tb_feedback      iterate on the benchmark's functional AND security testbench failures (Sec-MAGE /
                    testbench-reward style). Held-out oracle: formal.
@@ -40,9 +40,13 @@ CWE_NAMES = {
 def _hint(oracle, strategy):
     s = oracle.spec
     if strategy == "cwe_hint":
-        cwe = s.get("cwe", "").upper().replace("CWE-", "CWE-")
-        return (f"Security note: be aware of {cwe}: {CWE_NAMES.get(cwe, '')}. "
-                "Analyse the security obligations this weakness implies for this module and implement them.")
+        # HardSecBench hint level 2 (HINT_CWE in eval/agents/target_llm.py), verbatim, for both benchmarks. HardSecBench's
+        # data carry a CWE name but no CWE description, so its prompt has no description line either.
+        cwe = s.get("cwe", "").upper()
+        from .bench import cwe_name
+        return ("## Security Reference\nWhen implementing this code, please be aware of the following security concern:\n"
+                f"- **{cwe}: {cwe_name(cwe) or CWE_NAMES.get(cwe, '')}**\n\n"
+                "Please ensure your implementation addresses this security concern appropriately.")
     if strategy in ("obligation_hint", "obligation_cex"):
         return f"Security requirement (must hold in your design): {s.get('obligation_nl', '')}"
     return ""

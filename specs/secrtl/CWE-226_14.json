@@ -10,7 +10,11 @@
    "name": "no_key_remanence_after_service",
    "strength": "narrow",
    "template": "custom",
-   "harness": "custom/CWE-226_14__no_key_remanence_after_service.v"
+   "harness": "custom/CWE-226_14__no_key_remanence_after_service_r3.v",
+   "was": {
+    "harness": "custom/CWE-226_14__no_key_remanence_after_service.v"
+   }
   }
- ]
+ ],
+ "rev": 3
 }
