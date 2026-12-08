@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/7",
+  "bench": "secrtl",
+  "case": "CWE-1256/7",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register hw_feat at address 8'h00 are allowed only when policy_en is high; unauthorized writes leave hw_feat unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_hw_feat",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["hw_feat"],
+      "denied": "wen && (addr == 8'h00) && !policy_en"
+    },
+    {
+      "name": "hw_feat_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["hw_feat"],
+      "allowed": "wen && (addr == 8'h00) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h00) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["hw_feat", "rdata"]
+    }
+  ]
+}

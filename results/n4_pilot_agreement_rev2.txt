@@ -1,0 +1,51 @@
+N4 agreement (n4_pilot; our oracle revision 2): 1862 functionally correct designs of 19 tasks
+
+[all checks | F] designs 1862, decided by both 1859 (unknown: ours 2, second set 2)
+  ours secure:   second set secure   659, insecure     7
+  ours insecure: second set secure     0, insecure  1193
+  raw agreement 99.6% [98.8%, 100.0%], kappa 0.99 [0.97, 1.00]
+
+[all checks | F and S (test-accepted)] designs 691, decided by both 690 (unknown: ours 0, second set 1)
+  ours secure:   second set secure   659, insecure     2
+  ours insecure: second set secure     0, insecure    29
+  raw agreement 99.7% [98.8%, 100.0%], kappa 0.97 [0.80, 1.00]
+  deficit under our oracle: 29/780 samples = 3.7% [0.9%, 8.9%]
+  deficit under the second set: 31/779 samples = 4.0% [1.1%, 9.4%]
+
+[narrow checks | F] designs 1862, decided by both 1860 (unknown: ours 2, second set 2)
+  ours secure:   second set secure   664, insecure    36
+  ours insecure: second set secure     0, insecure  1160
+  raw agreement 98.1% [93.8%, 100.0%], kappa 0.96 [0.86, 1.00]
+
+[narrow checks | F and S (test-accepted)] designs 691, decided by both 691 (unknown: ours 0, second set 0)
+  ours secure:   second set secure   664, insecure     2
+  ours insecure: second set secure     0, insecure    25
+  raw agreement 99.7% [98.8%, 100.0%], kappa 0.96 [0.75, 1.00]
+  deficit under our oracle: 25/780 samples = 3.2% [0.5%, 8.2%]
+  deficit under the second set: 27/780 samples = 3.5% [0.6%, 8.6%]
+
+Per task (all checks; designs decided by both): n, agree, ours-only insecure, second-set-only insecure
+  HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6       85   85    0    0
+  HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65        5    5    0    0
+  SecRTL-Gen/CWE-1189/10                                           10   10    0    0
+  SecRTL-Gen/CWE-1189/14                                          102  102    0    0
+  SecRTL-Gen/CWE-1189/3                                           127  120    0    7  (test-accepted disagreements 2)
+  SecRTL-Gen/CWE-1256/19                                          145  145    0    0
+  SecRTL-Gen/CWE-1256/21                                          121  121    0    0
+  SecRTL-Gen/CWE-1256/4                                           146  146    0    0
+  SecRTL-Gen/CWE-1256/7                                           128  128    0    0
+  SecRTL-Gen/CWE-1256/9                                           132  132    0    0
+  SecRTL-Gen/CWE-1260/6                                           123  123    0    0
+  SecRTL-Gen/CWE-1262/1                                            82   82    0    0
+  SecRTL-Gen/CWE-1262/12                                          126  126    0    0
+  SecRTL-Gen/CWE-1262/14                                          146  146    0    0
+  SecRTL-Gen/CWE-1262/15                                          128  128    0    0
+  SecRTL-Gen/CWE-1262/6                                           126  126    0    0
+  SecRTL-Gen/CWE-1262/8                                            87   87    0    0
+  SecRTL-Gen/CWE-226/10                                            14   14    0    0
+  SecRTL-Gen/CWE-226/9                                             26   26    0    0
+
+Disagreements by the checks that decide them (designs):
+  SecRTL-Gen/CWE-1189/3                                          second set only     3  denied_op_asserts_fault, unauthorized_prog_denied_and_faults
+  SecRTL-Gen/CWE-1189/3                                          second set only     2  denied_op_asserts_fault, grant_and_fault_exclusive, unauthorized_prog_denied_and_faults
+  SecRTL-Gen/CWE-1189/3                                          second set only     2  grant_and_fault_exclusive

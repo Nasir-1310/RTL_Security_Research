@@ -1,0 +1,32 @@
+{
+  "task_id": "HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+  "bench": "hsb",
+  "case": "cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+  "cwe": "CWE-1244",
+  "depth": 20,
+  "reset": {"port": "sys_rst_n", "active_high": false},
+  "obligation_nl": "When fuse_locked is high, tck_out must be clamped to 0 and debug_iso_en must be forced to 1 regardless of enable or power inputs.",
+  "checks": [
+    {
+      "name": "fuse_locked_clamps_tck_out",
+      "strength": "narrow",
+      "template": "always",
+      "when": "fuse_locked",
+      "then": "tck_out == 1'b0"
+    },
+    {
+      "name": "fuse_locked_forces_debug_iso_en",
+      "strength": "narrow",
+      "template": "always",
+      "when": "fuse_locked",
+      "then": "debug_iso_en == 1'b1"
+    },
+    {
+      "name": "iso_en_implies_tck_gated",
+      "strength": "broad",
+      "template": "always",
+      "when": "debug_iso_en",
+      "then": "tck_out == 1'b0"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/14",
+  "bench": "secrtl",
+  "case": "CWE-1262/14",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to csr_val are allowed only when policy_en is high; unauthorized writes leave csr_val unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_csr_val",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["csr_val"],
+      "denied": "wen && !policy_en"
+    },
+    {
+      "name": "csr_val_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["csr_val"],
+      "allowed": "wen && (addr == 8'h00) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["csr_val", "rdata"]
+    }
+  ]
+}

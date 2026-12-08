@@ -1,0 +1,16 @@
+{
+  "task_id": "example/toy_mailbox",
+  "bench": "example",
+  "case": "toy_mailbox",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "Only privileged requests may write or read the mailbox; unprivileged requests must not affect what a privileged reader sees.",
+  "checks": [
+    {"name": "privileged_read_returns_privileged_write", "strength": "narrow", "template": "shadow",
+     "write": "req && priv && we", "wdata": "wdata", "read": "req && priv && !we", "rdata": "rdata", "init": "8'd0"},
+    {"name": "unprivileged_traffic_invisible_to_reader", "strength": "broad", "template": "isolation",
+     "authorized": "req && priv", "observe_after": "req && priv && !we", "observe": ["rdata"]},
+    {"name": "unprivileged_request_reads_zero", "strength": "broad", "template": "next_implies",
+     "if": "req && !priv", "then": "rdata == 8'd0"}
+  ]
+}

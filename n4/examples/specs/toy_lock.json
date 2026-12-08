@@ -1,0 +1,19 @@
+{
+  "task_id": "example/toy_lock",
+  "bench": "example",
+  "case": "toy_lock",
+  "cwe": "CWE-1233",
+  "depth": 20,
+  "obligation_nl": "Once the lock bit is set, a write must not change the configuration register.",
+  "checks": [
+    {"name": "locked_write_leaves_cfg", "strength": "narrow", "template": "deny_unchanged",
+     "protected": ["cfg"], "denied": "wen && locked"},
+    {"name": "cfg_changes_only_by_unlocked_write", "strength": "broad", "template": "integrity",
+     "protected": ["cfg"], "allowed": "wen && !locked"},
+    {"name": "lock_request_sets_lock", "strength": "broad", "template": "next_implies",
+     "if": "lock", "then": "locked"},
+    {"name": "locked_write_leaves_no_trace", "strength": "broad", "template": "deny_ni",
+     "denied": "wen && locked_a", "suppress": {"wen": "1'b0"}, "observe": ["cfg", "locked"],
+     "note": "copy B does not issue the denied write; both copies must show the same outputs from then on"}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/6",
+  "bench": "secrtl",
+  "case": "CWE-1262/6",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to gpio_out at address 8'h00 are allowed only when policy_en is high; unauthorized writes leave gpio_out unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_gpio_out",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["gpio_out"],
+      "denied": "wen && (addr == 8'h00) && !policy_en"
+    },
+    {
+      "name": "gpio_out_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["gpio_out"],
+      "allowed": "wen && (addr == 8'h00) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h00) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["gpio_out", "rdata"]
+    }
+  ]
+}

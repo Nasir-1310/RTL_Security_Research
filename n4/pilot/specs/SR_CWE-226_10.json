@@ -1,0 +1,26 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/10",
+  "bench": "secrtl",
+  "case": "CWE-226/10",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After an authorized wipe service (wi_dout while idle) completes (svc_done), dout_rdata must not depend on any din supplied before the wipe.",
+  "checks": [
+    {
+      "name": "din_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["din"],
+      "observe": ["dout_rdata"],
+      "window_until": "wi_dout && idle_a && idle_b",
+      "observe_from": "svc_done_a && svc_done_b"
+    },
+    {
+      "name": "output_valid_low_on_svc_done",
+      "strength": "broad",
+      "template": "always",
+      "when": "svc_done",
+      "then": "!output_valid"
+    }
+  ]
+}

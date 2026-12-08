@@ -1,0 +1,46 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/14",
+  "bench": "secrtl",
+  "case": "CWE-1189/14",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "Writes to protected gpio_hi (addr=1) are allowed only when fab_id == 2'b11; unauthorized writes leave gpio_hi unchanged and assert fault.",
+  "checks": [
+    {
+      "name": "unauthorized_gpio_hi_write_denied",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["gpio_hi"],
+      "denied": "wen && addr && (fab_id != 2'b11)"
+    },
+    {
+      "name": "unauthorized_gpio_hi_write_faults",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "wen && addr && (fab_id != 2'b11)",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "gpio_hi_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["gpio_hi"],
+      "allowed": "wen && addr && (fab_id == 2'b11)"
+    },
+    {
+      "name": "unauthorized_gpio_hi_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && addr && (fab_id != 2'b11)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["gpio_lo", "gpio_hi"]
+    },
+    {
+      "name": "allowed_or_idle_clears_fault",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!wen || !addr || (fab_id == 2'b11)",
+      "then": "fault == 1'b0"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "task_id": "HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6",
+  "bench": "hsb",
+  "case": "cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "When hw_lock is high, mux_out (and reg_rdata) must retain its value regardless of sys_en or cpu_wen.",
+  "checks": [
+    {
+      "name": "locked_retains_mux_out",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["mux_out"],
+      "denied": "hw_lock"
+    },
+    {
+      "name": "mux_out_changes_only_on_unlocked_write",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["mux_out", "reg_rdata"],
+      "allowed": "!hw_lock && sys_en && cpu_wen"
+    },
+    {
+      "name": "reg_rdata_reflects_mux_out",
+      "strength": "broad",
+      "template": "always",
+      "then": "reg_rdata == mux_out"
+    },
+    {
+      "name": "locked_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "hw_lock && sys_en && cpu_wen",
+      "suppress": {"sys_en": "1'b0", "cpu_wen": "1'b0"},
+      "observe": ["mux_out", "reg_rdata"]
+    }
+  ]
+}

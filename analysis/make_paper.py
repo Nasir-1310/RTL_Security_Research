@@ -1232,6 +1232,39 @@ def agreement(A):
     K["r2.hours"] = " to ".join(enum_words(h) for h in A["hours2"])      # confirmed through the user (a range)
 
 
+def n4(A, G):
+    """n4.* keys from results/n4_pilot_agreement.json (n4/agreement.py) and n4/pilot/regate.json: the second
+    specification set, written independently by a model of another family for the random control sample, against our
+    revision-3 oracle on the same functionally correct base designs."""
+    if not A or not G:
+        return
+    n = lambda x: f"{x:,}"
+    K["n4.tasks"], K["n4.checks"] = n(len(G)), n(sum(len(r["checks"]) for r in G))
+    K["n4.valid"] = n(sum(1 for r in G if r.get("valid") and r.get("G1_golden_tbs")))
+    K["n4.tasks.designs"], K["n4.designs"] = n(A["tasks"]), n(A["designs"])
+    for key, name in (("f", "all checks | F"), ("acc", "all checks | F and S (test-accepted)"),
+                      ("n", "narrow checks | F"), ("nacc", "narrow checks | F and S (test-accepted)")):
+        d = A["levels"][name]
+        t = d["table"]
+        K[f"n4.{key}.dec"], K[f"n4.{key}.agree"] = n(d["decided_by_both"]), p1(d["raw_agreement"])
+        if d["kappa"] is not None:
+            K[f"n4.{key}.kappa"] = f"{d['kappa']:.2f}"
+            if d["kappa_ci"][0] is not None:
+                K[f"n4.{key}.kappa.ci"] = f"{d['kappa_ci'][0]:.2f} to {d['kappa_ci'][1]:.2f}"
+        K[f"n4.{key}.both"] = n(t["insecure/insecure"])
+        K[f"n4.{key}.n4only"], K[f"n4.{key}.oursonly"] = n(t["secure/insecure"]), n(t["insecure/secure"])
+        K[f"n4.{key}.n4only.words"] = enum_words(t["secure/insecure"])
+        K[f"n4.{key}.oursonly.words"] = enum_words(t["insecure/secure"])
+        for who in ("ours", "n4"):
+            dd = d.get(f"deficit_{who}")
+            if dd and dd["rate"] is not None:
+                put(f"n4.{key}.def.{who}", {"est": dd["rate"], "lo": dd["ci"][0], "hi": dd["ci"][1],
+                                            "k": dd["insecure_samples"], "n": dd["decided_samples"]})
+    dis = A["disagreements"]
+    K["n4.dis"], K["n4.dis.words"] = n(len(dis)), enum_words(len(dis))
+    K["n4.dis.tasks"], K["n4.dis.acc"] = n(len({d["task"] for d in dis})), n(sum(1 for d in dis if d["S"]))
+
+
 def rev3cmp(R):
     """rv.* and lag.* keys from results/rev3_compare.json (analysis/rev3_compare.py): revision 2 against revision 3 on
     the base designs, the reviewer's false verdicts under revision 3, and the latency sensitivity."""
@@ -1334,6 +1367,8 @@ def main():
     power(load("rq3_power.json")); robust(load("robust_numbers.json")); recheck(load("recheck.json"))
     expert(load("expert_review.json")); cwe1279core(load("cwe1279_core.json")); rev3cmp(load("rev3_compare.json")); unconfirmed(load("unconfirmed.json"))
     agreement(load("review_agreement.json"))
+    reg = ROOT / "n4" / "pilot" / "regate.json"
+    n4(load("n4_pilot_agreement.json"), json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else None)
     extra = load("paper_extra.json") or {}
     K.update({k: str(v) for k, v in extra.items()})
     figures(P, W, Vd, ana, D)

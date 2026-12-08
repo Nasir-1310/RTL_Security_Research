@@ -3,7 +3,7 @@ import pathlib, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "dist" / "secaudit_lab_bundle.zip"
-INCLUDE = ["secpipe", "specs", "tests", "labpc", "analysis", "jobs", "report/research_report.md",
+INCLUDE = ["secpipe", "specs", "tests", "labpc", "analysis", "jobs", "n4", "report/research_report.md",
            "external/SecRTL-Gen", "external/HardSecBench/data/HardSecBench_Data.zip", "external/HardSecBench/README.md",
            "external/HardSecBench/LICENSE"]
 SKIP_PARTS = {".git", "__pycache__", "results", ".venv", "dist"}

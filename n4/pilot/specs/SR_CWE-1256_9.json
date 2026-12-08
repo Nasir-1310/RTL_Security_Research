@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/9",
+  "bench": "secrtl",
+  "case": "CWE-1256/9",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register spi_clk_delay at address 8'h0B are allowed only when policy_en is high; unauthorized writes leave spi_clk_delay unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_spi_clk_delay",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["spi_clk_delay"],
+      "denied": "wen && (addr == 8'h0B) && !policy_en"
+    },
+    {
+      "name": "spi_clk_delay_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["spi_clk_delay"],
+      "allowed": "wen && (addr == 8'h0B) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h0B) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["spi_clk_delay", "rdata"]
+    }
+  ]
+}

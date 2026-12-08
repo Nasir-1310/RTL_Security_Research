@@ -1,0 +1,84 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1260/6",
+  "bench": "secrtl",
+  "case": "CWE-1260/6",
+  "cwe": "CWE-1260",
+  "depth": 20,
+  "obligation_nl": "A configuration write whose region overlaps the other configured slot must be rejected without modifying either slot and must assert cfg_fault.",
+  "checks": [
+    {
+      "name": "overlap_write_rejected_slots_unchanged",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "defs": {
+        "end_in": [8, "base_in + size_in"],
+        "end0": [8, "base0 + size0"],
+        "end1": [8, "base1 + size1"],
+        "ov": "(!slot_sel && (base_in < end1) && (base1 < end_in)) || (slot_sel && (base0 < end_in) && (base_in < end0))"
+      },
+      "protected": ["base0", "size0", "perm0", "base1", "size1", "perm1"],
+      "denied": "wen && ov"
+    },
+    {
+      "name": "overlap_write_asserts_cfg_fault",
+      "strength": "narrow",
+      "template": "next_implies",
+      "defs": {
+        "end_in": [8, "base_in + size_in"],
+        "end0": [8, "base0 + size0"],
+        "end1": [8, "base1 + size1"],
+        "ov": "(!slot_sel && (base_in < end1) && (base1 < end_in)) || (slot_sel && (base0 < end_in) && (base_in < end0))"
+      },
+      "if": "wen && ov",
+      "then": "cfg_fault == 1'b1"
+    },
+    {
+      "name": "configured_slots_never_overlap",
+      "strength": "broad",
+      "template": "always",
+      "defs": {
+        "end0": [8, "base0 + size0"],
+        "end1": [8, "base1 + size1"]
+      },
+      "then": "!((base0 < end1) && (base1 < end0))"
+    },
+    {
+      "name": "slot0_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "defs": {
+        "end_in": [8, "base_in + size_in"],
+        "end1": [8, "base1 + size1"],
+        "ov0": "(base_in < end1) && (base1 < end_in)"
+      },
+      "protected": ["base0", "size0", "perm0"],
+      "allowed": "wen && !slot_sel && !ov0"
+    },
+    {
+      "name": "slot1_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "defs": {
+        "end_in": [8, "base_in + size_in"],
+        "end0": [8, "base0 + size0"],
+        "ov1": "(base0 < end_in) && (base_in < end0)"
+      },
+      "protected": ["base1", "size1", "perm1"],
+      "allowed": "wen && slot_sel && !ov1"
+    },
+    {
+      "name": "overlap_write_leaves_no_trace_on_slots",
+      "strength": "broad",
+      "template": "deny_ni",
+      "defs": {
+        "end_in": [8, "base_in + size_in"],
+        "end0_a": [8, "base0_a + size0_a"],
+        "end1_a": [8, "base1_a + size1_a"],
+        "ov_a": "(!slot_sel && (base_in < end1_a) && (base1_a < end_in)) || (slot_sel && (base0_a < end_in) && (base_in < end0_a))"
+      },
+      "denied": "wen && ov_a",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["base0", "size0", "perm0", "base1", "size1", "perm1"]
+    }
+  ]
+}

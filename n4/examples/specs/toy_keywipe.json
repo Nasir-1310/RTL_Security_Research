@@ -1,0 +1,13 @@
+{
+  "task_id": "example/toy_keywipe",
+  "bench": "example",
+  "case": "toy_keywipe",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After a wipe, no output may depend on a key that was loaded before the wipe.",
+  "checks": [
+    {"name": "key_invisible_after_wipe", "strength": "narrow", "template": "ni",
+     "secret": ["key_in"], "observe": ["cipher"], "window_until": "wipe", "observe_delay": 1,
+     "note": "the key register is cleared at the end of the wipe cycle and cipher is registered, so the comparison starts one cycle later than by default"}
+  ]
+}

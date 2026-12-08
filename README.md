@@ -1,6 +1,6 @@
 # When Passing Is Not Proof: Blind Spots, Selection, and Repair in LLM-Guided RTL Security
 
-> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026 · contribution পর্যালোচনা ও নতুন প্রস্তাব (§I): 18 November 2026 · বিনা খরচের plan (§J): 26 November 2026 · বহু-model ফল (§J.7): 27 November 2026 · oracle revision 2, নতুন experiment ও paper v0.3: 2 December 2026 · expert review ও oracle revision 3: 7 December 2026 · expert-এর follow-up, দ্বিতীয় reviewer ও replay fix: 7 December 2026 (বিকেল) · expert-এর response-এর উত্তর: 7 December 2026 (সন্ধ্যা)**
+> **README.md · Journal research plan v4 · 11 November 2026 · অবস্থা ও working plan হালনাগাদ: 15 November 2026 · contribution পর্যালোচনা ও নতুন প্রস্তাব (§I): 18 November 2026 · বিনা খরচের plan (§J): 26 November 2026 · বহু-model ফল (§J.7): 27 November 2026 · oracle revision 2, নতুন experiment ও paper v0.3: 2 December 2026 · expert review ও oracle revision 3: 7 December 2026 · expert-এর follow-up, দ্বিতীয় reviewer ও replay fix: 7 December 2026 (বিকেল) · expert-এর response-এর উত্তর: 7 December 2026 (সন্ধ্যা) · N4-এর pilot (দ্বিতীয় spec set): 8 December 2026**
 >
 > **লক্ষ্য:** একটি journal paper। প্রস্তাবিত primary target: *IEEE Transactions on Dependable and Secure Computing (TDSC)*; বিকল্প: *IEEE TIFS*, *IEEE TCAD*, *ACM TODAES* (§11)। Submission-এর আগে প্রতিটি journal-এর scope, page limit ও prior-publication নীতি যাচাই করতে হবে।
 >
@@ -25,6 +25,7 @@
 - **ফল:** test-accepted insecure এখনো 845। Reviewer-এর জানা false verdict (3টি output lag) বাদ দিলে 842।
 - **Paper v0.7:** 18 page (TDSC-র সীমা 18)। শেষ পেজ এখন প্রায় পুরোটাই reference, ডান column-এ মাত্র কয়েক লাইন ফাঁকা। তাই নতুন কিছু যোগ করলে অন্য কোথাও ছাঁটতে হবে। 468টি সংখ্যা, কোনো undefined key নেই, LaTeX warning নেই।
 - **Git:** সব কাজ commit `2b8d9fd`-এ। আগে branch `rev3-expert-review`-এ push, তারপর main-এ merge (fast-forward) ও push (7 December সন্ধ্যা)।
+- **8 December: N4-এর pilot।** Gemini 4 Hydrogen (Google Antigravity) random control sample-এর 20 task-এর জন্য দ্বিতীয় spec set লিখেছে। Design-এর verdict-এ আমাদের oracle-এর সঙ্গে মিল 99.6%, κ = 0.99। Paper-এ নতুন অনুচ্ছেদ যোগ হয়েছে, আর paper এখনো 18 page। বিস্তারিত আর পরের ধাপ নিচে "এখনো বাকি"-তে। Git: branch `n4-pilot`-এ commit ও push, তারপর main-এ fast-forward merge ও push (8 December)।
 
 ### Expert-এর follow-up: কী বললেন, কী করা হলো
 
@@ -134,7 +135,47 @@ Response packet (`review/response_2026-12-07/`, zip সহ) পাঠানো �
 
 ### এখনো বাকি
 
-Review-এর কাজ আর commit, দুটোই শেষ; এই অংশের কিছু বাকি নেই।
+Review-এর কাজ আর commit, দুটোই শেষ। খোলা শুধু N4 (দ্বিতীয় স্বাধীন spec set, §I):
+- **Paper:** 8 Dec-এ Threats-এ প্রথমে লেখা হয়েছিল যে দ্বিতীয় set নেই। Pilot-এর পর বাক্যটা বদলানো হয়েছে: দ্বিতীয় set শুধু random control sample-এ আছে, আর আমাদের input ও template language ব্যবহার করে। `sec:review`-এর শেষে নতুন অনুচ্ছেদ "A second specification set" যোগ হয়েছে; এর সংখ্যা আসে `n4.*` key থেকে (`analysis/make_paper.py`, `n4()`)। Paper 18 page, 0 warning।
+- **কে লিখেছে:** Gemini 4 Hydrogen, Google Antigravity-তে (Google AI Plus), Default preset-এ।
+  - Antigravity-র model selector-এ setting ছিল "Gemini 4 Hydrogen (High)"। প্রতিটি model turn-এর id `gemini-4-hydrogen-high`।
+  - User 8 Dec-এ chat-এ model আর preset নিশ্চিত করেছেন। তিনি এটাও জানিয়েছেন যে agent কখনো workspace-এর বাইরে যাওয়ার, web ব্যবহারের বা কিছু install করার অনুমতি চায়নি।
+  - এসব তথ্য `n4/pilot/provenance.json`-এর `author` block-এ আছে।
+- **Transcript:** pilot-এর conversation (`f5771ded-…`, 01:16–02:18, 300 step) repo-র বাইরে রাখা আছে, `D:\RTL_N4_transcripts\pilot_2026-12-08\`-এ।
+  - সেখানে আছে `raw/` (Antigravity-র নিজের file, অপরিবর্তিত), `transcript.md`, `commands.txt`, `files_touched.txt`, `process_summary.json` আর sha256 তালিকাসহ `README.md`। বানায় `python n4/export_transcript.py <id> <folder>`; conversation-এর তালিকা দেখায় `--list`।
+  - Transcript যা দেখায়: user-এর একটাই message ছিল, "Read START_HERE.md in this folder and follow it"।
+  - Terminal command মোট 28টি: 24টি gate run, 1টি `--status`, আর 3টি workspace-এর ভেতরের read-only listing (`Get-ChildItem`, `Test-Path`, `Get-Content PILOT.txt`)।
+  - File-এর কাজ: 93টি read, 40টি write, 2টি edit। সবগুলো workspace-এর ভেতরে, আর write কেবল `specs/` ও `LOG.md`-এ। Web, browser বা install-এর কোনো tool ব্যবহার হয়নি।
+  - সারাংশটা repo-তেও আছে: `n4/pilot/process_summary.json`।
+- **Workspace:** `D:\RTL_N4_workspace`, বানায় `python n4/make_workspace.py <path>` (`--update` দিলে `specs/`, `LOG.md`, `logs/` অক্ষত থাকে)। Repo-র `n4/` folder-এ আছে brief (`START_HERE.md`), language guide (`GUIDE.md`), gate tool (`check.py`, G2/G3) আর চারটি synthetic উদাহরণ।
+- **Pilot:** random-control-এর 20 task, যেগুলো দুজন reviewer-ই দেখেছেন।
+- **স্বাধীনতা:** Workspace-এ আমাদের কোনো spec, verdict বা review নেই; leak scan-এ 0 hit। Tool-এর harness secpipe-এর সঙ্গে হুবহু এক (535 check-এ self-test)।
+- **Pilot শেষ (8 Dec):** Hydrogen 01:18 থেকে 02:18-এর মধ্যে 20টি spec লিখেছে, 24টি gate run-এ। যাচাইয়ের ফল:
+  - workspace-এ agent-এর নিজের file-এর বাইরে কিছু বদলায়নি (fresh build-এর সঙ্গে তুলনা; পার্থক্য শুধু `__pycache__`-এ);
+  - প্রতিটি spec ঠিক সেই রূপে আছে, যে রূপে শেষবার পুরো gate পাস করেছিল (sha256 মিলেছে, 20/20);
+  - LOG-এর তিনটি "প্রথম run fail"-এর দাবি gate log-এর সঙ্গে মেলে (একটি transient YoWASP error, একটি 600 s timeout-এর পর একটি broad check বাদ, একটি lint error);
+  - repo-র `Oracle.validate`-এ 20টির 20টিতেই G1–G3 পাস (70 check)।
+- **Import:** `python n4/evaluate.py import D:/RTL_N4_workspace n4/pilot --tasks D:/RTL_N4_workspace/PILOT.txt` → `n4/pilot/` (specs, `LOG.md`, `gate_runs.jsonl`, `provenance.json`); gate-এর ফল `n4/pilot/regate.json`।
+  - 8 Dec-এ import-এ দুটো জিনিস যোগ হয়েছে। `--author KEY=VALUE` দিলে লেখকের তথ্য `provenance.json`-এ যায়। আর agent `specs/SKIPPED.md`-এ যে task বাদ দিয়েছে, তার spec না থাকলে import আর থামে না; সেটা `skipped` তালিকায় ওঠে, আর `SKIPPED.md` কপি হয়।
+- **Evaluation:** 19 task-এর 1,862টি functionally correct base design (HSB cwe-1253-এ একটিও নেই)। Job list `jobs/n4_pilot_jobs.jsonl.gz`। চলে Kaggle CPU kernel `n4p-0` ও `n4p-1`-এ (laptop-এ প্রায় 9 ঘণ্টা লাগত), ফল যায় `results/n4_pilot_checks_*.jsonl`-এ। তারপর `python n4/agreement.py` (rev 3), `SECPIPE_ORACLE_REV=2 python n4/agreement.py` আর `python n4/agreement.py --ours v1` (আমাদের প্রথম oracle; দ্বিতীয় set কখনো design দিয়ে adjudicate হয়নি, তাই এটাই সমান পর্যায়)।
+- **ফল:** Kaggle-এ দুই kernel 4 আর 8 মিনিটে শেষ হয়েছে। 1,862টি design-এর সবকটিই evaluate হয়েছে, error 0, unconfirmed 12 (বেশিরভাগ cwe-1244-এর `tck_in`)। সংখ্যাগুলো আমাদের rev 3-এর সঙ্গে তুলনা করে; rev 2 আর v1-এর সঙ্গেও হুবহু এক, কারণ এই 19 task-এ adjudication কোনো certifying verdict বদলায়নি।
+  - দুই oracle-ই সিদ্ধান্ত দিয়েছে 1,859টি functionally correct design-এ। মিল 99.6%, κ = 0.99 [0.97, 1.00]।
+  - Test-accepted 690টি design-এ দুটোই একই 29টিকে insecure বলেছে, দ্বিতীয় set আরও 2টি যোগ করেছে। Deficit আমাদের 3.7% [0.9, 8.9], দ্বিতীয় set-এ 4.0% [1.1, 9.4]।
+  - অমিল 7টি, সবগুলো CWE-1189/3-এ, আর সবগুলোতে কেবল দ্বিতীয় set insecure বলে। এর 5টি (test-accepted নয়) fab_sel=0 হলে `fault` তোলে না; benchmark-এর security testbench-ও এগুলো fail করে, কিন্তু কোনো unauthorized grant নেই। বাকি 2টি test-accepted design একই cycle-এ একটি অনুমোদিত request grant করে আর একটি নিষিদ্ধ request-এ fault তোলে; এগুলো ধরা পড়ে শুধু দ্বিতীয় set-এর broad check `grant_and_fault_exclusive`-এ। 128টি input-এর exhaustive simulation-এ দুটো design-ই কেবল সেখানেই grant দেয়, যেখানে golden দেয়। Golden নিজেও একটি নিষিদ্ধ request-এর সঙ্গে আসা অনুমোদিত request-কে fault ছাড়াই grant করে। Paper-এ এই যুক্তিটাই লেখা আছে।
+  - শুধু narrow check ধরলে κ = 0.95, অমিল 40টি। 1262/1-এ 31টি, কারণ দ্বিতীয় set "denied read returns 0"-কে narrow রেখেছে। 1189/3-এ 5টি। 1256/19 আর /21-এ 4টি, যেখানে দ্বিতীয় set-এর denied-write check ঠিক সেই রূপে লেখা, যেটাকে দ্বিতীয় reviewer too strict বলেছিলেন। সব check মিলিয়ে ধরলে এর মধ্যে কেবল 1189/3-এর 5টি অমিল থাকে।
+  - ফাইল: `results/n4_pilot_agreement{,_rev2,_v1}.{json,txt}`।
+  - অমিলের human adjudication এখনো বাকি। আমার মত হলো আমাদের verdict-ই ঠিক, কারণ কোনোটিতেই অননুমোদিত access নেই। তবে fault দেখানো security obligation কিনা, সেটা সংজ্ঞার প্রশ্ন।
+- **REST-এর প্রস্তুতি (8 Dec):** workspace-এ `REST.txt`-এর 105 task (HSB 31, SR 74) আর তাদের সব input আগে থেকেই আছে। PILOT-এর সঙ্গে কোনো overlap নেই, আর দুটো মিলিয়ে `tasks/`-এর 125টি folder।
+  - `--status`-এ একটা bug ধরা পড়েছে। এটা `SKIPPED.md`-এ task-এর নাম substring হিসেবে খুঁজত, তাই `SR_CWE-1262_12` বাদ গেলে `SR_CWE-1262_1`-ও SKIPPED দেখাত (125টি নামের মধ্যে 7টি এভাবে অন্য নামের prefix)। Gate নিজে এতে প্রভাবিত হয় না।
+  - এখন `n4/check.py` পুরো নাম মেলায়। Workspace-এর `tools/check.py` সেটা দিয়ে বদলানো হয়েছে (sha256 `ddbb9e40…`; pilot-এর provenance-এ পুরোনো `fae6c72c…`)। এর বাইরে workspace এখনো fresh build-এর সঙ্গে হুবহু এক, আর leak scan-এ 0 hit।
+- **পরের ধাপ:** user agent-কে REST দেবেন। Model আর brief একই থাকবে, আর pilot-এর spec আর বদলানো যাবে না।
+  - কাজ হবে সর্বোচ্চ 30 task-এর batch-এ, প্রতিটি নতুন conversation-এ। প্রতিবার একই message (ইংরেজিতে):
+    "Read START_HERE.md and GUIDE.md completely. The tasks in PILOT.txt are finished (see LOG.md); do not change their specifications. Run `python tools/check.py --status`. Then take the tasks listed in REST.txt, in that order, skipping every task that the status shows as PASS or SKIPPED, and do each one exactly as in step 2 of START_HERE.md (all rules apply). Stop after 30 tasks, or earlier when REST.txt is finished. Then run `python tools/check.py --status`, report the result, and stop."
+  - এভাবে চারটি batch লাগবে (30 + 30 + 30 + 15)। প্রতিটি conversation pilot-এর আকারের কাছাকাছি থাকে, আর agent প্রতিবার brief আবার পড়ে। Quota শেষ হলে model বদলানো যাবে না; reset হলে একই message দিয়ে নতুন conversation শুরু করতে হবে।
+  - REST শেষ হলে import হবে এভাবে: `python n4/evaluate.py import D:/RTL_N4_workspace n4/rest --tasks D:/RTL_N4_workspace/REST.txt --author "model=Gemini 4 Hydrogen" --author "app=Google Antigravity" --author "preset=Default"`।
+  - প্রতিটি batch-এর পর তার conversation export হবে: `python n4/export_transcript.py --list`, তারপর `python n4/export_transcript.py <id> D:/RTL_N4_transcripts/rest_batch<k>`।
+  - তারপর আবার একই ধাপ: gate, jobs, Kaggle, agreement। শেষে paper-এর অনুচ্ছেদ 125 task-এর জন্য হালনাগাদ হবে।
+- **Git (8 Dec):** N4-এর সব কাজ branch `n4-pilot`-এ commit ও push হয়েছে, তারপর main-এ fast-forward merge ও push। Transcript folder repo-র বাইরে, তাই commit-এ নেই।
 
 ### কীভাবে আবার চালাতে হয় (নতুন অংশ)
 
@@ -361,7 +402,7 @@ Oracle revision 1 যে 1,117টি test-accepted design-কে insecure বল
 |---|---|---|
 | Hardware-security expert দিয়ে spec ও adjudication-এর স্বাধীন review (অন্তত `specs/ADJUDICATION.md`-এর 18টি spec আর প্রতি task-এর একটি counterexample) | User | todo; এটাই সবচেয়ে বড় reject-ঝুঁকি |
 | Author list, চূড়ান্ত venue, supervisor review | User | todo |
-| N4: দ্বিতীয় স্বাধীন spec set | দুজনে | হয়নি; paper-এ limitation হিসেবে আছে |
+| N4: দ্বিতীয় স্বাধীন spec set | দুজনে | হয়নি। (8 Dec-এর সংশোধন: "paper-এ limitation হিসেবে আছে" কথাটা ভুল ছিল, paper-এ এর উল্লেখ ছিল না; 8 Dec-এ Threats-এ এক বাক্য যোগ হয়েছে) |
 | Frontier/closed model | — | বাজেট না থাকায় বাদ; limitation হিসেবে লেখা |
 | Public release (GitHub public, Zenodo DOI), arXiv | Claude + User | submission-এর আগে |
 | Commit ও push | User বললে | 2 Dec পর্যন্ত push করা; 5 Dec-এর Seed-Coder হালনাগাদ uncommitted |

@@ -336,6 +336,15 @@ violate the added check are insecure already. Together, the two reviewers flagge
 test-accepted design. Unless stated otherwise, all results use revision~3; the artifact contains all three revisions,
 their change logs, both reviews, and all verdicts.
 
+\textbf{A second specification set.} Gemini~4 Hydrogen, a model of another family, wrote specifications for the
+\V{n4.tasks} random-control tasks from the same inputs and template language without seeing ours; its \V{n4.checks}
+checks pass G1--G3 unedited and were never adjudicated. On the \V{n4.f.dec} functionally correct designs that both
+oracles decide, the two agree on \V{n4.f.agree}\% ($\kappa=\V{n4.f.kappa}$, 95\% CI \V{n4.f.kappa.ci}); of the
+\V{n4.acc.dec} test-accepted ones, both find the same \V{n4.acc.both} insecure, and the second set adds
+\V{n4.acc.n4only.words}. All \V{n4.dis.words} disagreements lie in CWE-1189/3, whose second-set checks also demand the
+deny indicator and one response per cycle; the two test-accepted designs grant only where the golden design grants and
+also flag a denied request that arrives with a permitted one.
+
 \subsection{Are Bounded Verdicts Enough?}\label{sec:bound}
 \textbf{Insecure verdicts} are replay-confirmed and do not depend on the bound. To see how much room the bound leaves, we
 searched, for \V{depth.checks} violated checks of \V{depth.designs} natural designs, the smallest bound at which bounded

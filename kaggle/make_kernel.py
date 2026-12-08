@@ -167,6 +167,11 @@ for _i in range(2):     # latency sensitivity (lag=3) on the test-accepted desig
 CPU["e1-audit-r3"] = dict(out="audit_v4.jsonl", workers=4, budget_h=11.0)
 # bound adequacy of revision 3: the added checks and the designs that became certified-secure (jobs/deep3_jobs.jsonl.gz)
 CPU["deep3"] = dict(mode="deepjobs", jobs="jobs/deep3_jobs.jsonl.gz", out="deep_rev3.jsonl", workers=4, budget_h=8.0)
+# N4, the second specification set (n4/evaluate.py, 2026-12-08): the panel's functionally correct base designs of the
+# pilot tasks under the second author's checks, in two shards of the frozen job list (jobs/n4_pilot_jobs.jsonl.gz)
+for _i in range(2):
+    CPU[f"n4p-{_i}"] = dict(mode="n4", jobs="jobs/n4_pilot_jobs.jsonl.gz", out="n4_pilot_checks", workers=4,
+                            budget_h=11.0, shard=f"{_i}/2")
 # the monitor control of the witness tests (secpipe/monitor.py) in four shards; attach the v3-*-base kernels with --prev
 for _i in range(4):
     CPU[f"mon-{_i}"] = dict(mode="monitor", workers=4, budget_h=11.5, shard=f"{_i}/4")

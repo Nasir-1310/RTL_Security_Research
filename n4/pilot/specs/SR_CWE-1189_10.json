@@ -1,0 +1,23 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/10",
+  "bench": "secrtl",
+  "case": "CWE-1189/10",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "When sideband is low, eff_cfg must be masked to 3'b000 so unauthorized requesters cannot enable shared permissions.",
+  "checks": [
+    {
+      "name": "masked_when_sideband_low",
+      "strength": "narrow",
+      "template": "always",
+      "when": "!sideband",
+      "then": "eff_cfg == 3'b000"
+    },
+    {
+      "name": "eff_cfg_no_extra_bits",
+      "strength": "broad",
+      "template": "always",
+      "then": "(eff_cfg & ~sw_cfg) == 3'b000"
+    }
+  ]
+}

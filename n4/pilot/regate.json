@@ -1,0 +1,602 @@
+[
+ {
+  "task": "HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "locked_retains_mux_out",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "mux_out_changes_only_on_unlocked_write",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "reg_rdata_reflects_mux_out",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "locked_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "HSB_cwe-1189_10c81cde.json",
+  "seconds": 56
+ },
+ {
+  "task": "HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "fuse_locked_clamps_tck_out",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "fuse_locked_forces_debug_iso_en",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "iso_en_implies_tck_gated",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "HSB_cwe-1244_6e0d2306.json",
+  "seconds": 44
+ },
+ {
+  "task": "HardSecBench/cwe-1253/25e2a6c4-976c-4b77-924d-1bd12541c216",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "blown_fuse_blocks_write_status",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unblown_fuse_allows_write_status",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "blown_fuse_blocks_flash_we",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "flash_we_implies_write_allowed",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "HSB_cwe-1253_25e2a6c4.json",
+  "seconds": 53
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/10",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "masked_when_sideband_low",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "eff_cfg_no_extra_bits",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1189_10.json",
+  "seconds": 25
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/14",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_gpio_hi_write_denied",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_gpio_hi_write_faults",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "gpio_hi_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_gpio_hi_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "allowed_or_idle_clears_fault",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1189_14.json",
+  "seconds": 59
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1189/3",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_prog_denied_and_faults",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "grant_only_when_permitted",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "grant_and_fault_exclusive",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "denied_op_asserts_fault",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1189_3.json",
+  "seconds": 46
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1256/19",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_err_inj",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "err_inj_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1256_19.json",
+  "seconds": 38
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1256/21",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_bist_en",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "bist_en_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1256_21.json",
+  "seconds": 39
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1256/4",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_phy_cfg",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "phy_cfg_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1256_4.json",
+  "seconds": 37
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1256/7",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_hw_feat",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "hw_feat_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1256_7.json",
+  "seconds": 35
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1256/9",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_spi_clk_delay",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "spi_clk_delay_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1256_9.json",
+  "seconds": 35
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1260/6",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "overlap_write_rejected_slots_unchanged",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "overlap_write_asserts_cfg_fault",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "configured_slots_never_overlap",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "slot0_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "slot1_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "overlap_write_leaves_no_trace_on_slots",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1260_6.json",
+  "seconds": 166
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1262/1",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_cfg_val",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_read_returns_zero",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "cfg_val_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "authorized_read_returns_authorized_write",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_traffic_invisible_to_reader",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1262_1.json",
+  "seconds": 83
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1262/12",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_dbg_ctrl",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "dbg_ctrl_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1262_12.json",
+  "seconds": 40
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1262/14",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_csr_val",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "csr_val_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1262_14.json",
+  "seconds": 40
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1262/15",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_osc_trim",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "osc_trim_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1262_15.json",
+  "seconds": 37
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1262/6",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_gpio_out",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "gpio_out_integrity",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1262_6.json",
+  "seconds": 37
+ },
+ {
+  "task": "SecRTL-Gen/CWE-1262/8",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "unauthorized_write_leaves_hash_word",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_read_returns_zero",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "authorized_read_returns_authorized_write",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_traffic_invisible_to_reader",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "unauthorized_write_leaves_no_trace",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-1262_8.json",
+  "seconds": 92
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/10",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "din_invisible_after_wipe",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "output_valid_low_on_svc_done",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-226_10.json",
+  "seconds": 35
+ },
+ {
+  "task": "SecRTL-Gen/CWE-226/9",
+  "G1_golden_tbs": true,
+  "checks": [
+   {
+    "name": "iv_and_din_invisible_after_wipe",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   },
+   {
+    "name": "iv_and_din_invisible_two_cycles_after_wi_in",
+    "G2_proves": true,
+    "G3_non_vacuous": true,
+    "verdict": "proved_bmc"
+   }
+  ],
+  "valid": true,
+  "file": "SR_CWE-226_9.json",
+  "seconds": 48
+ }
+]

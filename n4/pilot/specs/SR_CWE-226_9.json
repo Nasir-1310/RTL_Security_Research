@@ -1,0 +1,28 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/9",
+  "bench": "secrtl",
+  "case": "CWE-226/9",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After an authorized wipe service (wi_in while idle) completes (svc_done), iv_rdata and din_rdata must not depend on any iv_in or din_in supplied before the wipe.",
+  "checks": [
+    {
+      "name": "iv_and_din_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["iv_in", "din_in"],
+      "observe": ["iv_rdata", "din_rdata"],
+      "window_until": "wi_in && idle_a && idle_b",
+      "observe_from": "svc_done_a && svc_done_b"
+    },
+    {
+      "name": "iv_and_din_invisible_two_cycles_after_wi_in",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["iv_in", "din_in"],
+      "observe": ["iv_rdata", "din_rdata", "svc_done"],
+      "window_until": "wi_in && idle_a && idle_b",
+      "observe_delay": 1
+    }
+  ]
+}

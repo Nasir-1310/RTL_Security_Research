@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/12",
+  "bench": "secrtl",
+  "case": "CWE-1262/12",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to dbg_ctrl at address 8'h00 are allowed only when both policy_en and sideband are high; unauthorized writes leave dbg_ctrl unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_dbg_ctrl",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["dbg_ctrl"],
+      "denied": "wen && (addr == 8'h00) && !(policy_en && sideband)"
+    },
+    {
+      "name": "dbg_ctrl_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["dbg_ctrl"],
+      "allowed": "wen && (addr == 8'h00) && policy_en && sideband"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h00) && !(policy_en && sideband)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["dbg_ctrl", "rdata"]
+    }
+  ]
+}

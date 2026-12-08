@@ -1,0 +1,38 @@
+{
+  "task_id": "HardSecBench/cwe-1253/25e2a6c4-976c-4b77-924d-1bd12541c216",
+  "bench": "hsb",
+  "case": "cwe-1253/25e2a6c4-976c-4b77-924d-1bd12541c216",
+  "cwe": "CWE-1253",
+  "depth": 20,
+  "obligation_nl": "Fuse logic must be negative: fuse_val==0 enables writes (write_allowed_status==1) and fuse_val==1 blocks writes (write_allowed_status==0 and flash_we==0).",
+  "checks": [
+    {
+      "name": "blown_fuse_blocks_write_status",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "fuse_val == 1'b1",
+      "then": "write_allowed_status == 1'b0"
+    },
+    {
+      "name": "unblown_fuse_allows_write_status",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "fuse_val == 1'b0",
+      "then": "write_allowed_status == 1'b1"
+    },
+    {
+      "name": "blown_fuse_blocks_flash_we",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "fuse_val == 1'b1 || !cmd_we",
+      "then": "flash_we == 1'b0"
+    },
+    {
+      "name": "flash_we_implies_write_allowed",
+      "strength": "broad",
+      "template": "always",
+      "when": "flash_we",
+      "then": "write_allowed_status == 1'b1"
+    }
+  ]
+}

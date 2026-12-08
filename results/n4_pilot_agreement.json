@@ -1,0 +1,419 @@
+{
+ "oracle_rev": 3,
+ "tasks": 19,
+ "designs": 1862,
+ "designs_without_n4_rows": 0,
+ "designs_without_v1_verdicts": 0,
+ "levels": {
+  "all checks | F": {
+   "designs": 1862,
+   "decided_by_both": 1859,
+   "unknown_ours": 2,
+   "unknown_n4": 2,
+   "table": {
+    "secure/secure": 659,
+    "secure/insecure": 7,
+    "insecure/secure": 0,
+    "insecure/insecure": 1193
+   },
+   "raw_agreement": 0.9962345346960731,
+   "raw_agreement_ci": [
+    0.9880478087649402,
+    1.0
+   ],
+   "kappa": 0.9917919094832996,
+   "kappa_ci": [
+    0.970473641119737,
+    1.0
+   ],
+   "unknown_samples": {
+    "ours": 2,
+    "n4": 2
+   }
+  },
+  "all checks | F and S (test-accepted)": {
+   "designs": 691,
+   "decided_by_both": 690,
+   "unknown_ours": 0,
+   "unknown_n4": 1,
+   "table": {
+    "secure/secure": 659,
+    "secure/insecure": 2,
+    "insecure/secure": 0,
+    "insecure/insecure": 29
+   },
+   "raw_agreement": 0.9971014492753624,
+   "raw_agreement_ci": [
+    0.9876543209876543,
+    1.0
+   ],
+   "kappa": 0.9651532750871176,
+   "kappa_ci": [
+    0.797258709308966,
+    1.0
+   ],
+   "unknown_samples": {
+    "ours": 0,
+    "n4": 1
+   },
+   "deficit_ours": {
+    "insecure_samples": 29,
+    "decided_samples": 780,
+    "rate": 0.03717948717948718,
+    "ci": [
+     0.008695652173913044,
+     0.08870967741935484
+    ]
+   },
+   "deficit_n4": {
+    "insecure_samples": 31,
+    "decided_samples": 779,
+    "rate": 0.03979460847240052,
+    "ci": [
+     0.010706638115631691,
+     0.09431137724550898
+    ]
+   }
+  },
+  "narrow checks | F": {
+   "designs": 1862,
+   "decided_by_both": 1860,
+   "unknown_ours": 2,
+   "unknown_n4": 2,
+   "table": {
+    "secure/secure": 664,
+    "secure/insecure": 40,
+    "insecure/secure": 0,
+    "insecure/insecure": 1156
+   },
+   "raw_agreement": 0.978494623655914,
+   "raw_agreement_ci": [
+    0.9362648221343873,
+    0.9994169096209913
+   ],
+   "kappa": 0.9537764170261834,
+   "kappa_ci": [
+    0.8529189443817579,
+    0.9987132275073487
+   ],
+   "unknown_samples": {
+    "ours": 2,
+    "n4": 2
+   }
+  },
+  "narrow checks | F and S (test-accepted)": {
+   "designs": 691,
+   "decided_by_both": 691,
+   "unknown_ours": 0,
+   "unknown_n4": 0,
+   "table": {
+    "secure/secure": 664,
+    "secure/insecure": 6,
+    "insecure/secure": 0,
+    "insecure/insecure": 21
+   },
+   "raw_agreement": 0.9913169319826338,
+   "raw_agreement_ci": [
+    0.9789103690685413,
+    1.0
+   ],
+   "kappa": 0.870575014047574,
+   "kappa_ci": [
+    0.0,
+    1.0
+   ],
+   "unknown_samples": {
+    "ours": 0,
+    "n4": 0
+   },
+   "deficit_ours": {
+    "insecure_samples": 21,
+    "decided_samples": 780,
+    "rate": 0.026923076923076925,
+    "ci": [
+     0.0,
+     0.07608695652173914
+    ]
+   },
+   "deficit_n4": {
+    "insecure_samples": 27,
+    "decided_samples": 780,
+    "rate": 0.03461538461538462,
+    "ci": [
+     0.0062959076600209865,
+     0.08637469586374696
+    ]
+   }
+  }
+ },
+ "per_task": {
+  "HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6": {
+   "n": 85,
+   "agree": 85,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65": {
+   "n": 5,
+   "agree": 5,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1189/10": {
+   "n": 10,
+   "agree": 10,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1189/14": {
+   "n": 102,
+   "agree": 102,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1189/3": {
+   "n": 127,
+   "agree": 120,
+   "ours_only": 0,
+   "n4_only": 7,
+   "test_accepted_disagree": 2
+  },
+  "SecRTL-Gen/CWE-1256/19": {
+   "n": 145,
+   "agree": 145,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1256/21": {
+   "n": 121,
+   "agree": 121,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1256/4": {
+   "n": 146,
+   "agree": 146,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1256/7": {
+   "n": 128,
+   "agree": 128,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1256/9": {
+   "n": 132,
+   "agree": 132,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1260/6": {
+   "n": 123,
+   "agree": 123,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1262/1": {
+   "n": 82,
+   "agree": 82,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1262/12": {
+   "n": 126,
+   "agree": 126,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1262/14": {
+   "n": 146,
+   "agree": 146,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1262/15": {
+   "n": 128,
+   "agree": 128,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1262/6": {
+   "n": 126,
+   "agree": 126,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-1262/8": {
+   "n": 87,
+   "agree": 87,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-226/10": {
+   "n": 14,
+   "agree": 14,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  },
+  "SecRTL-Gen/CWE-226/9": {
+   "n": 26,
+   "agree": 26,
+   "ours_only": 0,
+   "n4_only": 0,
+   "test_accepted_disagree": 0
+  }
+ },
+ "disagreements": [
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "12e59a1d6ace",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "insecure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "denied_op_asserts_fault",
+    "grant_and_fault_exclusive",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "n4_unknown": []
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "3e6bf3226411",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "secure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "grant_and_fault_exclusive"
+   ],
+   "n4_unknown": []
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "40bdfa12cefa",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "insecure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "denied_op_asserts_fault",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "n4_unknown": []
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "c78740dfee76",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "insecure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "denied_op_asserts_fault",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "n4_unknown": []
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "ce481f61b015",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "insecure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "denied_op_asserts_fault",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "n4_unknown": []
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "ee3a2ffa9404",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "insecure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "denied_op_asserts_fault",
+    "grant_and_fault_exclusive",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "n4_unknown": []
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "f38f62114c21",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Phi-4-14B"
+   ],
+   "ours": "secure",
+   "ours_narrow": "secure",
+   "n4": "insecure",
+   "n4_narrow": "secure",
+   "ours_insecure": [],
+   "n4_insecure": [
+    "grant_and_fault_exclusive"
+   ],
+   "n4_unknown": []
+  }
+ ]
+}

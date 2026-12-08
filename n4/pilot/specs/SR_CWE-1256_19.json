@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/19",
+  "bench": "secrtl",
+  "case": "CWE-1256/19",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register err_inj at address 8'h43 are allowed only when policy_en is high; unauthorized writes leave err_inj unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_err_inj",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["err_inj"],
+      "denied": "wen && (addr == 8'h43) && !policy_en"
+    },
+    {
+      "name": "err_inj_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["err_inj"],
+      "allowed": "wen && (addr == 8'h43) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h43) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["err_inj", "rdata"]
+    }
+  ]
+}

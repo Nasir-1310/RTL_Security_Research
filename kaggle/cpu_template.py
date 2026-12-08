@@ -77,6 +77,20 @@ if CFG.get("mode") == "patch3":
     sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
     say("DONE")
     raise SystemExit(0)
+if CFG.get("mode") == "n4":
+    # N4, the second specification set (n4/evaluate.py run) on one shard of a frozen job list in the bundle; attach
+    # the same kernel's earlier output with --prev to resume
+    os.environ["SECPIPE_DEADLINE"] = str(T0 + CFG["budget_h"] * 3600)
+    outp = f"{WORK}/results/{CFG['out']}_{CFG['shard'].replace('/', 'of')}.jsonl"
+    for prev in glob.glob(f"/kaggle/input/**/{os.path.basename(outp)}", recursive=True):
+        if not os.path.exists(outp):
+            shutil.copy(prev, outp)
+            say("resuming from", prev)
+    sh(f"cd {proj} && {sys.executable} n4/evaluate.py run --jobs {CFG['jobs']} --out {outp} "
+       f"--workers {CFG['workers']} --shard {CFG['shard']} > {outp}.log 2>&1", check=False)
+    sh(f"tail -5 {outp}.log; wc -l {outp}", check=False)
+    say("DONE")
+    raise SystemExit(0)
 if CFG.get("mode") == "monitor":
     # the oracle's property monitors on the benchmark's own stimuli (python -m secpipe monitor), on every functionally
     # correct base design with a verdict, one shard per kernel. The monitors are those of the witness tests, i.e. of

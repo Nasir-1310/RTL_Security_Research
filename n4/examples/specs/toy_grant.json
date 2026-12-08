@@ -1,0 +1,15 @@
+{
+  "task_id": "example/toy_grant",
+  "bench": "example",
+  "case": "toy_grant",
+  "cwe": "CWE-1220",
+  "depth": 5,
+  "obligation_nl": "A request to the supervisor range (0x80-0xFF) is granted only with privilege.",
+  "checks": [
+    {"name": "supervisor_range_needs_priv", "strength": "narrow", "template": "always",
+     "when": "grant", "then": "req && (priv || addr < 8'h80)"},
+    {"name": "supervisor_range_needs_priv_custom", "strength": "broad", "template": "custom",
+     "harness": "custom/toy_grant__supervisor_range_needs_priv.v",
+     "note": "the same property as a hand-written harness, only to show the format; use a template when one fits"}
+  ]
+}
