@@ -26,6 +26,9 @@
  "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23": {
   "double_tap_cannot_overwrite": "added"
  },
+ "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269": {
+  "lock_request_takes_effect": "added"
+ },
  "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c": {
   "path_wake_keeps_config": "weaker",
   "path_wake_keeps_lock": "weaker",

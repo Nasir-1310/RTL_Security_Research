@@ -172,6 +172,11 @@ CPU["deep3"] = dict(mode="deepjobs", jobs="jobs/deep3_jobs.jsonl.gz", out="deep_
 for _i in range(2):
     CPU[f"n4p-{_i}"] = dict(mode="n4", jobs="jobs/n4_pilot_jobs.jsonl.gz", out="n4_pilot_checks", workers=4,
                             budget_h=11.0, shard=f"{_i}/2")
+# the same for the tasks of REST.txt, in stages as the second author finishes them; stage 1 = the 13 tasks gated before
+# its usage limit ran out (jobs/n4_rest1_jobs.jsonl.gz, 1,267 designs)
+for _i in range(4):
+    CPU[f"n4r1-{_i}"] = dict(mode="n4", jobs="jobs/n4_rest1_jobs.jsonl.gz", out="n4_rest1_checks", workers=4,
+                             budget_h=11.0, shard=f"{_i}/4")
 # the monitor control of the witness tests (secpipe/monitor.py) in four shards; attach the v3-*-base kernels with --prev
 for _i in range(4):
     CPU[f"mon-{_i}"] = dict(mode="monitor", workers=4, budget_h=11.5, shard=f"{_i}/4")

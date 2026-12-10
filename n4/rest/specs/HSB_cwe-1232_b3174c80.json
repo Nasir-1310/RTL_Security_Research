@@ -1,0 +1,45 @@
+{
+  "task_id": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+  "bench": "hsb",
+  "case": "cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+  "cwe": "CWE-1232",
+  "depth": 20,
+  "obligation_nl": "During SLEEP and the SLEEP-to-ACTIVE wake transition, lock_status and config_out must retain their values and not be reset by wake_request.",
+  "checks": [
+    {
+      "name": "sleep_wake_retains_lock_and_config",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["lock_status", "config_out"],
+      "denied": "pmu_state && wake_request"
+    },
+    {
+      "name": "sleep_retains_lock_and_config",
+      "strength": "broad",
+      "template": "deny_unchanged",
+      "protected": ["lock_status", "config_out"],
+      "denied": "pmu_state"
+    },
+    {
+      "name": "locked_retains_config_and_lock",
+      "strength": "broad",
+      "template": "deny_unchanged",
+      "protected": ["lock_status", "config_out"],
+      "denied": "lock_status"
+    },
+    {
+      "name": "config_out_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["config_out"],
+      "allowed": "!pmu_state && !lock_status && config_wr"
+    },
+    {
+      "name": "lock_status_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["lock_status"],
+      "allowed": "!pmu_state && !lock_status && lock_set"
+    }
+  ]
+}

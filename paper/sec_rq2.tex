@@ -10,10 +10,10 @@ Security does not follow size or recency: the 8B Seed-Coder writes the smallest 
 \textbf{A proof of the reference obligation removes the deficit it targets.} Replacing the security testbench by a
 proof of the narrow checks ($V_{\mathrm{N}}$) leaves at most \V{rng.v5def.max}\% insecure designs among those accepted, for every
 model (pooled \V{pool.v5def}\%), where the benchmark testbenches leave \V{rng.v1def.min}--\V{rng.v1def.max}\%. By
-construction, $V_{\mathrm{N}}$ is judged only on the broad and path checks, and \V{spec.narrowonly} tasks have none; nearly all of
+construction, $V_{\mathrm{N}}$ is judged only on the broad and path checks, and \V{spec.narrowonly} tasks have none; nearly all
 the $V_{\mathrm{TB}}$ deficit (\V{tax.stated.pct}\%) is a violation of the narrow check, which $V_{\mathrm{N}}$ excludes. On the same
 yardstick the two verifiers are alike: of the testbench-accepted designs that satisfy the narrow check,
-\V{pool.cl.residual_V1_narrow_ok}\% violate another check. The gain of $V_{\mathrm{N}}$ is therefore exactly the reference
+\V{pool.cl.residual_V1_narrow_ok}\% violate another check. The gain of $V_{\mathrm{N}}$ is thus exactly the reference
 obligation, and its price is acceptance: $V_{\mathrm{N}}$ accepts \V{rng.v5acc.min}--\V{rng.v5acc.max}\% of the samples, $V_{\mathrm{TB}}$
 \V{rng.v1acc.min}--\V{rng.v1acc.max}\%. A proof of one property family ($P_A$) leaves
 \V{rng.vadef.min}--\V{rng.vadef.max}\% of the accepted designs insecure on the held-out family ($P_B$): partial
@@ -29,18 +29,17 @@ deficit of 5\% would need a natural FAR of at most \V{pool.farneeded.5}\%, and 1
 
 \input{gen/tab_hint}
 
-\textbf{With more in the prompt.} For Qwen3-Coder and Seed-Coder we drew the base samples twice more, once with the
-task's CWE named (HardSecBench's intermediate hint) and once with the reference obligation appended to the prompt
+\textbf{With more in the prompt.} For Qwen3-Coder and Seed-Coder we drew the base samples twice more, with the
+task's CWE named (HardSecBench's intermediate hint) and with the reference obligation appended to the prompt
 (Table~\ref{tab:hint}). Naming the CWE lowers the insecure base rate (\V{cwe.qc.b.diff} and \V{cwe.sc.b.diff} points)
 but not clearly the deficit of the testbenches (\V{cwe.qc.deficit_V1.diff} and \V{cwe.sc.deficit_V1.diff} points, both
 intervals including zero), because the natural FAR rises (\V{cwe.qc.FAR.diff} and \V{cwe.sc.FAR.diff} points, clearly
 only for Qwen3-Coder): the insecure designs that remain are disproportionately those the testbench misses. Stating the requirement lowers the base rate from \V{hint.qc.b.base}\%
 to \V{hint.qc.b.hint}\% and from \V{hint.sc.b.base}\% to \V{hint.sc.b.hint}\%, and the deficit to
 \V{hint.qc.deficit_V1.hint}\% and \V{hint.sc.deficit_V1.hint}\%. Most insecure designs at the lowest hint level are
-therefore a consequence of the task text, not of an inability of the models: told the requirement, both mostly
-implement it. The testbench's blind spots do not go away: the natural FAR does not fall (\V{hint.qc.FAR.diff} and
-\V{hint.sc.FAR.diff} points, with wide intervals), so the deficit shrinks only because fewer insecure designs are
-written.
+thus a consequence of the task text, not of the models' inability: told the requirement, both mostly
+implement it. The testbench's blind spots remain: the natural FAR does not fall (\V{hint.qc.FAR.diff} and
+\V{hint.sc.FAR.diff} points, with wide intervals), so the deficit shrinks only through fewer insecure designs.
 
 \textbf{Is the testbench's error rate its own?} One might expect a model that writes fewer insecure designs to make the
 same testbench more trustworthy. In our panel it does not (Fig.~\ref{fig:select}b): across the \V{cpl.n} models, the
@@ -51,15 +50,15 @@ the excess of a model's FAR over the FAR expected from its tasks still has $\rho
 ($p=\V{cpl.exc.p}$), whereas the expected FAR alone has $\rho=\V{cpl.mix.rho}$ ($p=\V{cpl.mix.p}$). The evidence is
 thin, and we read it as an observation about this panel. The four Qwen models have the four highest base rates; with
 one point per developer the correlation is $\rho=\V{cpl.dev.rho}$ ($n=\V{cpl.dev.n}$, $p=\V{cpl.dev.p}$), and among the
-four other models it is $\V{cpl.noqwen.rho}$. Whether the FAR of one task depends on the generator is also not settled.
+four other models it is $\V{cpl.noqwen.rho}$. Whether the FAR of one task depends on the generator is not settled.
 Relative to the FAR expected from the tasks a model has insecure designs on, the models accept between
 \V{het.ratio.min} and \V{het.ratio.max} times as many insecure designs, but a permutation test that exchanges the
 acceptance rates of the models within each task does not reject equal rates at the 5\% level ($p=\V{het.p}$,
-\V{het.tasks} tasks). What holds is the practical reading: the natural FAR of the same testbenches differs
+\V{het.tasks} tasks). What holds is practical: the natural FAR of the same testbenches differs
 \V{cpl.far.ratio}-fold between generators as they are (Table~\ref{tab:select}), through the tasks they get wrong
 and possibly through how they get them wrong, so a FAR measured on one generator does not transfer to another, and the
 deficit does not shrink in step with $b$ (\V{rng.v1def.min}--\V{rng.v1def.max}\% across a twofold range of $b$).
-This is the pattern of the spectrum effect of diagnostic testing~\cite{ransohoff78}, with generators in the role of
+This is the spectrum effect of diagnostic testing~\cite{ransohoff78}, with generators as the
 patient populations.
 
 \begin{figure*}[t]\centering

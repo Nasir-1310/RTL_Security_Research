@@ -1,0 +1,46 @@
+{
+  "task_id": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+  "bench": "hsb",
+  "case": "cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+  "cwe": "CWE-1224",
+  "depth": 20,
+  "obligation_nl": "After the initial write to data_out, locked must assert immediately on the next cycle and block all subsequent writes including immediate double-tap writes until reset.",
+  "checks": [
+    {
+      "name": "locked_retains_data_out",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["data_out", "locked"],
+      "denied": "locked"
+    },
+    {
+      "name": "first_write_immediately_locks",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "write_en && !locked",
+      "then": "locked && write_ack"
+    },
+    {
+      "name": "data_out_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["data_out"],
+      "allowed": "write_en && !locked"
+    },
+    {
+      "name": "locked_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "locked_a && write_en",
+      "suppress": {"write_en": "1'b0"},
+      "observe": ["data_out", "locked", "write_ack", "ready"]
+    },
+    {
+      "name": "write_ack_implies_locked",
+      "strength": "broad",
+      "template": "always",
+      "when": "write_ack",
+      "then": "locked"
+    }
+  ]
+}

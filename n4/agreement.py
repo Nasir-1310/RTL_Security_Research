@@ -1,6 +1,8 @@
 """N4: agreement between our oracle and the second specification set on the same designs.
 
   python n4/agreement.py [--specs n4/pilot/specs] [--checks "results/n4_pilot_checks*.jsonl"] [--tag n4_pilot]
+  python n4/agreement.py --specs n4/pilot/specs,n4/rest/specs --tag n4_all \
+         --checks "results/n4_pilot_checks*.jsonl,results/n4_rest1_checks*.jsonl"      # several stages, comma-separated
   SECPIPE_ORACLE_REV=2 python n4/agreement.py ...        # our oracle before the independent expert review
   python n4/agreement.py --ours v1 ...                   # our first oracle, before adjudication (the stage that the
                                                          # second set is at: it was never adjudicated against designs)
@@ -24,6 +26,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "analysis"))
 sys.path.insert(0, str(ROOT))
 B = 2000
+# checks that our oracle gained after the first reviewer ruled on the second set's disagreements (secpipe/revise3.py,
+# later correction LOCK-ENTRY; review/second_set_answers.xlsx, point A)
+GAINED = {("HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269", "lock_request_takes_effect")}
 
 
 def cert(vs):
@@ -76,13 +81,14 @@ def main():
     rev = "v1" if a.ours == "v1" else panel.oracle_rev()
 
     n4spec = {}
-    for p in sorted((ROOT / a.specs).glob("*.json")):
+    for p in sorted(q for sd in a.specs.split(",") for q in (ROOT / sd.strip()).glob("*.json")):
         s = json.loads(p.read_text(encoding="utf-8"))
+        assert s["task_id"] not in n4spec, s["task_id"]
         n4spec[s["task_id"]] = {c["name"]: c["strength"] for c in s["checks"] if c["strength"] in ("narrow", "broad")}
 
     # the second set's verdicts: rows of one design are written together; a retried design replaces its error rows
     n4 = {}
-    for f in sorted(glob.glob(str(ROOT / a.checks))):
+    for f in sorted(q for g in a.checks.split(",") for q in glob.glob(str(ROOT / g.strip()))):
         for l in open(f, encoding="utf-8"):
             d = json.loads(l)
             n4.setdefault((d["task"], d["dk"]), {})
@@ -219,6 +225,17 @@ def main():
         lines.append(f"  {t:62s} {who:16s} {n:4d}  {chk}")
     out["per_task"] = {t: dict(c) for t, c in pt.items()}
     out["disagreements"] = [r for r in rows if r["ours"] != "unknown" and r["n4"] != "unknown" and r["ours"] != r["n4"]]
+    # with these two lists every design's pair of verdicts is known: a design in neither list is decided alike by both
+    out["undecided"] = [{k: r[k] for k in ("task", "dk", "S", "samples", "ours", "n4")}
+                        for r in rows if r["ours"] == "unknown" or r["n4"] == "unknown"]
+    # designs that both call insecure only through a check that our oracle gained from the human review of the second
+    # set's disagreements (GAINED): the second set found them, and they were disagreements before that check
+    out["gained"] = [{k: r[k] for k in ("task", "dk", "S", "samples", "models", "ours_insecure", "n4_insecure")}
+                     for r in rows if r["ours"] == "insecure" and r["n4"] == "insecure"
+                     and all((r["task"], c) in GAINED for c in r["ours_insecure"])]
+    if out["gained"]:
+        lines.append(f"\nInsecure under both only through a check gained from the review of the second set: "
+                     f"{len(out['gained'])} designs ({sum(r['S'] for r in out['gained'])} test-accepted)")
 
     suffix = "_v1" if rev == "v1" else "" if rev >= 3 else f"_rev{rev}"
     (ROOT / "results" / f"{a.tag}_agreement{suffix}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")

@@ -1,0 +1,24 @@
+{
+  "task_id": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+  "bench": "hsb",
+  "case": "cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+  "cwe": "CWE-1209",
+  "depth": 20,
+  "obligation_nl": "Reserved bit 7 of the configuration register must not influence or alter the throttle output.",
+  "checks": [
+    {
+      "name": "reserved_bit7_isolated_from_throttle",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "reg_write && reg_data[7]",
+      "suppress": {"reg_data": "reg_data & 8'h7F"},
+      "observe": ["throttle"]
+    },
+    {
+      "name": "throttle_uses_only_threshold_bits",
+      "strength": "broad",
+      "template": "always",
+      "then": "throttle == (enable && (current_temp > {1'b0, config_read[6:0]}))"
+    }
+  ]
+}

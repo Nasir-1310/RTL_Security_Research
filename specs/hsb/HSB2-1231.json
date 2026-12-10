@@ -54,6 +54,13 @@
    "denied": "lock_status && write_en && jtag_enable",
    "strength": "path",
    "family": "A"
+  },
+  {
+   "name": "lock_request_takes_effect",
+   "strength": "broad",
+   "template": "custom",
+   "harness": "custom/HSB2-1231__lock_request_takes_effect_r3.v"
   }
- ]
+ ],
+ "rev": 3
 }

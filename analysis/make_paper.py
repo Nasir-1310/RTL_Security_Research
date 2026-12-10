@@ -415,8 +415,12 @@ def adjud_table3(a, t, spec_removed, d1, d2):
     K["adj.v3.accins"], K["adj.v3.tasks"] = f"{t['acc_ins_v3']:,}", str(t.get("tasks_acc_ins_v3", ""))
     K["adj.rev3.removed"], K["adj.rev3.added"] = f"{t.get('rev3_removed', 0):,}", f"{t.get('rev3_added', 0):,}"
     K["adj.rev3.removed.pct"] = p1(t.get("rev3_removed", 0) / max(t["acc_ins_v2"], 1))
-    for why in ("cwe1209", "second", "checks"):
+    for why in ("cwe1209", "second", "lockentry", "checks"):
         K[f"adj.rev3.added.{why}"] = f"{t.get('rev3_added:' + why, 0):,}"
+    # the text: revision 3 adds one design through the or-zero check, the others through the check gained from the
+    # second specification set (the same designs that the n4 paragraph counts)
+    assert t.get("rev3_added:checks", 0) == 1 and t.get("rev3_added:second", 0) == 0 and t.get("rev3_added:cwe1209", 0) == 0, t
+    K["adj.rev3.added.lockentry.words"] = enum_words(t.get("rev3_added:lockentry", 0))
     K["adj.def.v3"] = p1(d3)
     L = [r"\begin{table}[t]\centering",
          r"\caption{Effect of the two corrections of the oracle on base samples that the benchmark testbenches accept: the "
@@ -493,6 +497,12 @@ def audit(A):
                 tot_ = bt["other_only"]["n"] + bt["narrow"]["n"]
                 K[f"mv.{who}.other_only.share"] = p1(bt["other_only"]["n"] / max(tot_, 1))
                 K[f"mv.{who}.other_only.share.kn"] = f"{bt['other_only']['n']:,} of {tot_:,}"
+        # "within a violation type the factor is A to B": the mutant miss rate over the natural one, per type
+        bt = v.get("by_violation_type", {})
+        rate = lambda who, kind: bt[who][kind]["missed"] / max(bt[who][kind]["n"], 1)
+        if all(k in bt.get(w, {}) for w in ("mutant", "natural") for k in ("narrow", "other_only")):
+            f = sorted(rate("mutant", k) / rate("natural", k) for k in ("narrow", "other_only"))
+            K["mv.factor.lo"], K["mv.factor.hi"] = f"{f[0]:.1f}", f"{f[1]:.1f}"
 
 
 # ------------------------------------------------------------------------------------------------ witness amplification
@@ -1232,16 +1242,71 @@ def agreement(A):
     K["r2.hours"] = " to ".join(enum_words(h) for h in A["hours2"])      # confirmed through the user (a range)
 
 
-def n4(A, G):
-    """n4.* keys from results/n4_pilot_agreement.json (n4/agreement.py) and n4/pilot/regate.json: the second
-    specification set, written independently by a model of another family for the random control sample, against our
-    revision-3 oracle on the same functionally correct base designs."""
+def n4(A, G, V=None, D=None, stages=()):
+    """n4.* keys: the second specification set, written independently by a model of another family, against our
+    oracle on the same functionally correct base designs. A: results/n4_all_agreement.json (revision 3), V: the same
+    against our first, unadjudicated revision (n4/agreement.py --ours v1), D: results/n4_all_disagreements.json
+    (n4/disagreements.py), G: the gate reports of the imported stages (n4/<stage>/regate.json), stages: their sizes."""
     if not A or not G:
         return
     n = lambda x: f"{x:,}"
     K["n4.tasks"], K["n4.checks"] = n(len(G)), n(sum(len(r["checks"]) for r in G))
     K["n4.valid"] = n(sum(1 for r in G if r.get("valid") and r.get("G1_golden_tbs")))
+    assert K["n4.valid"] == K["n4.tasks"], "a second-set specification fails a gate: the text says all pass"
+    for name, k in stages:
+        K[f"n4.tasks.{name}"] = n(k)
     K["n4.tasks.designs"], K["n4.designs"] = n(A["tasks"]), n(A["designs"])
+    # the text says that the second set finds insecure every design that ours does: also among the undecided ones
+    assert not any(u["ours"] == "insecure" for u in A["undecided"]), "a design insecure under ours is undecided under the second set"
+    if V:
+        d = V["levels"]["all checks | F and S (test-accepted)"]
+        K["n4.v1.acc.dec"], K["n4.v1.acc.agree"] = n(d["decided_by_both"]), p1(d["raw_agreement"])
+        K["n4.v1.acc.kappa"] = f"{d['kappa']:.2f}"
+        K["n4.v1.acc.kappa.ci"] = f"{d['kappa_ci'][0]:.2f} to {d['kappa_ci'][1]:.2f}"
+        dd = d["deficit_ours"]
+        put("n4.v1.acc.def.ours", {"est": dd["rate"], "lo": dd["ci"][0], "hi": dd["ci"][1], "k": dd["insecure_samples"],
+                                   "n": dd["decided_samples"]})
+    if D:
+        assert D["ours_only"]["designs"] == 0 and D["second_set_only"]["designs"] == len(A["disagreements"]), "direction"
+        for kd, x in D["kinds"].items():
+            kd = kd.replace("-", "")
+            K[f"n4.k.{kd}"], K[f"n4.k.{kd}.acc"] = n(x["designs"]), n(x["test_accepted"])
+            K[f"n4.k.{kd}.words"] = enum_words(x["designs"])
+        # the text names the design that acknowledges a rejected write as one of the latency designs
+        assert D["kinds"]["acknowledge"]["designs"] == sum("acknowledge" in r["kinds"] and "latency" in r["kinds"] for r in D["rows"])
+        for g, x in D["groups"].items():
+            K[f"n4.g.{g}"], K[f"n4.g.{g}.acc"] = n(x["designs"]), n(x["test_accepted"])
+            K[f"n4.g.{g}.words"] = enum_words(x["designs"])
+        for f, x in D["first_revision"].items():
+            K[f"n4.first.{f}"] = n(x["designs"])
+        # the gap that the second set found (the first reviewer's ruling; revision 3's check LOCK-ENTRY): the text says
+        # that all of these designs are test-accepted, lose a lock request, and that nothing else is left open
+        gd = D.get("gained") or {"designs": 0, "test_accepted": 0, "kinds": []}
+        K["n4.gained"], K["n4.gained.words"] = n(gd["designs"]), enum_words(gd["designs"])
+        assert gd["designs"] == gd["test_accepted"] and gd["kinds"] == ["lock-request"], gd
+        # the review section says that these are the labels that revision 3 gained through LOCK-ENTRY
+        assert K.get("adj.rev3.added.lockentry") == n(gd.get("test_accepted_samples", 0)), (K.get("adj.rev3.added.lockentry"), gd)
+        assert D["groups"]["open"]["designs"] == 0, "the text says that no disagreement is left open"
+        assert K["n4.g.reviewed"] == n(D["kinds"]["indicator"]["designs"] + D["kinds"]["acknowledge"]["designs"])
+        # one unit (the first reviewer, second-set round): the text says that the test-accepted samples of CWE-1209 in
+        # the review section are the test-accepted ones among these designs
+        eq = D["kinds"]["equation"]
+        assert eq["test_accepted_samples"] == int(K["c1209.acc.old"].replace(",", "")), (eq, K["c1209.acc.old"])
+        assert D["first_revision"]["unknown"]["designs"] == 0, "a disagreement without a first-revision verdict"
+        # what the text states about the diagnostics must hold in the data
+        dg = {x["id"]: x for x in D["diagnostics"]}
+        clean = lambda i, names: all(dg[i]["holds_on_golden_and_reachable"][c] and set(dg[i]["verdicts"][c]) == {"secure"}
+                                     for c in names)
+        assert clean("cwe-1232_any_power_state", ("lock_changes_only_after_lock_set", "config_changes_only_after_unlocked_write"))
+        assert dg["cwe-1232_any_power_state"]["designs"] == D["kinds"]["sleep"]["designs"]
+        # the first reviewer's confirmation (second-set round): no sleep design changes a value without a request
+        assert clean("cwe-1232_sleep_values", ("sleep_changes_only_by_request",))
+        assert dg["cwe-1232_sleep_values"]["designs"] == D["kinds"]["sleep"]["designs"]
+        assert clean("cwe-1224_one_cycle_of_lag", ("locked_retains_data_out_after_one_cycle",))
+        assert dg["cwe-1224_one_cycle_of_lag"]["designs"] == D["kinds"]["latency"]["designs"]
+        assert clean("cwe-1224_acknowledged_rejected_write", ("locked_write_no_trace_in_data_and_lock",))
+        assert clean("cwe-1231_request_without_write", ("lock_req_without_write_sets_lock_status",))
+        assert clean("cwe-1189-3_without_fault", ("unauthorized_prog_denied", "denied_op_not_granted"))
     for key, name in (("f", "all checks | F"), ("acc", "all checks | F and S (test-accepted)"),
                       ("n", "narrow checks | F"), ("nacc", "narrow checks | F and S (test-accepted)")):
         d = A["levels"][name]
@@ -1253,6 +1318,7 @@ def n4(A, G):
                 K[f"n4.{key}.kappa.ci"] = f"{d['kappa_ci'][0]:.2f} to {d['kappa_ci'][1]:.2f}"
         K[f"n4.{key}.both"] = n(t["insecure/insecure"])
         K[f"n4.{key}.n4only"], K[f"n4.{key}.oursonly"] = n(t["secure/insecure"]), n(t["insecure/secure"])
+        K[f"n4.{key}.n4ins"] = n(t["insecure/insecure"] + t["secure/insecure"])      # insecure under the second set
         K[f"n4.{key}.n4only.words"] = enum_words(t["secure/insecure"])
         K[f"n4.{key}.oursonly.words"] = enum_words(t["insecure/secure"])
         for who in ("ours", "n4"):
@@ -1367,8 +1433,14 @@ def main():
     power(load("rq3_power.json")); robust(load("robust_numbers.json")); recheck(load("recheck.json"))
     expert(load("expert_review.json")); cwe1279core(load("cwe1279_core.json")); rev3cmp(load("rev3_compare.json")); unconfirmed(load("unconfirmed.json"))
     agreement(load("review_agreement.json"))
-    reg = ROOT / "n4" / "pilot" / "regate.json"
-    n4(load("n4_pilot_agreement.json"), json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else None)
+    gates, stages = [], []
+    for st in ("pilot", "rest"):                          # the imported stages of the second set, n4/<stage>/regate.json
+        reg = ROOT / "n4" / st / "regate.json"
+        if reg.exists():
+            g = json.loads(reg.read_text(encoding="utf-8"))
+            gates += g
+            stages.append((st, len(g)))
+    n4(load("n4_all_agreement.json"), gates, load("n4_all_agreement_v1.json"), load("n4_all_disagreements.json"), stages)
     extra = load("paper_extra.json") or {}
     K.update({k: str(v) for k, v in extra.items()})
     figures(P, W, Vd, ana, D)

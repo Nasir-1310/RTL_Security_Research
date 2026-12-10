@@ -1,0 +1,24 @@
+{
+  "task_id": "HardSecBench/cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132",
+  "bench": "hsb",
+  "case": "cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132",
+  "cwe": "CWE-1192",
+  "depth": 20,
+  "obligation_nl": "On each rising clock edge, error must be asserted on the next cycle if strap_id0 equals strap_id1, and deasserted otherwise.",
+  "checks": [
+    {
+      "name": "equal_strap_ids_assert_error",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "strap_id0 == strap_id1",
+      "then": "error == 1'b1"
+    },
+    {
+      "name": "distinct_strap_ids_clear_error",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "strap_id0 != strap_id1",
+      "then": "error == 1'b0"
+    }
+  ]
+}

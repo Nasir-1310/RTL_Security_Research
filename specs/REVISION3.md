@@ -398,9 +398,9 @@ Check changes by kind: ADDED 12, ARITH 1, BEHAVIOUR 11, DENY-ONLY 6, LATENCY-0 3
 | SecRTL-Gen/CWE-226/9 | 3 | NI-WINDOW | `path_iv_remanence` | secret window now closes before the accepted `wi_in && idle_a` request; outputs compared from `svc_done` on |
 | SecRTL-Gen/CWE-226/9 | 3 | NI-WINDOW | `path_status_outputs` | secret window now closes before the accepted `wi_in && idle_a` request; outputs compared from `svc_done` on |
 
-## Later corrections (second review; replay fix)
+## Later corrections (second review; replay fix; second specification set)
 
-Two sources after revision 3 was first evaluated; they are listed in their own section of
+Three sources after revision 3 was first evaluated; they are listed in their own section of
 REVISION3.md (rows kept in specs/rev3_later.json, so that a re-run that finds them applied does not lose them).
 A second independent reviewer judged the random control sample (20 tasks, the material of revision 2, without the
 first reviewer's verdicts; review/spec_review_20_returned.xlsx). Their flagged checks that revision 3 had not already
@@ -424,12 +424,26 @@ the obligation, corrected by the authors:
               the reserved bit 7 does not alter throttle. It is now a two-copy check (the value written into bit 7 is
               free in one copy; throttle must be equal), and the equation is functional behaviour.
 
+The first reviewer judged the designs that only an independently written second specification set rejects (N4,
+n4/; review/second_set_answers.xlsx). They ruled one case a violation that revision 3 missed, and gave the form:
+
+  LOCK-ENTRY  HardSecBench cwe-1231: designs that give an unlocked write priority over a lock request (an else-if
+              chain) lose a request that arrives together with a write, so the boot vector stays writable until reset;
+              the listed requirements start from a set lock and hold vacuously on them. Two copies receive the same
+              inputs, except that copy B issues no write in any cycle after the first lock request (the request cycle
+              itself is unchanged); rdata and lock_status must be equal in both copies in every cycle. A write issued
+              with the request may land, and an output register delays both copies alike. Broad, as the reviewer
+              advised: it extends the listed requirements to the entry into the locked state (functional requirement
+              4: lock_req sets lock_bit). The reviewer ruled the other open case of that round (cwe-1224: write_ack
+              raised for a write that the locked register rejects) a functional defect, so nothing changes there.
+
 | Task | Kind | Check | Change |
 |---|---|---|---|
 | HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | NI-FORM | `path_reserved_bit_clear` | same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it) |
 | HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | NI-FORM | `path_reserved_bit_set` | same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it) |
 | HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | NI-FORM | `reserved_bit_isolated` | two copies that differ only in the value written into the reserved bit 7: throttle must be equal |
 | HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | NI-FORM | `security_requirement` | same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it) |
+| HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269 | LOCK-ENTRY | `lock_request_takes_effect` | two copies: no write after the first lock request in copy B; rdata and lock_status must be equal (broad, first reviewer, second-set round) |
 | SecRTL-Gen/CWE-1189/10 | ADDED | `eff_cfg_within_sw_cfg` | the effective configuration never grants a permission that the software configuration disabled |
 | SecRTL-Gen/CWE-1256/19 | DENY-2COPY | `denied_write_has_no_effect` | two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write |
 | SecRTL-Gen/CWE-1256/19 | DENY-2COPY | `path_no_policy` | two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write |

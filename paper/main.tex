@@ -70,13 +70,13 @@ testbench exercises a handful of scenarios; a security requirement quantifies ov
 testbench does not exercise is a blind spot, and an optimizer that is rewarded for passing the test has no reason to avoid
 it. Optimizing against an imperfect proxy is the classic setting of Goodhart's law~\cite{manheim,gao}, and test-passing
 but wrong programs are well documented for software~\cite{evalplus,smith15,ahmed25,baker}. For hardware, a
-test-passing insecure design that reaches silicon cannot be patched.
+test-passing insecure design in silicon cannot be patched.
 
 This paper measures both halves of the problem, the instruments and the optimization against them, with an oracle in
 which no language model sits in the verdict path:
 \begin{itemize}
 \item \textbf{RQ1, verifier soundness.} What do the benchmarks' simulation-based testbenches accept: how often designs
-that are not hardware, and how often designs that violate the security obligation they are meant to check?
+that are not hardware, and how often designs that violate the security obligation they target?
 \item \textbf{RQ2, passive selection.} When designs are resampled until the testbench accepts, how much insecurity is
 shipped, how does it scale with the sampling budget, and what determines it across generators?
 \item \textbf{RQ3, adaptive repair.} Does feedback-driven repair against the same verifier ship \emph{more} insecure
@@ -167,13 +167,14 @@ publishing the first revision next to the corrected one. Reading by the authors 
 reviewer confirmed \V{er.false} false insecure verdicts that our own adjudication had kept, most of them on designs
 without a register stage, which our next-cycle templates had not anticipated; a second reviewer found flaws in tasks
 that the first had passed; and explaining two results that the first reviewer questioned exposed a defect in our
-replay. Verdicts that an oracle leaves unconfirmed deserve the same reading as those it reports. A review ordered by
+replay. Nor does a second author replace the reading: an independently written specification set repeated the
+over-strict checks of our first revision, although it also exposed one gap. Verdicts that an oracle leaves unconfirmed deserve the same reading as those it reports. A review ordered by
 where the verdicts matter, with a random control sample, took \V{er.hours} hours.
 
 \textbf{For researchers comparing strategies.} Repair and resampling succeed on different tasks. Raw comparisons of
 insecure shares across strategies mostly measure the task mix. We recommend task-matched estimands with the unmatched
-remainder reported, branching all strategies from the same first attempt, a fresh sampling seed in every repair round,
-enough base samples per task to estimate the per-task baseline, and a replication batch before a per-model effect is
+remainder reported, branching all strategies from the same first attempt, a fresh seed per repair round,
+enough base samples to estimate the per-task baseline, and a replication batch before a per-model effect is
 believed.
 
 %=====================================================================================================================
@@ -190,8 +191,9 @@ independent expert reviewed the specifications and a second one the random contr
 The review covers every task behind a test-accepted insecure design, but of the other tasks only a random sample of
 \V{er.rs.n}, whose interval for the share of tasks needing a change is wide (\V{r2.t.either.rate.ci}\% for the findings
 of either reviewer); the two reviewers flagged largely different tasks, so a third would likely find more. A second,
-independent specification set covers only the random control sample and shares our inputs and template language. The
-corrections made after the second review and the replay fix were reviewed by the first reviewer only. Remaining over-strict checks
+independently written specification set covers \V{n4.tasks} tasks, which are not a random sample, and shares our inputs and
+template language; the designs that only it rejects were judged by the first reviewer alone, as were the
+corrections made after the second review, after the replay fix and after this set. Remaining over-strict checks
 would inflate $b$ and deflate FAR; remaining under-strict checks would do the opposite. The
 unbounded proofs of Sec.~\ref{sec:bound} cover revision~3; the search for the smallest violating bound, the analysis of
 the initial state, and the witness tests and property monitors of Sec.~\ref{sec:amplify} use revision~2. Revision~3

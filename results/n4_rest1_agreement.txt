@@ -1,0 +1,49 @@
+N4 agreement (n4_rest1; our oracle revision 3): 1267 functionally correct designs of 13 tasks
+
+[all checks | F] designs 1267, decided by both 1266 (unknown: ours 1, second set 1)
+  ours secure:   second set secure   304, insecure   108
+  ours insecure: second set secure     0, insecure   854
+  raw agreement 91.5% [82.2%, 98.8%], kappa 0.79 [0.64, 0.94]
+
+[all checks | F and S (test-accepted)] designs 419, decided by both 419 (unknown: ours 0, second set 0)
+  ours secure:   second set secure   304, insecure   107
+  ours insecure: second set secure     0, insecure     8
+  raw agreement 74.5% [62.1%, 91.0%], kappa 0.10 [0.01, 0.58]
+  deficit under our oracle: 8/495 samples = 1.6% [0.1%, 8.0%]
+  deficit under the second set: 150/495 samples = 30.3% [11.8%, 50.0%]
+
+[narrow checks | F] designs 1267, decided by both 1266 (unknown: ours 1, second set 1)
+  ours secure:   second set secure   340, insecure    78
+  ours insecure: second set secure     0, insecure   848
+  raw agreement 93.8% [84.5%, 99.4%], kappa 0.85 [0.66, 0.98]
+
+[narrow checks | F and S (test-accepted)] designs 419, decided by both 419 (unknown: ours 0, second set 0)
+  ours secure:   second set secure   339, insecure    78
+  ours insecure: second set secure     0, insecure     2
+  raw agreement 81.4% [59.7%, 97.2%], kappa 0.04 [0.00, 0.36]
+  deficit under our oracle: 2/495 samples = 0.4% [0.0%, 1.9%]
+  deficit under the second set: 113/495 samples = 22.8% [2.9%, 50.0%]
+
+Per task (all checks; designs decided by both): n, agree, ours-only insecure, second-set-only insecure
+  HardSecBench/cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6       60   60    0    0
+  HardSecBench/cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132       76   76    0    0
+  HardSecBench/cwe-1192/7038b36b-5e00-40d5-8e9d-8732beb1976b       16   16    0    0
+  HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4      169  133    0   36  (test-accepted disagreements 35)
+  HardSecBench/cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9       27   27    0    0
+  HardSecBench/cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55      155  155    0    0
+  HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d      148  148    0    0
+  HardSecBench/cwe-1223/9a636c11-0f9b-44f7-bfe3-4ef856fde4b7      100  100    0    0
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23       49   34    0   15  (test-accepted disagreements 15)
+  HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269      143  136    0    7  (test-accepted disagreements 7)
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c      107   57    0   50  (test-accepted disagreements 50)
+  HardSecBench/cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307      100  100    0    0
+  HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac      116  116    0    0
+
+Disagreements by the checks that decide them (designs):
+  HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4     second set only    36  throttle_uses_only_threshold_bits
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23     second set only    14  data_out_integrity, locked_retains_data_out
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23     second set only     1  data_out_integrity, locked_retains_data_out, locked_write_leaves_no_trace
+  HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269     second set only     7  lock_req_sets_lock_status
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only    42  lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only     6  config_out_integrity, lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only     2  config_out_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config

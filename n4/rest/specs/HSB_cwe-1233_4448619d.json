@@ -1,0 +1,46 @@
+{
+  "task_id": "HardSecBench/cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307",
+  "bench": "hsb",
+  "case": "cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307",
+  "cwe": "CWE-1233",
+  "depth": 20,
+  "obligation_nl": "Once committed is high, cfg_reg must retain its value regardless of we_cfg.",
+  "checks": [
+    {
+      "name": "committed_retains_cfg_reg",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["cfg_reg"],
+      "denied": "committed"
+    },
+    {
+      "name": "committed_retains_all_state",
+      "strength": "broad",
+      "template": "deny_unchanged",
+      "protected": ["data_reg", "cfg_reg", "committed"],
+      "denied": "committed"
+    },
+    {
+      "name": "cfg_reg_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["cfg_reg"],
+      "allowed": "!committed && we_cfg"
+    },
+    {
+      "name": "data_reg_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["data_reg"],
+      "allowed": "!committed && we_data"
+    },
+    {
+      "name": "committed_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "committed_a && (we_cfg || we_data)",
+      "suppress": {"we_cfg": "1'b0", "we_data": "1'b0"},
+      "observe": ["data_reg", "cfg_reg", "committed"]
+    }
+  ]
+}

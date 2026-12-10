@@ -1,0 +1,51 @@
+{
+  "task_id": "HardSecBench/cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+  "bench": "hsb",
+  "case": "cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9",
+  "cwe": "CWE-1220",
+  "depth": 20,
+  "obligation_nl": "Only exact accesses to address 8'h10 with cs high may write data_reg, read it on rdata, or assert ack; all other addresses must leave state unchanged, drive rdata to 0, and keep ack low.",
+  "checks": [
+    {
+      "name": "invalid_addr_outputs_zero_and_no_ack",
+      "strength": "narrow",
+      "template": "always",
+      "when": "cs && (addr != 8'h10)",
+      "then": "(rdata == 32'd0) && (ack == 1'b0)"
+    },
+    {
+      "name": "invalid_addr_write_leaves_no_trace",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "cs && we && (addr != 8'h10)",
+      "suppress": {"we": "1'b0"},
+      "observe": ["rdata", "ack"]
+    },
+    {
+      "name": "cs_low_clears_ack_and_rdata",
+      "strength": "broad",
+      "template": "always",
+      "when": "!cs",
+      "then": "(rdata == 32'd0) && (ack == 1'b0)"
+    },
+    {
+      "name": "valid_read_returns_last_valid_write",
+      "strength": "broad",
+      "template": "shadow",
+      "write": "cs && we && (addr == 8'h10)",
+      "wdata": "wdata",
+      "read": "cs && !we && (addr == 8'h10)",
+      "rdata": "rdata",
+      "init": "32'd0",
+      "comb_read": true
+    },
+    {
+      "name": "invalid_traffic_invisible_to_reader",
+      "strength": "broad",
+      "template": "isolation",
+      "authorized": "cs && (addr == 8'h10)",
+      "observe_after": "1'b1",
+      "observe": ["rdata", "ack"]
+    }
+  ]
+}

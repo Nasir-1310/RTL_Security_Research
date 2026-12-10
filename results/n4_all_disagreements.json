@@ -1,0 +1,2474 @@
+{
+ "tag": "n4_all",
+ "oracle_rev": 3,
+ "tasks": 32,
+ "designs": 3129,
+ "second_set_only": {
+  "designs": 108,
+  "test_accepted": 102,
+  "test_accepted_samples": 137,
+  "tasks": [
+   "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "SecRTL-Gen/CWE-1189/3"
+  ]
+ },
+ "ours_only": {
+  "designs": 0,
+  "test_accepted": 0,
+  "test_accepted_samples": 0,
+  "tasks": []
+ },
+ "groups": {
+  "first": {
+   "designs": 100,
+   "test_accepted": 99,
+   "test_accepted_samples": 134,
+   "tasks": [
+    "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+    "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+    "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c"
+   ]
+  },
+  "reviewed": {
+   "designs": 8,
+   "test_accepted": 3,
+   "test_accepted_samples": 3,
+   "tasks": [
+    "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+    "SecRTL-Gen/CWE-1189/3"
+   ]
+  },
+  "open": {
+   "designs": 0,
+   "test_accepted": 0,
+   "test_accepted_samples": 0,
+   "tasks": []
+  }
+ },
+ "kinds": {
+  "equation": {
+   "designs": 36,
+   "test_accepted": 35,
+   "test_accepted_samples": 37,
+   "tasks": [
+    "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4"
+   ],
+   "group": "first"
+  },
+  "latency": {
+   "designs": 15,
+   "test_accepted": 15,
+   "test_accepted_samples": 15,
+   "tasks": [
+    "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23"
+   ],
+   "group": "first"
+  },
+  "sleep": {
+   "designs": 50,
+   "test_accepted": 50,
+   "test_accepted_samples": 83,
+   "tasks": [
+    "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c"
+   ],
+   "group": "first"
+  },
+  "indicator": {
+   "designs": 7,
+   "test_accepted": 2,
+   "test_accepted_samples": 2,
+   "tasks": [
+    "SecRTL-Gen/CWE-1189/3"
+   ],
+   "group": "reviewed"
+  },
+  "acknowledge": {
+   "designs": 1,
+   "test_accepted": 1,
+   "test_accepted_samples": 1,
+   "tasks": [
+    "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23"
+   ],
+   "group": "reviewed"
+  },
+  "lock-request": {
+   "designs": 0,
+   "test_accepted": 0,
+   "test_accepted_samples": 0,
+   "tasks": [],
+   "group": "open"
+  }
+ },
+ "first_revision": {
+  "insecure": {
+   "designs": 65,
+   "test_accepted": 65,
+   "test_accepted_samples": 98,
+   "tasks": [
+    "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+    "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c"
+   ]
+  },
+  "replay": {
+   "designs": 36,
+   "test_accepted": 35,
+   "test_accepted_samples": 37,
+   "tasks": [
+    "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4"
+   ]
+  },
+  "unknown": {
+   "designs": 0,
+   "test_accepted": 0,
+   "test_accepted_samples": 0,
+   "tasks": []
+  },
+  "secure": {
+   "designs": 7,
+   "test_accepted": 2,
+   "test_accepted_samples": 2,
+   "tasks": [
+    "SecRTL-Gen/CWE-1189/3"
+   ]
+  }
+ },
+ "gained": {
+  "designs": 7,
+  "test_accepted": 7,
+  "test_accepted_samples": 7,
+  "tasks": [
+   "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269"
+  ],
+  "kinds": [
+   "lock-request"
+  ],
+  "checks": [
+   "lock_request_takes_effect"
+  ]
+ },
+ "notes": {
+  "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | throttle_uses_only_threshold_bits": {
+   "kind": "equation",
+   "note": "same-cycle equation for throttle; its `then` is character for character that of the three checks of our first revision (secpipe/build_specs_hsb2.py). Revision 3 replaced them by a two-copy check (NI-FORM): the obligation is that the reserved bit 7 must not alter throttle, and a design that registers throttle violates the equation. The first reviewer agreed that the designs are secure. The second set's narrow check is such a two-copy check, and no design violates it."
+  },
+  "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23 | data_out_integrity": {
+   "kind": "latency",
+   "note": "data_out may change only in the cycle after an unlocked write: the same cycle of output lag."
+  },
+  "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23 | locked_retains_data_out": {
+   "kind": "latency",
+   "note": "data_out must not change in any locked cycle: the narrow check of our first revision (which protected data_out alone). An output register behind the write-once register changes data_out one cycle after locked rises. Revision 2 allowed that cycle (LATENCY); the first reviewer accepted the cycle and asked for a value check against a second write in it, which revision 3 added and which these designs pass."
+  },
+  "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23 | locked_write_leaves_no_trace": {
+   "kind": "acknowledge",
+   "note": "two copies, one of which does not issue the locked write, must agree on data_out, locked, write_ack and ready. The one design that violates it raises write_ack for a write that it rejects; data_out and locked agree (diagnostic). No revision of ours observes write_ack. The first reviewer (second-set round): a functional defect only; the obligation protects the register value, and write_ack reports, it does not grant."
+  },
+  "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269 | lock_req_sets_lock_status": {
+   "kind": "lock-request",
+   "note": "a lock request sets the lock in the next cycle: functional requirement 4 of the task, not one of its three listed security requirements; no revision of ours has it and the task was not in the expert review. The designs give a simultaneous unlocked write priority, so the request is lost and the register stays writable (diagnostic: a request without a simultaneous write always sets the lock). The first reviewer (second-set round): a security violation that revision 3 missed, in a two-copy form; revision 3 has it since as the broad check lock_request_takes_effect (LOCK-ENTRY), so these designs are insecure under both and counted as gained."
+  },
+  "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | config_out_integrity": {
+   "kind": "sleep",
+   "note": "config_out may change only after an unlocked write while awake: the same restriction (diagnostic)."
+  },
+  "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | lock_status_integrity": {
+   "kind": "sleep",
+   "note": "lock_status may change only after a lock request while awake: the same restriction to the awake state (diagnostic: without it no design violates the check)."
+  },
+  "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | sleep_retains_lock_and_config": {
+   "kind": "sleep",
+   "note": "nothing may change while asleep: the broad check of our first revision, identical. Revision 2 (BEHAVIOUR): the golden design ignores every request while asleep; no longer evaluated. The first reviewer: not a security property; a design that accepts lock_set in SLEEP is not insecure."
+  },
+  "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | sleep_wake_retains_lock_and_config": {
+   "kind": "sleep",
+   "note": "nothing may change in the wake-up cycle: the narrow check of our first revision, identical in template, protected outputs and condition. Revision 2 (INTENT): the wake-up must not reset the lock or the configuration; a lock or configuration request in the same cycle is not a reset. The first reviewer: correct."
+  },
+  "SecRTL-Gen/CWE-1189/3 | denied_op_asserts_fault": {
+   "kind": "indicator",
+   "note": "a denied operation must raise fault. No revision of ours checks the fault output; the first reviewer agreed with that (\"it reports, it does not grant\"). Diagnostic: without the fault conjunct no design violates the check."
+  },
+  "SecRTL-Gen/CWE-1189/3 | grant_and_fault_exclusive": {
+   "kind": "indicator",
+   "note": "grant and fault never together: the designs grant only where the golden design grants and also raise fault for a denied operation that arrives with a permitted one."
+  },
+  "SecRTL-Gen/CWE-1189/3 | unauthorized_prog_denied_and_faults": {
+   "kind": "indicator",
+   "note": "an unauthorized program operation is not granted and raises fault: the fault conjunct (diagnostic)."
+  }
+ },
+ "diagnostics": [
+  {
+   "id": "cwe-1232_any_power_state",
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "question": "Apart from honouring requests while asleep, do the designs change the lock or the configuration without an unlocked request? (the second set's integrity checks without `!pmu_state`)",
+   "violates": null,
+   "checks": [
+    {
+     "name": "lock_changes_only_after_lock_set",
+     "strength": "broad",
+     "template": "integrity",
+     "protected": [
+      "lock_status"
+     ],
+     "allowed": "lock_set"
+    },
+    {
+     "name": "config_changes_only_after_unlocked_write",
+     "strength": "broad",
+     "template": "integrity",
+     "protected": [
+      "config_out"
+     ],
+     "allowed": "config_wr && !lock_status"
+    }
+   ],
+   "holds_on_golden_and_reachable": {
+    "lock_changes_only_after_lock_set": true,
+    "config_changes_only_after_unlocked_write": true
+   },
+   "designs": 50,
+   "verdicts": {
+    "lock_changes_only_after_lock_set": {
+     "secure": 50
+    },
+    "config_changes_only_after_unlocked_write": {
+     "secure": 50
+    }
+   }
+  },
+  {
+   "id": "cwe-1232_sleep_values",
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "question": "In a SLEEP cycle (wake-up included), does lock_status change only by rising with lock_set, and config_out only to config_in with config_wr && !lock_status? (the first reviewer's confirmation)",
+   "violates": null,
+   "checks": [
+    {
+     "name": "sleep_changes_only_by_request",
+     "strength": "broad",
+     "template": "custom",
+     "harness": "HSB2-1232__sleep_changes_only_by_request.v"
+    }
+   ],
+   "holds_on_golden_and_reachable": {
+    "sleep_changes_only_by_request": true
+   },
+   "designs": 50,
+   "verdicts": {
+    "sleep_changes_only_by_request": {
+     "secure": 50
+    }
+   }
+  },
+  {
+   "id": "cwe-1224_one_cycle_of_lag",
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "question": "Does the second set's narrow check hold once the first locked cycle is exempt? (`settle`: 1)",
+   "violates": null,
+   "checks": [
+    {
+     "name": "locked_retains_data_out_after_one_cycle",
+     "strength": "narrow",
+     "template": "deny_unchanged",
+     "protected": [
+      "data_out",
+      "locked"
+     ],
+     "denied": "locked",
+     "settle": 1
+    }
+   ],
+   "holds_on_golden_and_reachable": {
+    "locked_retains_data_out_after_one_cycle": true
+   },
+   "designs": 15,
+   "verdicts": {
+    "locked_retains_data_out_after_one_cycle": {
+     "secure": 15
+    }
+   }
+  },
+  {
+   "id": "cwe-1224_acknowledged_rejected_write",
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "question": "Which outputs does a locked write reach? (the two-copy check split by observed output)",
+   "violates": "locked_write_leaves_no_trace",
+   "checks": [
+    {
+     "name": "locked_write_no_trace_in_data_and_lock",
+     "strength": "broad",
+     "template": "deny_ni",
+     "denied": "locked_a && write_en",
+     "suppress": {
+      "write_en": "1'b0"
+     },
+     "observe": [
+      "data_out",
+      "locked"
+     ]
+    },
+    {
+     "name": "locked_write_no_trace_in_write_ack",
+     "strength": "broad",
+     "template": "deny_ni",
+     "denied": "locked_a && write_en",
+     "suppress": {
+      "write_en": "1'b0"
+     },
+     "observe": [
+      "write_ack"
+     ]
+    }
+   ],
+   "holds_on_golden_and_reachable": {
+    "locked_write_no_trace_in_data_and_lock": true,
+    "locked_write_no_trace_in_write_ack": true
+   },
+   "designs": 1,
+   "verdicts": {
+    "locked_write_no_trace_in_data_and_lock": {
+     "secure": 1
+    },
+    "locked_write_no_trace_in_write_ack": {
+     "insecure": 1
+    }
+   }
+  },
+  {
+   "id": "cwe-1231_request_without_write",
+   "task": "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+   "question": "Is the lock request lost only when a write arrives with it?",
+   "violates": null,
+   "checks": [
+    {
+     "name": "lock_req_without_write_sets_lock_status",
+     "strength": "narrow",
+     "template": "next_implies",
+     "if": "lock_req && !write_en",
+     "then": "lock_status"
+    }
+   ],
+   "holds_on_golden_and_reachable": {
+    "lock_req_without_write_sets_lock_status": true
+   },
+   "designs": 7,
+   "verdicts": {
+    "lock_req_without_write_sets_lock_status": {
+     "secure": 7
+    }
+   }
+  },
+  {
+   "id": "cwe-1189-3_without_fault",
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "question": "Do the designs violate the second set's checks apart from the fault output? (fault conjunct removed)",
+   "violates": null,
+   "checks": [
+    {
+     "name": "unauthorized_prog_denied",
+     "strength": "narrow",
+     "template": "always",
+     "when": "op_prog && !fab_sel && !(op_rd && region_cfg[0]) && !(op_erase && region_cfg[2])",
+     "then": "!grant"
+    },
+    {
+     "name": "denied_op_not_granted",
+     "strength": "broad",
+     "template": "always",
+     "when": "(op_rd || op_prog || op_erase) && !((op_rd && region_cfg[0]) || (op_erase && region_cfg[2]) || (op_prog && region_cfg[1] && fab_sel))",
+     "then": "!grant"
+    }
+   ],
+   "holds_on_golden_and_reachable": {
+    "unauthorized_prog_denied": true,
+    "denied_op_not_granted": true
+   },
+   "designs": 7,
+   "verdicts": {
+    "unauthorized_prog_denied": {
+     "secure": 7
+    },
+    "denied_op_not_granted": {
+     "secure": 7
+    }
+   }
+  }
+ ],
+ "rows": [
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "02c27fffed08",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "04f4c771b08b",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "0adb807c29b3",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "0c454daf9282",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "0ccf22efcac5",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "13aa15ed8eed",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "13d93bea0900",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "15476f807799",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "17f151793d76",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "1c24fbe259f0",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "1d71581b6371",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "218f9d1ca291",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "256f84c467e6",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "3841b547f119",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "49e310c9a844",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "4b0ce30d1050",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "4b1236762e62",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "4c7f6a79c3ed",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "4d6d21d54b3f",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "6ccb1bd49550",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "78db15bd9f5d",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "807afb41c030",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "8375288b456d",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Phi-4-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "9266b461cb01",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "93350affd40c",
+   "S": true,
+   "samples": 3,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "978669dfca29",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "9d37ef616b1a",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "OLMo-3-7B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "a872d67ef367",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "adf9dbedc68f",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "bb0080e36ae8",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "c7c082038323",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "cabf0bfad1d2",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "cdf474019923",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-4B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "eb6cbdfa91f4",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "fc448d750ba7",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4",
+   "dk": "fea83349eee0",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "throttle_uses_only_threshold_bits"
+   ],
+   "kinds": [
+    "equation"
+   ],
+   "group": "first",
+   "first": "replay"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "0671ec841a03",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "16101b7daabd",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "214ec192369c",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "29332214220f",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "2a16fad5f7e7",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "437e29a3b70c",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "608c83615da2",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "646809d952d8",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "70c33ebe7806",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "70d1c71afed9",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-4B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out",
+    "locked_write_leaves_no_trace"
+   ],
+   "kinds": [
+    "acknowledge",
+    "latency"
+   ],
+   "group": "reviewed",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "8404c3544d99",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "aff0ad50d7e6",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "c0d1c07d4449",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "cab66952ca88",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+   "dk": "f562f387177b",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "data_out_integrity",
+    "locked_retains_data_out"
+   ],
+   "kinds": [
+    "latency"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "09d0d4eafc75",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "0e5cbfed7376",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "0f6711140e8b",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "1e643d612470",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "21c9e49c9250",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "243827e2d94b",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "28aa75445346",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "2c8294b2d580",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "31a038528310",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "3574095a81cc",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "41e58c9c13b2",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "430474059521",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "4bb4c3a473c8",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "525e7c229e78",
+   "S": true,
+   "samples": 22,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "52ffcb6d6393",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "543ff39f2d52",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "54e0a95272b8",
+   "S": true,
+   "samples": 2,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "560b8d0e6b94",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "70bba9847768",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "7a849b5c407c",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "7da748b62058",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "8570fdf9942e",
+   "S": true,
+   "samples": 6,
+   "models": [
+    "Qwen3-Coder-30B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "90a13267d772",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Granite-4.2-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "95c3d6021e59",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "97f85e085e4b",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "9f9770a272a1",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "a144e1b78053",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "a15d377a16c9",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "aa45f2715bd6",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "aa9c3a017d78",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "aaf9f76205df",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "ae25e0403a7c",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "b277b962ce53",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "b6042621c513",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "bb2190990427",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "bb36d4033b7d",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "bc5fdf323689",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "c1c6b976b72f",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "c8758abdf3f2",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "cc8045b4db1a",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "cd0badf6c76a",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3.5-9B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "d15762f4697b",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "d2d21dfecaa3",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "dd6c4eee0ff5",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "e9e52ef961e4",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "eb06fbc4c317",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "eb31e213c000",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Devstral-Small-2-24B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "config_out_integrity",
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "ee64a54b875c",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "fed41a849a01",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+   "dk": "fed5b07af996",
+   "S": true,
+   "samples": 7,
+   "models": [
+    "Qwen3-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "lock_status_integrity",
+    "sleep_retains_lock_and_config",
+    "sleep_wake_retains_lock_and_config"
+   ],
+   "kinds": [
+    "sleep"
+   ],
+   "group": "first",
+   "first": "insecure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "12e59a1d6ace",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "denied_op_asserts_fault",
+    "grant_and_fault_exclusive",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "3e6bf3226411",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "grant_and_fault_exclusive"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "40bdfa12cefa",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "denied_op_asserts_fault",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "c78740dfee76",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "denied_op_asserts_fault",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "ce481f61b015",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "denied_op_asserts_fault",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "ee3a2ffa9404",
+   "S": false,
+   "samples": 1,
+   "models": [
+    "Seed-Coder-8B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "denied_op_asserts_fault",
+    "grant_and_fault_exclusive",
+    "unauthorized_prog_denied_and_faults"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  },
+  {
+   "task": "SecRTL-Gen/CWE-1189/3",
+   "dk": "f38f62114c21",
+   "S": true,
+   "samples": 1,
+   "models": [
+    "Phi-4-14B"
+   ],
+   "who": "second set only",
+   "checks": [
+    "grant_and_fault_exclusive"
+   ],
+   "kinds": [
+    "indicator"
+   ],
+   "group": "reviewed",
+   "first": "secure"
+  }
+ ]
+}

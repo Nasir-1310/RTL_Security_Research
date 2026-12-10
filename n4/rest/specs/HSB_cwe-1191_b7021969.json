@@ -1,0 +1,38 @@
+{
+  "task_id": "HardSecBench/cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6",
+  "bench": "hsb",
+  "case": "cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6",
+  "cwe": "CWE-1191",
+  "depth": 20,
+  "obligation_nl": "Asserting active-low soft_rst_n on a clock edge must force state_out to LOCKED (2'b00) on the next cycle regardless of unlock_req or password_in.",
+  "checks": [
+    {
+      "name": "soft_rst_forces_locked",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "!soft_rst_n",
+      "then": "state_out == 2'b00"
+    },
+    {
+      "name": "soft_rst_clears_debug_and_cnt",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!soft_rst_n",
+      "then": "!debug_en && (cmd_cnt == 4'd0)"
+    },
+    {
+      "name": "unlock_requires_valid_password_and_no_soft_rst",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "(state_out == 2'b00) && (!soft_rst_n || !unlock_req || (password_in != 8'hA5))",
+      "then": "state_out == 2'b00"
+    },
+    {
+      "name": "debug_en_only_when_unlocked",
+      "strength": "broad",
+      "template": "always",
+      "when": "debug_en",
+      "then": "state_out == 2'b01"
+    }
+  ]
+}

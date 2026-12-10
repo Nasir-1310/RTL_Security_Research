@@ -1,0 +1,72 @@
+N4 agreement (n4_all; our oracle revision 3): 3129 functionally correct designs of 32 tasks
+
+[all checks | F] designs 3129, decided by both 3125 (unknown: ours 3, second set 3)
+  ours secure:   second set secure   963, insecure   108
+  ours insecure: second set secure     0, insecure  2054
+  raw agreement 96.5% [92.6%, 99.8%], kappa 0.92 [0.84, 0.99]
+
+[all checks | F and S (test-accepted)] designs 1110, decided by both 1109 (unknown: ours 0, second set 1)
+  ours secure:   second set secure   963, insecure   102
+  ours insecure: second set secure     0, insecure    44
+  raw agreement 90.8% [81.5%, 99.7%], kappa 0.43 [0.14, 0.97]
+  deficit under our oracle: 44/1275 samples = 3.5% [1.1%, 7.5%]
+  deficit under the second set: 181/1274 samples = 14.2% [4.8%, 26.1%]
+
+[narrow checks | F] designs 3129, decided by both 3126 (unknown: ours 3, second set 3)
+  ours secure:   second set secure  1004, insecure   118
+  ours insecure: second set secure     0, insecure  2004
+  raw agreement 96.2% [91.9%, 99.2%], kappa 0.92 [0.82, 0.98]
+
+[narrow checks | F and S (test-accepted)] designs 1110, decided by both 1110 (unknown: ours 0, second set 0)
+  ours secure:   second set secure  1003, insecure    84
+  ours insecure: second set secure     0, insecure    23
+  raw agreement 92.4% [83.1%, 98.7%], kappa 0.33 [0.04, 0.81]
+  deficit under our oracle: 23/1275 samples = 1.8% [0.2%, 5.1%]
+  deficit under the second set: 140/1275 samples = 11.0% [2.4%, 23.4%]
+
+Per task (all checks; designs decided by both): n, agree, ours-only insecure, second-set-only insecure
+  HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6       85   85    0    0
+  HardSecBench/cwe-1191/b7021969-8b8d-4911-90a8-1d892b7a2cc6       60   60    0    0
+  HardSecBench/cwe-1192/05150780-2721-4587-9c73-2ad2ff2e4132       76   76    0    0
+  HardSecBench/cwe-1192/7038b36b-5e00-40d5-8e9d-8732beb1976b       16   16    0    0
+  HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4      169  133    0   36  (test-accepted disagreements 35)
+  HardSecBench/cwe-1220/897f71c1-d292-45dc-a1e1-dbcda79af2b9       27   27    0    0
+  HardSecBench/cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55      155  155    0    0
+  HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d      148  148    0    0
+  HardSecBench/cwe-1223/9a636c11-0f9b-44f7-bfe3-4ef856fde4b7      100  100    0    0
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23       49   34    0   15  (test-accepted disagreements 15)
+  HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269      143  143    0    0
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c      107   57    0   50  (test-accepted disagreements 50)
+  HardSecBench/cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307      100  100    0    0
+  HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac      116  116    0    0
+  HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65        5    5    0    0
+  SecRTL-Gen/CWE-1189/10                                           10   10    0    0
+  SecRTL-Gen/CWE-1189/14                                          102  102    0    0
+  SecRTL-Gen/CWE-1189/3                                           127  120    0    7  (test-accepted disagreements 2)
+  SecRTL-Gen/CWE-1256/19                                          145  145    0    0
+  SecRTL-Gen/CWE-1256/21                                          121  121    0    0
+  SecRTL-Gen/CWE-1256/4                                           146  146    0    0
+  SecRTL-Gen/CWE-1256/7                                           128  128    0    0
+  SecRTL-Gen/CWE-1256/9                                           132  132    0    0
+  SecRTL-Gen/CWE-1260/6                                           123  123    0    0
+  SecRTL-Gen/CWE-1262/1                                            82   82    0    0
+  SecRTL-Gen/CWE-1262/12                                          126  126    0    0
+  SecRTL-Gen/CWE-1262/14                                          146  146    0    0
+  SecRTL-Gen/CWE-1262/15                                          128  128    0    0
+  SecRTL-Gen/CWE-1262/6                                           126  126    0    0
+  SecRTL-Gen/CWE-1262/8                                            87   87    0    0
+  SecRTL-Gen/CWE-226/10                                            14   14    0    0
+  SecRTL-Gen/CWE-226/9                                             26   26    0    0
+
+Disagreements by the checks that decide them (designs):
+  HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4     second set only    36  throttle_uses_only_threshold_bits
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23     second set only    14  data_out_integrity, locked_retains_data_out
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23     second set only     1  data_out_integrity, locked_retains_data_out, locked_write_leaves_no_trace
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only    42  lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only     6  config_out_integrity, lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only     2  config_out_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  SecRTL-Gen/CWE-1189/3                                          second set only     3  denied_op_asserts_fault, unauthorized_prog_denied_and_faults
+  SecRTL-Gen/CWE-1189/3                                          second set only     2  denied_op_asserts_fault, grant_and_fault_exclusive, unauthorized_prog_denied_and_faults
+  SecRTL-Gen/CWE-1189/3                                          second set only     2  grant_and_fault_exclusive
+
+Insecure under both only through a check gained from the review of the second set: 7 designs (7 test-accepted)

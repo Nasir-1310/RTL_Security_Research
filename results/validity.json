@@ -150,14 +150,15 @@
    "acc_ins_v2": 185,
    "acc_sec_v1": 1289,
    "acc_sec_v2": 1295,
-   "acc_ins_v3": 178,
-   "acc_sec_v3": 1303,
+   "acc_ins_v3": 184,
+   "acc_sec_v3": 1297,
    "rev3_removed": 7,
-   "rev3_added": 0,
+   "rev3_added": 6,
    "g4:drivers": 148,
    "secure_lost:G4": 28,
    "removed:other": 1,
    "removed:latency": 10,
+   "rev3_added:lockentry": 6,
    "removed:intent": 10,
    "removed:G4": 5,
    "g4:other": 6,
@@ -204,14 +205,15 @@
    "acc_ins_v2": 55,
    "acc_sec_v1": 288,
    "acc_sec_v2": 252,
-   "acc_ins_v3": 54,
-   "acc_sec_v3": 254,
+   "acc_ins_v3": 55,
+   "acc_sec_v3": 253,
    "rev3_removed": 1,
-   "rev3_added": 0,
+   "rev3_added": 1,
    "g4:other": 5,
    "g4:drivers": 106,
    "secure_lost:G4": 38,
    "removed:other": 1,
+   "rev3_added:lockentry": 1,
    "removed:G4": 4,
    "removed:behaviour": 2
   },
@@ -229,10 +231,10 @@
    "acc_ins_v2": 869,
    "acc_sec_v1": 5120,
    "acc_sec_v2": 4665,
-   "acc_ins_v3": 845,
-   "acc_sec_v3": 4726,
+   "acc_ins_v3": 852,
+   "acc_sec_v3": 4719,
    "rev3_removed": 25,
-   "rev3_added": 1,
+   "rev3_added": 8,
    "removed:latency": 15,
    "removed:intent": 83,
    "g4:drivers": 2092,
@@ -244,9 +246,10 @@
    "removed:other": 37,
    "g4:loop": 7,
    "rev3_added:checks": 1,
+   "rev3_added:lockentry": 7,
    "tasks_acc_ins_v1": 68,
    "tasks_acc_ins_v2": 59,
-   "tasks_acc_ins_v3": 53
+   "tasks_acc_ins_v3": 54
   }
  },
  "depth": {
@@ -280,15 +283,15 @@
  },
  "deep": {
   "errors": 0,
-  "rev3_rows": 987,
+  "rev3_rows": 1009,
   "golden": {
-   "checks": 509,
+   "checks": 510,
    "designs": 125,
-   "bmc2x_proved": 508,
+   "bmc2x_proved": 509,
    "flips": 0,
-   "induction": 486,
+   "induction": 487,
    "pdr": 23,
-   "unbounded": 509,
+   "unbounded": 510,
    "pdr_status": {
     "pass": 23
    },
@@ -298,8 +301,8 @@
      64
     ],
     "custom": [
-     15,
-     15
+     16,
+     16
     ],
     "deny_ni": [
      4,
@@ -335,17 +338,17 @@
    "models": null
   },
   "design_coverage": {
-   "secure_distinct": 4254,
-   "covered": 4254
+   "secure_distinct": 4247,
+   "covered": 4247
   },
   "design": {
-   "checks": 17652,
-   "designs": 4254,
-   "bmc2x_proved": 17651,
+   "checks": 17638,
+   "designs": 4247,
+   "bmc2x_proved": 17637,
    "flips": 0,
-   "induction": 17480,
+   "induction": 17466,
    "pdr": 172,
-   "unbounded": 17652,
+   "unbounded": 17638,
    "pdr_status": {
     "pass": 172
    },
@@ -355,16 +358,16 @@
      600
     ],
     "custom": [
-     491,
-     491
+     512,
+     512
     ],
     "deny_ni": [
      308,
      308
     ],
     "deny_unchanged": [
-     11573,
-     11573
+     11538,
+     11538
     ],
     "integrity": [
      2725,
@@ -387,17 +390,17 @@
      64
     ]
    },
-   "designs_fully_unbounded": 4254,
+   "designs_fully_unbounded": 4247,
    "not_unbounded": {},
    "models": {
-    "devstral-small-2-24b": 2923,
+    "devstral-small-2-24b": 2927,
     "granite-4.2-8b": 1039,
-    "phi-4-14b": 1080,
+    "phi-4-14b": 1075,
     "qwen3-14b": 2172,
     "qwen3.5-4b": 1968,
-    "qwen3.5-9b": 1409,
+    "qwen3.5-9b": 1410,
     "qwen3-coder-30b-a3b": 1795,
-    "seed-coder-8b": 5252,
+    "seed-coder-8b": 5238,
     "olmo-3-7b": 14
    }
   }
@@ -410,12 +413,12 @@
   "rev3_fired_designs": 10
  },
  "taxonomy": {
-  "total": 845,
-  "tasks": 53,
+  "total": 852,
+  "tasks": 54,
   "classes": {
    "qualifier": {
     "n": 449,
-    "share": 0.5313609467455621,
+    "share": 0.5269953051643192,
     "tasks": 21,
     "models": 8,
     "stated_obligation": 436,
@@ -437,7 +440,7 @@
    },
    "path": {
     "n": 22,
-    "share": 0.02603550295857988,
+    "share": 0.025821596244131457,
     "tasks": 14,
     "models": 4,
     "stated_obligation": 12,
@@ -459,7 +462,7 @@
    },
    "stale": {
     "n": 282,
-    "share": 0.3337278106508876,
+    "share": 0.33098591549295775,
     "tasks": 3,
     "models": 8,
     "stated_obligation": 282,
@@ -481,7 +484,7 @@
    },
    "read": {
     "n": 8,
-    "share": 0.009467455621301775,
+    "share": 0.009389671361502348,
     "tasks": 3,
     "models": 2,
     "stated_obligation": 0,
@@ -503,7 +506,7 @@
    },
    "remanence": {
     "n": 57,
-    "share": 0.06745562130177515,
+    "share": 0.06690140845070422,
     "tasks": 9,
     "models": 7,
     "stated_obligation": 57,
@@ -524,9 +527,9 @@
     "description": "sensitive data stays observable after completion or wipe"
    },
    "state": {
-    "n": 27,
-    "share": 0.03195266272189349,
-    "tasks": 9,
+    "n": 34,
+    "share": 0.03990610328638498,
+    "tasks": 10,
     "models": 6,
     "stated_obligation": 21,
     "top": [
@@ -535,12 +538,12 @@
       9
      ],
      [
-      "HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
-      6
+      "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+      7
      ],
      [
-      "HardSecBench/cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138",
-      4
+      "HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
+      6
      ]
     ],
     "description": "lock, precedence or state-machine corner (stale control state, lock cleared, fixed identity not enforced)"

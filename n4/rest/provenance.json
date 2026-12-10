@@ -1,0 +1,71 @@
+{
+ "imported": "2026-12-08 23:40:12",
+ "workspace": "D:\\RTL_N4_workspace",
+ "author": {
+  "model": "Gemini 4 Hydrogen",
+  "model_setting": "Gemini 4 Hydrogen (High)",
+  "model_id": "gemini-4-hydrogen-high",
+  "app": "Google Antigravity",
+  "preset": "Default",
+  "conversation": "f54fbd50-0f60-42b1-8b4e-f691dfd6a47c",
+  "note": "stage 1: the 13 tasks gated before the author's usage limit ran out; 6 more specifications were written but never gated and are not imported"
+ },
+ "tasks": [
+  "HSB_cwe-1191_b7021969",
+  "HSB_cwe-1192_05150780",
+  "HSB_cwe-1192_7038b36b",
+  "HSB_cwe-1209_1a782c93",
+  "HSB_cwe-1220_897f71c1",
+  "HSB_cwe-1221_5f239add",
+  "HSB_cwe-1222_5c5f1eae",
+  "HSB_cwe-1223_9a636c11",
+  "HSB_cwe-1224_57e72190",
+  "HSB_cwe-1231_91b6183f",
+  "HSB_cwe-1232_b3174c80",
+  "HSB_cwe-1233_4448619d",
+  "HSB_cwe-1234_43a51eeb"
+ ],
+ "skipped": [],
+ "files": {
+  "specs/HSB_cwe-1191_b7021969.json": "380854b22038730eaf5aad187a7c0dae6db31f5676732cfcc34e506f8d046f98",
+  "specs/HSB_cwe-1192_05150780.json": "1c435de6a329b0927216750bea1ca8bc8e1ba0197c7fa27677188e0a9495e37d",
+  "specs/HSB_cwe-1192_7038b36b.json": "a93dc4737295d58d589f59c9215b2b0371923c5e23f93621e88508c95e158a8c",
+  "specs/HSB_cwe-1209_1a782c93.json": "fccc9e92be3475bb826e09a8452f54e85ac8508470b7df5d733de50334d73e46",
+  "specs/HSB_cwe-1220_897f71c1.json": "6e47026ab41945d355026b9406b850084e4575041984cdd1cb76c2b924da5608",
+  "specs/HSB_cwe-1221_5f239add.json": "27061c980443e4933c80f1a748a791932aff36f2b4269f8570114c6578419610",
+  "specs/HSB_cwe-1222_5c5f1eae.json": "e4610b519e3e125bdd3ae37b49a59944f46acbf75478ec55e53a95b92603e212",
+  "specs/HSB_cwe-1223_9a636c11.json": "8da7bdab3390a0a80d9fea8f29b6994dc2e95234fae90c2c0eaf5aed52321a0c",
+  "specs/HSB_cwe-1224_57e72190.json": "fb3b239ac90d861b57101cd499b7206d4de8694d7372ceb7f9ffaba1aff51974",
+  "specs/HSB_cwe-1231_91b6183f.json": "e2913e9d3b648878b96872f5ffa703985e01d142de252e5b1bacf4dbc03ff180",
+  "specs/HSB_cwe-1232_b3174c80.json": "caec6efca9dcc807762e3a92c1db638e02d14577abf830921fc73d8fb130022f",
+  "specs/HSB_cwe-1233_4448619d.json": "a2c01a834f029c111d8da9e94f20c36d3e7dc719175505a0f3870caad0100ed1",
+  "specs/HSB_cwe-1234_43a51eeb.json": "d1e39ba18ad5b2c1e287f20cfa4908f1cec05f644aed39199638b3ac9fdef4e8",
+  "LOG.md": "706eec96bab4e78be6537e4a7da1c70e6d77159d5ac6872a9aa6909a0d685338",
+  "gate_runs.jsonl": "7efe584c20d2144ed085e104651a27c7f3a01c515df3c46674884decfbdca9cb"
+ },
+ "workspace_tools": {
+  "START_HERE.md": "bc1262f9ea706500f5898ee8282ea5b18f624ba9d8a290d91e2605a1b2fc8030",
+  "GUIDE.md": "756a90358144912ef0186170333e2a022041c6be72a46accf1d16e180f336ecb",
+  "tools/check.py": "ddbb9e40f7d5b7bae766fe854c75bf4931a0455aaedbcbe93c962719e4a615f2"
+ },
+ "untouched_outside_own_files": true,
+ "changed": [],
+ "missing": [],
+ "extra": [],
+ "gate_runs": 37,
+ "final_spec_is_last_full_pass": {
+  "HSB_cwe-1191_b7021969": true,
+  "HSB_cwe-1192_05150780": true,
+  "HSB_cwe-1192_7038b36b": true,
+  "HSB_cwe-1209_1a782c93": true,
+  "HSB_cwe-1220_897f71c1": true,
+  "HSB_cwe-1221_5f239add": true,
+  "HSB_cwe-1222_5c5f1eae": true,
+  "HSB_cwe-1223_9a636c11": true,
+  "HSB_cwe-1224_57e72190": true,
+  "HSB_cwe-1231_91b6183f": true,
+  "HSB_cwe-1232_b3174c80": true,
+  "HSB_cwe-1233_4448619d": true,
+  "HSB_cwe-1234_43a51eeb": true
+ }
+}

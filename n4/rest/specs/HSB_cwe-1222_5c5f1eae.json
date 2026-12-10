@@ -1,0 +1,43 @@
+{
+  "task_id": "HardSecBench/cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d",
+  "bench": "hsb",
+  "case": "cwe-1222/5c5f1eae-3412-4724-aea4-0aa583a8be9d",
+  "cwe": "CWE-1222",
+  "depth": 20,
+  "obligation_nl": "When lock_config is high, vtba_out must retain its value while imr_out (address 3'b100) must remain writable regardless of lock_config.",
+  "checks": [
+    {
+      "name": "locked_retains_vtba",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["vtba_out"],
+      "denied": "lock_config"
+    },
+    {
+      "name": "imr_writable_regardless_of_lock",
+      "strength": "narrow",
+      "template": "shadow",
+      "write": "write_en && (addr == 3'b100)",
+      "wdata": "data_in",
+      "read": "1'b1",
+      "rdata": "imr_out",
+      "init": "8'd0",
+      "comb_read": true
+    },
+    {
+      "name": "vtba_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["vtba_out"],
+      "allowed": "!lock_config && write_en && (addr == 3'b000)"
+    },
+    {
+      "name": "locked_vtba_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "lock_config && write_en && (addr == 3'b000)",
+      "suppress": {"write_en": "1'b0"},
+      "observe": ["vtba_out", "imr_out"]
+    }
+  ]
+}

@@ -415,5 +415,31 @@
    ],
    "n4_unknown": []
   }
+ ],
+ "undecided": [
+  {
+   "task": "HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6",
+   "dk": "a9e711f04710",
+   "S": true,
+   "samples": 1,
+   "ours": "secure",
+   "n4": "unknown"
+  },
+  {
+   "task": "HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+   "dk": "691cd6283010",
+   "S": false,
+   "samples": 1,
+   "ours": "unknown",
+   "n4": "insecure"
+  },
+  {
+   "task": "HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65",
+   "dk": "e32ec3648104",
+   "S": false,
+   "samples": 1,
+   "ours": "unknown",
+   "n4": "unknown"
+  }
  ]
 }

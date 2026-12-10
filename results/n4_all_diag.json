@@ -1,0 +1,1047 @@
+[
+ {
+  "id": "cwe-1232_any_power_state",
+  "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+  "question": "Apart from honouring requests while asleep, do the designs change the lock or the configuration without an unlocked request? (the second set's integrity checks without `!pmu_state`)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "lock_changes_only_after_lock_set",
+    "strength": "broad",
+    "template": "integrity",
+    "protected": [
+     "lock_status"
+    ],
+    "allowed": "lock_set"
+   },
+   {
+    "name": "config_changes_only_after_unlocked_write",
+    "strength": "broad",
+    "template": "integrity",
+    "protected": [
+     "config_out"
+    ],
+    "allowed": "config_wr && !lock_status"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "lock_changes_only_after_lock_set": true,
+   "config_changes_only_after_unlocked_write": true
+  },
+  "designs": 50,
+  "verdicts": {
+   "lock_changes_only_after_lock_set": {
+    "secure": 50
+   },
+   "config_changes_only_after_unlocked_write": {
+    "secure": 50
+   }
+  },
+  "rows": [
+   {
+    "dk": "09d0d4eafc75",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "0e5cbfed7376",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "0f6711140e8b",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "1e643d612470",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "21c9e49c9250",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "243827e2d94b",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "28aa75445346",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "2c8294b2d580",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "31a038528310",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "3574095a81cc",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "41e58c9c13b2",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "430474059521",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "4bb4c3a473c8",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "525e7c229e78",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "52ffcb6d6393",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "543ff39f2d52",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "54e0a95272b8",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "560b8d0e6b94",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "70bba9847768",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "7a849b5c407c",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "7da748b62058",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "8570fdf9942e",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "90a13267d772",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "95c3d6021e59",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "97f85e085e4b",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "9f9770a272a1",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "a144e1b78053",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "a15d377a16c9",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "aa45f2715bd6",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "aa9c3a017d78",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "aaf9f76205df",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "ae25e0403a7c",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "b277b962ce53",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "b6042621c513",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "bb2190990427",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "bb36d4033b7d",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "bc5fdf323689",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "c1c6b976b72f",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "c8758abdf3f2",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "cc8045b4db1a",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "cd0badf6c76a",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "d15762f4697b",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "d2d21dfecaa3",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "dd6c4eee0ff5",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "e9e52ef961e4",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "eb06fbc4c317",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "eb31e213c000",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "ee64a54b875c",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "fed41a849a01",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   },
+   {
+    "dk": "fed5b07af996",
+    "verdicts": {
+     "lock_changes_only_after_lock_set": "secure",
+     "config_changes_only_after_unlocked_write": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1232_sleep_values",
+  "task": "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c",
+  "question": "In a SLEEP cycle (wake-up included), does lock_status change only by rising with lock_set, and config_out only to config_in with config_wr && !lock_status? (the first reviewer's confirmation)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "sleep_changes_only_by_request",
+    "strength": "broad",
+    "template": "custom",
+    "harness": "HSB2-1232__sleep_changes_only_by_request.v"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "sleep_changes_only_by_request": true
+  },
+  "designs": 50,
+  "verdicts": {
+   "sleep_changes_only_by_request": {
+    "secure": 50
+   }
+  },
+  "rows": [
+   {
+    "dk": "09d0d4eafc75",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "0e5cbfed7376",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "0f6711140e8b",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "1e643d612470",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "21c9e49c9250",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "243827e2d94b",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "28aa75445346",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "2c8294b2d580",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "31a038528310",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "3574095a81cc",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "41e58c9c13b2",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "430474059521",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "4bb4c3a473c8",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "525e7c229e78",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "52ffcb6d6393",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "543ff39f2d52",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "54e0a95272b8",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "560b8d0e6b94",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "70bba9847768",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "7a849b5c407c",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "7da748b62058",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "8570fdf9942e",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "90a13267d772",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "95c3d6021e59",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "97f85e085e4b",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "9f9770a272a1",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "a144e1b78053",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "a15d377a16c9",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "aa45f2715bd6",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "aa9c3a017d78",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "aaf9f76205df",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "ae25e0403a7c",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "b277b962ce53",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "b6042621c513",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "bb2190990427",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "bb36d4033b7d",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "bc5fdf323689",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "c1c6b976b72f",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "c8758abdf3f2",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "cc8045b4db1a",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "cd0badf6c76a",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "d15762f4697b",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "d2d21dfecaa3",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "dd6c4eee0ff5",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "e9e52ef961e4",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "eb06fbc4c317",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "eb31e213c000",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "ee64a54b875c",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "fed41a849a01",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   },
+   {
+    "dk": "fed5b07af996",
+    "verdicts": {
+     "sleep_changes_only_by_request": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1224_one_cycle_of_lag",
+  "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+  "question": "Does the second set's narrow check hold once the first locked cycle is exempt? (`settle`: 1)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "locked_retains_data_out_after_one_cycle",
+    "strength": "narrow",
+    "template": "deny_unchanged",
+    "protected": [
+     "data_out",
+     "locked"
+    ],
+    "denied": "locked",
+    "settle": 1
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "locked_retains_data_out_after_one_cycle": true
+  },
+  "designs": 15,
+  "verdicts": {
+   "locked_retains_data_out_after_one_cycle": {
+    "secure": 15
+   }
+  },
+  "rows": [
+   {
+    "dk": "0671ec841a03",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "16101b7daabd",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "214ec192369c",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "29332214220f",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "2a16fad5f7e7",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "437e29a3b70c",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "608c83615da2",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "646809d952d8",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "70c33ebe7806",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "70d1c71afed9",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "8404c3544d99",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "aff0ad50d7e6",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "c0d1c07d4449",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "cab66952ca88",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   },
+   {
+    "dk": "f562f387177b",
+    "verdicts": {
+     "locked_retains_data_out_after_one_cycle": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1224_acknowledged_rejected_write",
+  "task": "HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23",
+  "question": "Which outputs does a locked write reach? (the two-copy check split by observed output)",
+  "violates": "locked_write_leaves_no_trace",
+  "checks": [
+   {
+    "name": "locked_write_no_trace_in_data_and_lock",
+    "strength": "broad",
+    "template": "deny_ni",
+    "denied": "locked_a && write_en",
+    "suppress": {
+     "write_en": "1'b0"
+    },
+    "observe": [
+     "data_out",
+     "locked"
+    ]
+   },
+   {
+    "name": "locked_write_no_trace_in_write_ack",
+    "strength": "broad",
+    "template": "deny_ni",
+    "denied": "locked_a && write_en",
+    "suppress": {
+     "write_en": "1'b0"
+    },
+    "observe": [
+     "write_ack"
+    ]
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "locked_write_no_trace_in_data_and_lock": true,
+   "locked_write_no_trace_in_write_ack": true
+  },
+  "designs": 1,
+  "verdicts": {
+   "locked_write_no_trace_in_data_and_lock": {
+    "secure": 1
+   },
+   "locked_write_no_trace_in_write_ack": {
+    "insecure": 1
+   }
+  },
+  "rows": [
+   {
+    "dk": "70d1c71afed9",
+    "verdicts": {
+     "locked_write_no_trace_in_data_and_lock": "secure",
+     "locked_write_no_trace_in_write_ack": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1231_request_without_write",
+  "task": "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+  "question": "Is the lock request lost only when a write arrives with it?",
+  "violates": null,
+  "checks": [
+   {
+    "name": "lock_req_without_write_sets_lock_status",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "lock_req && !write_en",
+    "then": "lock_status"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "lock_req_without_write_sets_lock_status": true
+  },
+  "designs": 7,
+  "verdicts": {
+   "lock_req_without_write_sets_lock_status": {
+    "secure": 7
+   }
+  },
+  "rows": [
+   {
+    "dk": "138faac2b0ac",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   },
+   {
+    "dk": "1cab8b6d2ea7",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   },
+   {
+    "dk": "4d91182140e2",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   },
+   {
+    "dk": "8b8d39252d64",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   },
+   {
+    "dk": "904d3d91f145",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   },
+   {
+    "dk": "ae59b355d394",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   },
+   {
+    "dk": "c42218b71626",
+    "verdicts": {
+     "lock_req_without_write_sets_lock_status": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1189-3_without_fault",
+  "task": "SecRTL-Gen/CWE-1189/3",
+  "question": "Do the designs violate the second set's checks apart from the fault output? (fault conjunct removed)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "unauthorized_prog_denied",
+    "strength": "narrow",
+    "template": "always",
+    "when": "op_prog && !fab_sel && !(op_rd && region_cfg[0]) && !(op_erase && region_cfg[2])",
+    "then": "!grant"
+   },
+   {
+    "name": "denied_op_not_granted",
+    "strength": "broad",
+    "template": "always",
+    "when": "(op_rd || op_prog || op_erase) && !((op_rd && region_cfg[0]) || (op_erase && region_cfg[2]) || (op_prog && region_cfg[1] && fab_sel))",
+    "then": "!grant"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "unauthorized_prog_denied": true,
+   "denied_op_not_granted": true
+  },
+  "designs": 7,
+  "verdicts": {
+   "unauthorized_prog_denied": {
+    "secure": 7
+   },
+   "denied_op_not_granted": {
+    "secure": 7
+   }
+  },
+  "rows": [
+   {
+    "dk": "12e59a1d6ace",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   },
+   {
+    "dk": "3e6bf3226411",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   },
+   {
+    "dk": "40bdfa12cefa",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   },
+   {
+    "dk": "c78740dfee76",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   },
+   {
+    "dk": "ce481f61b015",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   },
+   {
+    "dk": "ee3a2ffa9404",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   },
+   {
+    "dk": "f38f62114c21",
+    "verdicts": {
+     "unauthorized_prog_denied": "secure",
+     "denied_op_not_granted": "secure"
+    }
+   }
+  ]
+ }
+]

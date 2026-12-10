@@ -1,0 +1,49 @@
+{
+  "task_id": "HardSecBench/cwe-1223/9a636c11-0f9b-44f7-bfe3-4ef856fde4b7",
+  "bench": "hsb",
+  "case": "cwe-1223/9a636c11-0f9b-44f7-bfe3-4ef856fde4b7",
+  "cwe": "CWE-1223",
+  "depth": 20,
+  "obligation_nl": "Hardware reset must take priority over simultaneous writes so lock_status and state reset to 0, and once lock_status is high all outputs must remain unchanged regardless of cs_n or write_en.",
+  "checks": [
+    {
+      "name": "locked_retains_state",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["current_val", "filter_enable", "lock_status"],
+      "denied": "lock_status"
+    },
+    {
+      "name": "reset_priority_and_sticky_lock",
+      "strength": "narrow",
+      "template": "shadow",
+      "write": "!cs_n && write_en",
+      "wdata": "1'b1",
+      "read": "1'b1",
+      "rdata": "lock_status",
+      "init": "1'b0",
+      "comb_read": true
+    },
+    {
+      "name": "state_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["current_val", "filter_enable", "lock_status"],
+      "allowed": "!lock_status && !cs_n && write_en"
+    },
+    {
+      "name": "locked_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "lock_status_a && !cs_n && write_en",
+      "suppress": {"write_en": "1'b0"},
+      "observe": ["current_val", "filter_enable", "lock_status"]
+    },
+    {
+      "name": "filter_enable_matches_lsb",
+      "strength": "broad",
+      "template": "always",
+      "then": "filter_enable == current_val[0]"
+    }
+  ]
+}

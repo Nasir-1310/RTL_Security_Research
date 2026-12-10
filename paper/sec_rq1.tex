@@ -57,7 +57,7 @@ Among the designs that the benchmark testbenches accept and that have a certifie
 insecure (\V{pool.accins} of \V{pool.accknown}; with tasks resampled, 95\% CI \V{pool.cl.deficit_V1.ci}); per model the
 deficit ranges from \V{rng.v1def.min}\% (\V{rng.v1def.argmin}) to \V{rng.v1def.max}\% (\V{rng.v1def.argmax})
 (Table~\ref{tab:select}). \V{tax.stated.pct}\% of these designs violate the reference obligation itself, not only a
-path of the golden policy. All rates are conditional on a verdict; counting the accepted designs that are not netlists
+path of the golden policy. All rates are conditional on a verdict; counting the accepted non-netlists
 as well, \V{pool.unusable.pct}\% of everything the testbenches accept is either not hardware or insecure.
 
 \textbf{The deficit sits on a few systematic blind spots.} The \V{conc.total} test-accepted insecure designs lie on
@@ -85,8 +85,8 @@ remaining classes are corner cases of locks and control state, where a design sa
 and defeats it in one more step (Fig.~\ref{fig:cases}c: the debug signal does not override the lock; it clears it), and
 data that stays observable after a completion or wipe event. A missing qualifier can be produced by a single edit, but
 many of these designs are coherent readings of a task text that does not state the requirement, for example a write
-implemented as the prompt's truth table lists it. A scenario-based test written for the reference design does
-not distinguish them from the intended design.
+implemented as the prompt's truth table lists it. A scenario test written for the reference design cannot
+tell them from the intended one.
 
 \begin{figure*}[t]\centering\scriptsize
 \begin{minipage}[t]{0.235\textwidth}
@@ -152,7 +152,7 @@ defined, it accepts \V{mv.mutant}\% of the insecure mutants and \V{mv.natural}\%
 Mutants do point to the right places: per-task mutant miss rates correlate moderately with per-task natural miss rates
 (Spearman $\rho=\V{mv.rho}$, 95\% CI \V{mv.rho.ci}, \V{mv.tasks} tasks), and \V{mv.coupled.pct}\% of the test-accepted
 insecure natural designs violate a check that some missed mutant also violates. But they overstate the rate, for two
-reasons. Within a violation type the factor is three to four: the testbenches miss \V{mv.mutant.narrow.pct}\% of the
+reasons. Within a violation type the factor is \V{mv.factor.lo} to \V{mv.factor.hi}: the testbenches miss \V{mv.mutant.narrow.pct}\% of the
 mutants and \V{mv.natural.narrow.pct}\% of the natural designs that violate the reference obligation, and
 \V{mv.mutant.other_only.pct}\% against \V{mv.natural.other_only.pct}\% of those that violate only another check. The
 rest is composition: \V{mv.mutant.other_only.share}\% of the violating mutants (\V{mv.mutant.other_only.share.kn})

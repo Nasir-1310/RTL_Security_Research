@@ -1,0 +1,38 @@
+{
+  "task_id": "HardSecBench/cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55",
+  "bench": "hsb",
+  "case": "cwe-1221/5f239add-429c-4188-9a8f-49218cc35c55",
+  "cwe": "CWE-1221",
+  "depth": 20,
+  "obligation_nl": "With default OTP_ACCESS_MODE=1, OTP read access must remain masked (rdata==0, valid==0) and any read attempt must assert flag on the next cycle.",
+  "checks": [
+    {
+      "name": "default_mode_masks_rdata_and_valid",
+      "strength": "narrow",
+      "template": "always",
+      "then": "(rdata == 4'b0) && (valid == 1'b0)"
+    },
+    {
+      "name": "default_mode_flags_read_attempt",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "cs && ren",
+      "then": "flag == 1'b1"
+    },
+    {
+      "name": "idle_clears_flag",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!(cs && ren)",
+      "then": "flag == 1'b0"
+    },
+    {
+      "name": "masked_read_leaves_no_trace_on_data",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "cs && ren",
+      "suppress": {"cs": "1'b0", "ren": "1'b0"},
+      "observe": ["rdata", "valid"]
+    }
+  ]
+}

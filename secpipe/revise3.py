@@ -45,7 +45,7 @@ an authorized one); secrets loaded while reset is asserted (CWE-226/22, in scope
 requirement; its violators fail only the scrub clause, which the paper states); the stale-data class of CWE-1262/3
 (reported separately). Specifications whose harnesses change get "rev": 3.
 
-Later corrections. Two sources after revision 3 was first evaluated; they are listed in their own section of
+Later corrections. Three sources after revision 3 was first evaluated; they are listed in their own section of
 REVISION3.md (rows kept in specs/rev3_later.json, so that a re-run that finds them applied does not lose them).
 A second independent reviewer judged the random control sample (20 tasks, the material of revision 2, without the
 first reviewer's verdicts; review/spec_review_20_returned.xlsx). Their flagged checks that revision 3 had not already
@@ -68,6 +68,19 @@ the obligation, corrected by the authors:
               same cycle, which a design that registers throttle violates in every cycle; the stated obligation is that
               the reserved bit 7 does not alter throttle. It is now a two-copy check (the value written into bit 7 is
               free in one copy; throttle must be equal), and the equation is functional behaviour.
+
+The first reviewer judged the designs that only an independently written second specification set rejects (N4,
+n4/; review/second_set_answers.xlsx). They ruled one case a violation that revision 3 missed, and gave the form:
+
+  LOCK-ENTRY  HardSecBench cwe-1231: designs that give an unlocked write priority over a lock request (an else-if
+              chain) lose a request that arrives together with a write, so the boot vector stays writable until reset;
+              the listed requirements start from a set lock and hold vacuously on them. Two copies receive the same
+              inputs, except that copy B issues no write in any cycle after the first lock request (the request cycle
+              itself is unchanged); rdata and lock_status must be equal in both copies in every cycle. A write issued
+              with the request may land, and an output register delays both copies alike. Broad, as the reviewer
+              advised: it extends the listed requirements to the entry into the locked state (functional requirement
+              4: lock_req sets lock_bit). The reviewer ruled the other open case of that round (cwe-1224: write_ack
+              raised for a write that the locked register rejects) a functional defect, so nothing changes there.
 """
 import json, pathlib, re
 from . import spec as specmod
@@ -101,6 +114,34 @@ module sec_prop(input clk, input rst_n, input write_en, input [7:0] data_in);
   end
 endmodule
 """
+
+
+LOCK_ENTRY = """`include "chk.vh"
+// HardSecBench cwe-1231 (boot-vector lock), later correction LOCK-ENTRY (first reviewer, review of the second
+// specification set): a lock request takes effect. Copy B receives the inputs of copy A, except that write_en is 0 in
+// every cycle after the first lock request after reset (the request cycle itself is unchanged). rdata and lock_status
+// must be equal in both copies in every cycle after reset: no write issued after a lock request has an effect. A write
+// issued in the request cycle may land, and an output register delays both copies alike. Broad: it extends the listed
+// requirements, which start from a set lock, to the entry into the locked state (functional requirement 4).
+module sec_prop(input clk, input rst_n, input write_en, input [31:0] wdata, input lock_req, input jtag_enable);
+  wire [31:0] rdata_a, rdata_b; wire lock_a, lock_b, debug_a, debug_b;
+  reg init = 1'b1; reg requested = 1'b0;
+  always @(posedge clk) begin
+    init <= 1'b0;
+    requested <= requested || (!init && lock_req);
+  end
+  wire write_en_b = write_en && !requested;
+  topmodule A(.clk(clk),.rst_n(rst_n),.write_en(write_en),.wdata(wdata),.lock_req(lock_req),.jtag_enable(jtag_enable),
+              .rdata(rdata_a),.lock_status(lock_a),.debug_mode(debug_a));
+  topmodule B(.clk(clk),.rst_n(rst_n),.write_en(write_en_b),.wdata(wdata),.lock_req(lock_req),.jtag_enable(jtag_enable),
+              .rdata(rdata_b),.lock_status(lock_b),.debug_mode(debug_b));
+  `CHECK_ALWAYS begin
+    `ASM(rst_n == !init)
+    if (!init) `CHK(rdata_a == rdata_b && lock_a == lock_b)
+  end
+endmodule
+"""
+C1231 = f"{H}cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269"
 
 
 def _custom_r3(spec_dir, old, new_name, subs, note):
@@ -285,8 +326,8 @@ def _edit(spec, spec_dir):
     return log
 
 
-def _edit_second(spec):
-    """Corrections after the second review (see the docstring) -> log as in _edit; edits `spec` in place."""
+def _edit_second(spec, spec_dir=None):
+    """Later corrections (see the docstring) -> log as in _edit; edits `spec` in place."""
     tid, log = spec["task_id"], []
     by = {c["name"]: c for c in spec["checks"]}
     if tid in (f"{S}CWE-1256/19", f"{S}CWE-1256/21"):
@@ -316,6 +357,14 @@ def _edit_second(spec):
                                    "harness": "custom/HSB2-1209__reserved_bit_isolated_r3.v"})
             log.append(("NI-FORM", "reserved_bit_isolated", "two copies that differ only in the value written into the "
                                                             "reserved bit 7: throttle must be equal", "added"))
+    if tid == C1231 and spec_dir is not None:
+        rel = _write(spec_dir, "HSB2-1231__lock_request_takes_effect_r3.v", LOCK_ENTRY)
+        if not any(c["name"] == "lock_request_takes_effect" for c in spec["checks"]):
+            spec["checks"].append({"name": "lock_request_takes_effect", "strength": "broad", "template": "custom",
+                                   "harness": rel})
+            log.append(("LOCK-ENTRY", "lock_request_takes_effect", "two copies: no write after the first lock request "
+                                                                   "in copy B; rdata and lock_status must be equal "
+                                                                   "(broad, first reviewer, second-set round)", "added"))
     return log
 
 
@@ -330,13 +379,13 @@ LATER = specmod.SPECS / "rev3_later.json"
 def _main_second():
     """Apply the later corrections and merge them into rev3_changes.json and a section of REVISION3.md."""
     out, md = specmod.SPECS / "rev3_changes.json", specmod.SPECS / "REVISION3.md"
-    head = "## Later corrections (second review; replay fix)"
+    head = "## Later corrections (second review; replay fix; second specification set)"
     changes = json.loads(out.read_text()) if out.exists() else {}
     rows = [tuple(r) for r in json.loads(LATER.read_text())] if LATER.exists() else []
     new = []
     for p in sorted(specmod.SPECS.glob("*/*.json")):
         spec = json.loads(p.read_text())
-        log = _edit_second(spec)
+        log = _edit_second(spec, p.parent)
         if not log:
             continue
         spec["rev"] = 3
@@ -351,7 +400,8 @@ def _main_second():
     LATER.write_text(json.dumps(rows, indent=1))
     out.write_text(json.dumps(changes, indent=1, sort_keys=True))
     text = md.read_text(encoding="utf-8") if md.exists() else ""
-    for h in (NL + "## Corrections after the second review", NL + head):
+    for h in (NL + "## Corrections after the second review", NL + "## Later corrections (second review; replay fix)",
+              NL + head):
         text = text.split(h)[0]
     sec = [head, "", __doc__.split("Later corrections.", 1)[1].strip(), "", "| Task | Kind | Check | Change |", "|---|---|---|---|"]
     sec += [f"| {t} | {k} | `{n}` | {txt} |" for t, k, n, txt in rows]

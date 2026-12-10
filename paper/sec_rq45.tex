@@ -10,13 +10,13 @@ transfer to designs that played no part in the mining, and to other generators.
 \textbf{Mining.} From the base samples 16--31 of the two Qwen3 models we took the designs that the benchmark testbenches
 accept and the oracle certifies insecure, at most eight per task and model, and kept one witness per violated check:
 \V{wit.n} witness tests on \V{wit.tasks} tasks. The amplified testbench $V_{\mathrm{TB}}{+}k$ accepts a design when the benchmark
-testbenches accept it and none of the first $k$ witness tests of its task fails. We measure it on designs that played
-no part in the mining: samples 0--15 of the two mining models, and all samples of the other six models.
+testbenches accept it and none of the first $k$ witness tests of its task fails. We measure it on designs not used
+in mining: samples 0--15 of the two mining models and every sample of the other six.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_amp.pdf}
 \caption{Insecure share among designs accepted by the benchmark testbenches plus $k$ witness tests per task, on
-held-out samples of the two mining models and on the six other models. Shaded: 95\% bootstrap intervals.}\label{fig:amp}
+held-out samples of the two mining models and on the six other models. Shaded: 95\% CIs.}\label{fig:amp}
 \end{figure}
 
 \textbf{A few witnesses remove most of the deficit, and they transfer.} On held-out samples of the mining models, the
@@ -42,7 +42,7 @@ insecure designs that the testbenches reject, but on only \V{mon.accins.pct}\% o
 that contributed no witness, the monitors reject \V{mon.transfer.m.insrej}\% (CI \V{mon.transfer.m.insrej.ci}) of
 the test-accepted insecure designs and lower the insecure share among accepted designs from
 \V{mon.transfer.tb.def}\% to \V{mon.transfer.m.def}\%; eight witness tests reject \V{mon.transfer.w8.insrej}\%. The
-benchmark stimuli rarely drive an accepted insecure design into the violating scenario, and that scenario is what a
+benchmark stimuli rarely drive an accepted insecure design into the violating scenario, which is what a
 witness test adds.
 
 \textbf{Consistency.} A design that satisfies a property for all inputs cannot fail a witness test of that property, so
@@ -91,8 +91,8 @@ spots: valid testbenches accept \V{self.valid.benchrej.rng}\% of the insecure de
 rejects. Without a golden design or an oracle, a flow cannot tell the two kinds apart.
 
 \textbf{The weakness is not a shared misreading.} If design and test shared a misreading of the policy, a model's
-testbenches would accept its own insecure designs more readily than another model's testbenches accept them. For
-every pair of authors we estimate this interaction on false acceptance, in which the strictness of an author and the
-difficulty of a design population cancel. \V{self.sentence} The designs of the other models fare no better
-(Table~\ref{tab:self}): on them the same testbenches leave \V{self.all.others.deficit.rng}\% insecure designs among
-those they accept.
+testbenches would accept its own insecure designs more readily than another model's testbenches do. For
+every pair of authors we estimate this interaction on false acceptance, in which an author's strictness and a
+design population's difficulty cancel. \V{self.sentence} The designs of the other models fare no better
+(Table~\ref{tab:self}): on them the same testbenches leave \V{self.all.others.deficit.rng}\% of the
+accepted designs insecure.

@@ -4,25 +4,25 @@ Qwen3-14B              F  2597 non-synth   2.9% | accepted  1005 (non-synth   35
 Qwen3.5-9B             F  2105 non-synth  13.9% | accepted   568 (non-synth  105) | accepted insecure v1  126 -> v2  108 -> v3  102 (-6 +0) | deficit 22.6% -> 23.5% | g4:drivers 274, g4:other 19, removed:G4 3, removed:NI-window 5, removed:behaviour 3, removed:intent 2, removed:latency 1, removed:other 4, secure_lost:G4 91
 Qwen3.5-4B             F  1459 non-synth  15.9% | accepted   605 (non-synth   86) | accepted insecure v1  117 -> v2  105 -> v3   98 (-8 +1) | deficit 20.1% -> 20.3% | g4:drivers 219, g4:loop 4, g4:other 9, removed:G4 6, removed:NI-window 2, removed:behaviour 2, removed:latency 1, removed:other 1, rev3_added:checks 1, secure_lost:G4 58
 Devstral-Small-2-24B   F  2199 non-synth  30.6% | accepted  1029 (non-synth  282) | accepted insecure v1  116 -> v2   95 -> v3   94 (-1 +0) | deficit 11.6% -> 12.7% | g4:drivers 649, g4:other 23, removed:G4 9, removed:NI-window 3, removed:behaviour 1, removed:intent 7, removed:latency 1, secure_lost:G4 248
-Seed-Coder-8B          F  2480 non-synth   6.3% | accepted  1549 (non-synth   68) | accepted insecure v1  225 -> v2  185 -> v3  178 (-7 +0) | deficit 14.9% -> 12.5% | g4:drivers 148, g4:loop 3, g4:other 6, removed:G4 5, removed:NI-window 12, removed:behaviour 2, removed:intent 10, removed:latency 10, removed:other 1, secure_lost:G4 28
+Seed-Coder-8B          F  2480 non-synth   6.3% | accepted  1549 (non-synth   68) | accepted insecure v1  225 -> v2  185 -> v3  184 (-7 +6) | deficit 14.9% -> 12.5% | g4:drivers 148, g4:loop 3, g4:other 6, removed:G4 5, removed:NI-window 12, removed:behaviour 2, removed:intent 10, removed:latency 10, removed:other 1, rev3_added:lockentry 6, secure_lost:G4 28
 Granite-4.2-8B         F   987 non-synth  37.6% | accepted   488 (non-synth  132) | accepted insecure v1  134 -> v2  111 -> v3  110 (-1 +0) | deficit 28.1% -> 31.7% | g4:drivers 366, g4:other 5, removed:G4 15, removed:intent 2, removed:other 6, secure_lost:G4 106
-Phi-4-14B              F   706 non-synth  15.7% | accepted   367 (non-synth   58) | accepted insecure v1   62 -> v2   55 -> v3   54 (-1 +0) | deficit 17.7% -> 17.9% | g4:drivers 106, g4:other 5, removed:G4 4, removed:behaviour 2, removed:other 1, secure_lost:G4 38
-total: F 15230, F_nonsynth 2176, acc 6461, acc_ins_v1 1168, acc_ins_v2 869, acc_ins_v3 845, acc_nonsynth 889, acc_sec_v1 5120, acc_sec_v2 4665, acc_sec_v3 4726, g4:drivers 2092, g4:loop 7, g4:other 77, rej_ins_v1 7272, rej_ins_v2 7206, rej_sec_v1 1147, rej_sec_v1_nonsynth 831, rej_sec_v2 216, removed:G4 49, removed:NI-window 103, removed:behaviour 12, removed:intent 83, removed:latency 15, removed:other 37, rev3_added 1, rev3_added:checks 1, rev3_removed 25, secure_lost:G4 668, tasks_acc_ins_v1 68, tasks_acc_ins_v2 59, tasks_acc_ins_v3 53
+Phi-4-14B              F   706 non-synth  15.7% | accepted   367 (non-synth   58) | accepted insecure v1   62 -> v2   55 -> v3   55 (-1 +1) | deficit 17.7% -> 17.9% | g4:drivers 106, g4:other 5, removed:G4 4, removed:behaviour 2, removed:other 1, rev3_added:lockentry 1, secure_lost:G4 38
+total: F 15230, F_nonsynth 2176, acc 6461, acc_ins_v1 1168, acc_ins_v2 869, acc_ins_v3 852, acc_nonsynth 889, acc_sec_v1 5120, acc_sec_v2 4665, acc_sec_v3 4719, g4:drivers 2092, g4:loop 7, g4:other 77, rej_ins_v1 7272, rej_ins_v2 7206, rej_sec_v1 1147, rej_sec_v1_nonsynth 831, rej_sec_v2 216, removed:G4 49, removed:NI-window 103, removed:behaviour 12, removed:intent 83, removed:latency 15, removed:other 37, rev3_added 8, rev3_added:checks 1, rev3_added:lockentry 7, rev3_removed 25, secure_lost:G4 668, tasks_acc_ins_v1 68, tasks_acc_ins_v2 59, tasks_acc_ins_v3 54
 
 == bound adequacy
 minimal counterexample depth: 5693 violated checks of 1999 designs; max 7; <= 1: 0.2%, <= 2: 9.7%, <= 3: 74.4%, <= 4: 97.2%, <= 5: 99.4%, <= 6: 99.9%, <= 7: 100.0%; oracle bounds {20: 5687, 30: 2, 12: 4}
-deep/golden: 509 checks of 125 designs; twice the bound still proves 508 (violations found: 0); unbounded: induction 486, PDR 23 -> 100.0% of checks, 125/125 designs with every check unbounded; PDR outcomes {'pass': 23}
-deep/design coverage: 4254 of 4254 distinct certified-secure functional base designs
-deep/design: 17652 checks of 4254 designs; twice the bound still proves 17651 (violations found: 0); unbounded: induction 17480, PDR 172 -> 100.0% of checks, 4254/4254 designs with every check unbounded; PDR outcomes {'pass': 172}
+deep/golden: 510 checks of 125 designs; twice the bound still proves 509 (violations found: 0); unbounded: induction 487, PDR 23 -> 100.0% of checks, 125/125 designs with every check unbounded; PDR outcomes {'pass': 23}
+deep/design coverage: 4247 of 4247 distinct certified-secure functional base designs
+deep/design: 17638 checks of 4247 designs; twice the bound still proves 17637 (violations found: 0); unbounded: induction 17466, PDR 172 -> 100.0% of checks, 4247/4247 designs with every check unbounded; PDR outcomes {'pass': 172}
 
 witness consistency, revision 2: 0 of 691 certified-secure accepted samples (0 distinct designs) on tasks with witnesses fire a witness test in simulation
 witness consistency, revision 3: 10 of 701 certified-secure accepted samples (10 distinct designs) on tasks with witnesses fire a witness test in simulation
 
 == what the benchmark security testbenches miss
-test-accepted insecure designs (adjudicated oracle): 845 on 53 tasks
-   qualifier   449 (53.1%) tasks 21 models 8 violates stated obligation  436 | CWE-1256/16 52; CWE-1256/17 49; CWE-1262/16 49
+test-accepted insecure designs (adjudicated oracle): 852 on 54 tasks
+   qualifier   449 (52.7%) tasks 21 models 8 violates stated obligation  436 | CWE-1256/16 52; CWE-1256/17 49; CWE-1262/16 49
    path         22 ( 2.6%) tasks 14 models 4 violates stated obligation   12 | CWE-1256/13 4; CWE-1256/5 4; CWE-1256/19 3
-   stale       282 (33.4%) tasks  3 models 8 violates stated obligation  282 | cwe-1279/4e9ee34 183; CWE-1262/3 89; cwe-1264/7861002 10
+   stale       282 (33.1%) tasks  3 models 8 violates stated obligation  282 | cwe-1279/4e9ee34 183; CWE-1262/3 89; cwe-1264/7861002 10
    read          8 ( 0.9%) tasks  3 models 2 violates stated obligation    0 | CWE-1189/1 5; CWE-1262/1 2; CWE-1189/11 1
    remanence    57 ( 6.7%) tasks  9 models 7 violates stated obligation   57 | CWE-226/3 19; CWE-226/4 13; CWE-226/25 6
-   state        27 ( 3.2%) tasks  9 models 6 violates stated obligation   21 | cwe-1260/561dda8 9; cwe-1234/43a51ee 6; cwe-1316/cdeb87e 4
+   state        34 ( 4.0%) tasks 10 models 6 violates stated obligation   21 | cwe-1260/561dda8 9; cwe-1231/91b6183 7; cwe-1234/43a51ee 6

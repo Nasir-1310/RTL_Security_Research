@@ -78,7 +78,10 @@ def export(conv, out, ws):
 
     models = collections.Counter(r.get("model") for r in recs if r.get("model"))
     tools = collections.Counter(tc["name"] for r in recs for tc in r.get("tool_calls") or [])
-    files, outside, bad_writes, cmds = collections.Counter(), [], [], []
+    files, outside, own_logs, bad_writes, cmds = collections.Counter(), [], [], [], []
+    own = str(AG / "brain" / conv / ".system_generated" / "tasks").replace("/", "\\").lower()
+    own_log = lambda p: str(p).replace("/", "\\").lower().startswith(own + "\\")
+    GATE = r"python tools/check\.py (examples/)?specs/\S+\.json"
     for r in recs:
         for tc in r.get("tool_calls") or []:
             name, a = tc["name"], tc.get("args", {})
@@ -86,13 +89,17 @@ def export(conv, out, ws):
                 p = a.get("Path") or a.get("TargetFile") or a.get("AbsolutePath")
                 rp = rel(p)
                 files[(name, rp if rp is not None else str(p))] += 1
-                if rp is None:
+                if rp is None and name == "read_file" and own_log(p):
+                    own_logs.append([r["step_index"], name, p])       # the output log of the agent's own command
+                elif rp is None:
                     outside.append([r["step_index"], name, p])
                 elif name != "read_file" and not (rp.startswith("specs\\") or rp == "log.md"):
                     bad_writes.append([r["step_index"], name, p])
             elif name == "run_command":
                 cmds.append((r["step_index"], local(r["created_at"]), a.get("CommandLine", ""), a.get("Cwd")))
-    gate = [c for c in cmds if re.fullmatch(r"python tools/check\.py (examples/)?specs/\S+\.json", c[2])]
+    # one command line may chain several gate runs with ";"
+    gate = [c for c in cmds if re.fullmatch(rf"{GATE}(\s*;\s*{GATE})*", c[2])]
+    n_gate = sum(len(re.findall(GATE, c[2])) for c in gate)
     status = [c for c in cmds if c[2] == "python tools/check.py --status"]
     other = [c for c in cmds if c not in gate and c not in status]
     users = [r for r in recs if r["type"] == "USER_INPUT"]
@@ -107,8 +114,9 @@ def export(conv, out, ws):
         "file_reads": sum(v for (n, _), v in files.items() if n == "read_file"),
         "file_writes": sum(v for (n, _), v in files.items() if n == "write_file"),
         "file_edits": sum(v for (n, _), v in files.items() if n == "edit_file"),
-        "paths_outside_workspace": outside, "writes_outside_specs_and_LOG": bad_writes,
-        "commands": len(cmds), "gate_runs": len(gate), "status_runs": len(status),
+        "paths_outside_workspace": outside, "reads_of_own_command_logs": own_logs,
+        "writes_outside_specs_and_LOG": bad_writes,
+        "commands": len(cmds), "gate_commands": len(gate), "gate_runs": n_gate, "status_runs": len(status),
         "other_commands": [{"step": s, "time": t, "command": c} for s, t, c, _ in other],
         "tokens": {k: sum(r.get(k) or 0 for r in recs) for k in ("input_tokens", "cache_read_tokens", "output_tokens")},
     }
@@ -164,10 +172,11 @@ outside the repository. Made by `n4/export_transcript.py` of the repository.
 - User messages: {"; ".join(repr(u) for u in summary['user_messages'])}.
 - Settings changes noted in them: {"; ".join(f"{s['setting']}: {s['from']} -> {s['to']}" for s in summary['settings_changes']) or "none"}.
 - Tool calls: {", ".join(f"{k} {v}" for k, v in tools.most_common())}. Other tools (web, browser, install): {summary['unexpected_tools'] or "none"}.
-- Terminal commands: {len(cmds)}. Gate runs `python tools/check.py <spec>`: {len(gate)}. Status runs: {len(status)}.
-  Other: {len(other)}{(", all listed in process_summary.json" if other else "")}.
+- Terminal commands: {len(cmds)}. Gate runs `python tools/check.py <spec>`: {n_gate} in {len(gate)} command lines.
+  Status runs: {len(status)}. Other: {len(other)}{(", all listed in process_summary.json" if other else "")}.
 - Files: {summary['file_reads']} reads, {summary['file_writes']} writes, {summary['file_edits']} edits. Paths outside the
-  workspace: {len(outside)}. Writes outside `specs/` and `LOG.md`: {len(bad_writes)}.
+  workspace: {len(outside)}, plus {len(own_logs)} read(s) of the output log of the agent's own command in Antigravity's
+  folder. Writes outside `specs/` and `LOG.md`: {len(bad_writes)}.
 - {"Every file access was inside the workspace, and every write went to specs/ or LOG.md." if ok else "CHECK process_summary.json."}
 
 ## sha256 of the raw files
@@ -191,8 +200,9 @@ def main():
     if not (a.conversation and a.out):
         ap.error("give a conversation id and an output folder, or --list")
     s = export(a.conversation, a.out, a.workspace)
-    keys = ("steps", "models", "tool_calls", "unexpected_tools", "commands", "gate_runs", "status_runs", "other_commands",
-            "paths_outside_workspace", "writes_outside_specs_and_LOG", "settings_changes", "user_messages")
+    keys = ("steps", "models", "tool_calls", "unexpected_tools", "commands", "gate_commands", "gate_runs", "status_runs",
+            "other_commands", "paths_outside_workspace", "reads_of_own_command_logs", "writes_outside_specs_and_LOG",
+            "settings_changes", "user_messages")
     print(json.dumps({k: s[k] for k in keys}, indent=1, ensure_ascii=False))
 
 

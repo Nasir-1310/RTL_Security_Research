@@ -186,15 +186,15 @@
  },
  "mutant_validity": {
   "tasks": 106,
-  "spearman": 0.4302331779074571,
-  "lo": 0.23217520778695766,
-  "hi": 0.6013549493167976,
+  "spearman": 0.4094885364925235,
+  "lo": 0.20685456295948443,
+  "hi": 0.5832334883397658,
   "mutant_miss_same_tasks": 0.5907407407407408,
-  "natural_miss_same_tasks": 0.10779786251484365,
-  "natural_insecure": 8048,
-  "natural_accepted": 845,
+  "natural_miss_same_tasks": 0.10862114421302399,
+  "natural_insecure": 8055,
+  "natural_accepted": 852,
   "coupled": 775,
-  "coupled_of": 845,
+  "coupled_of": 852,
   "by_violation_type": {
    "mutant": {
     "narrow": {
@@ -212,8 +212,8 @@
      "n": 7945
     },
     "other_only": {
-     "missed": 37,
-     "n": 103
+     "missed": 44,
+     "n": 110
     }
    }
   }

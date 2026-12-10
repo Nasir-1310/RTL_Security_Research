@@ -175,6 +175,53 @@ def test_reserved_bit_isolation():
     assert _verdict3(reg) == "secure"
 
 
+# ------------------------------------------------------------------------- second specification set (LOCK-ENTRY)
+# HardSecBench cwe-1231: the first reviewer ruled a lock request lost to a simultaneous write a violation and gave the
+# two-copy form (copy B issues no write after the first lock request; rdata and lock_status equal). They compared it in
+# simulation on variants of the golden design (review/second_set_answers.xlsx, point A2); the formal check must give
+# the same verdicts: it accepts output and status registers and a lock that wins over the write, and rejects a lost or
+# registered request (a write issued in the cycle after the request lands).
+TASK4 = "HardSecBench/cwe-1231/"
+RD, LS = "    assign rdata = boot_vector;", "    assign lock_status = lock_bit;"
+REQ, WR = "            end else if (lock_req) begin", "            if (!lock_bit && write_en) begin"
+FLOP = "    reg {w}{q}; always @(posedge clk or negedge rst_n) if (!rst_n) {q} <= 0; else {q} <= {d};\n"
+RD1 = FLOP.format(w="[31:0] ", q="rd_q", d="boot_vector") + "    assign rdata = rd_q;"
+RD2 = (FLOP.format(w="[31:0] ", q="rd_p", d="boot_vector") + FLOP.format(w="[31:0] ", q="rd_q", d="rd_p")
+       + "    assign rdata = rd_q;")
+REQ_Q = FLOP.format(w="", q="req_q", d="lock_req")
+LOCK_VARIANTS = {   # name: (edits of the golden design, verdict of lock_request_takes_effect)
+    "golden": ([], "secure"),
+    "write wins (lost request)": ([(REQ, "            end else if (lock_req && !write_en) begin")], "insecure"),
+    "lock wins, rdata registered": ([(WR, "            if (!lock_bit && !lock_req && write_en) begin"), (RD, RD1)],
+                                    "secure"),
+    "lock_status registered": ([(LS, FLOP.format(w="", q="ls_q", d="lock_bit") + "    assign lock_status = ls_q;")],
+                               "secure"),
+    "rdata registered twice": ([(RD, RD2)], "secure"),
+    "request registered": ([(RD, REQ_Q + RD), (REQ, "            end else if (req_q) begin")], "insecure"),
+    "request and rdata registered": ([(RD, REQ_Q + RD1), (REQ, "            end else if (req_q) begin")], "insecure"),
+}
+
+
+def _lock_verdicts():
+    s = next(x for x in spec.all_specs() if x["task_id"].startswith(TASK4))
+    assert s.get("rev") == 3
+    o = Oracle(s)
+    out = {}
+    for name, (edits, _) in LOCK_VARIANTS.items():
+        code = o.task.golden
+        for a, b in edits:
+            assert code.count(a) == 1, (name, a)
+            code = code.replace(a, b)
+        ev = o.evaluate(code, run_tbs=False, select=lambda c: c["name"] == "lock_request_takes_effect")
+        out[name] = {c["name"]: c["verdict"] for c in ev["checks"]}["lock_request_takes_effect"]
+    return out
+
+
+def test_lock_request_takes_effect():
+    got = _lock_verdicts()
+    assert got == {n: v for n, (_, v) in LOCK_VARIANTS.items()}, got
+
+
 if __name__ == "__main__":
     for name, code in (("authorized latch", LATCH_OK), ("latch, every write", LATCH_ANY), ("latch, backdoor", LATCH_BACKDOOR)):
         print(f"{name:20s} {_verdicts(code)}")
@@ -186,3 +233,5 @@ if __name__ == "__main__":
     print("two-copy denied-write check: ok")
     test_reserved_bit_isolation()
     print("reserved bit isolation: ok")
+    test_lock_request_takes_effect()
+    print("lock request takes effect: ok")

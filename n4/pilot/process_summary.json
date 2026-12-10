@@ -37,8 +37,10 @@
  "file_writes": 40,
  "file_edits": 2,
  "paths_outside_workspace": [],
+ "reads_of_own_command_logs": [],
  "writes_outside_specs_and_LOG": [],
  "commands": 28,
+ "gate_commands": 24,
  "gate_runs": 24,
  "status_runs": 1,
  "other_commands": [

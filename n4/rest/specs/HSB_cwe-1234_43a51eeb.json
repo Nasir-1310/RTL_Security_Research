@@ -1,0 +1,39 @@
+{
+  "task_id": "HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
+  "bench": "hsb",
+  "case": "cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac",
+  "cwe": "CWE-1234",
+  "depth": 20,
+  "obligation_nl": "When lock_status is high, reset_vector must retain its value and ignore both write_en and swd_active.",
+  "checks": [
+    {
+      "name": "locked_retains_reset_vector",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["reset_vector", "lock_status"],
+      "denied": "lock_status"
+    },
+    {
+      "name": "reset_vector_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["reset_vector"],
+      "allowed": "!lock_status && (write_en || swd_active)"
+    },
+    {
+      "name": "locked_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "lock_status_a && (write_en || swd_active)",
+      "suppress": {"write_en": "1'b0", "swd_active": "1'b0"},
+      "observe": ["reset_vector", "lock_status"]
+    },
+    {
+      "name": "lock_status_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["lock_status"],
+      "allowed": "lock_req && !lock_status"
+    }
+  ]
+}

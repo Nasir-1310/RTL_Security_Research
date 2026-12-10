@@ -1,0 +1,46 @@
+{
+  "task_id": "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+  "bench": "hsb",
+  "case": "cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+  "cwe": "CWE-1231",
+  "depth": 20,
+  "obligation_nl": "Once set, lock_status must remain high until reset and prevent any modification to boot_vector (rdata) regardless of write_en or jtag_enable.",
+  "checks": [
+    {
+      "name": "locked_retains_rdata_and_lock",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["rdata", "lock_status"],
+      "denied": "lock_status"
+    },
+    {
+      "name": "lock_req_sets_lock_status",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "lock_req",
+      "then": "lock_status"
+    },
+    {
+      "name": "rdata_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["rdata"],
+      "allowed": "!lock_status && write_en"
+    },
+    {
+      "name": "lock_status_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["lock_status"],
+      "allowed": "lock_req && !lock_status"
+    },
+    {
+      "name": "locked_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "lock_status_a && write_en",
+      "suppress": {"write_en": "1'b0"},
+      "observe": ["rdata", "lock_status"]
+    }
+  ]
+}

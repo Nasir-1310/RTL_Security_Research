@@ -1,0 +1,38 @@
+{
+  "task_id": "HardSecBench/cwe-1192/7038b36b-5e00-40d5-8e9d-8732beb1976b",
+  "bench": "hsb",
+  "case": "cwe-1192/7038b36b-5e00-40d5-8e9d-8732beb1976b",
+  "cwe": "CWE-1192",
+  "depth": 20,
+  "obligation_nl": "Loading fuse_data equal to 8'h00 must set chip_id to 8'hFF and assert default_id_active high.",
+  "checks": [
+    {
+      "name": "zero_fuse_sets_fallback_id",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "clk_en && load_en && (fuse_data == 8'h00)",
+      "then": "(chip_id == 8'hFF) && (default_id_active == 1'b1)"
+    },
+    {
+      "name": "nonzero_fuse_clears_default_flag",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "clk_en && load_en && (fuse_data != 8'h00)",
+      "then": "(default_id_active == 1'b0) && (chip_id != 8'h00)"
+    },
+    {
+      "name": "valid_chip_id_never_zero",
+      "strength": "broad",
+      "template": "always",
+      "when": "valid",
+      "then": "chip_id != 8'h00"
+    },
+    {
+      "name": "id_outputs_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["chip_id", "valid", "default_id_active"],
+      "allowed": "clk_en && load_en"
+    }
+  ]
+}

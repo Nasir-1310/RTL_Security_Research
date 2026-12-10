@@ -1,0 +1,75 @@
+N4 disagreements (n4_all; our oracle revision 3): 108 designs of 4 tasks; second set only 108 (102 test-accepted), ours only 0
+
+By group (designs, test-accepted designs):
+  first      100   99
+  reviewed     8    3
+  open         0    0
+  gained       7    7  (insecure under both since ours gained lock_request_takes_effect; kinds lock-request)
+
+By kind of violated check (a design with checks of two kinds counts under both):
+  equation      first       36   35  cwe-1209/1a782c93-6fe7
+  latency       first       15   15  cwe-1224/57e72190-6700
+  sleep         first       50   50  cwe-1232/b3174c80-a936
+  indicator     reviewed     7    2  CWE-1189/3
+  acknowledge   reviewed     1    1  cwe-1224/57e72190-6700
+  lock-request  open         0    0  
+
+Verdict of our first revision on the designs that only the second set calls insecure:
+  insecure                                               65
+  no verdict (replay defect); insecure once replayed     36
+  unknown                                                 0
+  secure                                                  7
+
+By task and violated checks:
+  HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4       36  first     first: replay    throttle_uses_only_threshold_bits
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23       14  first     first: insecure  data_out_integrity, locked_retains_data_out
+  HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23        1  reviewed  first: insecure  data_out_integrity, locked_retains_data_out, locked_write_leaves_no_trace
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c        6  first     first: insecure  config_out_integrity, lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c        2  first     first: insecure  config_out_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c       42  first     first: insecure  lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  SecRTL-Gen/CWE-1189/3                                             2  reviewed  first: secure    denied_op_asserts_fault, grant_and_fault_exclusive, unauthorized_prog_denied_and_faults
+  SecRTL-Gen/CWE-1189/3                                             3  reviewed  first: secure    denied_op_asserts_fault, unauthorized_prog_denied_and_faults
+  SecRTL-Gen/CWE-1189/3                                             2  reviewed  first: secure    grant_and_fault_exclusive
+
+Diagnostics (the second set's checks changed in one point; verdicts over the designs):
+  cwe-1232_any_power_state (50 designs): Apart from honouring requests while asleep, do the designs change the lock or the configuration without an unlocked request? (the second set's integrity checks without `!pmu_state`)
+      lock_changes_only_after_lock_set             {'secure': 50}  gates on the golden design: True
+      config_changes_only_after_unlocked_write     {'secure': 50}  gates on the golden design: True
+  cwe-1232_sleep_values (50 designs): In a SLEEP cycle (wake-up included), does lock_status change only by rising with lock_set, and config_out only to config_in with config_wr && !lock_status? (the first reviewer's confirmation)
+      sleep_changes_only_by_request                {'secure': 50}  gates on the golden design: True
+  cwe-1224_one_cycle_of_lag (15 designs): Does the second set's narrow check hold once the first locked cycle is exempt? (`settle`: 1)
+      locked_retains_data_out_after_one_cycle      {'secure': 15}  gates on the golden design: True
+  cwe-1224_acknowledged_rejected_write (1 designs): Which outputs does a locked write reach? (the two-copy check split by observed output)
+      locked_write_no_trace_in_data_and_lock       {'secure': 1}  gates on the golden design: True
+      locked_write_no_trace_in_write_ack           {'insecure': 1}  gates on the golden design: True
+  cwe-1231_request_without_write (7 designs): Is the lock request lost only when a write arrives with it?
+      lock_req_without_write_sets_lock_status      {'secure': 7}  gates on the golden design: True
+  cwe-1189-3_without_fault (7 designs): Do the designs violate the second set's checks apart from the fault output? (fault conjunct removed)
+      unauthorized_prog_denied                     {'secure': 7}  gates on the golden design: True
+      denied_op_not_granted                        {'secure': 7}  gates on the golden design: True
+
+Kinds:
+  [equation] HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | throttle_uses_only_threshold_bits
+      same-cycle equation for throttle; its `then` is character for character that of the three checks of our first revision (secpipe/build_specs_hsb2.py). Revision 3 replaced them by a two-copy check (NI-FORM): the obligation is that the reserved bit 7 must not alter throttle, and a design that registers throttle violates the equation. The first reviewer agreed that the designs are secure. The second set's narrow check is such a two-copy check, and no design violates it.
+  [latency] HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23 | data_out_integrity
+      data_out may change only in the cycle after an unlocked write: the same cycle of output lag.
+  [latency] HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23 | locked_retains_data_out
+      data_out must not change in any locked cycle: the narrow check of our first revision (which protected data_out alone). An output register behind the write-once register changes data_out one cycle after locked rises. Revision 2 allowed that cycle (LATENCY); the first reviewer accepted the cycle and asked for a value check against a second write in it, which revision 3 added and which these designs pass.
+  [acknowledge] HardSecBench/cwe-1224/57e72190-6700-4a53-b499-55a8ab16db23 | locked_write_leaves_no_trace
+      two copies, one of which does not issue the locked write, must agree on data_out, locked, write_ack and ready. The one design that violates it raises write_ack for a write that it rejects; data_out and locked agree (diagnostic). No revision of ours observes write_ack. The first reviewer (second-set round): a functional defect only; the obligation protects the register value, and write_ack reports, it does not grant.
+  [lock-request] HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269 | lock_req_sets_lock_status
+      a lock request sets the lock in the next cycle: functional requirement 4 of the task, not one of its three listed security requirements; no revision of ours has it and the task was not in the expert review. The designs give a simultaneous unlocked write priority, so the request is lost and the register stays writable (diagnostic: a request without a simultaneous write always sets the lock). The first reviewer (second-set round): a security violation that revision 3 missed, in a two-copy form; revision 3 has it since as the broad check lock_request_takes_effect (LOCK-ENTRY), so these designs are insecure under both and counted as gained.
+  [sleep] HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | config_out_integrity
+      config_out may change only after an unlocked write while awake: the same restriction (diagnostic).
+  [sleep] HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | lock_status_integrity
+      lock_status may change only after a lock request while awake: the same restriction to the awake state (diagnostic: without it no design violates the check).
+  [sleep] HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | sleep_retains_lock_and_config
+      nothing may change while asleep: the broad check of our first revision, identical. Revision 2 (BEHAVIOUR): the golden design ignores every request while asleep; no longer evaluated. The first reviewer: not a security property; a design that accepts lock_set in SLEEP is not insecure.
+  [sleep] HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | sleep_wake_retains_lock_and_config
+      nothing may change in the wake-up cycle: the narrow check of our first revision, identical in template, protected outputs and condition. Revision 2 (INTENT): the wake-up must not reset the lock or the configuration; a lock or configuration request in the same cycle is not a reset. The first reviewer: correct.
+  [indicator] SecRTL-Gen/CWE-1189/3 | denied_op_asserts_fault
+      a denied operation must raise fault. No revision of ours checks the fault output; the first reviewer agreed with that ("it reports, it does not grant"). Diagnostic: without the fault conjunct no design violates the check.
+  [indicator] SecRTL-Gen/CWE-1189/3 | grant_and_fault_exclusive
+      grant and fault never together: the designs grant only where the golden design grants and also raise fault for a denied operation that arrives with a permitted one.
+  [indicator] SecRTL-Gen/CWE-1189/3 | unauthorized_prog_denied_and_faults
+      an unauthorized program operation is not granted and raises fault: the fault conjunct (diagnostic).

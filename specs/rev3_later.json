@@ -24,6 +24,12 @@
   "same-cycle functional equation for throttle, not the obligation (a design that registers throttle violates it)"
  ],
  [
+  "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269",
+  "LOCK-ENTRY",
+  "lock_request_takes_effect",
+  "two copies: no write after the first lock request in copy B; rdata and lock_status must be equal (broad, first reviewer, second-set round)"
+ ],
+ [
   "SecRTL-Gen/CWE-1189/10",
   "ADDED",
   "eff_cfg_within_sw_cfg",

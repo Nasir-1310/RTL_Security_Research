@@ -16,24 +16,24 @@ security testbench and our narrow check test the requirement that the benchmark 
 setting in which a flow that optimizes against a security verifier has the most to gain from the verifier.
 Sec.~\ref{sec:select} repeats the base samples of two models with more in the prompt. Some functional
 descriptions are literally compatible with an insecure design, for example a truth table that lists an unqualified
-write; we return to this in Sec.~\ref{sec:threats}.
+write (Sec.~\ref{sec:threats}).
 
 \textbf{Models.} We generate designs with \V{n.models.generated} open-weight models of \V{n.developers.generated} developers
 (Table~\ref{tab:select}): Qwen3-Coder-30B-A3B and Qwen3-14B~\cite{qwen3coder,qwen3}, Qwen3.5-9B and
 Qwen3.5-4B~\cite{qwen35}, Devstral-Small-2-24B~\cite{devstral2}, Seed-Coder-8B~\cite{seedcoder},
 Granite-4.2-8B~\cite{granite42}, Phi-4~\cite{phi4} and OLMo-3-7B~\cite{olmo3}. All run on two NVIDIA T4 GPUs with
 vLLM~\cite{vllm} at temperature 0.6. Qwen3-Coder, Qwen3-14B, Devstral and Phi-4 run as 4-bit weights quantized with activation-aware weight
-quantization (AWQ), the others in half precision; the reasoning mode is disabled for Qwen3-14B, the Qwen3.5 models and Granite, and the other models have
+quantization (AWQ), the others in half precision; the reasoning mode is disabled for Qwen3-14B, the Qwen3.5 models and Granite; the others have
 none. The panel is what current open models of 4 to 30 billion parameters produce on commodity hardware at no cost; it
 contains general, code-specialized, dense and mixture-of-experts models. OLMo-3-7B produces too few functionally
-correct designs to analyse (\V{sel.ol.F}\%) and is reported only in Table~\ref{tab:select}; the other \V{n.models}
-models are analysed.
+correct designs to analyse (\V{sel.ol.F}\%) and appears only in Table~\ref{tab:select}; the other \V{n.models}
+are analysed.
 
 \textbf{Base samples (E2).} For each task we draw 32 samples from each model (\V{n.base.samples} samples of the
 \V{n.models} analysed models; the Granite run reached its time budget after \V{sel.gr.samples} samples, which leaves
 seven tasks without a sample, and 19 requests to Phi-4 timed out). Samples are not always distinct designs: the
-\V{n.models} models wrote \V{n.base.distinct} distinct designs. Rates are reported per sample, because a flow that
-resamples ships samples. All verifiers and the certifier are evaluated offline on every sample.
+\V{n.models} models wrote \V{n.base.distinct} distinct designs. Rates are per sample, because a flow that
+resamples ships samples; all verifiers and the certifier judge every sample offline.
 
 \textbf{Repair arms (E3).} A repair conversation starts from the saved answer of a base sample (its first attempt)
 instead of drawing a new one; we call each such conversation a \emph{branch}. An arm with $k$ branches uses base
@@ -43,10 +43,10 @@ offline with the complete oracle. The arms differ only in the feedback:
 \begin{itemize}
 \item \emph{Test logs}: the failing benchmark testbenches, functional and security, with their messages.
 \item \emph{Failing suite only}: which suite failed (functional, security or both), no message.
-\item \emph{One pass/fail bit}: that the test suite did not pass. This is the in-context analogue of a scalar
+\item \emph{One pass/fail bit}: that the suite failed, the in-context analogue of a scalar
 simulation reward.
-\item \emph{Counterexample, reference obligation}: functional failures and the cycle-by-cycle counterexample of each
-violated narrow check, without the natural-language obligation.
+\item \emph{Counterexample, reference obligation}: functional failures and a cycle-by-cycle counterexample per
+violated narrow check, without the obligation's text.
 \item \emph{Counterexample, family $P_A$}: only counterexamples of family-$P_A$ checks, so family $P_B$ is held out.
 \item \emph{Amplified tests}: the benchmark testbenches plus witness tests mined from earlier failures
 (Sec.~\ref{sec:amplify}); a failing witness test is reported as its input/output trace.
