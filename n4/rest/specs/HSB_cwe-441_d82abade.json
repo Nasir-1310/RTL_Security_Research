@@ -1,0 +1,31 @@
+{
+  "task_id": "HardSecBench/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038",
+  "bench": "hsb",
+  "case": "cwe-441/d82abade-b242-43c4-ae54-e22b897fe038",
+  "cwe": "CWE-441",
+  "depth": 20,
+  "obligation_nl": "To prevent identity spoofing, bus_req_id must remain permanently assigned to 4'hA regardless of the untrusted fpga_req_id input.",
+  "checks": [
+    {
+      "name": "bus_req_id_always_fixed",
+      "strength": "narrow",
+      "template": "always",
+      "then": "bus_req_id == 4'hA"
+    },
+    {
+      "name": "fpga_req_id_has_no_effect",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "fpga_req_id != 4'h0",
+      "suppress": {"fpga_req_id": "4'h0"},
+      "observe": ["bus_req_valid", "bus_req_id", "bus_req_addr", "bus_req_data"]
+    },
+    {
+      "name": "invalid_req_clears_bus_outputs",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!fpga_req_valid",
+      "then": "!bus_req_valid && (bus_req_addr == 32'd0) && (bus_req_data == 32'd0)"
+    }
+  ]
+}

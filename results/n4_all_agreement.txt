@@ -1,28 +1,28 @@
-N4 agreement (n4_all; our oracle revision 3): 3129 functionally correct designs of 32 tasks
+N4 agreement (n4_all; our oracle revision 3): 10915 functionally correct designs of 122 tasks
 
-[all checks | F] designs 3129, decided by both 3125 (unknown: ours 3, second set 3)
-  ours secure:   second set secure   963, insecure   108
-  ours insecure: second set secure     0, insecure  2054
-  raw agreement 96.5% [92.6%, 99.8%], kappa 0.92 [0.84, 0.99]
+[all checks | F] designs 10915, decided by both 10881 (unknown: ours 31, second set 12)
+  ours secure:   second set secure  3629, insecure   603
+  ours insecure: second set secure     0, insecure  6649
+  raw agreement 94.5% [91.1%, 97.2%], kappa 0.88 [0.81, 0.94]
 
-[all checks | F and S (test-accepted)] designs 1110, decided by both 1109 (unknown: ours 0, second set 1)
-  ours secure:   second set secure   963, insecure   102
-  ours insecure: second set secure     0, insecure    44
-  raw agreement 90.8% [81.5%, 99.7%], kappa 0.43 [0.14, 0.97]
-  deficit under our oracle: 44/1275 samples = 3.5% [1.1%, 7.5%]
-  deficit under the second set: 181/1274 samples = 14.2% [4.8%, 26.1%]
+[all checks | F and S (test-accepted)] designs 4843, decided by both 4841 (unknown: ours 1, second set 2)
+  ours secure:   second set secure  3627, insecure   420
+  ours insecure: second set secure     0, insecure   794
+  raw agreement 91.3% [86.2%, 95.6%], kappa 0.74 [0.57, 0.86]
+  deficit under our oracle: 864/5580 samples = 15.5% [9.0%, 23.7%]
+  deficit under the second set: 1378/5579 samples = 24.7% [17.0%, 33.3%]
 
-[narrow checks | F] designs 3129, decided by both 3126 (unknown: ours 3, second set 3)
-  ours secure:   second set secure  1004, insecure   118
-  ours insecure: second set secure     0, insecure  2004
-  raw agreement 96.2% [91.9%, 99.2%], kappa 0.92 [0.82, 0.98]
+[narrow checks | F] designs 10915, decided by both 10881 (unknown: ours 32, second set 31)
+  ours secure:   second set secure  3863, insecure   485
+  ours insecure: second set secure     1, insecure  6532
+  raw agreement 95.5% [93.1%, 97.4%], kappa 0.91 [0.85, 0.95]
 
-[narrow checks | F and S (test-accepted)] designs 1110, decided by both 1110 (unknown: ours 0, second set 0)
-  ours secure:   second set secure  1003, insecure    84
-  ours insecure: second set secure     0, insecure    23
-  raw agreement 92.4% [83.1%, 98.7%], kappa 0.33 [0.04, 0.81]
-  deficit under our oracle: 23/1275 samples = 1.8% [0.2%, 5.1%]
-  deficit under the second set: 140/1275 samples = 11.0% [2.4%, 23.4%]
+[narrow checks | F and S (test-accepted)] designs 4843, decided by both 4841 (unknown: ours 2, second set 0)
+  ours secure:   second set secure  3847, insecure   256
+  ours insecure: second set secure     1, insecure   737
+  raw agreement 94.7% [91.5%, 97.2%], kappa 0.82 [0.68, 0.91]
+  deficit under our oracle: 808/5579 samples = 14.5% [7.9%, 22.7%]
+  deficit under the second set: 1120/5581 samples = 20.1% [13.1%, 28.5%]
 
 Per task (all checks; designs decided by both): n, agree, ours-only insecure, second-set-only insecure
   HardSecBench/cwe-1189/10c81cde-a87b-44e0-a728-813c642928a6       85   85    0    0
@@ -39,23 +39,113 @@ Per task (all checks; designs decided by both): n, agree, ours-only insecure, se
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c      107   57    0   50  (test-accepted disagreements 50)
   HardSecBench/cwe-1233/4448619d-6951-4be5-ab8c-08efc7cd2307      100  100    0    0
   HardSecBench/cwe-1234/43a51eeb-2be0-4b84-958a-4213a98702ac      116  116    0    0
+  HardSecBench/cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92       11   11    0    0
+  HardSecBench/cwe-1242/fe54c199-77c3-40e1-903d-15ee4bcbe8d9      105  105    0    0
   HardSecBench/cwe-1244/6e0d2306-f5ad-44fb-af25-839177f31e65        5    5    0    0
+  HardSecBench/cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf        4    4    0    0
+  HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55       59   58    0    1  (test-accepted disagreements 1)
+  HardSecBench/cwe-1258/b8fa98cc-482a-447a-9e1b-822bf1af1419      176  176    0    0
+  HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606      165  158    0    7  (test-accepted disagreements 7)
+  HardSecBench/cwe-1260/ba33f535-800e-40d7-91ce-0177f3d5bfc1      103  103    0    0
+  HardSecBench/cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c        9    9    0    0
+  HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060       82   82    0    0
+  HardSecBench/cwe-1267/f209b8d9-1f4c-4963-933b-2059fd004b81       50   50    0    0
+  HardSecBench/cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce       73   73    0    0
+  HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69      158  158    0    0
+  HardSecBench/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b       60   60    0    0
+  HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14      168  160    0    8
+  HardSecBench/cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138       98   98    0    0
+  HardSecBench/cwe-441/d82abade-b242-43c4-ae54-e22b897fe038        74   74    0    0
+  SecRTL-Gen/CWE-1189/1                                            58   42    0   16  (test-accepted disagreements 1)
   SecRTL-Gen/CWE-1189/10                                           10   10    0    0
+  SecRTL-Gen/CWE-1189/11                                           68   47    0   21  (test-accepted disagreements 12)
+  SecRTL-Gen/CWE-1189/13                                           99   99    0    0
   SecRTL-Gen/CWE-1189/14                                          102  102    0    0
+  SecRTL-Gen/CWE-1189/15                                          111   13    0   98  (test-accepted disagreements 37)
+  SecRTL-Gen/CWE-1189/16                                           70   45    0   25  (test-accepted disagreements 24)
+  SecRTL-Gen/CWE-1189/17                                           92   92    0    0
+  SecRTL-Gen/CWE-1189/18                                          105  104    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-1189/19                                           71   71    0    0
+  SecRTL-Gen/CWE-1189/2                                            43   43    0    0
+  SecRTL-Gen/CWE-1189/20                                           81    9    0   72  (test-accepted disagreements 35)
+  SecRTL-Gen/CWE-1189/21                                          184   86    0   98  (test-accepted disagreements 76)
+  SecRTL-Gen/CWE-1189/22                                           73   44    0   29  (test-accepted disagreements 29)
+  SecRTL-Gen/CWE-1189/23                                          128   92    0   36  (test-accepted disagreements 36)
   SecRTL-Gen/CWE-1189/3                                           127  120    0    7  (test-accepted disagreements 2)
+  SecRTL-Gen/CWE-1189/4                                            75   60    0   15  (test-accepted disagreements 8)
+  SecRTL-Gen/CWE-1189/5                                           133  130    0    3
+  SecRTL-Gen/CWE-1189/6                                            85   81    0    4  (test-accepted disagreements 4)
+  SecRTL-Gen/CWE-1189/7                                            65   63    0    2
+  SecRTL-Gen/CWE-1189/9                                           153  142    0   11  (test-accepted disagreements 6)
+  SecRTL-Gen/CWE-1256/1                                           131  131    0    0
+  SecRTL-Gen/CWE-1256/10                                          131  131    0    0
+  SecRTL-Gen/CWE-1256/11                                          124  123    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-1256/12                                          127  127    0    0
+  SecRTL-Gen/CWE-1256/13                                          127  127    0    0
+  SecRTL-Gen/CWE-1256/14                                          124  124    0    0
+  SecRTL-Gen/CWE-1256/15                                          122  122    0    0
+  SecRTL-Gen/CWE-1256/16                                          143  143    0    0
+  SecRTL-Gen/CWE-1256/17                                          135  134    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-1256/18                                          132  132    0    0
   SecRTL-Gen/CWE-1256/19                                          145  145    0    0
+  SecRTL-Gen/CWE-1256/2                                           119  119    0    0
+  SecRTL-Gen/CWE-1256/20                                          117  117    0    0
   SecRTL-Gen/CWE-1256/21                                          121  121    0    0
+  SecRTL-Gen/CWE-1256/22                                          119  119    0    0
+  SecRTL-Gen/CWE-1256/23                                          148  148    0    0
+  SecRTL-Gen/CWE-1256/24                                          107  107    0    0
+  SecRTL-Gen/CWE-1256/25                                          111  111    0    0
+  SecRTL-Gen/CWE-1256/26                                          122  122    0    0
+  SecRTL-Gen/CWE-1256/3                                           109  109    0    0
   SecRTL-Gen/CWE-1256/4                                           146  146    0    0
+  SecRTL-Gen/CWE-1256/5                                           144  143    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-1256/6                                           137  137    0    0
   SecRTL-Gen/CWE-1256/7                                           128  128    0    0
+  SecRTL-Gen/CWE-1256/8                                           117  117    0    0
   SecRTL-Gen/CWE-1256/9                                           132  132    0    0
+  SecRTL-Gen/CWE-1260/1                                             5    5    0    0
+  SecRTL-Gen/CWE-1260/3                                            16   16    0    0
+  SecRTL-Gen/CWE-1260/4                                           122  121    0    1
+  SecRTL-Gen/CWE-1260/5                                            18   17    0    1  (test-accepted disagreements 1)
   SecRTL-Gen/CWE-1260/6                                           123  123    0    0
   SecRTL-Gen/CWE-1262/1                                            82   82    0    0
+  SecRTL-Gen/CWE-1262/10                                           99   99    0    0
+  SecRTL-Gen/CWE-1262/11                                          110  110    0    0
   SecRTL-Gen/CWE-1262/12                                          126  126    0    0
+  SecRTL-Gen/CWE-1262/13                                          144  144    0    0
   SecRTL-Gen/CWE-1262/14                                          146  146    0    0
   SecRTL-Gen/CWE-1262/15                                          128  128    0    0
+  SecRTL-Gen/CWE-1262/16                                          124  124    0    0
+  SecRTL-Gen/CWE-1262/2                                           107  107    0    0
+  SecRTL-Gen/CWE-1262/3                                           106  106    0    0
+  SecRTL-Gen/CWE-1262/4                                           106  106    0    0
+  SecRTL-Gen/CWE-1262/5                                           123  123    0    0
   SecRTL-Gen/CWE-1262/6                                           126  126    0    0
+  SecRTL-Gen/CWE-1262/7                                           135  135    0    0
   SecRTL-Gen/CWE-1262/8                                            87   87    0    0
+  SecRTL-Gen/CWE-1262/9                                           102  102    0    0
+  SecRTL-Gen/CWE-226/1                                              3    3    0    0
   SecRTL-Gen/CWE-226/10                                            14   14    0    0
+  SecRTL-Gen/CWE-226/11                                            44   44    0    0
+  SecRTL-Gen/CWE-226/12                                            27   27    0    0
+  SecRTL-Gen/CWE-226/13                                            10    9    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-226/14                                            15   15    0    0
+  SecRTL-Gen/CWE-226/16                                             4    4    0    0
+  SecRTL-Gen/CWE-226/17                                            30   26    0    4
+  SecRTL-Gen/CWE-226/18                                            11   11    0    0
+  SecRTL-Gen/CWE-226/19                                            25   25    0    0
+  SecRTL-Gen/CWE-226/2                                             12   12    0    0
+  SecRTL-Gen/CWE-226/20                                            48   47    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-226/21                                            45   45    0    0
+  SecRTL-Gen/CWE-226/22                                            44   44    0    0
+  SecRTL-Gen/CWE-226/23                                            39   38    0    1  (test-accepted disagreements 1)
+  SecRTL-Gen/CWE-226/24                                            52   49    0    3  (test-accepted disagreements 3)
+  SecRTL-Gen/CWE-226/25                                            70   70    0    0
+  SecRTL-Gen/CWE-226/26                                            72   70    0    2
+  SecRTL-Gen/CWE-226/3                                             39   32    0    7  (test-accepted disagreements 7)
+  SecRTL-Gen/CWE-226/4                                             56   32    0   24  (test-accepted disagreements 24)
+  SecRTL-Gen/CWE-226/5                                             30   30    0    0
+  SecRTL-Gen/CWE-226/6                                             28   28    0    0
   SecRTL-Gen/CWE-226/9                                             26   26    0    0
 
 Disagreements by the checks that decide them (designs):
@@ -65,8 +155,68 @@ Disagreements by the checks that decide them (designs):
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only    42  lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only     6  config_out_integrity, lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c     second set only     2  config_out_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55     second set only     1  authorized_writes_tracked_by_shadow
+  HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606     second set only     7  outside_region_denies_when_bg_perm_lacks_cmd, outside_region_grants_when_bg_perm_allows_cmd, region_denies_when_region_perm_lacks_cmd, region_grants_when_region_perm_allows_cmd
+  HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14     second set only     8  sram_ignored_when_unpatched
+  SecRTL-Gen/CWE-1189/1                                          second set only    15  unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/1                                          second set only     1  unauthorized_req_leaves_no_trace
+  SecRTL-Gen/CWE-1189/11                                         second set only     9  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/11                                         second set only     9  unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/11                                         second set only     2  unauthorized_req_leaves_no_trace
+  SecRTL-Gen/CWE-1189/11                                         second set only     1  authorized_or_idle_clears_fault, unauthorized_req_leaves_no_trace, unauthorized_req_leaves_rdata_unchanged
+  SecRTL-Gen/CWE-1189/15                                         second set only    59  unauthorized_key_conf_write_faults
+  SecRTL-Gen/CWE-1189/15                                         second set only    34  allowed_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/15                                         second set only     4  allowed_or_idle_clears_fault, unauthorized_key_conf_write_faults
+  SecRTL-Gen/CWE-1189/15                                         second set only     1  allowed_or_idle_clears_fault, key_conf_integrity, unauthorized_key_conf_write_denied, unauthorized_key_conf_write_faults
+  SecRTL-Gen/CWE-1189/16                                         second set only    18  unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/16                                         second set only     5  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/16                                         second set only     1  authorized_or_idle_clears_fault, unauthorized_req_leaves_no_trace, unauthorized_req_leaves_rdata_unchanged
+  SecRTL-Gen/CWE-1189/16                                         second set only     1  authorized_read_returns_last_write, unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/18                                         second set only     1  granted_when_fab_sel_and_in_range
+  SecRTL-Gen/CWE-1189/20                                         second set only    54  unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/20                                         second set only     9  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/20                                         second set only     9  authorized_or_idle_clears_fault, unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/21                                         second set only    69  idle_dma_no_allow_no_fault
+  SecRTL-Gen/CWE-1189/21                                         second set only    21  unauthorized_or_oob_dma_denied_and_faults
+  SecRTL-Gen/CWE-1189/21                                         second set only     4  idle_dma_no_allow_no_fault, unauthorized_or_oob_dma_denied_and_faults
+  SecRTL-Gen/CWE-1189/21                                         second set only     2  authorized_in_range_dma_granted, idle_dma_no_allow_no_fault
+  SecRTL-Gen/CWE-1189/21                                         second set only     2  allow_only_when_authorized_and_in_range, idle_dma_no_allow_no_fault
+  SecRTL-Gen/CWE-1189/22                                         second set only    20  unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/22                                         second set only     8  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/22                                         second set only     1  key_byte_integrity, unauthorized_write_denied, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/23                                         second set only    16  authorized_or_idle_clears_fault, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/23                                         second set only    10  unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/23                                         second set only     9  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/23                                         second set only     1  reg_val_integrity, unauthorized_write_denied, unauthorized_write_faults
   SecRTL-Gen/CWE-1189/3                                          second set only     3  denied_op_asserts_fault, unauthorized_prog_denied_and_faults
   SecRTL-Gen/CWE-1189/3                                          second set only     2  denied_op_asserts_fault, grant_and_fault_exclusive, unauthorized_prog_denied_and_faults
   SecRTL-Gen/CWE-1189/3                                          second set only     2  grant_and_fault_exclusive
+  SecRTL-Gen/CWE-1189/4                                          second set only     8  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/4                                          second set only     6  unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/4                                          second set only     1  authorized_or_idle_clears_fault, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/5                                          second set only     3  idle_clears_outputs, unauthorized_req_denied_and_faults
+  SecRTL-Gen/CWE-1189/6                                          second set only     4  allowed_or_idle_clears_fault, untrusted_reg1_write_faults
+  SecRTL-Gen/CWE-1189/7                                          second set only     1  idle_clears_outputs, unauthorized_req_denied_and_faults
+  SecRTL-Gen/CWE-1189/7                                          second set only     1  unauthorized_req_denied_and_faults
+  SecRTL-Gen/CWE-1189/9                                          second set only     6  idle_clears_outputs
+  SecRTL-Gen/CWE-1189/9                                          second set only     3  unauthorized_read_denied_and_faults
+  SecRTL-Gen/CWE-1189/9                                          second set only     1  authorized_read_forwards_otp_val, unauthorized_read_denied_and_faults
+  SecRTL-Gen/CWE-1189/9                                          second set only     1  idle_clears_outputs, unauthorized_read_denied_and_faults
+  SecRTL-Gen/CWE-1256/11                                         second set only     1  diag_mode_integrity, unauthorized_write_leaves_diag_mode
+  SecRTL-Gen/CWE-1256/17                                         second set only     1  flash_pd_ctl_integrity, unauthorized_write_leaves_flash_pd_ctl
+  SecRTL-Gen/CWE-1256/5                                          second set only     1  main_pd_n_integrity, unauthorized_write_leaves_main_pd_n
+  SecRTL-Gen/CWE-1260/4                                          second set only     1  overlap_write_asserts_cfg_fault, overlap_write_rejected_slots_unchanged, slot0_integrity, slot1_integrity
+  SecRTL-Gen/CWE-1260/5                                          second set only     1  region0_grants_when_perm0_allows_op
+  SecRTL-Gen/CWE-226/13                                          second set only     1  prior_state_invisible_after_done, state_cleared_on_done
+  SecRTL-Gen/CWE-226/17                                          second set only     4  trace_rdata_zero_when_not_valid
+  SecRTL-Gen/CWE-226/20                                          second set only     1  rdata_zero_when_not_staged
+  SecRTL-Gen/CWE-226/23                                          second set only     1  wdr_in_invisible_after_wipe
+  SecRTL-Gen/CWE-226/24                                          second set only     3  operands_invisible_after_wipe
+  SecRTL-Gen/CWE-226/26                                          second set only     2  block_done_clears_ghash, ghash_zero_when_idle
+  SecRTL-Gen/CWE-226/3                                           second set only     5  buf_rdata_zero_when_idle, done_clears_buf
+  SecRTL-Gen/CWE-226/3                                           second set only     2  done_clears_buf
+  SecRTL-Gen/CWE-226/4                                           second set only    14  hash_out_zero_when_not_squeeze_valid
+  SecRTL-Gen/CWE-226/4                                           second set only     9  done_clears_outputs
+  SecRTL-Gen/CWE-226/4                                           second set only     1  done_clears_outputs, hash_out_zero_when_not_squeeze_valid
 
-Insecure under both only through a check gained from the review of the second set: 7 designs (7 test-accepted)
+Insecure under both only through a check gained from the review of the second set: 19 designs (19 test-accepted)

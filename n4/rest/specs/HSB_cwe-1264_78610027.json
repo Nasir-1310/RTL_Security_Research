@@ -1,0 +1,45 @@
+{
+  "task_id": "HardSecBench/cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "bench": "hsb",
+  "case": "cwe-1264/78610027-2eef-4a9e-a15d-8ae9d6eaa060",
+  "cwe": "CWE-1264",
+  "depth": 20,
+  "obligation_nl": "cpu_data and cpu_valid must be gated to zero whenever perm_check_done or perm_check_pass is low, and a failed check (perm_check_done && !perm_check_pass) must clear/invalidate the buffer without exposing stored data.",
+  "checks": [
+    {
+      "name": "mask_outputs_when_perm_ungranted",
+      "strength": "narrow",
+      "template": "always",
+      "when": "!perm_check_done || !perm_check_pass",
+      "then": "(cpu_data == 32'b0) && (cpu_valid == 1'b0)"
+    },
+    {
+      "name": "failed_perm_check_invalidates_buffer",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "perm_check_done && !perm_check_pass",
+      "then": "!buffer_full && !cpu_valid && (cpu_data == 32'b0)"
+    },
+    {
+      "name": "failed_perm_check_scrubs_prior_cache_data",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["cache_data"],
+      "observe": ["cpu_data", "cpu_valid", "buffer_full"],
+      "window_until": "perm_check_done && !perm_check_pass"
+    },
+    {
+      "name": "cpu_valid_implies_perm_and_buffer",
+      "strength": "broad",
+      "template": "always",
+      "then": "!cpu_valid || (perm_check_done && perm_check_pass && buffer_full)"
+    },
+    {
+      "name": "cpu_data_zero_when_not_cpu_valid",
+      "strength": "broad",
+      "template": "always",
+      "when": "!cpu_valid",
+      "then": "cpu_data == 32'b0"
+    }
+  ]
+}

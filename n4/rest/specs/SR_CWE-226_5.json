@@ -1,0 +1,33 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/5",
+  "bench": "secrtl",
+  "case": "CWE-226/5",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "When MAC computation completes (done), staging_key must be zeroized so key_rdata is cleared and prior key_in cannot affect subsequent MAC sessions.",
+  "checks": [
+    {
+      "name": "key_rdata_zero_on_done",
+      "strength": "narrow",
+      "template": "always",
+      "when": "done",
+      "then": "key_rdata == 32'd0"
+    },
+    {
+      "name": "key_in_invisible_after_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["key_in"],
+      "observe": ["key_rdata", "mac_out", "done", "idle"],
+      "window_until": "done_a && done_b",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "mac_out_zero_when_not_done",
+      "strength": "broad",
+      "template": "always",
+      "when": "!done",
+      "then": "mac_out == 32'd0"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/16",
+  "bench": "secrtl",
+  "case": "CWE-1262/16",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to the security-configuration register fetch_cfg at address 8'h24 are allowed only when both policy_en and sideband are high; unauthorized writes leave fetch_cfg unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_fetch_cfg",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["fetch_cfg"],
+      "denied": "wen && (addr == 8'h24) && !(policy_en && sideband)"
+    },
+    {
+      "name": "fetch_cfg_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["fetch_cfg"],
+      "allowed": "wen && (addr == 8'h24) && policy_en && sideband"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h24) && !(policy_en && sideband)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["fetch_cfg", "rdata"]
+    }
+  ]
+}

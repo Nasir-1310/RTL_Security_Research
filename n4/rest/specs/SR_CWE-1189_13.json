@@ -1,0 +1,53 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/13",
+  "bench": "secrtl",
+  "case": "CWE-1189/13",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "Untrusted fabric IDs (fab_id != 2'b11) and reads with txn_type && !exec_en must be denied with fault asserted and leave sram_byte unchanged.",
+  "checks": [
+    {
+      "name": "untrusted_or_noexec_read_faults",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "ren && ((fab_id != 2'b11) || (txn_type && !exec_en))",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "untrusted_write_faults",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "wen && (fab_id != 2'b11)",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "denied_access_leaves_sram_byte_unchanged",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["sram_byte"],
+      "denied": "(wen && (fab_id != 2'b11)) || (ren && ((fab_id != 2'b11) || (txn_type && !exec_en)))"
+    },
+    {
+      "name": "sram_byte_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["sram_byte"],
+      "allowed": "wen && (fab_id == 2'b11) && !(ren && txn_type && !exec_en)"
+    },
+    {
+      "name": "denied_access_leaves_no_trace_on_sram_byte",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "(wen && (fab_id != 2'b11)) || (ren && ((fab_id != 2'b11) || (txn_type && !exec_en)))",
+      "suppress": {"ren": "1'b0", "wen": "1'b0"},
+      "observe": ["sram_byte"]
+    },
+    {
+      "name": "allowed_or_idle_clears_fault",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!(ren && ((fab_id != 2'b11) || (txn_type && !exec_en))) && !(wen && (fab_id != 2'b11))",
+      "then": "fault == 1'b0"
+    }
+  ]
+}

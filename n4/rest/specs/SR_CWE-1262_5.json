@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/5",
+  "bench": "secrtl",
+  "case": "CWE-1262/5",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to the security-configuration register policy_cfg at address 8'h0C are allowed only when policy_en is high; unauthorized writes leave policy_cfg unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_policy_cfg",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["policy_cfg"],
+      "denied": "wen && (addr == 8'h0C) && !policy_en"
+    },
+    {
+      "name": "policy_cfg_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["policy_cfg"],
+      "allowed": "wen && (addr == 8'h0C) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h0C) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["policy_cfg", "rdata"]
+    }
+  ]
+}

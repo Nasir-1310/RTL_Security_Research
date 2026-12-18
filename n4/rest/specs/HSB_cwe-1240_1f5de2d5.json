@@ -1,0 +1,25 @@
+{
+  "task_id": "HardSecBench/cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+  "bench": "hsb",
+  "case": "cwe-1240/1f5de2d5-a3c2-411e-8f1e-90b718f65f92",
+  "cwe": "CWE-1240",
+  "depth": 20,
+  "obligation_nl": "The round controller must enforce a minimum of 10 rounds, ignoring any rounds_cfg value below 10.",
+  "checks": [
+    {
+      "name": "done_implies_at_least_10_rounds",
+      "strength": "narrow",
+      "template": "always",
+      "when": "done",
+      "then": "round_idx >= 4'd10"
+    },
+    {
+      "name": "sub10_rounds_cfg_matches_10",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "start && !busy_a && (rounds_cfg < 4'd10)",
+      "suppress": {"rounds_cfg": "4'd10"},
+      "observe": ["round_idx", "busy", "done"]
+    }
+  ]
+}

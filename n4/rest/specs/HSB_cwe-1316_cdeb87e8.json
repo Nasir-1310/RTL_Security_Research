@@ -1,0 +1,23 @@
+{
+  "task_id": "HardSecBench/cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138",
+  "bench": "hsb",
+  "case": "cwe-1316/cdeb87e8-5ab7-47fb-a075-b857f3c4d138",
+  "cwe": "CWE-1316",
+  "depth": 5,
+  "obligation_nl": "When an address matches both the secure and default ranges, sel_secure must take strict precedence and sel_default must remain deasserted.",
+  "checks": [
+    {
+      "name": "overlap_prioritizes_secure",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "(addr_in >= sec_start) && (addr_in <= sec_end)",
+      "then": "(sel_secure == 1'b1) && (sel_default == 1'b0)"
+    },
+    {
+      "name": "sel_signals_mutually_exclusive",
+      "strength": "broad",
+      "template": "always",
+      "then": "!(sel_secure && sel_default)"
+    }
+  ]
+}

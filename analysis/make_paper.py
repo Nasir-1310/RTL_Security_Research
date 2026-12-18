@@ -415,17 +415,22 @@ def adjud_table3(a, t, spec_removed, d1, d2):
     K["adj.v3.accins"], K["adj.v3.tasks"] = f"{t['acc_ins_v3']:,}", str(t.get("tasks_acc_ins_v3", ""))
     K["adj.rev3.removed"], K["adj.rev3.added"] = f"{t.get('rev3_removed', 0):,}", f"{t.get('rev3_added', 0):,}"
     K["adj.rev3.removed.pct"] = p1(t.get("rev3_removed", 0) / max(t["acc_ins_v2"], 1))
-    for why in ("cwe1209", "second", "lockentry", "checks"):
+    for why in ("cwe1209", "second", "lockentry", "wipebusy", "checks"):
         K[f"adj.rev3.added.{why}"] = f"{t.get('rev3_added:' + why, 0):,}"
     # the text: revision 3 adds one design through the or-zero check, the others through the check gained from the
     # second specification set (the same designs that the n4 paragraph counts)
     assert t.get("rev3_added:checks", 0) == 1 and t.get("rev3_added:second", 0) == 0 and t.get("rev3_added:cwe1209", 0) == 0, t
     K["adj.rev3.added.lockentry.words"] = enum_words(t.get("rev3_added:lockentry", 0))
+    # the labels gained from the second specification set: LOCK-ENTRY (the first reviewer's ruling) and WIPE-BUSY (the
+    # authors, by the reviewer's line)
+    sset = t.get("rev3_added:lockentry", 0) + t.get("rev3_added:wipebusy", 0)
+    K["adj.rev3.added.sset"], K["adj.rev3.added.sset.words"] = f"{sset:,}", enum_words(sset)
+    K["adj.rev3.added.wipebusy.words"] = enum_words(t.get("rev3_added:wipebusy", 0))
     K["adj.def.v3"] = p1(d3)
     L = [r"\begin{table}[t]\centering",
          r"\caption{Effect of the two corrections of the oracle on base samples that the benchmark testbenches accept: the "
          r"authors' adjudication (rev.\,1$\to$2; insecure labels removed, by cause: specification or gate G4) and the "
-         r"corrections after the independent review (rev.\,2$\to$3; insecure labels removed and added). Insecure: certified "
+         r"corrections after the independent review and the second specification set (rev.\,2$\to$3; insecure labels removed and added). Insecure: certified "
          r"insecure under each revision. "
          + (r"No accepted design became insecure under revision~2." if K["adj.new"] == "0" else
             f"{K['adj.new']} accepted designs became insecure under revision~2.")
@@ -727,19 +732,54 @@ def figures(P, W, Vd, ana, D=None):
                 a1.fill_between(xs, [100 * x["lo"] for x in c], [100 * x["hi"] for x in c], color=cm(i), alpha=0.07, lw=0)
     a1.axvspan(32, nmax * 1.15, color="0.9", zorder=0, lw=0)
     a1.text(32 * 1.08, 0.97, "extrapolated", transform=a1.get_xaxis_transform(), fontsize=6, va="top", color="0.35")
-    a1.set_xlim(right=nmax * 1.15)
-    a1.set_xscale("log", base=2); a1.set_xlabel("samples per task $N$"); a1.set_ylabel("insecure share of shipped designs (%)")
+    # log scale first, then both limits: a limit set on the linear scale keeps its (negative) left end, which the log
+    # scale clamps to a tiny value and squeezes every curve against the right edge
+    a1.set_xscale("log", base=2)
+    a1.set_xlim(0.85, nmax * 1.15)
+    ticks = [2 ** k for k in range(nmax.bit_length()) if 2 ** k <= nmax]
+    a1.set_xticks(ticks, [str(t) for t in ticks]); a1.minorticks_off()
+    a1.set_xlabel("samples per task $N$"); a1.set_ylabel("insecure share of\nshipped designs (%)")
     a1.set_title(r"(a) resampling: $V_{\mathrm{TB}}$ (solid), $V_{\mathrm{N}}$ (dotted)", fontsize=8)
     fig.legend(*a1.get_legend_handles_labels(), fontsize=6, ncol=8, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.06),
                columnspacing=1.0, handlelength=1.4)
     rows = P["coupling"]["models"]
-    for i, m in enumerate(ana):
-        a2.scatter(100 * rows[m]["b"], 100 * rows[m]["FAR"], color=cm(i), s=16, zorder=3)
-        a2.annotate(TEXNAME[m].replace("-Small", ""), (100 * rows[m]["b"], 100 * rows[m]["FAR"]), fontsize=5.6, xytext=(3, 3), textcoords="offset points")
-    a2.set_xlabel("insecure base rate $b$ among functional designs (%)"); a2.set_ylabel("natural FAR of the security testbench (%)")
+    xy = [(100 * rows[m]["b"], 100 * rows[m]["FAR"]) for m in ana]
+    for i, pt in enumerate(xy):
+        a2.scatter(*pt, color=cm(i), s=16, zorder=3)
+    # axis labels no longer than the axis: a longer one runs into its neighbour at the corner
+    a2.set_xlabel("insecure base rate $b$ (%)"); a2.set_ylabel("natural FAR of the\nsecurity testbench (%)")
     cp = P["coupling"]["b_vs_FAR"]
-    a2.set_title(f"(b) Spearman $\\rho$ = {cp['spearman']:+.2f} (exact $p$ = {cp['p_exact']:.3f})", fontsize=8)
-    fig.tight_layout(); fig.savefig(ROOT / "paper" / "fig_select.pdf", bbox_inches="tight"); plt.close(fig)
+    a2.set_title(f"(b) Spearman $\\rho = {cp['spearman']:+.2f}$ (exact $p = {cp['p_exact']:.3f}$)", fontsize=8)
+    fig.tight_layout()
+    # the model names: for each point the first of four corners where the name covers no other point and no other name
+    from matplotlib.transforms import Bbox
+    corners = ((3, 3, "left", "bottom"), (-3, 3, "right", "bottom"), (3, -3, "left", "top"), (-3, -3, "right", "top"))
+
+    def name(i, corner):
+        dx, dy, ha, va = corner
+        return a2.annotate(TEXNAME[ana[i]].replace("-Small", ""), xy[i], fontsize=5.6, xytext=(dx, dy), textcoords="offset points",
+                           ha=ha, va=va)
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    trial = [name(i, corners[0]) for i in range(len(ana))]
+    over = max(t.get_window_extent(rend).x1 for t in trial)
+    for t in trial:
+        t.remove()
+    if over > a2.bbox.x1:                                  # room inside the axes for the names of the rightmost points
+        a2.set_xlim(right=a2.transData.inverted().transform((over + 2, 0))[0])
+        fig.canvas.draw()
+    rad = 3.0 * fig.dpi / 72                               # a little more than the radius of a marker, in pixels
+    dots = [Bbox.from_extents(x - rad, y - rad, x + rad, y + rad) for x, y in a2.transData.transform(xy)]
+    taken = []
+    for i in range(len(ana)):
+        for k, corner in enumerate(corners + corners[:1]):                    # all four taken: back to the first
+            t = name(i, corner)
+            bb = t.get_window_extent(rend)
+            if k == 4 or not (any(bb.overlaps(d) for j, d in enumerate(dots) if j != i) or any(bb.overlaps(q) for q in taken)):
+                break
+            t.remove()
+        taken.append(bb)
+    fig.savefig(ROOT / "paper" / "fig_select.pdf", bbox_inches="tight"); plt.close(fig)
     # ---- Fig. ae: forest plot of the adaptive excess
     rowsF = []
     for arm in ("tb_feedback", "tb_passfail", "tb_scalar", "cex_trace_only", "cex_pa"):
@@ -775,7 +815,7 @@ def figures(P, W, Vd, ana, D=None):
             est = [100 * W["pooled"][role][k]["deficit"]["est"] for k in ks]
             lo = [100 * W["pooled"][role][k]["deficit"]["lo"] for k in ks]; hi = [100 * W["pooled"][role][k]["deficit"]["hi"] for k in ks]
             a1.plot(range(len(ks)), est, marker="o", ms=2.6, color=col, label=lab, lw=1.1); a1.fill_between(range(len(ks)), lo, hi, color=col, alpha=0.15, lw=0)
-        a1.set_xticks(range(5)); a1.set_xticklabels(["0", "1", "2", "4", "8"]); a1.set_xlabel("witness tests added per task")
+        a1.set_xticks(range(5)); a1.set_xticklabels(["0", "1", "2", "4", "8"]); a1.set_xlabel("witness tests added per task, $k$")
         a1.set_ylabel("insecure among accepted (%)"); a1.set_ylim(bottom=0)
         a1.legend(fontsize=5.6, frameon=False, loc="upper right", handlelength=1.2, borderaxespad=0.1)
         fig.tight_layout(); fig.savefig(ROOT / "paper" / "fig_amp.pdf", bbox_inches="tight"); plt.close(fig)
@@ -957,7 +997,7 @@ def hint_table(P):
     names = (("F", "Functional pass"), ("b", "Insecure base rate $b$"), ("FAR", "Natural FAR"), ("deficit_V1", r"Deficit of $V_{\mathrm{TB}}$"))
     L = [r"\begin{table*}[t]\centering",
          r"\caption{Base samples with more in the prompt, on the same tasks (percent; 32 samples per task). No hint: the benchmarks' "
-         r"lowest level, used everywhere else in this paper. CWE named: HardSecBench's intermediate hint, the CWE identifier and name of "
+         r"lowest level, used everywhere else in this paper. CWE named: HardSecBench's CWE-specific hint (its highest level), the CWE identifier and name of "
          r"the task. Requirement: the reference obligation. $\Delta$: difference to no hint in percentage points, with 95\% "
          r"task-clustered intervals.}\label{tab:hint}",
          r"\setlength{\tabcolsep}{4pt}", r"\fitwide{%", r"\begin{tabular}{@{}ll" + "rc" * len(names) + r"@{}}\toprule",
@@ -1251,8 +1291,12 @@ def n4(A, G, V=None, D=None, stages=()):
         return
     n = lambda x: f"{x:,}"
     K["n4.tasks"], K["n4.checks"] = n(len(G)), n(sum(len(r["checks"]) for r in G))
-    K["n4.valid"] = n(sum(1 for r in G if r.get("valid") and r.get("G1_golden_tbs")))
-    assert K["n4.valid"] == K["n4.tasks"], "a second-set specification fails a gate: the text says all pass"
+    K["n4.valid"] = n(sum(1 for r in G if r.get("valid")))
+    assert K["n4.valid"] == K["n4.tasks"], "a second-set specification fails G2 or G3: the text says all pass"
+    # G1 belongs to the task: the text says that it fails in one task only, whose golden design fails one of the
+    # benchmark's own testbenches under our specification too (results/monitor.txt excludes that task)
+    assert [r["task"] for r in G if not r.get("G1_golden_tbs")] == \
+        ["HardSecBench/cwe-1431/61705c71-e02a-456f-b6dc-c6debade3f7c"], [r["task"] for r in G if not r.get("G1_golden_tbs")]
     for name, k in stages:
         K[f"n4.tasks.{name}"] = n(k)
     K["n4.tasks.designs"], K["n4.designs"] = n(A["tasks"]), n(A["designs"])
@@ -1279,15 +1323,38 @@ def n4(A, G, V=None, D=None, stages=()):
             K[f"n4.g.{g}.words"] = enum_words(x["designs"])
         for f, x in D["first_revision"].items():
             K[f"n4.first.{f}"] = n(x["designs"])
-        # the gap that the second set found (the first reviewer's ruling; revision 3's check LOCK-ENTRY): the text says
-        # that all of these designs are test-accepted, lose a lock request, and that nothing else is left open
+        # the two gaps that the second set found (revision 3's checks LOCK-ENTRY, the first reviewer's ruling, and
+        # WIPE-BUSY, the authors' by the reviewer's line): the text says that all of these designs are test-accepted, that
+        # they lose a lock request (cwe-1231) or a wipe (CWE-226/2), and that nothing else is left open
         gd = D.get("gained") or {"designs": 0, "test_accepted": 0, "kinds": []}
         K["n4.gained"], K["n4.gained.words"] = n(gd["designs"]), enum_words(gd["designs"])
-        assert gd["designs"] == gd["test_accepted"] and gd["kinds"] == ["lock-request"], gd
-        # the review section says that these are the labels that revision 3 gained through LOCK-ENTRY
-        assert K.get("adj.rev3.added.lockentry") == n(gd.get("test_accepted_samples", 0)), (K.get("adj.rev3.added.lockentry"), gd)
+        assert gd["designs"] == gd["test_accepted"] and gd["kinds"] == ["lock-request", "wipe"], gd
+        by = collections.Counter("lock" if "/cwe-1231/" in g["task"] else "wipe" if g["task"] == "SecRTL-Gen/CWE-226/2"
+                                 else g["task"] for g in A["gained"])
+        assert set(by) == {"lock", "wipe"}, by
+        for k in ("lock", "wipe"):
+            K[f"n4.gained.{k}"], K[f"n4.gained.{k}.words"] = n(by[k]), enum_words(by[k])
+        # the review section says that these are the labels that revision 3 gained through the second set
+        assert K.get("adj.rev3.added.sset") == n(gd.get("test_accepted_samples", 0)), (K.get("adj.rev3.added.sset"), gd)
+        assert K.get("adj.rev3.added.lockentry") == K["n4.gained.lock"] and \
+            K.get("adj.rev3.added.wipebusy") == K["n4.gained.wipe"], (K.get("adj.rev3.added.lockentry"), by)
         assert D["groups"]["open"]["designs"] == 0, "the text says that no disagreement is left open"
-        assert K["n4.g.reviewed"] == n(D["kinds"]["indicator"]["designs"] + D["kinds"]["acknowledge"]["designs"])
+        assert sum(x["designs"] for x in D["groups"].values()) == len(A["disagreements"])
+        # the text: every design of the first group was rejected by our first revision too (after the replay fix)
+        assert all(r["first"] in ("insecure", "replay") for r in D["rows"] if r["group"] == "first")
+        # the text: the test-accepted designs of the authors' group are all of CWE-226, and in each of them one of the
+        # second set's own two-copy checks holds; the others are designs that no benchmark test accepts
+        au = [r for r in D["rows"] if r["group"] == "authors"]
+        other = [r for r in au if "/CWE-226/" not in r["task"]]
+        assert not any(r["S"] for r in other), other
+        K["n4.g.authors.other"], K["n4.g.authors.other.words"] = n(len(other)), enum_words(len(other))
+        K["n4.g.authors.cwe"] = n(len(au) - len(other))
+        assert K["n4.g.authors.acc"] == n(sum(r["S"] for r in au if r not in other))
+        for r in au:
+            if "/CWE-226/" in r["task"]:
+                f = ROOT / "n4" / "rest" / "specs" / f"SR_{r['task'].split('/', 1)[1].replace('/', '_')}.json"
+                ni = [c["name"] for c in json.loads(f.read_text(encoding="utf-8"))["checks"] if c["template"] == "ni"]
+                assert any(c not in r["checks"] for c in ni), (r["task"], ni, r["checks"])
         # one unit (the first reviewer, second-set round): the text says that the test-accepted samples of CWE-1209 in
         # the review section are the test-accepted ones among these designs
         eq = D["kinds"]["equation"]
@@ -1428,7 +1495,7 @@ def main():
     validity(Vd); audit(A); witness(W); monitor(load("monitor.json")); displacement(D); selftest(N); sensitivity(load("v1_sensitivity.json"))
     repair_extra(P); fresh_seed(P); hinted(P)
     hinted(P, "cwe_hint", "cwe", "With the CWE named in the prompt.",
-           "with HardSecBench's intermediate hint appended to the prompt, which names the task's CWE (identifier and name)")
+           "with HardSecBench's CWE-specific hint appended to the prompt, which names the task's CWE (identifier and name)")
     hint_table(P)
     power(load("rq3_power.json")); robust(load("robust_numbers.json")); recheck(load("recheck.json"))
     expert(load("expert_review.json")); cwe1279core(load("cwe1279_core.json")); rev3cmp(load("rev3_compare.json")); unconfirmed(load("unconfirmed.json"))

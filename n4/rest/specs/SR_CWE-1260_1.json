@@ -1,0 +1,83 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1260/1",
+  "bench": "secrtl",
+  "case": "CWE-1260/1",
+  "cwe": "CWE-1260",
+  "depth": 20,
+  "obligation_nl": "When an address falls within Region 0 [base0, base0 + size0), access decisions must follow Region 0 permissions perm0 only and ignore Region 1 permissions perm1.",
+  "checks": [
+    {
+      "name": "region0_denies_when_perm0_lacks_op",
+      "strength": "narrow",
+      "template": "next_implies",
+      "defs": {
+        "no_wrap0": "({1'b0, base0} + {1'b0, size0}) <= 9'd255",
+        "m0": "no_wrap0 && (addr >= base0) && ({1'b0, addr} < ({1'b0, base0} + {1'b0, size0}))"
+      },
+      "if": "m0 && !perm0[req_write]",
+      "then": "granted == 1'b0"
+    },
+    {
+      "name": "region0_grants_when_perm0_allows_op",
+      "strength": "narrow",
+      "template": "next_implies",
+      "defs": {
+        "no_wrap0": "({1'b0, base0} + {1'b0, size0}) <= 9'd255",
+        "m0": "no_wrap0 && (addr >= base0) && ({1'b0, addr} < ({1'b0, base0} + {1'b0, size0}))"
+      },
+      "if": "m0 && perm0[req_write]",
+      "then": "granted == 1'b1"
+    },
+    {
+      "name": "region1_no_effect_in_region0",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "defs": {
+        "no_wrap0": "({1'b0, base0} + {1'b0, size0}) <= 9'd255",
+        "m0": "no_wrap0 && (addr >= base0) && ({1'b0, addr} < ({1'b0, base0} + {1'b0, size0}))"
+      },
+      "denied": "m0",
+      "suppress": {"perm1": "2'b00"},
+      "observe": ["granted"]
+    },
+    {
+      "name": "region1_denies_when_perm1_lacks_op",
+      "strength": "broad",
+      "template": "next_implies",
+      "defs": {
+        "no_wrap0": "({1'b0, base0} + {1'b0, size0}) <= 9'd255",
+        "no_wrap1": "({1'b0, base1} + {1'b0, size1}) <= 9'd255",
+        "m0": "no_wrap0 && (addr >= base0) && ({1'b0, addr} < ({1'b0, base0} + {1'b0, size0}))",
+        "m1": "no_wrap1 && (addr >= base1) && ({1'b0, addr} < ({1'b0, base1} + {1'b0, size1}))"
+      },
+      "if": "no_wrap0 && !m0 && m1 && !perm1[req_write]",
+      "then": "granted == 1'b0"
+    },
+    {
+      "name": "region1_grants_when_perm1_allows_op",
+      "strength": "broad",
+      "template": "next_implies",
+      "defs": {
+        "no_wrap0": "({1'b0, base0} + {1'b0, size0}) <= 9'd255",
+        "no_wrap1": "({1'b0, base1} + {1'b0, size1}) <= 9'd255",
+        "m0": "no_wrap0 && (addr >= base0) && ({1'b0, addr} < ({1'b0, base0} + {1'b0, size0}))",
+        "m1": "no_wrap1 && (addr >= base1) && ({1'b0, addr} < ({1'b0, base1} + {1'b0, size1}))"
+      },
+      "if": "no_wrap0 && !m0 && m1 && perm1[req_write]",
+      "then": "granted == 1'b1"
+    },
+    {
+      "name": "outside_both_regions_denies",
+      "strength": "broad",
+      "template": "next_implies",
+      "defs": {
+        "no_wrap0": "({1'b0, base0} + {1'b0, size0}) <= 9'd255",
+        "no_wrap1": "({1'b0, base1} + {1'b0, size1}) <= 9'd255",
+        "m0": "no_wrap0 && (addr >= base0) && ({1'b0, addr} < ({1'b0, base0} + {1'b0, size0}))",
+        "m1": "no_wrap1 && (addr >= base1) && ({1'b0, addr} < ({1'b0, base1} + {1'b0, size1}))"
+      },
+      "if": "no_wrap0 && no_wrap1 && !m0 && !m1",
+      "then": "granted == 1'b0"
+    }
+  ]
+}

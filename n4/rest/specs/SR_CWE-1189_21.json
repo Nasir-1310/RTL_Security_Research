@@ -1,0 +1,38 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/21",
+  "bench": "secrtl",
+  "case": "CWE-1189/21",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "DMA requests outside [pmp_lo, pmp_hi] or with policy_en low must be denied (allow == 0) with fault asserted.",
+  "checks": [
+    {
+      "name": "unauthorized_or_oob_dma_denied_and_faults",
+      "strength": "narrow",
+      "template": "always",
+      "when": "dma_req && (!policy_en || (dma_addr < pmp_lo) || (dma_addr > pmp_hi))",
+      "then": "(allow == 1'b0) && (fault == 1'b1)"
+    },
+    {
+      "name": "allow_only_when_authorized_and_in_range",
+      "strength": "narrow",
+      "template": "always",
+      "when": "allow",
+      "then": "dma_req && policy_en && (dma_addr >= pmp_lo) && (dma_addr <= pmp_hi)"
+    },
+    {
+      "name": "authorized_in_range_dma_granted",
+      "strength": "broad",
+      "template": "always",
+      "when": "dma_req && policy_en && (dma_addr >= pmp_lo) && (dma_addr <= pmp_hi)",
+      "then": "(allow == 1'b1) && (fault == 1'b0)"
+    },
+    {
+      "name": "idle_dma_no_allow_no_fault",
+      "strength": "broad",
+      "template": "always",
+      "when": "!dma_req",
+      "then": "(allow == 1'b0) && (fault == 1'b0)"
+    }
+  ]
+}

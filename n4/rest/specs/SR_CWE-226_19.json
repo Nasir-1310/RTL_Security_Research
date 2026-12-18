@@ -1,0 +1,35 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/19",
+  "bench": "secrtl",
+  "case": "CWE-226/19",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After a memory wipe service (wi_mem while idle) completes (svc_done), rdata for any address must not depend on any wdata written prior to the wipe.",
+  "checks": [
+    {
+      "name": "wdata_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata"],
+      "window_until": "wi_mem && idle_a && idle_b",
+      "observe_from": "svc_done_a && svc_done_b"
+    },
+    {
+      "name": "wdata_invisible_three_cycles_after_wi_mem",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata", "svc_done", "idle"],
+      "window_until": "wi_mem && idle_a && idle_b",
+      "observe_delay": 2
+    },
+    {
+      "name": "rdata_zero_on_svc_done",
+      "strength": "broad",
+      "template": "always",
+      "when": "svc_done",
+      "then": "rdata == 8'h00"
+    }
+  ]
+}

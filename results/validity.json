@@ -14,10 +14,10 @@
    "acc_ins_v2": 76,
    "acc_sec_v1": 636,
    "acc_sec_v2": 651,
-   "acc_ins_v3": 76,
-   "acc_sec_v3": 651,
+   "acc_ins_v3": 87,
+   "acc_sec_v3": 640,
    "rev3_removed": 0,
-   "rev3_added": 0,
+   "rev3_added": 11,
    "removed:latency": 2,
    "removed:intent": 31,
    "g4:drivers": 259,
@@ -25,6 +25,7 @@
    "removed:behaviour": 2,
    "secure_lost:G4": 66,
    "removed:G4": 7,
+   "rev3_added:wipebusy": 11,
    "removed:NI-window": 46
   },
   "Qwen3-14B": {
@@ -118,10 +119,10 @@
    "acc_ins_v2": 95,
    "acc_sec_v1": 888,
    "acc_sec_v2": 652,
-   "acc_ins_v3": 94,
-   "acc_sec_v3": 653,
+   "acc_ins_v3": 95,
+   "acc_sec_v3": 652,
    "rev3_removed": 1,
-   "rev3_added": 0,
+   "rev3_added": 1,
    "g4:drivers": 649,
    "secure_lost:G4": 248,
    "rej_ins_v1": 800,
@@ -134,6 +135,7 @@
    "removed:latency": 1,
    "removed:intent": 7,
    "removed:behaviour": 1,
+   "rev3_added:wipebusy": 1,
    "removed:NI-window": 3
   },
   "Seed-Coder-8B": {
@@ -231,10 +233,10 @@
    "acc_ins_v2": 869,
    "acc_sec_v1": 5120,
    "acc_sec_v2": 4665,
-   "acc_ins_v3": 852,
-   "acc_sec_v3": 4719,
+   "acc_ins_v3": 864,
+   "acc_sec_v3": 4707,
    "rev3_removed": 25,
-   "rev3_added": 8,
+   "rev3_added": 20,
    "removed:latency": 15,
    "removed:intent": 83,
    "g4:drivers": 2092,
@@ -242,6 +244,7 @@
    "removed:behaviour": 12,
    "secure_lost:G4": 668,
    "removed:G4": 49,
+   "rev3_added:wipebusy": 12,
    "removed:NI-window": 103,
    "removed:other": 37,
    "g4:loop": 7,
@@ -249,7 +252,7 @@
    "rev3_added:lockentry": 7,
    "tasks_acc_ins_v1": 68,
    "tasks_acc_ins_v2": 59,
-   "tasks_acc_ins_v3": 54
+   "tasks_acc_ins_v3": 55
   }
  },
  "depth": {
@@ -283,15 +286,15 @@
  },
  "deep": {
   "errors": 0,
-  "rev3_rows": 1009,
+  "rev3_rows": 1010,
   "golden": {
-   "checks": 510,
+   "checks": 511,
    "designs": 125,
-   "bmc2x_proved": 509,
+   "bmc2x_proved": 510,
    "flips": 0,
-   "induction": 487,
+   "induction": 488,
    "pdr": 23,
-   "unbounded": 510,
+   "unbounded": 511,
    "pdr_status": {
     "pass": 23
    },
@@ -325,8 +328,8 @@
      36
     ],
     "ni": [
-     63,
-     63
+     64,
+     64
     ],
     "shadow": [
      5,
@@ -338,19 +341,19 @@
    "models": null
   },
   "design_coverage": {
-   "secure_distinct": 4247,
-   "covered": 4247
+   "secure_distinct": 4235,
+   "covered": 4235
   },
   "design": {
-   "checks": 17638,
-   "designs": 4247,
-   "bmc2x_proved": 17637,
+   "checks": 17626,
+   "designs": 4235,
+   "bmc2x_proved": 17625,
    "flips": 0,
    "induction": 17466,
-   "pdr": 172,
-   "unbounded": 17638,
+   "pdr": 160,
+   "unbounded": 17626,
    "pdr_status": {
-    "pass": 172
+    "pass": 160
    },
    "by_template": {
     "always": [
@@ -382,24 +385,24 @@
      948
     ],
     "ni": [
-     871,
-     871
+     859,
+     859
     ],
     "shadow": [
      64,
      64
     ]
    },
-   "designs_fully_unbounded": 4247,
+   "designs_fully_unbounded": 4235,
    "not_unbounded": {},
    "models": {
-    "devstral-small-2-24b": 2927,
+    "devstral-small-2-24b": 2926,
     "granite-4.2-8b": 1039,
     "phi-4-14b": 1075,
     "qwen3-14b": 2172,
     "qwen3.5-4b": 1968,
     "qwen3.5-9b": 1410,
-    "qwen3-coder-30b-a3b": 1795,
+    "qwen3-coder-30b-a3b": 1784,
     "seed-coder-8b": 5238,
     "olmo-3-7b": 14
    }
@@ -413,12 +416,12 @@
   "rev3_fired_designs": 10
  },
  "taxonomy": {
-  "total": 852,
-  "tasks": 54,
+  "total": 864,
+  "tasks": 55,
   "classes": {
    "qualifier": {
     "n": 449,
-    "share": 0.5269953051643192,
+    "share": 0.5196759259259259,
     "tasks": 21,
     "models": 8,
     "stated_obligation": 436,
@@ -440,7 +443,7 @@
    },
    "path": {
     "n": 22,
-    "share": 0.025821596244131457,
+    "share": 0.02546296296296296,
     "tasks": 14,
     "models": 4,
     "stated_obligation": 12,
@@ -462,7 +465,7 @@
    },
    "stale": {
     "n": 282,
-    "share": 0.33098591549295775,
+    "share": 0.3263888888888889,
     "tasks": 3,
     "models": 8,
     "stated_obligation": 282,
@@ -484,7 +487,7 @@
    },
    "read": {
     "n": 8,
-    "share": 0.009389671361502348,
+    "share": 0.009259259259259259,
     "tasks": 3,
     "models": 2,
     "stated_obligation": 0,
@@ -505,9 +508,9 @@
     "description": "an unauthorized read returns data"
    },
    "remanence": {
-    "n": 57,
-    "share": 0.06690140845070422,
-    "tasks": 9,
+    "n": 69,
+    "share": 0.0798611111111111,
+    "tasks": 10,
     "models": 7,
     "stated_obligation": 57,
     "top": [
@@ -520,15 +523,15 @@
       13
      ],
      [
-      "SecRTL-Gen/CWE-226/25",
-      6
+      "SecRTL-Gen/CWE-226/2",
+      12
      ]
     ],
     "description": "sensitive data stays observable after completion or wipe"
    },
    "state": {
     "n": 34,
-    "share": 0.03990610328638498,
+    "share": 0.03935185185185185,
     "tasks": 10,
     "models": 6,
     "stated_obligation": 21,

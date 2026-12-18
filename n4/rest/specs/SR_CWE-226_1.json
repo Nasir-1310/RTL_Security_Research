@@ -1,0 +1,34 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/1",
+  "bench": "secrtl",
+  "case": "CWE-226/1",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "When encryption completes (ct_valid), the plaintext register file must be cleared so rdata reads 8'h00 and reveals nothing about prior session plaintext.",
+  "checks": [
+    {
+      "name": "plaintext_cleared_on_ct_valid",
+      "strength": "narrow",
+      "template": "always",
+      "when": "ct_valid",
+      "then": "rdata == 8'h00"
+    },
+    {
+      "name": "prior_plaintext_invisible_after_ct_valid",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata"],
+      "window_until": "ct_valid_a && ct_valid_b"
+    },
+    {
+      "name": "second_session_ct_independent_of_first_wdata",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata", "ct"],
+      "window_until": "ct_valid_a && ct_valid_b",
+      "observe_from": "win_closed && ct_valid_a && ct_valid_b"
+    }
+  ]
+}

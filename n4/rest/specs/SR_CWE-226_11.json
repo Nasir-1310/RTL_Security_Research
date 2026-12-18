@@ -1,0 +1,28 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/11",
+  "bench": "secrtl",
+  "case": "CWE-226/11",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After an authorized wipe service (wi_out while idle) completes (phase_done), state_rdata must not depend on any state_in supplied before the wipe.",
+  "checks": [
+    {
+      "name": "state_in_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["state_in"],
+      "observe": ["state_rdata"],
+      "window_until": "wi_out && idle_a && idle_b",
+      "observe_from": "phase_done_a && phase_done_b"
+    },
+    {
+      "name": "state_in_invisible_two_cycles_after_wi_out",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["state_in"],
+      "observe": ["state_rdata", "phase_done", "idle"],
+      "window_until": "wi_out && idle_a && idle_b",
+      "observe_delay": 1
+    }
+  ]
+}

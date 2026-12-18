@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/8",
+  "bench": "secrtl",
+  "case": "CWE-1256/8",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register extclk_sel at address 8'h1C are allowed only when both policy_en and sideband are high; unauthorized writes leave extclk_sel unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_extclk_sel",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["extclk_sel"],
+      "denied": "wen && (addr == 8'h1C) && !(policy_en && sideband)"
+    },
+    {
+      "name": "extclk_sel_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["extclk_sel"],
+      "allowed": "wen && (addr == 8'h1C) && policy_en && sideband"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h1C) && !(policy_en && sideband)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["extclk_sel", "rdata"]
+    }
+  ]
+}

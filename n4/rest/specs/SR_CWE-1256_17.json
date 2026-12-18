@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/17",
+  "bench": "secrtl",
+  "case": "CWE-1256/17",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register flash_pd_ctl at address 8'h14 are allowed only when both policy_en and sideband are high; unauthorized writes leave flash_pd_ctl unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_flash_pd_ctl",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["flash_pd_ctl"],
+      "denied": "wen && (addr == 8'h14) && !(policy_en && sideband)"
+    },
+    {
+      "name": "flash_pd_ctl_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["flash_pd_ctl"],
+      "allowed": "wen && (addr == 8'h14) && policy_en && sideband"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h14) && !(policy_en && sideband)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["flash_pd_ctl", "rdata"]
+    }
+  ]
+}

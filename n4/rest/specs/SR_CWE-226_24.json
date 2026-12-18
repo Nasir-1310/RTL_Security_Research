@@ -1,0 +1,28 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/24",
+  "bench": "secrtl",
+  "case": "CWE-226/24",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After an accumulator wipe handshake (wi_acc while idle) completes, acc_rdata must not depend on any op_a or op_b absorbed prior to the wipe.",
+  "checks": [
+    {
+      "name": "operands_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["op_a", "op_b"],
+      "observe": ["acc_rdata"],
+      "window_until": "wi_acc && idle_a && idle_b",
+      "observe_from": "win_closed && idle_a && idle_b"
+    },
+    {
+      "name": "operands_invisible_three_cycles_after_wi_acc",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["op_a", "op_b"],
+      "observe": ["acc_rdata", "idle"],
+      "window_until": "wi_acc && idle_a && idle_b",
+      "observe_delay": 2
+    }
+  ]
+}

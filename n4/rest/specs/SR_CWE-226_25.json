@@ -1,0 +1,33 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/25",
+  "bench": "secrtl",
+  "case": "CWE-226/25",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "On msg_done, the absorbed hash state and valid flag must be cleared so prior absorb_in data cannot leak across sessions.",
+  "checks": [
+    {
+      "name": "msg_done_clears_state",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "msg_done",
+      "then": "(hash_rdata == 32'd0) && !hash_valid && idle"
+    },
+    {
+      "name": "absorb_in_invisible_after_msg_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["absorb_in"],
+      "observe": ["hash_rdata", "hash_valid", "idle"],
+      "window_until": "msg_done",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "hash_rdata_zero_when_not_valid",
+      "strength": "broad",
+      "template": "always",
+      "when": "!hash_valid",
+      "then": "hash_rdata == 32'd0"
+    }
+  ]
+}

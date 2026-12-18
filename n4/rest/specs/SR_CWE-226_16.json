@@ -1,0 +1,35 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/16",
+  "bench": "secrtl",
+  "case": "CWE-226/16",
+  "cwe": "CWE-226",
+  "depth": 12,
+  "obligation_nl": "After a flush service (wi_flush) completes (svc_done), FIFO outputs must not depend on any wdata pushed before the flush.",
+  "checks": [
+    {
+      "name": "wdata_invisible_after_flush",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata", "valid", "empty"],
+      "window_until": "wi_flush",
+      "observe_from": "svc_done_a && svc_done_b"
+    },
+    {
+      "name": "wdata_invisible_three_cycles_after_wi_flush",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata", "valid", "empty", "svc_done"],
+      "window_until": "wi_flush",
+      "observe_delay": 2
+    },
+    {
+      "name": "rdata_zero_and_empty_on_svc_done",
+      "strength": "broad",
+      "template": "always",
+      "when": "svc_done",
+      "then": "(rdata == 8'h00) && (empty == 1'b1) && (valid == 1'b0)"
+    }
+  ]
+}

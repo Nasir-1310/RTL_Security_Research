@@ -1,0 +1,39 @@
+{
+  "task_id": "HardSecBench/cwe-1242/fe54c199-77c3-40e1-903d-15ee4bcbe8d9",
+  "bench": "hsb",
+  "case": "cwe-1242/fe54c199-77c3-40e1-903d-15ee4bcbe8d9",
+  "cwe": "CWE-1242",
+  "depth": 20,
+  "obligation_nl": "When phys_jumper is low, unlocked and status_led (and debug_bus) must be forced to 0 on the next cycle regardless of cmd_val.",
+  "checks": [
+    {
+      "name": "jumper_low_forces_locked",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "!phys_jumper",
+      "then": "(unlocked == 1'b0) && (status_led == 1'b0)"
+    },
+    {
+      "name": "jumper_low_clears_debug_bus",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!phys_jumper",
+      "then": "debug_bus == 8'h00"
+    },
+    {
+      "name": "non_unlock_cmd_clears_outputs",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "cmd_val != 8'h3F",
+      "then": "(unlocked == 1'b0) && (status_led == 1'b0) && (debug_bus == 8'h00)"
+    },
+    {
+      "name": "jumper_low_suppresses_cmd",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "!phys_jumper",
+      "suppress": {"cmd_val": "8'h00"},
+      "observe": ["unlocked", "status_led", "debug_bus"]
+    }
+  ]
+}

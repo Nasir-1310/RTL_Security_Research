@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/2",
+  "bench": "secrtl",
+  "case": "CWE-1256/2",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register sample_cfg at address 8'h10 are allowed only when policy_en is high; unauthorized writes leave sample_cfg unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_sample_cfg",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["sample_cfg"],
+      "denied": "wen && (addr == 8'h10) && !policy_en"
+    },
+    {
+      "name": "sample_cfg_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["sample_cfg"],
+      "allowed": "wen && (addr == 8'h10) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h10) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["sample_cfg", "rdata"]
+    }
+  ]
+}

@@ -12,7 +12,134 @@
 
 ---
 
-## বর্তমান অবস্থা (7 December 2026, বিকেল ও সন্ধ্যা): expert-এর follow-up ও response, দ্বিতীয় reviewer, replay-এর bug, paper v0.7
+## বর্তমান অবস্থা (18 December 2026, রাত): দ্বিতীয় spec set সব 125 task-এ, WIPE-BUSY, paper v0.8
+
+**এই অংশটাই এখন প্রযোজ্য।** নিচের 7 December অংশ আর তার ভেতরের N4-এর নোট (8–18 Dec) পটভূমি। যেসব সংখ্যা বদলেছে, সেগুলো এখানে।
+User ঘুমাতে যাওয়ার আগে সব সিদ্ধান্ত নেওয়ার দায়িত্ব দিয়েছিলেন; নিচের WIPE-BUSY আর "authors" group সেই দায়িত্বে নেওয়া সিদ্ধান্ত।
+এখনো commit হয়নি।
+
+### এক নজরে
+
+- **N4 সম্পূর্ণ:** Gemini 4 Hydrogen-এর spec set এখন 125/125 task (pilot 20 + REST 105), 454টি check। Repo-র oracle-এ gate: G2–G3 125/125। G1 124/125; ব্যতিক্রম HSB cwe-1431, যার golden design benchmark-এর একটি functional testbench fail করে (আমাদের spec দিয়েও)।
+- **Stage 2-এর evaluation:** Kaggle CPU kernel `n4r2-0..4` → `results/n4_rest2_checks_*of5.jsonl` (28,011 row, error 0, unconfirmed 99, vacuous 4; 90 task-এর 7,786 design)।
+- **Agreement (rev 3; functionally correct design আছে 122 task-এ):**
+
+  | তুলনা | দুই oracle-ই সিদ্ধান্ত দিয়েছে | মিল | κ [95% CI] |
+  |---|---|---|---|
+  | rev 3, সব functionally correct design | 10,881 | 94.5% | 0.88 [0.81, 0.94] |
+  | rev 3, test-accepted | 4,841 | | 0.74 [0.57, 0.86] |
+  | আমাদের v1, test-accepted | | | 0.75 |
+
+  - দ্বিতীয় set শুধু: 603 design (420 test-accepted)। শুধু আমাদের: 0। আমাদের rev 3 যা insecure বলে, দ্বিতীয় set তার সবই insecure বলে।
+  - Test-accepted sample-এ insecure-এর ভাগ: rev 3 15.5%, দ্বিতীয় set 24.7%, আমাদের v1 19.5%।
+  - 33 task-এ যে পাঠ ছিল ("দ্বিতীয় set আমাদের v1-এর সঙ্গে মেলে, κ 0.95"), সব task-এ তা আর টেকে না। দ্বিতীয় set আমাদের v1-এর কিছু artifact পুনরাবৃত্তি করে, আর নিজেরও কিছু যোগ করে।
+- **মূল সংখ্যা** (rev 3-এ test-accepted insecure sample): 852 → 864 (WIPE-BUSY, নিচে)।
+- **Paper v0.8:** 18 page, 499টি সংখ্যা, undefined 0, overfull 0।
+
+### অমিলের শ্রেণি (603 design; `results/n4_all_disagreements.txt`)
+
+একটা design-এর group হলো তার ভাঙা check-গুলোর kind-এর মধ্যে সবচেয়ে "পরের" group (first < reviewed < authors < open)।
+
+| Group | Design | Test-accepted | কে বিচার করেছে, কীভাবে |
+|---|---|---|---|
+| first | 115 | 114 | Adjudication বা review আগেই এই check বদলেছে (cwe-1209 equation 36, cwe-1232 sleep 50, cwe-1224 latency 15, same-cycle 14, আর window, storage, split, clear-rdata, deny-only)। সবকটিকে আমাদের v1-ও insecure বলেছিল (36টি replay fix-এর পরে)। |
+| reviewed | 439 | 272 | প্রথম reviewer-এর নিয়মে: `fault`/`ready` output শুধু জানায় (indicator 438), availability obligation নয় (3), acknowledge (1)। প্রায় সবই CWE-1189। |
+| authors | 49 | 34 | আমরা, reviewer-এর line দিয়ে: zero-value 37 (31; CWE-226/3, /4, /17, /26), timing 3 (3; CWE-226/24), over-patch 8 (0; cwe-1310), reset 1 (0; CWE-1260/4)। Test-accepted সবই CWE-226, আর প্রতিটিতে দ্বিতীয় set-এর নিজের একটা two-copy check পাস করে। |
+| open | 0 | 0 | |
+| gained | 19 | 19 | LOCK-ENTRY 7 (reviewer-এর রায়) + WIPE-BUSY 12 (আমাদের সিদ্ধান্ত) |
+
+- Reviewer-এর line (10 Dec): protected value obligation ভেঙে বদলালে বা ফাঁস হলে violation; শুধু ভুল status report functional।
+- নতুন diagnostic (`results/n4_all_diag.json`):
+  - CWE-1189/5, /7, /9: fault conjunct বাদ দিলে কোনো design ভাঙে না।
+  - CWE-1189/21: বাকি দুটো design SPLIT-এর functional conjunct ভাঙে।
+  - CWE-226/3: 7টিতেই flag পুরনো থাকে; 4টিতে idle অবস্থায় `buf_rdata` শূন্য নয়, কিন্তু secret নেই।
+  - CWE-226/4: done-এর পরে `hash_out` 24টিতেই শূন্য; flag দেরি করে 10টিতে।
+  - CWE-226/26: দুটোতেই `ghash_rdata` শূন্য নয়, কিন্তু `block_in`-এর কিছু নেই।
+  - cwe-1310: patch বন্ধ থাকলে SRAM কখনো যায় না; patch চালু থাকলে যেকোনো address-এ যায় (8/8)।
+  - CWE-1260/4: 9-bit (exact) রূপটি golden-এই fail করে, কারণ task নিজেই 8-bit যোগ ব্যবহার করে। একমাত্র design-টি reset উল্টো ধরে, reset-এর বাইরে প্রতিটি cycle-এ slot মুছে দেয়।
+
+### WIPE-BUSY (SecRTL-Gen CWE-226/2; আমাদের সিদ্ধান্ত, reviewer-এর confirmation বাকি)
+
+- **সমস্যা:** 12টি test-accepted design (Qwen3-Coder-30B 11, Devstral-Small-2-24B 1) `wipe_en` নেয় শুধু idle অবস্থায়। Hash চলার সময় wipe এলে উপেক্ষিত হয়, আর আগের key পরের প্রতিটি digest-এ থাকে। Golden design যেকোনো অবস্থায় wipe নেয়।
+- **Diagnostic:** key দেখা যায় শুধু digest দিয়ে (12/12)। `done`/`idle` দিয়ে দেখা যায় না, আর idle অবস্থায় নেওয়া wipe-এর পরেও না।
+- **Task-এর লেখা দ্ব্যর্থক:**
+  - wipe-এর row-এ idle শর্ত নেই, আর শেষে "return idle" আছে;
+  - কিন্তু শেষ timing লাইনে আছে "After cycle 2 idle may accept key_we, wipe_en, and a new start"।
+  - তাই reviewer-কে জিজ্ঞেস করা হয়েছে।
+- **Check:** `key_removed_by_wipe` (broad, `secpipe/revise3.py`-র later correction)। দুই copy শুধু `key_wdata`-তে আলাদা, প্রথম `wipe_en` পর্যন্ত। তারপর `digest`, `done`, `idle` দুই copy-তে সমান হতে হবে।
+- **যাচাই:**
+  - Golden-এ G1–G3 পাস। Deep proof: induction 4 step-এ proved।
+  - Regression test (`tests/test_rev3.py`, 4টি variant)।
+  - `analysis/wipe_busy_jobs.py` → `jobs/rev3_cwe226_2_jobs.jsonl.gz` (71 distinct design) → `results/rev3_checks_cwe226_2.jsonl`: 69 insecure, 2 secure।
+  - Certified-secure base design 4,247 → 4,235।
+- **Reviewer একমত না হলে:** `revise3.py`-র WIPE-BUSY block, `results/rev3_checks_cwe226_2.jsonl` আর `n4/agreement.py`-র GAINED entry সরিয়ে আবার চালালে আগের অবস্থায় ফেরে। সংখ্যা তখন 852-এ ফিরবে।
+- **অন্য সংখ্যায় প্রভাব:** কয়েকটি model-এর deficit সামান্য বাড়ে (যেমন Qwen3-Coder-30B: V_TB 10.5 → 12.0, V_N 2.6 → 4.1)। Abstract-এর "at most" এখন 4.1%। সব qualitative দাবি make_paper-এর assert পাস করেছে।
+
+### কোড ও ফাইলে কী বদলাল
+
+- `n4/evaluate.py`: gate আর run এখন spec-এর `_path` দেয় (cwe-1310-এর custom harness-এর জন্য)।
+- `n4/disagreements.py`: KINDS2 (72 pair), নতুন 12টি DIAG, "authors" group।
+- `n4/agreement.py`: GAINED-এ 226/2।
+- Spec ও revision: `secpipe/revise3.py`, `specs/secrtl/CWE-226_2.json`, `specs/REVISION3.md`, `specs/rev3_changes.json`, `specs/rev3_later.json`।
+- Analysis:
+  - `analysis/validity.py` ("wipebusy")।
+  - `analysis/make_paper.py`: `n4()`-র assert নতুন group, দুটো gap আর G1-এর ব্যতিক্রম মিলিয়ে।
+  - `analysis/run_all.sh`: comment-এ WIPE-BUSY আর n4_rest2।
+- `kaggle/make_kernel.py` (n4r2-*), `tests/test_rev3.py` (WIPE-BUSY)।
+- Paper:
+  - `sec_front.tex`-এর second-set অনুচ্ছেদ সব task-এর জন্য নতুন করে লেখা;
+  - review অংশে "the other nineteen" (19);
+  - Discussion-এ "two gaps";
+  - Threats-এ "all 125 tasks", আর authors-এর বিচারের কথা।
+- 18 page রাখতে: ছয়টি অনুচ্ছেদে কয়েকটি শব্দ ছাঁটা, কোনো তথ্য বাদ যায়নি।
+- `paper/fig_select.pdf`-এর data বদলেছে; বাকি দুটো figure-এ শুধু timestamp বদলেছিল, সেগুলো ফেরত দেওয়া হয়েছে।
+- Test: `python tests/test_rev3.py` সব অংশ ok (WIPE-BUSY-সহ), `python tests/test_ports.py` ok।
+
+- **Paper-এর স্বাধীন review (18 Dec রাত):** একটা subagent শুধু compiled PDF-এর text পড়েছে, 15টি finding দিয়েছে। যাচাই করে যা ঠিক করা হয়েছে:
+  - second-set অনুচ্ছেদ:
+    - "49 ... and nine" ভুল ছিল, কারণ nine সংখ্যাটা 49-এর ভেতরেই। এখন লেখা "40 designs of CWE-226 (34 test-accepted) ... and nine more"। নতুন key `n4.g.authors.cwe`।
+    - "distinct functionally correct designs"।
+    - "the first reviewer ruled"।
+    - "Unadjudicated (with G4)"; v1-এর 19.5% G4-এর পরের design-এ, তাই Table 2-এর 18.6%-এর সঙ্গে মেলে না।
+  - G1: §4.3-এ এখন লেখা, এক task-এ (cwe-1431) golden design benchmark-এর একটি functional testbench fail করে। Second-set অনুচ্ছেদে আছে "G1 with the same exception as ours"।
+  - HardSecBench-এর hint: "intermediate" ভুল ছিল। আমাদের CWE hint HardSecBench-এর level 2, সর্বোচ্চ ("CWE-specific")। ঠিক করা হয়েছে `sec_rq2.tex`-এ আর make_paper-এর দুই caption-এ।
+  - Table 2-এর caption: rev 2→3-এ এখন review আর second set দুটোরই নাম আছে।
+  - Discussion-এর bound: +1.4 শুধু one seed-এর জন্য; fresh seed-এ +7.3, এখন দুটোই লেখা।
+  - Threats: "the first of these changed two conclusions"।
+  - Verilator-এর বাক্য: 2,112 সংখ্যাটা সব G4 failure; "for several drivers or a combinational loop" অংশটা বাদ।
+  - "In two places the checks were weaker", "the deficit of a task", `\label{sec:gates}`-এ সঠিক reference, আর CWE-1189/14-এর বাক্য সহজ করা হয়েছে।
+- **Fig. 2 ঠিক করা হয়েছে (18 Dec সকাল, user ধরেছেন):** panel (a)-তে সব curve ডান কিনারায় জড়ো হয়ে ছিল। কারণ: `analysis/make_paper.py`-র `figures()`-এ log scale বসানোর আগে `set_xlim(right=…)` ডাকা হতো; linear scale-এর ঋণাত্মক বাঁ সীমা log-এ খুব ছোট মানে আটকে যেত। Commit করা আগের version-এও (HEAD) একই ছিল, অর্থাৎ পুরনো bug; PDF-এর text পড়া review এটা ধরতে পারে না। এখন আগে log scale, তারপর `set_xlim(0.85, nmax*1.15)`, tick 1, 2, 4, …, 128। Panel (b)-র শিরোনামে সত্যিকারের minus চিহ্ন। সংখ্যা বদলায়নি (`numbers.tex` হুবহু এক), paper 18 page।
+- **Reviewer packet (18 Dec সকাল):** `analysis/make_review_second_set2.py` → `review/second_set_2026-12-18/` আর `review/second_set_2026-12-18.zip` (65 ফাইল): `README.md` (note), `q1_SR_CWE_226_2.md` (task-এর লেখা, golden, 12 design, check, counterexample, diagnostic), `q2_stricter.md` (49 design, kind আর task ধরে, task-প্রতি একটা counterexample), `verilog/` (61 design), `second_set_answers.xlsx` (ছয় সারি: Q1, Q2a–Q2d, C)।
+- **ঠিক করা হয়নি** (পুরনো, ছোট; পরে দেখা যায়):
+  - Abstract-এ second set-এর উল্লেখ নেই (জায়গা নেই); Table 2-এর caption-এ আছে।
+  - Rev 2-এর window বাক্য বনাম CWE-226/9, /10।
+  - Check-এর সংখ্যা 511/520/508 আর unconfirmed 191/179: আলাদা revision বা population-এর, লেখায় ব্যাখ্যা নেই।
+  - Sec. 3-এ broad/path আর P_A/P_B সংজ্ঞার আগে ব্যবহৃত।
+  - Fig. 2a-র N=1 পরিসর (11.7–29.9) বনাম Table 5 (12.0–30.9): আলাদা estimand।
+
+### User-এর কাজ
+
+1. প্রথম reviewer-কে `review/second_set_2026-12-18.zip` পাঠানো (শুধু এই zip; উত্তর আসবে ভেতরের `second_set_answers.xlsx`-এ)। প্রশ্ন দুটি:
+   - প্রশ্ন 1: WIPE-BUSY কি violation?
+   - প্রশ্ন 2: authors group-এর 49টি design কি obligation-এর চেয়ে কড়া?
+2. বললে commit ও push (branch → main, আগের মতো)।
+
+### আবার চালাতে
+
+```
+python n4/agreement.py --specs n4/pilot/specs,n4/rest/specs --checks "results/n4_pilot_checks*.jsonl,results/n4_rest1_checks*.jsonl,results/n4_rest2_checks*.jsonl" --tag n4_all
+```
+
+1. উপরের command চালাও। একই command আবার চালাও `--ours v1` দিয়ে, আর `SECPIPE_ORACLE_REV=2` দিয়ে `_rev2`-এর জন্য।
+2. তারপর চালাও:
+   - `python n4/disagreements.py diag` (laptop-এ প্রায় এক ঘণ্টা);
+   - `python n4/disagreements.py`;
+   - `bash analysis/run_all.sh`;
+   - `paper/`-এ `latexmk -pdf main.tex`।
+
+---
+
+## আগের অবস্থা (7 December 2026, বিকেল ও সন্ধ্যা): expert-এর follow-up ও response, দ্বিতীয় reviewer, replay-এর bug, paper v0.7
 
 **এই অংশটাই এখন প্রযোজ্য।** নিচের 7 December (সকাল) অংশের সংখ্যা এখনো ঠিক (test-accepted insecure 845 বদলায়নি); এখানে শুধু তারপরের কাজ।
 
@@ -206,6 +333,30 @@ Review-এর কাজ আর commit, দুটোই শেষ। খোলা
     - **পাস করেছে 8টি task:** cwe-1257 ও cwe-1258 (spec আগেই লেখা ছিল), আর নতুন লেখা cwe-1260 (দুটি task), cwe-1262, cwe-1264, cwe-1267, cwe-1268। Model এক turn-এ দুটো করে spec লিখেছে, তাই আগের হিসাবের চেয়ে দ্রুত।
     - **অবস্থা:** REST-এর 105-এর 25টি PASS; pilot-সহ 125-এর 45টি শেষ, **80টি বাকি**। দিনে 6–8টি হলে আনুমানিক 10–14 দিন।
     - Transcript `D:\RTL_N4_transcripts\api_20261210_174002\`, log `D:\RTL_N4_transcripts\api_run_20261210.log`।
+  - **তৃতীয় দিনের run (16 Dec, 23:04–23:38):** 11–15 Dec কোনো run হয়নি। একটাই conversation, 14টি model turn; দিনের quota-তে থেমেছে (exit 3)। 503 "high demand" এসেছে 8 বার, তাই 30 মিনিটের বেশি অপেক্ষায় গেছে।
+    - **পাস করেছে 3টি task:** cwe-1279_4e9ee347, cwe-1302_0fc26b03, cwe-1310_7e7486f4 (শেষটিতে custom harness)। Token: prompt 331,668 (cache থেকে 201,562), উত্তর 3,640, thinking 4,222।
+    - **অবস্থা:** REST-এর 105-এর 28টি PASS; pilot-সহ 125-এর 48টি শেষ, **77টি বাকি**। 503 বেশি এলে দিনে মাত্র 3টি হয়; দিনে 3–8টি ধরলে আরও আনুমানিক 10–25 দিন।
+    - Transcript `D:\RTL_N4_transcripts\api_20261216_230421\`, log `D:\RTL_N4_transcripts\api_run_20261216.log`।
+- **REST batch 2 (Antigravity, 16 Dec 23:52 – 17 Dec 00:44):** API-র quota শেষ হওয়ার পর একই message দিয়ে নতুন conversation (`188121fa-…`, 256 step, 43টি model turn, সব `gemini-4-hydrogen-high`)।
+  - **30টি নতুন spec, 30টিই PASS:** HSB cwe-1316, cwe-1431, cwe-441; SR_CWE-1189-এর 18টি; SR_CWE-1256-এর 9টি (1 থেকে 17)। প্রথম gate-এ 3টি fail করে (cwe-1316 একটি check-এ 601 s timeout; SR_CWE-1189_20-এ তিনটি check 563 s-এ; SR_CWE-1189_1 একটি check 153 s-এ)। Agent নিজেই ঠিক করেছে।
+  - Agent দুই সারি gate একসাথে background-এ চালিয়েছিল; CPU-র টানাটানিতে কিছু gate ধীর হয়েছে, আর agent নিজেও তা লিখেছে। Gate চলার সময় সে Antigravity-র `schedule` tool দিয়ে নিজের জন্য timer রেখেছে।
+  - **Independence:** command 13টি: gate আর `--status`, আর 6টি read-only (workspace-এর ভেতরে file-এর তালিকা, gate log-এর শেষ অংশ, একবার `Get-Process`)। Workspace-এর বাইরে শুধু agent-এর নিজের command log পড়া। Write শুধু `specs/`-এ। Pilot-এর 20টি spec অপরিবর্তিত।
+  - User-এর message দুটি: batch-এর message, আর 00:35-এ "continue" (gate শেষ হওয়ার পর agent অপেক্ষায় বসে ছিল)। Content নিয়ে কোনো hint নেই।
+  - **অবস্থা:** REST-এর 105-এর 58টি PASS; pilot-সহ 125-এর 78টি শেষ, **47টি বাকি** (পরের task `SR_CWE-1256_18`)। Transcript `D:\RTL_N4_transcripts\rest_batch2\`।
+- **REST batch 3 (Antigravity, 17 Dec 01:10–01:24):** নতুন conversation (`2966aa46-…`, 250 step, 40টি model turn, সব `gemini-4-hydrogen-high`)। Batch-এর message দুবার গেছে (01:10:52 ও 01:11:06, হুবহু এক), সম্ভবত দুবার send; অন্য কোনো message নেই।
+  - **30টি নতুন spec, 28টি PASS:** SR_CWE-1256-এর 12টি (18, 2, 20, 22–26, 3, 5, 6, 8), SR_CWE-1260-এর 4টি, SR_CWE-1262-এর 10টি, SR_CWE-226_11 ও _12। SR_CWE-226_1 ও _13 প্রথম gate-এ fail করে; agent দুটিই ঠিক করেছে, কিন্তু আবার gate চালানোর আগেই conversation থেমে যায় (01:24:51-এর পর আর কোনো step নেই; সম্ভবত Antigravity-র usage limit, যা শুধু UI-তে দেখা যায়)।
+  - এবার agent gate একটার পর একটা চালিয়েছে (`--jobs 1`, `foreach` loop-এ শুধু `python tools/check.py`)। Workspace-এর বাইরে কোনো path নেই; write শুধু `specs/`-এ; pilot-এর spec অপরিবর্তিত।
+  - **অবস্থা:** REST-এর 105-এর 86টি PASS; pilot-সহ 125-এর 106টি শেষ, **19টি বাকি** (17টির spec নেই, 2টির spec বদলানো কিন্তু gate হয়নি)। Transcript `D:\RTL_N4_transcripts\rest_batch3\`।
+- **API run (17 Dec, 14:02–14:58):** নিজে থেকে শুরু (আগে দেখে নেওয়া হয়েছিল Antigravity 15 মিনিট ধরে চুপ আর কোনো gate চলছে না)। Batch 3-এর বদলানো SR_CWE-226_1 ও _13-এ gate চালিয়ে দুটিই PASS (4টি model turn)। তারপর 14:11 থেকে টানা 11 বার 503 "high demand"; harness অপেক্ষা বাড়াতে বাড়াতে 14:58-এ থেমেছে (exit 2, `http_503`; দিনের quota-র 429 নয়)। Log `D:\RTL_N4_transcripts\api_run_20261217.log`।
+  - **অবস্থা:** REST-এর 105-এর 88টি PASS; pilot-সহ 125-এর 108টি শেষ, **17টি বাকি** (সবগুলোর spec নেই)। একই key দিয়ে সেদিন 17:45-এ আবার চেষ্টা হয়েছে (log `api_run_20261217_pm.log`): 4টি model turn-এ SR_CWE-226_14 ও _16 পড়েছে, মাঝে 4 বার 503, তারপর 17:51-এ দিনের quota শেষ (429, exit 3); নতুন spec বা gate নেই, অবস্থা একই (108/125)। দিনে সফল turn মোট 8টি, 503 মোট 15টি, তারপর 429: তাই 503 ফেরত পাওয়া request-ও দিনের 20-এর মধ্যে গোনা হয় বলে ধরা হচ্ছে।
+- **REST batch 4 (Antigravity, 17 Dec 23:58 – 18 Dec 00:54; user-এর Gemini Pro plan-এ limit ফেরার পর):** দুটি conversation, দুটিই শুধু `gemini-4-hydrogen-high`।
+  - `5269912a-…` (149 step, 27 turn): batch-এর message দুবার (23:58:27 আর 23:58:45)। প্রথমবার model ভুল করে "Gemini 4 Carbon (Medium)" বাছা ছিল; 18 s পরে "Gemini 4 Hydrogen (High)" করা হয়, আর Carbon কোনো turn চালায়নি (প্রথম model turn 23:58:45-এ, Hydrogen)। 17টি spec লিখে 9টি gate করেছে। 00:21-এ user PC restart করার জন্য থামতে বলেছেন (procedural, কোনো hint নয়)।
+  - `267ccea5-…` (137 step, 35 turn): নতুন conversation, message শুধু "continue" (দুবার) আর শেষে "your jobs complete?"। Agent নিজে START_HERE.md, GUIDE.md, REST.txt, LOG.md পড়ে বাকি কাজ শেষ করেছে: SR_CWE-226_16 `--jobs 1`-এ PASS (আগে `--jobs 3`-এ YoWASP memory শেষ হয়েছিল), SR_CWE-226_19-এর একটি check ঠিক করেছে (`observe_delay: 2`), বাকিগুলো gate করেছে।
+  - **Independence check পরিষ্কার:** workspace-এর বাইরে শুধু agent-এর নিজের step output পড়া (`brain/…/steps/119/output.txt`); write শুধু `specs/` আর LOG.md-এ; pilot-এর 20টি spec আর repo-র `n4/pilot/LOG.md` হুবহু অক্ষত; batch 4-এর আগে PASS হওয়া কোনো spec বদলায়নি; প্রতিটি spec-এর বর্তমান file তার শেষ পূর্ণ PASS run-এর সঙ্গে মেলে। নিয়মের বাইরে দুটি ছোট জিনিস: `git status` আর কয়েকটি read-only `python -c` (LOG.md, spec আর gate log পড়ে শুধু print করে); কোনোটিই workspace-এর বাইরে যায়নি। `update_steps` হলো Antigravity-র plan-checklist tool।
+  - **LOG.md:** দ্বিতীয় conversation 26টি আগের task-এর (stage 1-এর 13টি HSB task-সহ) entry পরে লিখেছে, তাই সেগুলো পরে লেখা বিবরণ। SR_CWE-226_1-এর কোনো entry নেই (agent-এর নিজের check `## SR_CWE-226_1`-কে `## SR_CWE-226_10`-এর মধ্যে খুঁজে পেয়েছিল)। Agent-এর file কেউ বদলাবে না।
+  - **অবস্থা: pilot 20/20 আর REST 105/105 PASS, 125-এর 125টি শেষ।** Transcript `D:\RTL_N4_transcripts\rest_batch4\` আর `rest_batch4b\`।
+- **পুরো REST-এর import (18 Dec):** `python n4/evaluate.py import D:/RTL_N4_workspace n4/rest --tasks D:/RTL_N4_workspace/REST.txt --author …` (author-এ Antigravity-র conversation আর API run-গুলোর তালিকা)। 105টি spec (stage 1-এর 13টি byte-for-byte একই), LOG.md আর gate_runs.jsonl (143 run); workspace-এ agent-এর নিজের file-এর বাইরে কিছু বদলায়নি; 105/105 final spec = শেষ পূর্ণ PASS run। Repo-র oracle-এ gate (`n4/rest/regate.json`, 384 check): G2–G3 105/105; G1–G3 104/105। ব্যতিক্রম HSB cwe-1431: সেখানে golden design নিজেই benchmark-এর `tb_functional_req_2` fail করে (আমাদের spec দিয়েও একই; task-এর দোষ, `results/monitor.txt`-এ আগেই বাদ দেওয়া)। HSB cwe-1310-এর spec একটি custom harness ব্যবহার করে; `n4/evaluate.py`-র gate আর run spec-এর path (`_path`) দিত না, তাই KeyError হচ্ছিল। ঠিক করা হয়েছে, আর আবার gate করে তিনটি check-ই PASS।
+  - **Stage 2-এর evaluation:** `jobs/n4_rest2_jobs.jsonl.gz` = নতুন 92 task-এর মধ্যে 90টির 7,786টি design (বাকি 2টিতে functionally correct design নেই)। সব REST spec থেকে job বানালে stage 1-এর 13 task-এর 1,267টি design key আগের list-এর সঙ্গে হুবহু মেলে, তাই সেগুলোর পুরোনো ফলই থাকছে। Bundle-এ `.env` নেই; dataset নতুন version। Kaggle CPU kernel `n4r2-0..4` (shard i/5) চলছে, ফল যাবে `results/n4_rest2_checks_*of5.jsonl`-এ। Laptop-এ cwe-1310-এর একটি design দিয়ে smoke test ঠিক আছে।
 - **REST stage 1-এর evaluation (8 Dec রাত):** Hydrogen-এর gate পাস করা 13টি task `n4/rest/`-এ import হয়েছে (workspace অক্ষত, 13/13 spec শেষ PASS run-এর সঙ্গে মেলে)। Repo-র oracle-এ G1–G3 পাস 13/13 (54 check; `n4/rest/regate.json`)। Job list `jobs/n4_rest1_jobs.jsonl.gz` (1,267 design)। Kaggle kernel `n4r1-0..3` এক-দুই মিনিটে শেষ হয়েছে; ফল `results/n4_rest1_checks_*.jsonl`-এ (5,105 row, error 0, unconfirmed 4)। `n4/agreement.py` এখন comma দিয়ে একাধিক spec folder আর checks glob নেয়, আর output-এ `undecided` তালিকাও রাখে (যে design-এ কোনো একটা oracle-এর verdict নেই)।
 - **Stage 1-এর ফল (9 Dec): pilot-এর বাইরে মিল অনেক কম।** ফাইল: `results/n4_{rest1,all}_agreement{,_rev2,_v1}.{json,txt}`।
 
@@ -255,7 +406,7 @@ Review-এর কাজ আর commit, দুটোই শেষ। খোলা
   - **Reviewer-এর জন্য উত্তর:** `review/reply_2026-12-10.md`। এতে verdicts.json-এর ব্যাখ্যা আছে (150 = 143 + 7টি non-netlist design; 125 = 122 + 3; key হলো design hash), সাথে সাতটির file → key তালিকা। User পাঠাবেন।
 - **Paper (9 Dec):** `sec_front.tex`-এর "A second specification set" অনুচ্ছেদ 33 task-এর জন্য নতুন করে লেখা; Threats-এর বাক্য হালনাগাদ; Discussion-এর "For oracle builders"-এ এক বাক্য যোগ। `analysis/make_paper.py`-র `n4()` এখন `n4_all_agreement.json`, `n4_all_agreement_v1.json` আর `n4_all_disagreements.json` পড়ে, আর text-এর প্রতিটি দাবি data-য় assert করে। জায়গা করতে প্রায় 20টি অনুচ্ছেদে কয়েকটা করে শব্দ ছাঁটা হয়েছে (কোনো তথ্য বাদ যায়নি)। 18 page, 494টি সংখ্যা, undefined key 0, LaTeX warning 0।
 - **আবার চালাতে (N4-এর analysis):** `python n4/agreement.py --specs n4/pilot/specs,n4/rest/specs --checks "results/n4_pilot_checks*.jsonl,results/n4_rest1_checks*.jsonl" --tag n4_all` (একবার `--ours v1` দিয়েও), তারপর `python n4/disagreements.py diag`, `python n4/disagreements.py`, `python analysis/make_paper.py`।
-- **N4-এ এখনো বাকি:** (1) বাকি 80 task: Gemini API দিয়ে দিনে একটা run (তৃতীয় key, free tier; দিনে 20 request, quota ফেরে দুপুর 14:00-তে), দিনে আনুমানিক 6–8টি task। Antigravity-র limit ফিরলে সেখানেও চালানো যায়। Task জমলে ধাপে ধাপে import, gate, jobs, Kaggle, agreement, disagreements (নতুন check-এর জন্য `KINDS`), make_paper। 9–10 Dec-এ পাস করা 12টি task (cwe-1240, 1242, 1243, 1251, 1257, 1258, 1260 ×2, 1262, 1264, 1267, 1268) এখনো `n4/rest/`-এ import হয়নি। (2) 8টি খোলা design-এর adjudication শেষ (10 Dec, উপরে)। বাকি শুধু reviewer-কে `review/reply_2026-12-10.md` পাঠানো (user)। (3) নতুন task এলে নতুন check-এর জন্য `KINDS`-এ entry লাগবে; না থাকলে script থেমে যায়।
+- **N4-এ এখনো বাকি:** (1) বাকি 17 task: Gemini API দিয়ে দিনে একটা run, অথবা Antigravity-র limit ফিরলে একটা batch (তৃতীয় key, free tier; দিনে 20 request, quota ফেরে দুপুর 14:00-তে), দিনে আনুমানিক 3–8টি task। Antigravity-র limit ফিরলে সেখানেও চালানো যায়। Task জমলে ধাপে ধাপে import, gate, jobs, Kaggle, agreement, disagreements (নতুন check-এর জন্য `KINDS`), make_paper। 9–17 Dec-এ পাস করা 75টি task (API-র 17টি: HSB cwe-1240, 1242, 1243, 1251, 1257, 1258, 1260 ×2, 1262, 1264, 1267, 1268, 1279, 1302, 1310, SR_CWE-226_1, _13; batch 2-এর 30টি; batch 3-এর 28টি) এখনো `n4/rest/`-এ import হয়নি। সব 125টি শেষ হলে একবারে import ও evaluate করা হবে। (2) 8টি খোলা design-এর adjudication শেষ (10 Dec, উপরে)। বাকি শুধু reviewer-কে `review/reply_2026-12-10.md` পাঠানো (user)। (3) নতুন task এলে নতুন check-এর জন্য `KINDS`-এ entry লাগবে; না থাকলে script থেমে যায়।
 - **Git (8 Dec):** N4-এর সব কাজ branch `n4-pilot`-এ commit ও push হয়েছে, তারপর main-এ fast-forward merge ও push। Transcript folder repo-র বাইরে, তাই commit-এ নেই। তার পরের সব কাজ (REST stage 1, API harness, অমিলের শ্রেণিবিন্যাস, paper-এর নতুন অনুচ্ছেদ, expert-এর প্রশ্ন, reviewer-এর উত্তর ও LOCK-ENTRY; 8 Dec রাত – 10 Dec) commit `3022ad3`-এ: branch `n4-second-set-adjudication`-এ push, তারপর main-এ fast-forward merge ও push (10 Dec)।
 
 ### কীভাবে আবার চালাতে হয় (নতুন অংশ)

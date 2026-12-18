@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/15",
+  "bench": "secrtl",
+  "case": "CWE-1256/15",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register pll_bypass at address 8'h00 are allowed only when policy_en is high; unauthorized writes leave pll_bypass unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_pll_bypass",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["pll_bypass"],
+      "denied": "wen && (addr == 8'h00) && !policy_en"
+    },
+    {
+      "name": "pll_bypass_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["pll_bypass"],
+      "allowed": "wen && (addr == 8'h00) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h00) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["pll_bypass", "rdata"]
+    }
+  ]
+}

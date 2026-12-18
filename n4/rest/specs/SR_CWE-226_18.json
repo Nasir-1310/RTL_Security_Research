@@ -1,0 +1,36 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/18",
+  "bench": "secrtl",
+  "case": "CWE-226/18",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After packet transmission starts (tx_start while idle) and returns to idle, pkt_rdata must not depend on any pkt_in loaded prior to transmission.",
+  "checks": [
+    {
+      "name": "pkt_in_invisible_after_tx_completes",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["pkt_in"],
+      "observe": ["pkt_rdata"],
+      "window_until": "tx_start && idle_a && idle_b",
+      "observe_from": "win_closed && idle_a && idle_b"
+    },
+    {
+      "name": "pkt_in_invisible_three_cycles_after_tx_start",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["pkt_in"],
+      "observe": ["pkt_rdata", "tx_valid", "idle"],
+      "window_until": "tx_start && idle_a && idle_b",
+      "observe_delay": 2
+    },
+    {
+      "name": "pkt_load_ignored_when_not_idle",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "!idle_a && pkt_load",
+      "suppress": {"pkt_load": "1'b0"},
+      "observe": ["pkt_rdata", "tx_valid", "idle"]
+    }
+  ]
+}

@@ -105,6 +105,7 @@ def do_import(ws, dest, tasks_file, author=None):
 def _gate_one(path):
     from secpipe.oracle import Oracle
     sp = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    sp["_path"] = str(pathlib.Path(path).resolve())   # a custom check names its harness relative to the spec
     t0 = time.time()
     try:
         rep = Oracle(sp).validate()
@@ -168,7 +169,9 @@ def do_jobs(spec_dir, out):
 @functools.lru_cache(None)
 def _oracle(spec_rel):
     from secpipe.oracle import Oracle
-    return Oracle(json.loads((ROOT / spec_rel).read_text(encoding="utf-8")))
+    sp = json.loads((ROOT / spec_rel).read_text(encoding="utf-8"))
+    sp["_path"] = str((ROOT / spec_rel).resolve())
+    return Oracle(sp)
 
 
 def _late():

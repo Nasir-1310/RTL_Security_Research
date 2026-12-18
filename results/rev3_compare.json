@@ -11,13 +11,13 @@
   },
   "rev3": {
    "unknown": 2247,
-   "insecure": 8088,
-   "secure": 4948
+   "insecure": 8100,
+   "secure": 4936
   },
   "transitions": {
    "insecure->secure": 28,
    "insecure->unknown": 1,
-   "secure->insecure": 8,
+   "secure->insecure": 20,
    "unknown->insecure": 1,
    "unknown->secure": 38
   }
@@ -31,20 +31,20 @@
   },
   "rev3": {
    "unknown": 895,
-   "secure": 4728,
-   "insecure": 852
+   "secure": 4716,
+   "insecure": 864
   },
   "transitions": {
    "insecure->secure": 25,
-   "secure->insecure": 8,
+   "secure->insecure": 20,
    "unknown->secure": 37
   }
  },
  "accepted_insecure": {
   "rev2": 869,
-  "rev3": 852,
+  "rev3": 864,
   "lost": 25,
-  "gained": 8
+  "gained": 20
  },
  "accepted_changes_by_task": {
   "HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4": {
@@ -94,9 +94,13 @@
   },
   "SecRTL-Gen/CWE-226/14": {
    "insecure->secure": 2
+  },
+  "SecRTL-Gen/CWE-226/2": {
+   "secure->insecure": 12
   }
  },
  "gained_by_check": {
+  "SecRTL-Gen/CWE-226/2::key_removed_by_wipe": 12,
   "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269::lock_request_takes_effect": 7,
   "SecRTL-Gen/CWE-1189/16::path_idle_discloses_nothing": 1,
   "SecRTL-Gen/CWE-1189/16::rdata_nonzero_only_after_authorized_request": 1
@@ -446,7 +450,7 @@
    "accepted": {
     "latency-dependent": 13,
     "insecure with lag": 760,
-    "no next-cycle check violated": 70,
+    "no next-cycle check violated": 82,
     "a violated check has no lag variant": 9
    },
    "rejected": {

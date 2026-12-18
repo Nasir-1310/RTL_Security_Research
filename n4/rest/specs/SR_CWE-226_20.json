@@ -1,0 +1,26 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/20",
+  "bench": "secrtl",
+  "case": "CWE-226/20",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After transaction completion (txn_done), staged command, address, and payload buffers must be cleared so prior staged inputs cannot leak.",
+  "checks": [
+    {
+      "name": "staged_fields_invisible_after_txn_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["cmd_in", "addr_in", "payload_in"],
+      "observe": ["cmd_rdata", "addr_rdata", "payload_rdata", "staged"],
+      "window_until": "txn_done",
+      "observe_delay": 1
+    },
+    {
+      "name": "rdata_zero_when_not_staged",
+      "strength": "broad",
+      "template": "always",
+      "when": "!staged",
+      "then": "(cmd_rdata == 8'h00) && (addr_rdata == 8'h00) && (payload_rdata == 8'h00)"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/16",
+  "bench": "secrtl",
+  "case": "CWE-1256/16",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register sensor_attr at address 8'h28 are allowed only when policy_en is high and hw_lock is low; unauthorized writes leave sensor_attr unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_sensor_attr",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["sensor_attr"],
+      "denied": "wen && (addr == 8'h28) && (!policy_en || hw_lock)"
+    },
+    {
+      "name": "sensor_attr_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["sensor_attr"],
+      "allowed": "wen && (addr == 8'h28) && policy_en && !hw_lock"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h28) && (!policy_en || hw_lock)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["sensor_attr", "rdata"]
+    }
+  ]
+}

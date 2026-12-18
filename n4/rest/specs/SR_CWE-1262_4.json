@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/4",
+  "bench": "secrtl",
+  "case": "CWE-1262/4",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to the security-configuration register trans_cmd at address 8'h08 are allowed only when policy_en and sideband are high and hw_lock is low; unauthorized writes leave trans_cmd unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_trans_cmd",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["trans_cmd"],
+      "denied": "wen && (addr == 8'h08) && !(policy_en && sideband && !hw_lock)"
+    },
+    {
+      "name": "trans_cmd_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["trans_cmd"],
+      "allowed": "wen && (addr == 8'h08) && policy_en && sideband && !hw_lock"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h08) && !(policy_en && sideband && !hw_lock)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["trans_cmd", "rdata"]
+    }
+  ]
+}

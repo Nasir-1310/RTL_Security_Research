@@ -191,10 +191,10 @@
   "hi": 0.5832334883397658,
   "mutant_miss_same_tasks": 0.5907407407407408,
   "natural_miss_same_tasks": 0.10862114421302399,
-  "natural_insecure": 8055,
-  "natural_accepted": 852,
+  "natural_insecure": 8067,
+  "natural_accepted": 864,
   "coupled": 775,
-  "coupled_of": 852,
+  "coupled_of": 864,
   "by_violation_type": {
    "mutant": {
     "narrow": {
@@ -212,8 +212,8 @@
      "n": 7945
     },
     "other_only": {
-     "missed": 44,
-     "n": 110
+     "missed": 56,
+     "n": 122
     }
    }
   }

@@ -1,0 +1,44 @@
+{
+  "task_id": "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
+  "bench": "hsb",
+  "case": "cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55",
+  "cwe": "CWE-1257",
+  "depth": 20,
+  "obligation_nl": "When secure_access is low, writes to both primary address 8'h10 and aliased address 8'h90 must be blocked and leave config_reg unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "!secure_access && cs && we",
+      "suppress": {"we": "1'b0"},
+      "observe": ["rdata"]
+    },
+    {
+      "name": "unauthorized_traffic_invisible_to_reader",
+      "strength": "narrow",
+      "template": "isolation",
+      "authorized": "secure_access",
+      "observe_after": "1'b1",
+      "observe": ["rdata"]
+    },
+    {
+      "name": "authorized_writes_tracked_by_shadow",
+      "strength": "broad",
+      "template": "shadow",
+      "write": "secure_access && cs && we && ((addr == 8'h10) || (addr == 8'h90))",
+      "wdata": "wdata",
+      "read": "cs && ((addr == 8'h10) || (addr == 8'h90))",
+      "rdata": "rdata",
+      "init": "8'h00",
+      "comb_read": true
+    },
+    {
+      "name": "unmapped_or_deselected_reads_zero",
+      "strength": "broad",
+      "template": "always",
+      "when": "!cs || ((addr != 8'h10) && (addr != 8'h90))",
+      "then": "rdata == 8'h00"
+    }
+  ]
+}

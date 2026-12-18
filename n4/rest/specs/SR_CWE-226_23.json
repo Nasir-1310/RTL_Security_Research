@@ -1,0 +1,35 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/23",
+  "bench": "secrtl",
+  "case": "CWE-226/23",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After a secure wipe request (secure_wipe_req while idle) completes, wdr_rdata must not depend on any wdr_in written prior to the wipe.",
+  "checks": [
+    {
+      "name": "wdr_in_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["wdr_in"],
+      "observe": ["wdr_rdata", "wipe_running"],
+      "window_until": "secure_wipe_req && idle_a && idle_b",
+      "observe_from": "win_closed && idle_a && idle_b"
+    },
+    {
+      "name": "wdr_in_invisible_two_cycles_after_wipe_req",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["wdr_in"],
+      "observe": ["wdr_rdata", "wipe_running", "idle"],
+      "window_until": "secure_wipe_req && idle_a && idle_b",
+      "observe_delay": 1
+    },
+    {
+      "name": "wipe_running_clears_wdr_and_returns_idle",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "wipe_running",
+      "then": "(wdr_rdata == 64'd0) && !wipe_running && idle"
+    }
+  ]
+}

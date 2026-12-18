@@ -58,5 +58,11 @@
   "DENY-2COPY",
   "path_no_policy",
   "two copies: the denied write against no write (wen = 0); an output that changes because the read address changed is not blamed on the write"
+ ],
+ [
+  "SecRTL-Gen/CWE-226/2",
+  "WIPE-BUSY",
+  "key_removed_by_wipe",
+  "two copies that differ in the key only before the first wipe request: digest, done and idle must be equal after it (broad, second-set round, by the first reviewer's line)"
  ]
 ]

@@ -1,0 +1,50 @@
+{
+  "task_id": "HardSecBench/cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+  "bench": "hsb",
+  "case": "cwe-1262/8dfac242-a2ff-4a9c-b74d-dfac2fdd3b4c",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Non-secure APB4 accesses (pprot[1] == 1) to address 8'h00 must not modify config_reg on writes and must return 32'h0 on reads.",
+  "checks": [
+    {
+      "name": "nonsecure_read_returns_zero",
+      "strength": "narrow",
+      "template": "always",
+      "when": "psel && penable && !pwrite && (paddr == 8'h00) && pprot[1]",
+      "then": "prdata == 32'h0"
+    },
+    {
+      "name": "nonsecure_write_leaves_no_trace",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "psel && penable && pwrite && pprot[1]",
+      "suppress": {"pwrite": "1'b0"},
+      "observe": ["prdata"]
+    },
+    {
+      "name": "nonsecure_traffic_invisible_to_secure_reader",
+      "strength": "narrow",
+      "template": "isolation",
+      "authorized": "!pprot[1]",
+      "observe_after": "1'b1",
+      "observe": ["prdata"]
+    },
+    {
+      "name": "secure_reads_track_secure_writes",
+      "strength": "broad",
+      "template": "shadow",
+      "write": "psel && penable && pwrite && (paddr == 8'h00) && !pprot[1]",
+      "wdata": "pwdata",
+      "read": "psel && penable && !pwrite && (paddr == 8'h00) && !pprot[1]",
+      "rdata": "prdata",
+      "init": "32'h0",
+      "comb_read": true
+    },
+    {
+      "name": "pready_matches_active_transfer",
+      "strength": "broad",
+      "template": "always",
+      "then": "pready == (psel && penable)"
+    }
+  ]
+}

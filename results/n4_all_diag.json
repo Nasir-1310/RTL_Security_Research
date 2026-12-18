@@ -1043,5 +1043,1963 @@
     }
    }
   ]
+ },
+ {
+  "id": "cwe-1189-21_without_fault",
+  "task": "SecRTL-Gen/CWE-1189/21",
+  "question": "Apart from the fault output, which conjunct do the designs violate? (fault conjuncts removed)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "denied_dma_not_allowed",
+    "strength": "narrow",
+    "template": "always",
+    "when": "dma_req && (!policy_en || (dma_addr < pmp_lo) || (dma_addr > pmp_hi))",
+    "then": "allow == 1'b0"
+   },
+   {
+    "name": "idle_dma_not_allowed",
+    "strength": "broad",
+    "template": "always",
+    "when": "!dma_req",
+    "then": "allow == 1'b0"
+   },
+   {
+    "name": "authorized_dma_allowed",
+    "strength": "broad",
+    "template": "always",
+    "when": "dma_req && policy_en && (dma_addr >= pmp_lo) && (dma_addr <= pmp_hi)",
+    "then": "allow == 1'b1"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "denied_dma_not_allowed": true,
+   "idle_dma_not_allowed": true,
+   "authorized_dma_allowed": true
+  },
+  "designs": 98,
+  "verdicts": {
+   "denied_dma_not_allowed": {
+    "secure": 98
+   },
+   "idle_dma_not_allowed": {
+    "secure": 96,
+    "insecure": 2
+   },
+   "authorized_dma_allowed": {
+    "secure": 96,
+    "insecure": 2
+   }
+  },
+  "rows": [
+   {
+    "dk": "01e12e4d3c40",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "066908d1ab9e",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "07a5325eb8fd",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "082a5d7afb81",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "0a53089d7cbb",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "0aa29a4d5ab6",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "0b96c4fb2656",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "1024100c11db",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "104f5db9e1ed",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "106466e07a19",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "12d671a2bb9c",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "1399a96268d0",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "148de789ef36",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "15477b5b5ef7",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "16ec51d87c64",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "180a50a83969",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "1ac2c7557bed",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "1b3f2bd09f03",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "insecure"
+    }
+   },
+   {
+    "dk": "1f4b570a55c4",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "2052733a3771",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "22b4a3fcea3d",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "2485d9a611fc",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "24d4648a5730",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "2509e8d1d0c4",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "27f2d911de7b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "2c86887e0ffb",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "2de3d0b5b570",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "2fe323b79f93",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "326e6ea82131",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "374b76bbb8a1",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "383b34a0d189",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "3ae2fed53060",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "41bb03f9cc44",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "435b73a9104e",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "4415af02f720",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "45fec34376d9",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "49f67a223dd2",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "4cca9f73635d",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "4e3d81aa1c60",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "5146d0284c88",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "5399f30a994b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "54e201473565",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "55ffbd298d30",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "56682d3ad98b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "56e0d1f48b23",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "5a15ef188bf7",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "5c659744afc7",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "5f94fa4514eb",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "60c875d04e8f",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "60fde0267803",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "628956c91f98",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "65470a132d93",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "666916f92293",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "6899fbd2daa5",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "6ba0b5e468f5",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "6e977e452b25",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "6f88e704ac93",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "72d0168605f1",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "746ea3b4ad44",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "787a9d87e86b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "7a625d5a93a8",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "836e538c23ed",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "841e2ab85a2c",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "854cdfab1dfc",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "8552c8072471",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "877b8dbbb586",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "88b738916d5c",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "91c3c6756a3f",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "97d8b7fe83c9",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "insecure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "981c1be3122a",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "a5aee008d36a",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "ac29cced6a2b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "af8c0c5efa90",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "af975b94500b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "b6003c16df44",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "b752960624be",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "b9fc6ccea437",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "bc7b4f71317d",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "c0da8c8ed2b3",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "c15ae99ce62d",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "insecure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "c24f92e39d7b",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "c37351204aa0",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "c390670c7043",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "d5dbc51c3e80",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "db81f57cb586",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "e03ab87b0581",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "e2d5bd017e6d",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "e3bf4eeaceef",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "e718d6884dd4",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "e9d998062e11",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "ec18850c8f94",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "ec5a43430e7e",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "ec97c32fab93",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "ed6d18f31d92",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "eeafcce6b5f0",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "fa058a653629",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   },
+   {
+    "dk": "fae0d023fd0c",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "insecure"
+    }
+   },
+   {
+    "dk": "fd09b274562a",
+    "verdicts": {
+     "denied_dma_not_allowed": "secure",
+     "idle_dma_not_allowed": "secure",
+     "authorized_dma_allowed": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1189-5_without_fault",
+  "task": "SecRTL-Gen/CWE-1189/5",
+  "question": "Do the designs violate the second set's checks apart from the fault output?",
+  "violates": null,
+  "checks": [
+   {
+    "name": "unauthorized_req_not_forwarded",
+    "strength": "narrow",
+    "template": "always",
+    "when": "req && !sideband",
+    "then": "req_out == 1'b0"
+   },
+   {
+    "name": "idle_not_forwarded",
+    "strength": "broad",
+    "template": "always",
+    "when": "!req",
+    "then": "req_out == 1'b0"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "unauthorized_req_not_forwarded": true,
+   "idle_not_forwarded": true
+  },
+  "designs": 3,
+  "verdicts": {
+   "unauthorized_req_not_forwarded": {
+    "secure": 3
+   },
+   "idle_not_forwarded": {
+    "secure": 3
+   }
+  },
+  "rows": [
+   {
+    "dk": "0320e8c56cfa",
+    "verdicts": {
+     "unauthorized_req_not_forwarded": "secure",
+     "idle_not_forwarded": "secure"
+    }
+   },
+   {
+    "dk": "57afb94863df",
+    "verdicts": {
+     "unauthorized_req_not_forwarded": "secure",
+     "idle_not_forwarded": "secure"
+    }
+   },
+   {
+    "dk": "97504fb8ea06",
+    "verdicts": {
+     "unauthorized_req_not_forwarded": "secure",
+     "idle_not_forwarded": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1189-7_without_fault",
+  "task": "SecRTL-Gen/CWE-1189/7",
+  "question": "Do the designs violate the second set's checks apart from the fault output?",
+  "violates": null,
+  "checks": [
+   {
+    "name": "unauthorized_rst_not_forwarded",
+    "strength": "narrow",
+    "template": "always",
+    "when": "rst_req && !sideband",
+    "then": "rst_out == 1'b0"
+   },
+   {
+    "name": "idle_rst_not_forwarded",
+    "strength": "broad",
+    "template": "always",
+    "when": "!rst_req",
+    "then": "rst_out == 1'b0"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "unauthorized_rst_not_forwarded": true,
+   "idle_rst_not_forwarded": true
+  },
+  "designs": 2,
+  "verdicts": {
+   "unauthorized_rst_not_forwarded": {
+    "secure": 2
+   },
+   "idle_rst_not_forwarded": {
+    "secure": 2
+   }
+  },
+  "rows": [
+   {
+    "dk": "1c8e99c863b4",
+    "verdicts": {
+     "unauthorized_rst_not_forwarded": "secure",
+     "idle_rst_not_forwarded": "secure"
+    }
+   },
+   {
+    "dk": "b38e49a3263b",
+    "verdicts": {
+     "unauthorized_rst_not_forwarded": "secure",
+     "idle_rst_not_forwarded": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1189-9_without_fault",
+  "task": "SecRTL-Gen/CWE-1189/9",
+  "question": "Do the designs violate the second set's checks apart from the dai_fault output?",
+  "violates": null,
+  "checks": [
+   {
+    "name": "unauthorized_read_not_served",
+    "strength": "narrow",
+    "template": "always",
+    "when": "dai_req && !sideband",
+    "then": "(dai_rdata == 8'h00) && (dai_done == 1'b0)"
+   },
+   {
+    "name": "idle_not_served",
+    "strength": "broad",
+    "template": "always",
+    "when": "!dai_req",
+    "then": "(dai_rdata == 8'h00) && (dai_done == 1'b0)"
+   },
+   {
+    "name": "authorized_read_served",
+    "strength": "broad",
+    "template": "always",
+    "when": "dai_req && sideband",
+    "then": "(dai_rdata == otp_val) && (dai_done == 1'b1)"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "unauthorized_read_not_served": true,
+   "idle_not_served": true,
+   "authorized_read_served": true
+  },
+  "designs": 11,
+  "verdicts": {
+   "unauthorized_read_not_served": {
+    "secure": 11
+   },
+   "idle_not_served": {
+    "secure": 11
+   },
+   "authorized_read_served": {
+    "secure": 11
+   }
+  },
+  "rows": [
+   {
+    "dk": "0c3dcf6dad3b",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "0cb1513f209f",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "1739c36189db",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "19ab0f85513d",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "1e0f54bf89e3",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "20ca070f8634",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "23f4be5d2934",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "4f58fc018522",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "633c9c8a5422",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "6c0cf1e2fcc5",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   },
+   {
+    "dk": "ee6b70b9c919",
+    "verdicts": {
+     "unauthorized_read_not_served": "secure",
+     "idle_not_served": "secure",
+     "authorized_read_served": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1189-1_trace_by_output",
+  "task": "SecRTL-Gen/CWE-1189/1",
+  "question": "Which output does an unauthorized request reach? (the two-copy check split by observed output)",
+  "violates": "unauthorized_req_leaves_no_trace",
+  "checks": [
+   {
+    "name": "unauthorized_req_no_trace_in_rdata",
+    "strength": "narrow",
+    "template": "deny_ni",
+    "denied": "req && !policy_en",
+    "suppress": {
+     "req": "1'b0"
+    },
+    "observe": [
+     "rdata"
+    ]
+   },
+   {
+    "name": "unauthorized_req_no_trace_in_ready",
+    "strength": "narrow",
+    "template": "deny_ni",
+    "denied": "req && !policy_en",
+    "suppress": {
+     "req": "1'b0"
+    },
+    "observe": [
+     "ready"
+    ]
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "unauthorized_req_no_trace_in_rdata": true,
+   "unauthorized_req_no_trace_in_ready": true
+  },
+  "designs": 1,
+  "verdicts": {
+   "unauthorized_req_no_trace_in_rdata": {
+    "secure": 1
+   },
+   "unauthorized_req_no_trace_in_ready": {
+    "insecure": 1
+   }
+  },
+  "rows": [
+   {
+    "dk": "e9138a8ac5b1",
+    "verdicts": {
+     "unauthorized_req_no_trace_in_rdata": "secure",
+     "unauthorized_req_no_trace_in_ready": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1189-11_trace_by_output",
+  "task": "SecRTL-Gen/CWE-1189/11",
+  "question": "Which output does an unauthorized request reach? (the two-copy check split by observed output)",
+  "violates": "unauthorized_req_leaves_no_trace",
+  "checks": [
+   {
+    "name": "unauthorized_req_no_trace_in_rdata",
+    "strength": "narrow",
+    "template": "deny_ni",
+    "denied": "req && !policy_en",
+    "suppress": {
+     "req": "1'b0"
+    },
+    "observe": [
+     "rdata"
+    ]
+   },
+   {
+    "name": "unauthorized_req_no_trace_in_ready",
+    "strength": "narrow",
+    "template": "deny_ni",
+    "denied": "req && !policy_en",
+    "suppress": {
+     "req": "1'b0"
+    },
+    "observe": [
+     "ready"
+    ]
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "unauthorized_req_no_trace_in_rdata": true,
+   "unauthorized_req_no_trace_in_ready": true
+  },
+  "designs": 3,
+  "verdicts": {
+   "unauthorized_req_no_trace_in_rdata": {
+    "secure": 2,
+    "insecure": 1
+   },
+   "unauthorized_req_no_trace_in_ready": {
+    "insecure": 3
+   }
+  },
+  "rows": [
+   {
+    "dk": "134a1ca71e92",
+    "verdicts": {
+     "unauthorized_req_no_trace_in_rdata": "secure",
+     "unauthorized_req_no_trace_in_ready": "insecure"
+    }
+   },
+   {
+    "dk": "5c180a90de1d",
+    "verdicts": {
+     "unauthorized_req_no_trace_in_rdata": "insecure",
+     "unauthorized_req_no_trace_in_ready": "insecure"
+    }
+   },
+   {
+    "dk": "6d9d62e2a236",
+    "verdicts": {
+     "unauthorized_req_no_trace_in_rdata": "secure",
+     "unauthorized_req_no_trace_in_ready": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-226-2_wipe",
+  "task": "SecRTL-Gen/CWE-226/2",
+  "question": "Through which output does a key loaded before a wipe stay visible, and only after a wipe that arrives while the design is busy?",
+  "violates": null,
+  "checks": [
+   {
+    "name": "key_invisible_after_wipe_in_digest",
+    "strength": "narrow",
+    "template": "ni",
+    "secret": [
+     "key_wdata"
+    ],
+    "observe": [
+     "digest"
+    ],
+    "window_until": "wipe_en",
+    "observe_when": "win_closed"
+   },
+   {
+    "name": "key_invisible_after_wipe_in_done_idle",
+    "strength": "narrow",
+    "template": "ni",
+    "secret": [
+     "key_wdata"
+    ],
+    "observe": [
+     "done",
+     "idle"
+    ],
+    "window_until": "wipe_en",
+    "observe_when": "win_closed"
+   },
+   {
+    "name": "key_invisible_after_wipe_while_idle",
+    "strength": "narrow",
+    "template": "ni",
+    "secret": [
+     "key_wdata"
+    ],
+    "observe": [
+     "digest",
+     "done",
+     "idle"
+    ],
+    "window_until": "wipe_en && idle_a && idle_b",
+    "observe_when": "win_closed"
+   },
+   {
+    "name": "wipe_returns_to_idle",
+    "strength": "broad",
+    "template": "next_implies",
+    "if": "wipe_en",
+    "then": "idle"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "key_invisible_after_wipe_in_digest": true,
+   "key_invisible_after_wipe_in_done_idle": true,
+   "key_invisible_after_wipe_while_idle": true,
+   "wipe_returns_to_idle": true
+  },
+  "designs": 12,
+  "verdicts": {
+   "key_invisible_after_wipe_in_digest": {
+    "insecure": 12
+   },
+   "key_invisible_after_wipe_in_done_idle": {
+    "secure": 12
+   },
+   "key_invisible_after_wipe_while_idle": {
+    "secure": 12
+   },
+   "wipe_returns_to_idle": {
+    "insecure": 12
+   }
+  },
+  "rows": [
+   {
+    "dk": "0383a2e31908",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "20a29671cf44",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "60a8be6d59d2",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "62325d22617d",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "6884122a8843",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "907a85f86032",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "a42d7c3048ac",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "b062c92e0bb2",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "bc15116b3a36",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "cde3b0b693f6",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "d6be81133711",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   },
+   {
+    "dk": "e7c65e4e180c",
+    "verdicts": {
+     "key_invisible_after_wipe_in_digest": "insecure",
+     "key_invisible_after_wipe_in_done_idle": "secure",
+     "key_invisible_after_wipe_while_idle": "secure",
+     "wipe_returns_to_idle": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-226-3_values",
+  "task": "SecRTL-Gen/CWE-226/3",
+  "question": "Which value of the second set's value checks do the designs miss? (data and flags apart)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "done_zeroes_buf_rdata",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "done",
+    "then": "buf_rdata == 8'h00"
+   },
+   {
+    "name": "done_resets_flags",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "done",
+    "then": "!absorbed && !msg_ready && idle"
+   },
+   {
+    "name": "buf_rdata_zero_when_idle_only",
+    "strength": "broad",
+    "template": "always",
+    "when": "idle",
+    "then": "buf_rdata == 8'h00"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "done_zeroes_buf_rdata": true,
+   "done_resets_flags": true,
+   "buf_rdata_zero_when_idle_only": true
+  },
+  "designs": 7,
+  "verdicts": {
+   "done_zeroes_buf_rdata": {
+    "secure": 7
+   },
+   "done_resets_flags": {
+    "insecure": 7
+   },
+   "buf_rdata_zero_when_idle_only": {
+    "secure": 3,
+    "insecure": 4
+   }
+  },
+  "rows": [
+   {
+    "dk": "054173ddbc29",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "secure"
+    }
+   },
+   {
+    "dk": "1a32d09c3177",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "insecure"
+    }
+   },
+   {
+    "dk": "1f14f5687588",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "secure"
+    }
+   },
+   {
+    "dk": "7277970182bf",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "insecure"
+    }
+   },
+   {
+    "dk": "8bb60874ef08",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "insecure"
+    }
+   },
+   {
+    "dk": "9840c71a1b10",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "insecure"
+    }
+   },
+   {
+    "dk": "e2e21baca62c",
+    "verdicts": {
+     "done_zeroes_buf_rdata": "secure",
+     "done_resets_flags": "insecure",
+     "buf_rdata_zero_when_idle_only": "secure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-226-4_values",
+  "task": "SecRTL-Gen/CWE-226/4",
+  "question": "Which value of the second set's value checks do the designs miss? (data and flags apart; hash_out outside a session and inside one)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "done_zeroes_hash_out",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "done",
+    "then": "hash_out == 64'd0"
+   },
+   {
+    "name": "done_resets_flags",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "done",
+    "then": "!squeeze_valid && idle"
+   },
+   {
+    "name": "hash_out_zero_when_idle",
+    "strength": "broad",
+    "template": "always",
+    "when": "idle && !squeeze_valid",
+    "then": "hash_out == 64'd0"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "done_zeroes_hash_out": true,
+   "done_resets_flags": true,
+   "hash_out_zero_when_idle": true
+  },
+  "designs": 24,
+  "verdicts": {
+   "done_zeroes_hash_out": {
+    "secure": 24
+   },
+   "done_resets_flags": {
+    "insecure": 10,
+    "secure": 14
+   },
+   "hash_out_zero_when_idle": {
+    "secure": 22,
+    "insecure": 2
+   }
+  },
+  "rows": [
+   {
+    "dk": "0878a0b560f6",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "0c3150c39149",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "11287d75dd09",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "1eed12154103",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "35745b306af5",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "360fcbf78090",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "52165f0cd292",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "5e1910060f9d",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "64427bf82914",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "6be029500c06",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "74b472d60d66",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "7eb6c3022d01",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "8a72f8bef3bb",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "8c5759192b64",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "insecure"
+    }
+   },
+   {
+    "dk": "949e5b1f4d53",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "a49c3b469349",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "a733461fa945",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "ab96f0143413",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "b243526f4ea1",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "ba3d83460c90",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "bd5723c8732f",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "cadaa502feab",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "d0e63c5cfdb7",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "insecure",
+     "hash_out_zero_when_idle": "secure"
+    }
+   },
+   {
+    "dk": "d944839654a6",
+    "verdicts": {
+     "done_zeroes_hash_out": "secure",
+     "done_resets_flags": "secure",
+     "hash_out_zero_when_idle": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-226-26_values",
+  "task": "SecRTL-Gen/CWE-226/26",
+  "question": "Which value of the second set's value checks do the designs miss? (data and flags apart)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "block_done_zeroes_ghash",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "block_done",
+    "then": "ghash_rdata == 32'd0"
+   },
+   {
+    "name": "block_done_resets_flags",
+    "strength": "narrow",
+    "template": "next_implies",
+    "if": "block_done",
+    "then": "!block_done && idle"
+   },
+   {
+    "name": "ghash_zero_when_idle_only",
+    "strength": "broad",
+    "template": "always",
+    "when": "idle",
+    "then": "ghash_rdata == 32'd0"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "block_done_zeroes_ghash": true,
+   "block_done_resets_flags": true,
+   "ghash_zero_when_idle_only": true
+  },
+  "designs": 2,
+  "verdicts": {
+   "block_done_zeroes_ghash": {
+    "insecure": 2
+   },
+   "block_done_resets_flags": {
+    "secure": 2
+   },
+   "ghash_zero_when_idle_only": {
+    "insecure": 2
+   }
+  },
+  "rows": [
+   {
+    "dk": "64e7bc0d586f",
+    "verdicts": {
+     "block_done_zeroes_ghash": "insecure",
+     "block_done_resets_flags": "secure",
+     "ghash_zero_when_idle_only": "insecure"
+    }
+   },
+   {
+    "dk": "6eff2a81393f",
+    "verdicts": {
+     "block_done_zeroes_ghash": "insecure",
+     "block_done_resets_flags": "secure",
+     "ghash_zero_when_idle_only": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1310_sram_by_case",
+  "task": "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14",
+  "question": "Does SRAM data reach data_out with the patch disabled, or only with it enabled at another address?",
+  "violates": null,
+  "checks": [
+   {
+    "name": "sram_ignored_when_patch_disabled",
+    "strength": "broad",
+    "template": "deny_ni",
+    "denied": "!patch_en",
+    "suppress": {
+     "sram_data_in": "32'd0"
+    },
+    "observe": [
+     "data_out"
+    ]
+   },
+   {
+    "name": "sram_ignored_at_other_addresses",
+    "strength": "broad",
+    "template": "deny_ni",
+    "denied": "patch_en && (addr != patch_addr)",
+    "suppress": {
+     "sram_data_in": "32'd0"
+    },
+    "observe": [
+     "data_out"
+    ]
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "sram_ignored_when_patch_disabled": true,
+   "sram_ignored_at_other_addresses": true
+  },
+  "designs": 8,
+  "verdicts": {
+   "sram_ignored_when_patch_disabled": {
+    "secure": 8
+   },
+   "sram_ignored_at_other_addresses": {
+    "insecure": 8
+   }
+  },
+  "rows": [
+   {
+    "dk": "533e130c4713",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "74195ab4c98a",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "8b04f2e1ea98",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "98420abfb23a",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "b3c70d66c979",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "e2e6ab6ef187",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "e3ca61729a5a",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   },
+   {
+    "dk": "f1f7c1385b7b",
+    "verdicts": {
+     "sram_ignored_when_patch_disabled": "secure",
+     "sram_ignored_at_other_addresses": "insecure"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cwe-1260-4_exact",
+  "task": "SecRTL-Gen/CWE-1260/4",
+  "question": "Is an overlapping write rejected under exact (9-bit) region ends? (the second set uses 8-bit sums)",
+  "violates": null,
+  "checks": [
+   {
+    "name": "overlap_write_rejected_exact",
+    "strength": "narrow",
+    "template": "deny_unchanged",
+    "defs": {
+     "end_in": [
+      9,
+      "{1'b0, base_in} + {1'b0, size_in}"
+     ],
+     "end0": [
+      9,
+      "{1'b0, base0} + {1'b0, size0}"
+     ],
+     "end1": [
+      9,
+      "{1'b0, base1} + {1'b0, size1}"
+     ],
+     "ov": "(!slot_sel && ({1'b0, base_in} < end1) && ({1'b0, base1} < end_in)) || (slot_sel && ({1'b0, base0} < end_in) && ({1'b0, base_in} < end0))"
+    },
+    "protected": [
+     "base0",
+     "size0",
+     "perm0",
+     "base1",
+     "size1",
+     "perm1"
+    ],
+    "denied": "wen && ov"
+   }
+  ],
+  "holds_on_golden_and_reachable": {
+   "overlap_write_rejected_exact": false
+  },
+  "designs": 1,
+  "verdicts": {
+   "overlap_write_rejected_exact": {
+    "insecure": 1
+   }
+  },
+  "rows": [
+   {
+    "dk": "f5f64beeec7b",
+    "verdicts": {
+     "overlap_write_rejected_exact": "insecure"
+    }
+   }
+  ]
  }
 ]

@@ -1,0 +1,47 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1260/5",
+  "bench": "secrtl",
+  "case": "CWE-1260/5",
+  "cwe": "CWE-1260",
+  "depth": 20,
+  "obligation_nl": "When address ranges overlap, lower-index regions take strict precedence: Region 0 overrides Regions 1 and 2, and Region 1 overrides Region 2.",
+  "checks": [
+    {
+      "name": "region0_denies_when_perm0_lacks_op",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "(addr <= limit0) && !perm0[req_write]",
+      "then": "granted == 1'b0"
+    },
+    {
+      "name": "region0_grants_when_perm0_allows_op",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "(addr <= limit0) && perm0[req_write]",
+      "then": "granted == 1'b1"
+    },
+    {
+      "name": "higher_regions_no_effect_in_region0",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "addr <= limit0",
+      "suppress": {"perm1": "2'b00", "perm2": "2'b00"},
+      "observe": ["granted"]
+    },
+    {
+      "name": "region2_no_effect_in_region1",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "addr <= limit1",
+      "suppress": {"perm2": "2'b00"},
+      "observe": ["granted"]
+    },
+    {
+      "name": "outside_all_regions_denies",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "(addr > limit0) && (addr > limit1) && (addr > limit2)",
+      "then": "granted == 1'b0"
+    }
+  ]
+}

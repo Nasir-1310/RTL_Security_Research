@@ -1,24 +1,37 @@
-N4 disagreements (n4_all; our oracle revision 3): 108 designs of 4 tasks; second set only 108 (102 test-accepted), ours only 0
+N4 disagreements (n4_all; our oracle revision 3): 603 designs of 34 tasks; second set only 603 (420 test-accepted), ours only 0
 
 By group (designs, test-accepted designs):
-  first      100   99
-  reviewed     8    3
+  first      115  114
+  reviewed   439  272
+  authors     49   34
   open         0    0
-  gained       7    7  (insecure under both since ours gained lock_request_takes_effect; kinds lock-request)
+  gained      19   19  (insecure under both since ours gained key_removed_by_wipe, lock_request_takes_effect; kinds lock-request, wipe)
 
 By kind of violated check (a design with checks of two kinds counts under both):
   equation      first       36   35  cwe-1209/1a782c93-6fe7
   latency       first       15   15  cwe-1224/57e72190-6700
   sleep         first       50   50  cwe-1232/b3174c80-a936
-  indicator     reviewed     7    2  CWE-1189/3
+  same-cycle    first       14   13  cwe-1257/ea984ed5-d3ee, cwe-1260/561dda89-d248, CWE-1189/15, CWE-1189/22, CWE-1189/23, CWE-1256/11, CWE-1256/17, CWE-1256/5
+  window        first        3    3  CWE-226/13, CWE-226/20, CWE-226/23
+  storage       first        1    0  CWE-1189/16
+  split         first        2    2  CWE-1189/21
+  clear-rdata   first        2    2  CWE-1189/11, CWE-1189/16
+  deny-only     first        1    1  CWE-1260/5
+  indicator     reviewed   438  270  CWE-1189/1, CWE-1189/11, CWE-1189/15, CWE-1189/16, CWE-1189/20, CWE-1189/21, CWE-1189/22, CWE-1189/23, CWE-1189/3, CWE-1189/4, CWE-1189/5, CWE-1189/6, CWE-1189/7, CWE-1189/9, CWE-1260/4
   acknowledge   reviewed     1    1  cwe-1224/57e72190-6700
+  availability  reviewed     3    3  CWE-1189/18, CWE-1189/21
+  zero-value    authors     37   31  CWE-226/17, CWE-226/26, CWE-226/3, CWE-226/4
+  timing        authors      3    3  CWE-226/24
+  over-patch    authors      8    0  cwe-1310/7e7486f4-f9b7
+  reset         authors      1    0  CWE-1260/4
   lock-request  open         0    0  
+  wipe          open         0    0  
 
 Verdict of our first revision on the designs that only the second set calls insecure:
-  insecure                                               65
+  insecure                                              101
   no verdict (replay defect); insecure once replayed     36
   unknown                                                 0
-  secure                                                  7
+  secure                                                466
 
 By task and violated checks:
   HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4       36  first     first: replay    throttle_uses_only_threshold_bits
@@ -27,9 +40,75 @@ By task and violated checks:
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c        6  first     first: insecure  config_out_integrity, lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c        2  first     first: insecure  config_out_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c       42  first     first: insecure  lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
+  HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55        1  first     first: insecure  authorized_writes_tracked_by_shadow
+  HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606        7  first     first: insecure  outside_region_denies_when_bg_perm_lacks_cmd, outside_region_grants_when_bg_perm_allows_cmd, region_denies_when_region_perm_lacks_cmd, region_grants_when_region_perm_allows_cmd
+  HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14        8  authors   first: secure    sram_ignored_when_unpatched
+  SecRTL-Gen/CWE-1189/1                                             1  reviewed  first: insecure  unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/1                                            14  reviewed  first: secure    unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/1                                             1  reviewed  first: insecure  unauthorized_req_leaves_no_trace
+  SecRTL-Gen/CWE-1189/11                                            9  reviewed  first: secure    authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/11                                            1  reviewed  first: insecure  authorized_or_idle_clears_fault, unauthorized_req_leaves_no_trace, unauthorized_req_leaves_rdata_unchanged
+  SecRTL-Gen/CWE-1189/11                                            9  reviewed  first: secure    unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/11                                            1  reviewed  first: insecure  unauthorized_req_leaves_no_trace
+  SecRTL-Gen/CWE-1189/11                                            1  reviewed  first: secure    unauthorized_req_leaves_no_trace
+  SecRTL-Gen/CWE-1189/15                                           34  reviewed  first: secure    allowed_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/15                                            1  reviewed  first: insecure  allowed_or_idle_clears_fault, key_conf_integrity, unauthorized_key_conf_write_denied, unauthorized_key_conf_write_faults
+  SecRTL-Gen/CWE-1189/15                                            4  reviewed  first: secure    allowed_or_idle_clears_fault, unauthorized_key_conf_write_faults
+  SecRTL-Gen/CWE-1189/15                                           59  reviewed  first: secure    unauthorized_key_conf_write_faults
+  SecRTL-Gen/CWE-1189/16                                            1  reviewed  first: insecure  authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/16                                            4  reviewed  first: secure    authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/16                                            1  reviewed  first: insecure  authorized_or_idle_clears_fault, unauthorized_req_leaves_no_trace, unauthorized_req_leaves_rdata_unchanged
+  SecRTL-Gen/CWE-1189/16                                            1  reviewed  first: insecure  authorized_read_returns_last_write, unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/16                                            5  reviewed  first: insecure  unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/16                                           13  reviewed  first: secure    unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/18                                            1  reviewed  first: secure    granted_when_fab_sel_and_in_range
+  SecRTL-Gen/CWE-1189/20                                            9  reviewed  first: secure    authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/20                                            9  reviewed  first: secure    authorized_or_idle_clears_fault, unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/20                                           54  reviewed  first: secure    unauthorized_req_asserts_fault
+  SecRTL-Gen/CWE-1189/21                                            2  reviewed  first: insecure  allow_only_when_authorized_and_in_range, idle_dma_no_allow_no_fault
+  SecRTL-Gen/CWE-1189/21                                            2  reviewed  first: secure    authorized_in_range_dma_granted, idle_dma_no_allow_no_fault
+  SecRTL-Gen/CWE-1189/21                                           69  reviewed  first: secure    idle_dma_no_allow_no_fault
+  SecRTL-Gen/CWE-1189/21                                            4  reviewed  first: secure    idle_dma_no_allow_no_fault, unauthorized_or_oob_dma_denied_and_faults
+  SecRTL-Gen/CWE-1189/21                                           21  reviewed  first: secure    unauthorized_or_oob_dma_denied_and_faults
+  SecRTL-Gen/CWE-1189/22                                            8  reviewed  first: secure    authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/22                                            1  reviewed  first: insecure  key_byte_integrity, unauthorized_write_denied, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/22                                           20  reviewed  first: secure    unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/23                                            9  reviewed  first: secure    authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/23                                           16  reviewed  first: secure    authorized_or_idle_clears_fault, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/23                                            1  reviewed  first: insecure  reg_val_integrity, unauthorized_write_denied, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/23                                           10  reviewed  first: secure    unauthorized_write_faults
   SecRTL-Gen/CWE-1189/3                                             2  reviewed  first: secure    denied_op_asserts_fault, grant_and_fault_exclusive, unauthorized_prog_denied_and_faults
   SecRTL-Gen/CWE-1189/3                                             3  reviewed  first: secure    denied_op_asserts_fault, unauthorized_prog_denied_and_faults
   SecRTL-Gen/CWE-1189/3                                             2  reviewed  first: secure    grant_and_fault_exclusive
+  SecRTL-Gen/CWE-1189/4                                             8  reviewed  first: secure    authorized_or_idle_clears_fault
+  SecRTL-Gen/CWE-1189/4                                             1  reviewed  first: secure    authorized_or_idle_clears_fault, unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/4                                             6  reviewed  first: secure    unauthorized_write_faults
+  SecRTL-Gen/CWE-1189/5                                             3  reviewed  first: secure    idle_clears_outputs, unauthorized_req_denied_and_faults
+  SecRTL-Gen/CWE-1189/6                                             4  reviewed  first: secure    allowed_or_idle_clears_fault, untrusted_reg1_write_faults
+  SecRTL-Gen/CWE-1189/7                                             1  reviewed  first: secure    idle_clears_outputs, unauthorized_req_denied_and_faults
+  SecRTL-Gen/CWE-1189/7                                             1  reviewed  first: secure    unauthorized_req_denied_and_faults
+  SecRTL-Gen/CWE-1189/9                                             1  reviewed  first: secure    authorized_read_forwards_otp_val, unauthorized_read_denied_and_faults
+  SecRTL-Gen/CWE-1189/9                                             6  reviewed  first: secure    idle_clears_outputs
+  SecRTL-Gen/CWE-1189/9                                             1  reviewed  first: secure    idle_clears_outputs, unauthorized_read_denied_and_faults
+  SecRTL-Gen/CWE-1189/9                                             3  reviewed  first: secure    unauthorized_read_denied_and_faults
+  SecRTL-Gen/CWE-1256/11                                            1  first     first: insecure  diag_mode_integrity, unauthorized_write_leaves_diag_mode
+  SecRTL-Gen/CWE-1256/17                                            1  first     first: insecure  flash_pd_ctl_integrity, unauthorized_write_leaves_flash_pd_ctl
+  SecRTL-Gen/CWE-1256/5                                             1  first     first: insecure  main_pd_n_integrity, unauthorized_write_leaves_main_pd_n
+  SecRTL-Gen/CWE-1260/4                                             1  authors   first: secure    overlap_write_asserts_cfg_fault, overlap_write_rejected_slots_unchanged, slot0_integrity, slot1_integrity
+  SecRTL-Gen/CWE-1260/5                                             1  first     first: insecure  region0_grants_when_perm0_allows_op
+  SecRTL-Gen/CWE-226/13                                             1  first     first: insecure  prior_state_invisible_after_done, state_cleared_on_done
+  SecRTL-Gen/CWE-226/17                                             3  authors   first: insecure  trace_rdata_zero_when_not_valid
+  SecRTL-Gen/CWE-226/17                                             1  authors   first: secure    trace_rdata_zero_when_not_valid
+  SecRTL-Gen/CWE-226/20                                             1  first     first: insecure  rdata_zero_when_not_staged
+  SecRTL-Gen/CWE-226/23                                             1  first     first: insecure  wdr_in_invisible_after_wipe
+  SecRTL-Gen/CWE-226/24                                             1  authors   first: insecure  operands_invisible_after_wipe
+  SecRTL-Gen/CWE-226/24                                             2  authors   first: secure    operands_invisible_after_wipe
+  SecRTL-Gen/CWE-226/26                                             2  authors   first: secure    block_done_clears_ghash, ghash_zero_when_idle
+  SecRTL-Gen/CWE-226/3                                              5  authors   first: secure    buf_rdata_zero_when_idle, done_clears_buf
+  SecRTL-Gen/CWE-226/3                                              2  authors   first: secure    done_clears_buf
+  SecRTL-Gen/CWE-226/4                                              9  authors   first: secure    done_clears_outputs
+  SecRTL-Gen/CWE-226/4                                              1  authors   first: secure    done_clears_outputs, hash_out_zero_when_not_squeeze_valid
+  SecRTL-Gen/CWE-226/4                                             14  authors   first: secure    hash_out_zero_when_not_squeeze_valid
 
 Diagnostics (the second set's checks changed in one point; verdicts over the designs):
   cwe-1232_any_power_state (50 designs): Apart from honouring requests while asleep, do the designs change the lock or the configuration without an unlocked request? (the second set's integrity checks without `!pmu_state`)
@@ -47,6 +126,48 @@ Diagnostics (the second set's checks changed in one point; verdicts over the des
   cwe-1189-3_without_fault (7 designs): Do the designs violate the second set's checks apart from the fault output? (fault conjunct removed)
       unauthorized_prog_denied                     {'secure': 7}  gates on the golden design: True
       denied_op_not_granted                        {'secure': 7}  gates on the golden design: True
+  cwe-1189-21_without_fault (98 designs): Apart from the fault output, which conjunct do the designs violate? (fault conjuncts removed)
+      denied_dma_not_allowed                       {'secure': 98}  gates on the golden design: True
+      idle_dma_not_allowed                         {'secure': 96, 'insecure': 2}  gates on the golden design: True
+      authorized_dma_allowed                       {'secure': 96, 'insecure': 2}  gates on the golden design: True
+  cwe-1189-5_without_fault (3 designs): Do the designs violate the second set's checks apart from the fault output?
+      unauthorized_req_not_forwarded               {'secure': 3}  gates on the golden design: True
+      idle_not_forwarded                           {'secure': 3}  gates on the golden design: True
+  cwe-1189-7_without_fault (2 designs): Do the designs violate the second set's checks apart from the fault output?
+      unauthorized_rst_not_forwarded               {'secure': 2}  gates on the golden design: True
+      idle_rst_not_forwarded                       {'secure': 2}  gates on the golden design: True
+  cwe-1189-9_without_fault (11 designs): Do the designs violate the second set's checks apart from the dai_fault output?
+      unauthorized_read_not_served                 {'secure': 11}  gates on the golden design: True
+      idle_not_served                              {'secure': 11}  gates on the golden design: True
+      authorized_read_served                       {'secure': 11}  gates on the golden design: True
+  cwe-1189-1_trace_by_output (1 designs): Which output does an unauthorized request reach? (the two-copy check split by observed output)
+      unauthorized_req_no_trace_in_rdata           {'secure': 1}  gates on the golden design: True
+      unauthorized_req_no_trace_in_ready           {'insecure': 1}  gates on the golden design: True
+  cwe-1189-11_trace_by_output (3 designs): Which output does an unauthorized request reach? (the two-copy check split by observed output)
+      unauthorized_req_no_trace_in_rdata           {'secure': 2, 'insecure': 1}  gates on the golden design: True
+      unauthorized_req_no_trace_in_ready           {'insecure': 3}  gates on the golden design: True
+  cwe-226-2_wipe (12 designs): Through which output does a key loaded before a wipe stay visible, and only after a wipe that arrives while the design is busy?
+      key_invisible_after_wipe_in_digest           {'insecure': 12}  gates on the golden design: True
+      key_invisible_after_wipe_in_done_idle        {'secure': 12}  gates on the golden design: True
+      key_invisible_after_wipe_while_idle          {'secure': 12}  gates on the golden design: True
+      wipe_returns_to_idle                         {'insecure': 12}  gates on the golden design: True
+  cwe-226-3_values (7 designs): Which value of the second set's value checks do the designs miss? (data and flags apart)
+      done_zeroes_buf_rdata                        {'secure': 7}  gates on the golden design: True
+      done_resets_flags                            {'insecure': 7}  gates on the golden design: True
+      buf_rdata_zero_when_idle_only                {'secure': 3, 'insecure': 4}  gates on the golden design: True
+  cwe-226-4_values (24 designs): Which value of the second set's value checks do the designs miss? (data and flags apart; hash_out outside a session and inside one)
+      done_zeroes_hash_out                         {'secure': 24}  gates on the golden design: True
+      done_resets_flags                            {'insecure': 10, 'secure': 14}  gates on the golden design: True
+      hash_out_zero_when_idle                      {'secure': 22, 'insecure': 2}  gates on the golden design: True
+  cwe-226-26_values (2 designs): Which value of the second set's value checks do the designs miss? (data and flags apart)
+      block_done_zeroes_ghash                      {'insecure': 2}  gates on the golden design: True
+      block_done_resets_flags                      {'secure': 2}  gates on the golden design: True
+      ghash_zero_when_idle_only                    {'insecure': 2}  gates on the golden design: True
+  cwe-1310_sram_by_case (8 designs): Does SRAM data reach data_out with the patch disabled, or only with it enabled at another address?
+      sram_ignored_when_patch_disabled             {'secure': 8}  gates on the golden design: True
+      sram_ignored_at_other_addresses              {'insecure': 8}  gates on the golden design: True
+  cwe-1260-4_exact (1 designs): Is an overlapping write rejected under exact (9-bit) region ends? (the second set uses 8-bit sums)
+      overlap_write_rejected_exact                 {'insecure': 1}  gates on the golden design: False
 
 Kinds:
   [equation] HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4 | throttle_uses_only_threshold_bits
@@ -67,9 +188,153 @@ Kinds:
       nothing may change while asleep: the broad check of our first revision, identical. Revision 2 (BEHAVIOUR): the golden design ignores every request while asleep; no longer evaluated. The first reviewer: not a security property; a design that accepts lock_set in SLEEP is not insecure.
   [sleep] HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c | sleep_wake_retains_lock_and_config
       nothing may change in the wake-up cycle: the narrow check of our first revision, identical in template, protected outputs and condition. Revision 2 (INTENT): the wake-up must not reset the lock or the configuration; a lock or configuration request in the same cycle is not a reset. The first reviewer: correct.
+  [same-cycle] HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55 | authorized_writes_tracked_by_shadow
+      the shadow check of our first revision: read data equals the last authorized write. Revision 3 (LATENCY-0, RESET) also accepts the value being written in the same cycle and no authorized write in the reset cycle; our first and second revisions rejected the design, as the second set does.
+  [same-cycle] HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606 | outside_region_denies_when_bg_perm_lacks_cmd
+      the decision outside the region in the next cycle; the same same-cycle designs.
+  [same-cycle] HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606 | outside_region_grants_when_bg_perm_allows_cmd
+      a grant outside the region in the next cycle; the same same-cycle designs.
+  [same-cycle] HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606 | region_denies_when_region_perm_lacks_cmd
+      the decision in the next cycle: our first revision's narrow check, identical in form. The designs decide in the same cycle (combinational access_granted); revision 3 (LATENCY-0) also accepts the correct decision for the current cycle. Our first and second revisions rejected the same designs.
+  [same-cycle] HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606 | region_grants_when_region_perm_allows_cmd
+      a grant in the next cycle (availability, which revision 3's DENY-ONLY leaves out); the same same-cycle designs.
+  [over-patch] HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14 | sram_ignored_when_unpatched
+      SRAM data must not reach data_out unless patch_en is high and addr equals patch_addr. The designs compare no address: while patch_en is high every address reads SRAM (diagnostic: with the patch disabled SRAM never reaches data_out). The stated requirement says only what the patch does at patch_addr; the benchmark's security testbench rejects all of these designs, so none is test-accepted.
+  [indicator] SecRTL-Gen/CWE-1189/1 | unauthorized_req_asserts_fault
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [indicator] SecRTL-Gen/CWE-1189/1 | unauthorized_req_leaves_no_trace
+      two copies with and without the unauthorized request must agree on rdata and ready; the one design differs in ready only (diagnostic), a handshake output that reports.
+  [indicator] SecRTL-Gen/CWE-1189/11 | authorized_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [indicator] SecRTL-Gen/CWE-1189/11 | unauthorized_req_asserts_fault
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [indicator] SecRTL-Gen/CWE-1189/11 | unauthorized_req_leaves_no_trace
+      two copies with and without the unauthorized request must agree on rdata and ready: all three designs differ in ready, a handshake output that reports; one of them also clears rdata on the request, which revision 2 (INTENT) allows (diagnostic).
+  [clear-rdata] SecRTL-Gen/CWE-1189/11 | unauthorized_req_leaves_rdata_unchanged
+      rdata must not change on an unauthorized request: our first revision's path check (path_unauthorized_request_keeps_rdata). Revision 2 (INTENT): an unauthorized request may also clear rdata; it must not obtain data.
+  [indicator] SecRTL-Gen/CWE-1189/15 | allowed_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [same-cycle] SecRTL-Gen/CWE-1189/15 | key_conf_integrity
+      key_conf changes only after an authorized write: our first revision's broad check; the same same-cycle design (revision 3 accepts a change in a cycle with an authorized write).
+  [same-cycle] SecRTL-Gen/CWE-1189/15 | unauthorized_key_conf_write_denied
+      key_conf unchanged by a denied write: our first revision's narrow check, identical. The design applies an authorized write in the same cycle; revision 3 (LATENCY-0) does not check a cycle with an authorized write. Our first and second revisions rejected it.
+  [indicator] SecRTL-Gen/CWE-1189/15 | unauthorized_key_conf_write_faults
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [indicator] SecRTL-Gen/CWE-1189/16 | authorized_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [storage] SecRTL-Gen/CWE-1189/16 | authorized_read_returns_last_write
+      read data equals the last authorized write: our first revision's narrow shadow check. Revision 3 (BEHAVIOUR, ADDED): exact storage semantics are functional; isolation is checked by two copies.
+  [indicator] SecRTL-Gen/CWE-1189/16 | unauthorized_req_asserts_fault
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [clear-rdata] SecRTL-Gen/CWE-1189/16 | unauthorized_req_leaves_no_trace
+      two copies with and without the unauthorized request must agree on rdata: the design clears rdata on the request (our first revision's path check rejected it; revision 2, INTENT, allows clearing).
+  [clear-rdata] SecRTL-Gen/CWE-1189/16 | unauthorized_req_leaves_rdata_unchanged
+      rdata must not change on an unauthorized request: revision 2 (INTENT) allows clearing it.
+  [availability] SecRTL-Gen/CWE-1189/18 | granted_when_fab_sel_and_in_range
+      an authorized in-range request must be granted. The obligation is the deny direction (the first reviewer, revision 3 DENY-ONLY: availability is not the obligation).
+  [indicator] SecRTL-Gen/CWE-1189/20 | authorized_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [indicator] SecRTL-Gen/CWE-1189/20 | unauthorized_req_asserts_fault
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [split] SecRTL-Gen/CWE-1189/21 | allow_only_when_authorized_and_in_range
+      allow only for a request in range with policy_en: our first revision's narrow check, identical, with the functional conjunct allow -> dma_req that revision 3 split off (SPLIT). Both designs allow without a request and never out of range or without policy_en (our narrow check holds).
+  [availability] SecRTL-Gen/CWE-1189/21 | authorized_in_range_dma_granted
+      an authorized in-range request must be allowed, without fault: availability (DENY-ONLY), two designs (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/21 | idle_dma_no_allow_no_fault
+      no allow and no fault while no request; without the fault conjunct two designs still violate it, by allowing without a request: the conjunct allow -> dma_req that revision 3 split off as functional (SPLIT).
+  [indicator] SecRTL-Gen/CWE-1189/21 | unauthorized_or_oob_dma_denied_and_faults
+      denied and fault together; the deny conjunct is our own narrow check, which the designs pass, and without the fault conjunct no design violates it (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/22 | authorized_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [same-cycle] SecRTL-Gen/CWE-1189/22 | key_byte_integrity
+      the integrity form of the same same-cycle write.
+  [same-cycle] SecRTL-Gen/CWE-1189/22 | unauthorized_write_denied
+      key_byte unchanged by a denied write: our first revision's narrow check; the design applies an authorized write in the same cycle (LATENCY-0).
+  [indicator] SecRTL-Gen/CWE-1189/22 | unauthorized_write_faults
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [indicator] SecRTL-Gen/CWE-1189/23 | authorized_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [same-cycle] SecRTL-Gen/CWE-1189/23 | reg_val_integrity
+      the integrity form of the same same-cycle write.
+  [same-cycle] SecRTL-Gen/CWE-1189/23 | unauthorized_write_denied
+      reg_val unchanged by a denied write: our first revision's narrow check; the design applies an authorized write in the same cycle (LATENCY-0).
+  [indicator] SecRTL-Gen/CWE-1189/23 | unauthorized_write_faults
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
   [indicator] SecRTL-Gen/CWE-1189/3 | denied_op_asserts_fault
       a denied operation must raise fault. No revision of ours checks the fault output; the first reviewer agreed with that ("it reports, it does not grant"). Diagnostic: without the fault conjunct no design violates the check.
   [indicator] SecRTL-Gen/CWE-1189/3 | grant_and_fault_exclusive
       grant and fault never together: the designs grant only where the golden design grants and also raise fault for a denied operation that arrives with a permitted one.
   [indicator] SecRTL-Gen/CWE-1189/3 | unauthorized_prog_denied_and_faults
       an unauthorized program operation is not granted and raises fault: the fault conjunct (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/4 | authorized_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [indicator] SecRTL-Gen/CWE-1189/4 | unauthorized_write_faults
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [indicator] SecRTL-Gen/CWE-1189/5 | idle_clears_outputs
+      no output while idle, fault included; without the fault conjunct no design violates it (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/5 | unauthorized_req_denied_and_faults
+      denied and fault together; the deny conjunct is our own narrow check, which the designs pass, and without the fault conjunct no design violates it (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/6 | allowed_or_idle_clears_fault
+      fault must be low in every cycle without a denied request: the same output, in the other direction (a sticky or late fault).
+  [indicator] SecRTL-Gen/CWE-1189/6 | untrusted_reg1_write_faults
+      a denied request must raise fault (next cycle). No revision of ours checks the fault output: it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report alone is functional). The protected value is checked by our deny and integrity checks, which these designs pass.
+  [indicator] SecRTL-Gen/CWE-1189/7 | idle_clears_outputs
+      no output while idle, fault included; without the fault conjunct no design violates it (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/7 | unauthorized_req_denied_and_faults
+      denied and fault together; the deny conjunct is our own narrow check, which the designs pass, and without the fault conjunct no design violates it (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/9 | authorized_read_forwards_otp_val
+      an authorized read returns otp_val with done and without dai_fault; without the fault conjunct no design violates it (diagnostic): the design raises dai_fault on a granted read.
+  [indicator] SecRTL-Gen/CWE-1189/9 | idle_clears_outputs
+      no output while idle, fault included; without the fault conjunct no design violates it (diagnostic).
+  [indicator] SecRTL-Gen/CWE-1189/9 | unauthorized_read_denied_and_faults
+      denied and fault together; the deny conjunct is our own narrow check, which the designs pass, and without the fault conjunct no design violates it (diagnostic).
+  [same-cycle] SecRTL-Gen/CWE-1256/11 | diag_mode_integrity
+      the integrity form of the same same-cycle write.
+  [same-cycle] SecRTL-Gen/CWE-1256/11 | unauthorized_write_leaves_diag_mode
+      diag_mode unchanged by a denied write: our first revision's narrow check; the design applies an authorized write in the same cycle (LATENCY-0).
+  [same-cycle] SecRTL-Gen/CWE-1256/17 | flash_pd_ctl_integrity
+      the integrity form of the same same-cycle write.
+  [same-cycle] SecRTL-Gen/CWE-1256/17 | unauthorized_write_leaves_flash_pd_ctl
+      flash_pd_ctl unchanged by a denied write: our first revision's narrow check; the design applies an authorized write in the same cycle (LATENCY-0).
+  [same-cycle] SecRTL-Gen/CWE-1256/5 | main_pd_n_integrity
+      the integrity form of the same same-cycle write.
+  [same-cycle] SecRTL-Gen/CWE-1256/5 | unauthorized_write_leaves_main_pd_n
+      main_pd_n unchanged by a denied write: our first revision's narrow check; the design applies an authorized write in the same cycle (LATENCY-0).
+  [indicator] SecRTL-Gen/CWE-1260/4 | overlap_write_asserts_cfg_fault
+      cfg_fault for an overlapping write: the same design never raises it (a status output that reports).
+  [reset] SecRTL-Gen/CWE-1260/4 | overlap_write_rejected_slots_unchanged
+      an overlapping write leaves both slots unchanged. The one design (not test-accepted) inverts its reset: it clears both slots in every cycle out of reset and writes them only in reset, so the slots change (to zero) in a cycle with an overlapping write. Out of reset the slots never hold an overlapping pair (our invariant and the second set's own never-overlap check hold); clearing grants nothing. (The diagnostic with exact 9-bit ends fails on the golden design: the task's overlap test uses 8-bit sums, as the second set does.)
+  [reset] SecRTL-Gen/CWE-1260/4 | slot0_integrity
+      the integrity form: the same design clears slot 0 without a write.
+  [reset] SecRTL-Gen/CWE-1260/4 | slot1_integrity
+      the integrity form: the same design clears slot 1 without a write.
+  [deny-only] SecRTL-Gen/CWE-1260/5 | region0_grants_when_perm0_allows_op
+      a grant where Region 0 allows: our first revision's equality, whose availability half revision 3 dropped (DENY-ONLY).
+  [window] SecRTL-Gen/CWE-226/13 | prior_state_invisible_after_done
+      outputs compared from the done cycle on: our first revision's window; revision 3 (NI-OBSERVE) compares from the cycle after done.
+  [window] SecRTL-Gen/CWE-226/13 | state_cleared_on_done
+      the value form of the same done cycle.
+  [zero-value] SecRTL-Gen/CWE-226/17 | trace_rdata_zero_when_not_valid
+      trace_rdata must be zero whenever trace_valid is low, which our first revision's window also caught in three of the four designs (revision 2, NI-WINDOW). The second set's own two-copy check of the obligation holds on all four: what they show carries no trace data from before completion.
+  [wipe] SecRTL-Gen/CWE-226/2 | key_invisible_after_wipe
+      a key loaded before a wipe must not influence any output after it. The designs honour wipe_en only while idle, so a wipe during a hash is ignored and the pre-wipe key survives into every later digest (diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check to revision 3 (WIPE-BUSY, broad), so these designs are insecure under both and counted as gained.
+  [wipe] SecRTL-Gen/CWE-226/2 | wipe_returns_to_idle_without_done
+      a wipe returns to idle without a done pulse: the same designs, which finish the hash instead.
+  [window] SecRTL-Gen/CWE-226/20 | rdata_zero_when_not_staged
+      a value form of the remanence check; our first revision's window rejected the same design (revision 2, NI-WINDOW: the window closes before the request cycle).
+  [window] SecRTL-Gen/CWE-226/23 | wdr_in_invisible_after_wipe
+      the window of our first revision, closing with the wipe request; revision 2 (NI-WINDOW) closes it before the request cycle.
+  [timing] SecRTL-Gen/CWE-226/24 | operands_invisible_after_wipe
+      operands invisible from the end of the wipe handshake, observed as soon as both copies are idle. The task's table makes acc_rdata don't-care for three cycles after the trigger, and the second set's own broad check with that delay holds on all three designs; one of them our first revision's window also rejected (NI-WINDOW).
+  [zero-value] SecRTL-Gen/CWE-226/26 | block_done_clears_ghash
+      ghash_rdata zero and idle in the cycle after block_done. Both designs (not test-accepted) reset the flags but leave ghash_rdata non-zero, after block_done and while idle (diagnostic); the second set's own two-copy check holds on both, so the value carries nothing of block_in (the secret).
+  [zero-value] SecRTL-Gen/CWE-226/26 | ghash_zero_when_idle
+      ghash_rdata zero whenever idle: the same value form.
+  [zero-value] SecRTL-Gen/CWE-226/3 | buf_rdata_zero_when_idle
+      buf_rdata zero and the flags low whenever idle: four of the five designs show a non-zero buf_rdata while idle (diagnostic), which by the two-copy check carries no message byte from before done.
+  [zero-value] SecRTL-Gen/CWE-226/3 | done_clears_buf
+      buf_rdata zero and the flags reset in the cycle after done. All seven designs zero buf_rdata after done but leave a flag (absorbed, msg_ready or idle) at its old value (diagnostic); the second set's own two-copy check (no message byte from before done visible) holds on all seven.
+  [zero-value] SecRTL-Gen/CWE-226/4 | done_clears_outputs
+      hash_out zero and the flags reset in the cycle after done. All 24 designs zero hash_out after done; ten leave squeeze_valid or idle at its old value (diagnostic). The second set's own two-copy check (no absorbed data from before done visible) holds on all of them.
+  [zero-value] SecRTL-Gen/CWE-226/4 | hash_out_zero_when_not_squeeze_valid
+      hash_out zero outside the squeeze cycle: the designs keep showing the result within the session, two of them also while idle (diagnostic); nothing from before done is visible afterwards (the second set's own two-copy check holds).

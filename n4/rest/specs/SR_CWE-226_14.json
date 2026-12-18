@@ -1,0 +1,27 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/14",
+  "bench": "secrtl",
+  "case": "CWE-226/14",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After a key-expand wipe service (wi_key while idle), rcon_rdata and round_key_rdata must not depend on any key_in supplied before the wipe.",
+  "checks": [
+    {
+      "name": "key_in_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["key_in"],
+      "observe": ["rcon_rdata", "round_key_rdata"],
+      "window_until": "wi_key && idle_a && idle_b",
+      "observe_delay": 1
+    },
+    {
+      "name": "expand_ignored_when_not_idle",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "!idle_a && expand_en",
+      "suppress": {"expand_en": "1'b0"},
+      "observe": ["rcon_rdata", "round_key_rdata", "idle"]
+    }
+  ]
+}

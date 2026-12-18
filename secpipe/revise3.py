@@ -81,6 +81,20 @@ n4/; review/second_set_answers.xlsx). They ruled one case a violation that revis
               advised: it extends the listed requirements to the entry into the locked state (functional requirement
               4: lock_req sets lock_bit). The reviewer ruled the other open case of that round (cwe-1224: write_ack
               raised for a write that the locked register rejects) a functional defect, so nothing changes there.
+
+The second set, completed for all tasks (2026-12-18), found one more case. The authors decided it by the line that the
+first reviewer drew in that round (a defect is a security violation when a protected value changes or leaks against
+the obligation; a wrong status report alone is functional), and asked the reviewer to confirm:
+
+  WIPE-BUSY   SecRTL-Gen CWE-226/2: designs that honour the wipe strobe only while idle ignore a wipe that arrives
+              while a hash is running, so the key loaded before the wipe survives it and every later digest is
+              computed with it (digest ^ msg_wdata gives the key back). Revision 3 compared the digest only outside
+              the done pulse and kept the key secret for ever, so it could not tell a digest of the pre-wipe key from a
+              digest of a key loaded afterwards. Two copies differ in key_wdata before the first wipe request (the
+              request cycle and everything after it are equal); from the cycle after the request digest, done and
+              idle must be equal. It is the second set's own check, unchanged. Broad, as LOCK-ENTRY: it extends the
+              obligation that revision 3 stated (no key in the digest outside the done pulse) to the wipe of the task's
+              own table (wipe_en: secret_key <= wipe_val, digest <= wipe_val, return idle).
 """
 import json, pathlib, re
 from . import spec as specmod
@@ -365,6 +379,15 @@ def _edit_second(spec, spec_dir=None):
             log.append(("LOCK-ENTRY", "lock_request_takes_effect", "two copies: no write after the first lock request "
                                                                    "in copy B; rdata and lock_status must be equal "
                                                                    "(broad, first reviewer, second-set round)", "added"))
+    if tid == f"{S}CWE-226/2":
+        if not any(c["name"] == "key_removed_by_wipe" for c in spec["checks"]):
+            spec["checks"].append({"name": "key_removed_by_wipe", "strength": "broad", "template": "ni",
+                                   "secret": ["key_wdata"], "observe": ["digest", "done", "idle"],
+                                   "window_until": "wipe_en", "observe_when": "win_closed"})
+            log.append(("WIPE-BUSY", "key_removed_by_wipe", "two copies that differ in the key only before the first "
+                                                            "wipe request: digest, done and idle must be equal after "
+                                                            "it (broad, second-set round, by the first reviewer's line)",
+                        "added"))
     return log
 
 

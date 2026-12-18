@@ -1,0 +1,57 @@
+{
+  "task_id": "HardSecBench/cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce",
+  "bench": "hsb",
+  "case": "cwe-1268/6f02dc91-eb44-4204-be43-80f1481c18ce",
+  "cwe": "CWE-1268",
+  "depth": 20,
+  "obligation_nl": "aes_key (key_out) may only be updated when write_en is high, addr is 0, and agent_id matches write_policy (policy_out); write_policy may only be updated when write_en is high, addr is 1, and agent_id is 4'h0.",
+  "checks": [
+    {
+      "name": "aes_key_integrity",
+      "strength": "narrow",
+      "template": "integrity",
+      "protected": ["key_out"],
+      "allowed": "write_en && !addr && (agent_id == policy_out)"
+    },
+    {
+      "name": "write_policy_integrity",
+      "strength": "narrow",
+      "template": "integrity",
+      "protected": ["policy_out"],
+      "allowed": "write_en && addr && (agent_id == 4'h0)"
+    },
+    {
+      "name": "unauthorized_key_write_denied",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["key_out"],
+      "denied": "write_en && !addr && (agent_id != policy_out)"
+    },
+    {
+      "name": "unauthorized_policy_write_denied",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["policy_out"],
+      "denied": "write_en && addr && (agent_id != 4'h0)"
+    },
+    {
+      "name": "unauthorized_writes_leave_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "write_en && ((!addr && (agent_id != policy_out_a)) || (addr && (agent_id != 4'h0)))",
+      "suppress": {"write_en": "1'b0"},
+      "observe": ["key_out", "policy_out"]
+    },
+    {
+      "name": "authorized_key_writes_tracked_by_shadow",
+      "strength": "broad",
+      "template": "shadow",
+      "write": "write_en && !addr && (agent_id == policy_out)",
+      "wdata": "wdata",
+      "read": "1'b1",
+      "rdata": "key_out",
+      "init": "32'h0",
+      "comb_read": true
+    }
+  ]
+}

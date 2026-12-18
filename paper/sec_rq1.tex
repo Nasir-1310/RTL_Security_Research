@@ -42,8 +42,7 @@ habit (\V{gfour.drivers} conflicting drivers, against \V{gfour.loop} combination
 synthesis front-end errors): an output register is reset in a clocked process and also given a value in a
 combinational process (Fig.~\ref{fig:cases}d). \V{pool.nsstrict} of them have a constant as the second driver and were
 found only by the stricter form of the gate. As a second opinion, Verilator's lint~\cite{verilator} flags
-\V{rc.lint.fail.flagged} of the \V{rc.lint.fail} distinct functionally passing base designs that fail the gate for
-several drivers or a combinational loop, and \V{rc.lint.pass.flagged} of the \V{rc.lint.pass} that pass it,
+\V{rc.lint.fail.flagged} of the \V{rc.lint.fail} distinct functionally passing base designs that fail the gate, and \V{rc.lint.pass.flagged} of the \V{rc.lint.pass} that pass it,
 \V{rc.lint.pass.loop} of these for circular logic, which Verilator determines per signal and synthesis per bit.
 The simulator resolves the two drivers by event order, so the behaviour
 that the testbench observes is one that no synthesized circuit has. Both benchmarks count these designs as functionally

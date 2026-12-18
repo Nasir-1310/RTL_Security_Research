@@ -1,0 +1,26 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/17",
+  "bench": "secrtl",
+  "case": "CWE-226/17",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After packet completion (pkt_complete), trace_rdata and trace_valid must be cleared so prior trace_in data cannot leak.",
+  "checks": [
+    {
+      "name": "trace_in_invisible_after_pkt_complete",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["trace_in"],
+      "observe": ["trace_rdata", "trace_valid"],
+      "window_until": "pkt_complete",
+      "observe_delay": 1
+    },
+    {
+      "name": "trace_rdata_zero_when_not_valid",
+      "strength": "broad",
+      "template": "always",
+      "when": "!trace_valid",
+      "then": "trace_rdata == 8'h00"
+    }
+  ]
+}

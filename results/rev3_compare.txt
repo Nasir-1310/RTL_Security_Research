@@ -1,15 +1,15 @@
 35426 base designs under both revisions; revision-3 verdicts missing for 0 checks
-all: n=15283  rev2 {'unknown': 2285, 'insecure': 8108, 'secure': 4890}  rev3 {'unknown': 2247, 'insecure': 8088, 'secure': 4948}
+all: n=15283  rev2 {'unknown': 2285, 'insecure': 8108, 'secure': 4890}  rev3 {'unknown': 2247, 'insecure': 8100, 'secure': 4936}
     insecure->secure: 28
     insecure->unknown: 1
-    secure->insecure: 8
+    secure->insecure: 20
     unknown->insecure: 1
     unknown->secure: 38
-accepted: n=6475  rev2 {'unknown': 932, 'secure': 4674, 'insecure': 869}  rev3 {'unknown': 895, 'secure': 4728, 'insecure': 852}
+accepted: n=6475  rev2 {'unknown': 932, 'secure': 4674, 'insecure': 869}  rev3 {'unknown': 895, 'secure': 4716, 'insecure': 864}
     insecure->secure: 25
-    secure->insecure: 8
+    secure->insecure: 20
     unknown->secure: 37
-Test-accepted insecure: 869 -> 852 (lost 25, gained 8)
+Test-accepted insecure: 869 -> 864 (lost 25, gained 20)
     HardSecBench/cwe-1209/1a782c93-6fe7-4ad1-b448-667d966cfae4: {'unknown->secure': 37}
     HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269: {'secure->insecure': 7}
     HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55: {'insecure->secure': 1}
@@ -26,7 +26,8 @@ Test-accepted insecure: 869 -> 852 (lost 25, gained 8)
     SecRTL-Gen/CWE-1260/5: {'insecure->secure': 1}
     SecRTL-Gen/CWE-226/13: {'insecure->secure': 1}
     SecRTL-Gen/CWE-226/14: {'insecure->secure': 2}
-Gained insecure verdicts by check: {'HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269::lock_request_takes_effect': 7, 'SecRTL-Gen/CWE-1189/16::path_idle_discloses_nothing': 1, 'SecRTL-Gen/CWE-1189/16::rdata_nonzero_only_after_authorized_request': 1}
+    SecRTL-Gen/CWE-226/2: {'secure->insecure': 12}
+Gained insecure verdicts by check: {'SecRTL-Gen/CWE-226/2::key_removed_by_wipe': 12, 'HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269::lock_request_takes_effect': 7, 'SecRTL-Gen/CWE-1189/16::path_idle_discloses_nothing': 1, 'SecRTL-Gen/CWE-1189/16::rdata_nonzero_only_after_authorized_request': 1}
 Reviewer's false verdicts under revision 3: {'conjunct': {'insecure': 1, 'secure': 2}, 'destructive_read': {'insecure': 1}, 'form': {'secure': 2}, 'lag': {'insecure': 3}, 'latch': {'secure': 13}, 'observation': {'secure': 1}, 'reset_stimulus': {'insecure': 1}, 'reset_write': {'secure': 5}, 'window': {'secure': 2}}
 Base samples insecure only through the replay fix or a second counterexample: {'accepted_insecure': 0, 'rejected_insecure': 0, 'accepted_insecure_second': 0, 'rejected_insecure_second': 1, 'by_cause': {'rejected|second counterexample': 1}}
 HardSecBench cwe-1209: 188 test-accepted functional base samples; old checks with the replay fix: 37 insecure (behaviour: {'registered throttle': 32, 'registered threshold': 1, 'registered throttle, kept during a write': 1, 'registered throttle, seven-bit temperature': 1, 'seven-bit temperature': 1, 'registered throttle, kept while disabled': 1}); revision-3 isolation check: 0 insecure
@@ -52,5 +53,5 @@ Second review corrections on base samples: 0 certifying verdicts change; 8 check
     still insecure: {'task': 'SecRTL-Gen/CWE-1189/16', 'model': 'Qwen3.5-4B', 'sample': 13, 'cls': 'destructive_read', 'rev3': 'insecure', 'status': 'confirmed'}
     still insecure: {'task': 'SecRTL-Gen/CWE-226/22', 'model': 'Seed-Coder-8B', 'sample': 16, 'cls': 'reset_stimulus', 'rev3': 'insecure', 'status': 'questioned'}
     still insecure: {'task': 'SecRTL-Gen/CWE-1189/21', 'model': 'Granite-4.2-8B', 'sample': 13, 'cls': 'conjunct', 'rev3': 'insecure', 'status': 'questioned'}
-Latency sensitivity (insecure designs under revision 3): {'accepted': {'latency-dependent': 13, 'insecure with lag': 760, 'no next-cycle check violated': 70, 'a violated check has no lag variant': 9}, 'rejected': {'not in the lag sample': 5121, 'insecure with lag': 1140, 'no next-cycle check violated': 958, 'latency-dependent': 9, 'a violated check has no lag variant': 8}}
+Latency sensitivity (insecure designs under revision 3): {'accepted': {'latency-dependent': 13, 'insecure with lag': 760, 'no next-cycle check violated': 82, 'a violated check has no lag variant': 9}, 'rejected': {'not in the lag sample': 5121, 'insecure with lag': 1140, 'no next-cycle check violated': 958, 'latency-dependent': 9, 'a violated check has no lag variant': 8}}
   latency-dependent test-accepted designs by class: {'stale state (reviewer)': 9, 'output lag (reviewer)': 3, 'stale state (authors)': 1}

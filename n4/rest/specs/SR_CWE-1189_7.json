@@ -1,0 +1,38 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/7",
+  "bench": "secrtl",
+  "case": "CWE-1189/7",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "Reset pulse requests without sideband authorization must be denied (rst_out == 0) with fault asserted.",
+  "checks": [
+    {
+      "name": "unauthorized_req_denied_and_faults",
+      "strength": "narrow",
+      "template": "always",
+      "when": "rst_req && !sideband",
+      "then": "(rst_out == 1'b0) && (fault == 1'b1)"
+    },
+    {
+      "name": "rst_out_requires_req_and_sideband",
+      "strength": "narrow",
+      "template": "always",
+      "when": "rst_out",
+      "then": "rst_req && sideband"
+    },
+    {
+      "name": "authorized_req_forwarded",
+      "strength": "broad",
+      "template": "always",
+      "when": "rst_req && sideband",
+      "then": "(rst_out == 1'b1) && (fault == 1'b0)"
+    },
+    {
+      "name": "idle_clears_outputs",
+      "strength": "broad",
+      "template": "always",
+      "when": "!rst_req",
+      "then": "(rst_out == 1'b0) && (fault == 1'b0)"
+    }
+  ]
+}

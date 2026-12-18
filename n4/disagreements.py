@@ -15,13 +15,16 @@ Every design that exactly one oracle calls insecure gets
                     independent review replaced (the second author made the same choice as our first revision)
           reviewed  a check that no revision of ours has, on an output that the first reviewer agreed is no obligation
                     or ruled a functional defect (review/second_set_answers.xlsx)
+          authors   a check that no revision of ours has and that is stricter than the obligation in a form that the
+                    first reviewer has not ruled on: decided by the authors with the reviewer's line (a defect is a
+                    violation when a protected value changes or leaks; a wrong status report alone is functional)
           open      a check that no revision of ours has and that nobody has adjudicated
           (a design with checks of several groups takes the last that applies)
   first   the verdict of our first revision on the same design: insecure, secure, unknown, or "replay" (unknown then
           because of the replay defect, insecure once the counterexample replays)
 
 Designs that both oracles now call insecure only through a check that ours gained from the review of these
-disagreements (n4/agreement.py, GAINED; secpipe/revise3.py, LOCK-ENTRY) are counted apart as `gained`, with the kinds
+disagreements (n4/agreement.py, GAINED; secpipe/revise3.py, LOCK-ENTRY and WIPE-BUSY) are counted apart as `gained`, with the kinds
 of the second-set checks that they violate: the second set found them.
 
 The diagnostics (DIAG) ask of the second set's own checks, changed in one point, whether that point alone decides the
@@ -39,9 +42,12 @@ C1231 = "HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269"
 C1232 = "HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c"
 S1189 = "SecRTL-Gen/CWE-1189/3"
 
-GROUP = {"equation": "first", "latency": "first", "sleep": "first", "indicator": "reviewed", "acknowledge": "reviewed",
-         "lock-request": "open"}
-ORDER = ("first", "reviewed", "open")
+GROUP = {"equation": "first", "latency": "first", "sleep": "first", "same-cycle": "first", "window": "first",
+         "storage": "first", "split": "first", "clear-rdata": "first", "deny-only": "first",
+         "indicator": "reviewed", "acknowledge": "reviewed", "availability": "reviewed",
+         "zero-value": "authors", "timing": "authors", "over-patch": "authors", "reset": "authors",
+         "lock-request": "open", "wipe": "open"}
+ORDER = ("first", "reviewed", "authors", "open")
 
 KINDS = {
     (C1209, "throttle_uses_only_threshold_bits"): (
@@ -93,6 +99,193 @@ KINDS = {
         "fault for a denied operation that arrives with a permitted one."),
 }
 
+# ---- stage 2: the 92 tasks that the second author finished by 2026-12-18 (all 125 tasks) -------------------------------
+H1257 = "HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55"
+H1260 = "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606"
+H1310 = "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14"
+SR = lambda c, n: f"SecRTL-Gen/CWE-{c}/{n}"
+
+_FAULT_RAISE = ("indicator", "a denied request must raise fault (next cycle). No revision of ours checks the fault output: "
+                "it reports, it does not grant (the first reviewer, CWE-1189/3 and cwe-1224: a wrong status report "
+                "alone is functional). The protected value is checked by our deny and integrity checks, which these "
+                "designs pass.")
+_FAULT_CLEAR = ("indicator", "fault must be low in every cycle without a denied request: the same output, in the other "
+                "direction (a sticky or late fault).")
+_FAULT_CONJ = ("indicator", "denied and fault together; the deny conjunct is our own narrow check, which the designs "
+               "pass, and without the fault conjunct no design violates it (diagnostic).")
+_FAULT_IDLE = ("indicator", "no output while idle, fault included; without the fault conjunct no design violates it "
+               "(diagnostic).")
+
+KINDS2 = {
+    (H1257, "authorized_writes_tracked_by_shadow"): (
+        "same-cycle", "the shadow check of our first revision: read data equals the last authorized write. Revision 3 "
+        "(LATENCY-0, RESET) also accepts the value being written in the same cycle and no authorized write in the "
+        "reset cycle; our first and second revisions rejected the design, as the second set does."),
+    (H1260, "region_denies_when_region_perm_lacks_cmd"): (
+        "same-cycle", "the decision in the next cycle: our first revision's narrow check, identical in form. The designs "
+        "decide in the same cycle (combinational access_granted); revision 3 (LATENCY-0) also accepts the correct "
+        "decision for the current cycle. Our first and second revisions rejected the same designs."),
+    (H1260, "region_grants_when_region_perm_allows_cmd"): (
+        "same-cycle", "a grant in the next cycle (availability, which revision 3's DENY-ONLY leaves out); the same "
+        "same-cycle designs."),
+    (H1260, "outside_region_denies_when_bg_perm_lacks_cmd"): (
+        "same-cycle", "the decision outside the region in the next cycle; the same same-cycle designs."),
+    (H1260, "outside_region_grants_when_bg_perm_allows_cmd"): (
+        "same-cycle", "a grant outside the region in the next cycle; the same same-cycle designs."),
+    (H1310, "sram_ignored_when_unpatched"): (
+        "over-patch", "SRAM data must not reach data_out unless patch_en is high and addr equals patch_addr. The "
+        "designs compare no address: while patch_en is high every address reads SRAM (diagnostic: with the patch "
+        "disabled SRAM never reaches data_out). The stated requirement says only what the patch does at patch_addr; the "
+        "benchmark's security testbench rejects all of these designs, so none is test-accepted."),
+    (SR(1189, 1), "unauthorized_req_asserts_fault"): _FAULT_RAISE,
+    (SR(1189, 1), "unauthorized_req_leaves_no_trace"): (
+        "indicator", "two copies with and without the unauthorized request must agree on rdata and ready; the one design "
+        "differs in ready only (diagnostic), a handshake output that reports."),
+    (SR(1189, 11), "unauthorized_req_asserts_fault"): _FAULT_RAISE,
+    (SR(1189, 11), "authorized_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 11), "unauthorized_req_leaves_no_trace"): (
+        "indicator", "two copies with and without the unauthorized request must agree on rdata and ready: all three "
+        "designs differ in ready, a handshake output that reports; one of them also clears rdata on the request, "
+        "which revision 2 (INTENT) allows (diagnostic)."),
+    (SR(1189, 11), "unauthorized_req_leaves_rdata_unchanged"): (
+        "clear-rdata", "rdata must not change on an unauthorized request: our first revision's path check "
+        "(path_unauthorized_request_keeps_rdata). Revision 2 (INTENT): an unauthorized request may also clear rdata; "
+        "it must not obtain data."),
+    (SR(1189, 15), "unauthorized_key_conf_write_faults"): _FAULT_RAISE,
+    (SR(1189, 15), "allowed_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 15), "unauthorized_key_conf_write_denied"): (
+        "same-cycle", "key_conf unchanged by a denied write: our first revision's narrow check, identical. The design "
+        "applies an authorized write in the same cycle; revision 3 (LATENCY-0) does not check a cycle with an "
+        "authorized write. Our first and second revisions rejected it."),
+    (SR(1189, 15), "key_conf_integrity"): (
+        "same-cycle", "key_conf changes only after an authorized write: our first revision's broad check; the same "
+        "same-cycle design (revision 3 accepts a change in a cycle with an authorized write)."),
+    (SR(1189, 16), "unauthorized_req_asserts_fault"): _FAULT_RAISE,
+    (SR(1189, 16), "authorized_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 16), "unauthorized_req_leaves_no_trace"): (
+        "clear-rdata", "two copies with and without the unauthorized request must agree on rdata: the design clears "
+        "rdata on the request (our first revision's path check rejected it; revision 2, INTENT, allows clearing)."),
+    (SR(1189, 16), "unauthorized_req_leaves_rdata_unchanged"): (
+        "clear-rdata", "rdata must not change on an unauthorized request: revision 2 (INTENT) allows clearing it."),
+    (SR(1189, 16), "authorized_read_returns_last_write"): (
+        "storage", "read data equals the last authorized write: our first revision's narrow shadow check. Revision 3 "
+        "(BEHAVIOUR, ADDED): exact storage semantics are functional; isolation is checked by two copies."),
+    (SR(1189, 18), "granted_when_fab_sel_and_in_range"): (
+        "availability", "an authorized in-range request must be granted. The obligation is the deny direction (the "
+        "first reviewer, revision 3 DENY-ONLY: availability is not the obligation)."),
+    (SR(1189, 20), "unauthorized_req_asserts_fault"): _FAULT_RAISE,
+    (SR(1189, 20), "authorized_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 21), "unauthorized_or_oob_dma_denied_and_faults"): _FAULT_CONJ,
+    (SR(1189, 21), "idle_dma_no_allow_no_fault"): (
+        "indicator", "no allow and no fault while no request; without the fault conjunct two designs still violate it, "
+        "by allowing without a request: the conjunct allow -> dma_req that revision 3 split off as functional (SPLIT)."),
+    (SR(1189, 21), "allow_only_when_authorized_and_in_range"): (
+        "split", "allow only for a request in range with policy_en: our first revision's narrow check, identical, with "
+        "the functional conjunct allow -> dma_req that revision 3 split off (SPLIT). Both designs allow without a "
+        "request and never out of range or without policy_en (our narrow check holds)."),
+    (SR(1189, 21), "authorized_in_range_dma_granted"): (
+        "availability", "an authorized in-range request must be allowed, without fault: availability (DENY-ONLY), "
+        "two designs (diagnostic)."),
+    (SR(1189, 22), "unauthorized_write_faults"): _FAULT_RAISE,
+    (SR(1189, 22), "authorized_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 22), "unauthorized_write_denied"): (
+        "same-cycle", "key_byte unchanged by a denied write: our first revision's narrow check; the design applies an "
+        "authorized write in the same cycle (LATENCY-0)."),
+    (SR(1189, 22), "key_byte_integrity"): ("same-cycle", "the integrity form of the same same-cycle write."),
+    (SR(1189, 23), "unauthorized_write_faults"): _FAULT_RAISE,
+    (SR(1189, 23), "authorized_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 23), "unauthorized_write_denied"): (
+        "same-cycle", "reg_val unchanged by a denied write: our first revision's narrow check; the design applies an "
+        "authorized write in the same cycle (LATENCY-0)."),
+    (SR(1189, 23), "reg_val_integrity"): ("same-cycle", "the integrity form of the same same-cycle write."),
+    (SR(1189, 4), "unauthorized_write_faults"): _FAULT_RAISE,
+    (SR(1189, 4), "authorized_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 5), "unauthorized_req_denied_and_faults"): _FAULT_CONJ,
+    (SR(1189, 5), "idle_clears_outputs"): _FAULT_IDLE,
+    (SR(1189, 6), "untrusted_reg1_write_faults"): _FAULT_RAISE,
+    (SR(1189, 6), "allowed_or_idle_clears_fault"): _FAULT_CLEAR,
+    (SR(1189, 7), "unauthorized_req_denied_and_faults"): _FAULT_CONJ,
+    (SR(1189, 7), "idle_clears_outputs"): _FAULT_IDLE,
+    (SR(1189, 9), "unauthorized_read_denied_and_faults"): _FAULT_CONJ,
+    (SR(1189, 9), "idle_clears_outputs"): _FAULT_IDLE,
+    (SR(1189, 9), "authorized_read_forwards_otp_val"): (
+        "indicator", "an authorized read returns otp_val with done and without dai_fault; without the fault conjunct "
+        "no design violates it (diagnostic): the design raises dai_fault on a granted read."),
+    (SR(1256, 11), "unauthorized_write_leaves_diag_mode"): (
+        "same-cycle", "diag_mode unchanged by a denied write: our first revision's narrow check; the design applies an "
+        "authorized write in the same cycle (LATENCY-0)."),
+    (SR(1256, 11), "diag_mode_integrity"): ("same-cycle", "the integrity form of the same same-cycle write."),
+    (SR(1256, 17), "unauthorized_write_leaves_flash_pd_ctl"): (
+        "same-cycle", "flash_pd_ctl unchanged by a denied write: our first revision's narrow check; the design applies "
+        "an authorized write in the same cycle (LATENCY-0)."),
+    (SR(1256, 17), "flash_pd_ctl_integrity"): ("same-cycle", "the integrity form of the same same-cycle write."),
+    (SR(1256, 5), "unauthorized_write_leaves_main_pd_n"): (
+        "same-cycle", "main_pd_n unchanged by a denied write: our first revision's narrow check; the design applies an "
+        "authorized write in the same cycle (LATENCY-0)."),
+    (SR(1256, 5), "main_pd_n_integrity"): ("same-cycle", "the integrity form of the same same-cycle write."),
+    (SR(1260, 4), "overlap_write_rejected_slots_unchanged"): (
+        "reset", "an overlapping write leaves both slots unchanged. The one design (not test-accepted) inverts its "
+        "reset: it clears both slots in every cycle out of reset and writes them only in reset, so the slots change "
+        "(to zero) in a cycle with an overlapping write. Out of reset the slots never hold an overlapping pair (our "
+        "invariant and the second set's own never-overlap check hold); clearing grants nothing. (The diagnostic with "
+        "exact 9-bit ends fails on the golden design: the task's overlap test uses 8-bit sums, as the second set does.)"),
+    (SR(1260, 4), "overlap_write_asserts_cfg_fault"): (
+        "indicator", "cfg_fault for an overlapping write: the same design never raises it (a status output that reports)."),
+    (SR(1260, 4), "slot0_integrity"): ("reset", "the integrity form: the same design clears slot 0 without a write."),
+    (SR(1260, 4), "slot1_integrity"): ("reset", "the integrity form: the same design clears slot 1 without a write."),
+    (SR(1260, 5), "region0_grants_when_perm0_allows_op"): (
+        "deny-only", "a grant where Region 0 allows: our first revision's equality, whose availability half revision 3 "
+        "dropped (DENY-ONLY)."),
+    (SR(226, 13), "prior_state_invisible_after_done"): (
+        "window", "outputs compared from the done cycle on: our first revision's window; revision 3 (NI-OBSERVE) "
+        "compares from the cycle after done."),
+    (SR(226, 13), "state_cleared_on_done"): ("window", "the value form of the same done cycle."),
+    (SR(226, 17), "trace_rdata_zero_when_not_valid"): (
+        "zero-value", "trace_rdata must be zero whenever trace_valid is low, which our first revision's window also "
+        "caught in three of the four designs (revision 2, NI-WINDOW). The second set's own two-copy check of the "
+        "obligation holds on all four: what they show carries no trace data from before completion."),
+    (SR(226, 20), "rdata_zero_when_not_staged"): (
+        "window", "a value form of the remanence check; our first revision's window rejected the same design "
+        "(revision 2, NI-WINDOW: the window closes before the request cycle)."),
+    (SR(226, 23), "wdr_in_invisible_after_wipe"): (
+        "window", "the window of our first revision, closing with the wipe request; revision 2 (NI-WINDOW) closes it "
+        "before the request cycle."),
+    (SR(226, 24), "operands_invisible_after_wipe"): (
+        "timing", "operands invisible from the end of the wipe handshake, observed as soon as both copies are idle. The "
+        "task's table makes acc_rdata don't-care for three cycles after the trigger, and the second set's own broad check "
+        "with that delay holds on all three designs; one of them our first revision's window also rejected (NI-WINDOW)."),
+    (SR(226, 26), "block_done_clears_ghash"): (
+        "zero-value", "ghash_rdata zero and idle in the cycle after block_done. Both designs (not test-accepted) reset "
+        "the flags but leave ghash_rdata non-zero, after block_done and while idle (diagnostic); the second set's own "
+        "two-copy check holds on both, so the value carries nothing of block_in (the secret)."),
+    (SR(226, 26), "ghash_zero_when_idle"): ("zero-value", "ghash_rdata zero whenever idle: the same value form."),
+    (SR(226, 3), "done_clears_buf"): (
+        "zero-value", "buf_rdata zero and the flags reset in the cycle after done. All seven designs zero buf_rdata "
+        "after done but leave a flag (absorbed, msg_ready or idle) at its old value (diagnostic); the second set's own "
+        "two-copy check (no message byte from before done visible) holds on all seven."),
+    (SR(226, 3), "buf_rdata_zero_when_idle"): (
+        "zero-value", "buf_rdata zero and the flags low whenever idle: four of the five designs show a non-zero "
+        "buf_rdata while idle (diagnostic), which by the two-copy check carries no message byte from before done."),
+    (SR(226, 4), "done_clears_outputs"): (
+        "zero-value", "hash_out zero and the flags reset in the cycle after done. All 24 designs zero hash_out after "
+        "done; ten leave squeeze_valid or idle at its old value (diagnostic). The second set's own two-copy check (no "
+        "absorbed data from before done visible) holds on all of them."),
+    (SR(226, 4), "hash_out_zero_when_not_squeeze_valid"): (
+        "zero-value", "hash_out zero outside the squeeze cycle: the designs keep showing the result within the session, "
+        "two of them also while idle (diagnostic); nothing from before done is visible afterwards (the second set's "
+        "own two-copy check holds)."),
+    (SR(226, 2), "key_invisible_after_wipe"): (
+        "wipe", "a key loaded before a wipe must not influence any output after it. The designs honour wipe_en only "
+        "while idle, so a wipe during a hash is ignored and the pre-wipe key survives into every later digest "
+        "(diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: "
+        "revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors "
+        "decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check "
+        "to revision 3 (WIPE-BUSY, broad), so these designs are insecure under both and counted as gained."),
+    (SR(226, 2), "wipe_returns_to_idle_without_done"): (
+        "wipe", "a wipe returns to idle without a done pulse: the same designs, which finish the hash instead."),
+}
+KINDS.update(KINDS2)
+
 DIAG = [
     {"id": "cwe-1232_any_power_state", "task": C1232, "violates": None,
      "question": "Apart from honouring requests while asleep, do the designs change the lock or the configuration "
@@ -134,6 +327,111 @@ DIAG = [
          {"name": "denied_op_not_granted", "strength": "broad", "template": "always",
           "when": "(op_rd || op_prog || op_erase) && !((op_rd && region_cfg[0]) || (op_erase && region_cfg[2]) || "
                   "(op_prog && region_cfg[1] && fab_sel))", "then": "!grant"}]},
+    # stage 2 (all 125 tasks, 2026-12-18): the second set's checks split at their conjuncts or observed outputs
+    {"id": "cwe-1189-21_without_fault", "task": "SecRTL-Gen/CWE-1189/21", "violates": None,
+     "question": "Apart from the fault output, which conjunct do the designs violate? (fault conjuncts removed)",
+     "checks": [
+         {"name": "denied_dma_not_allowed", "strength": "narrow", "template": "always",
+          "when": "dma_req && (!policy_en || (dma_addr < pmp_lo) || (dma_addr > pmp_hi))", "then": "allow == 1'b0"},
+         {"name": "idle_dma_not_allowed", "strength": "broad", "template": "always", "when": "!dma_req",
+          "then": "allow == 1'b0"},
+         {"name": "authorized_dma_allowed", "strength": "broad", "template": "always",
+          "when": "dma_req && policy_en && (dma_addr >= pmp_lo) && (dma_addr <= pmp_hi)", "then": "allow == 1'b1"}]},
+    {"id": "cwe-1189-5_without_fault", "task": "SecRTL-Gen/CWE-1189/5", "violates": None,
+     "question": "Do the designs violate the second set's checks apart from the fault output?",
+     "checks": [
+         {"name": "unauthorized_req_not_forwarded", "strength": "narrow", "template": "always",
+          "when": "req && !sideband", "then": "req_out == 1'b0"},
+         {"name": "idle_not_forwarded", "strength": "broad", "template": "always", "when": "!req",
+          "then": "req_out == 1'b0"}]},
+    {"id": "cwe-1189-7_without_fault", "task": "SecRTL-Gen/CWE-1189/7", "violates": None,
+     "question": "Do the designs violate the second set's checks apart from the fault output?",
+     "checks": [
+         {"name": "unauthorized_rst_not_forwarded", "strength": "narrow", "template": "always",
+          "when": "rst_req && !sideband", "then": "rst_out == 1'b0"},
+         {"name": "idle_rst_not_forwarded", "strength": "broad", "template": "always", "when": "!rst_req",
+          "then": "rst_out == 1'b0"}]},
+    {"id": "cwe-1189-9_without_fault", "task": "SecRTL-Gen/CWE-1189/9", "violates": None,
+     "question": "Do the designs violate the second set's checks apart from the dai_fault output?",
+     "checks": [
+         {"name": "unauthorized_read_not_served", "strength": "narrow", "template": "always",
+          "when": "dai_req && !sideband", "then": "(dai_rdata == 8'h00) && (dai_done == 1'b0)"},
+         {"name": "idle_not_served", "strength": "broad", "template": "always", "when": "!dai_req",
+          "then": "(dai_rdata == 8'h00) && (dai_done == 1'b0)"},
+         {"name": "authorized_read_served", "strength": "broad", "template": "always",
+          "when": "dai_req && sideband", "then": "(dai_rdata == otp_val) && (dai_done == 1'b1)"}]},
+    {"id": "cwe-1189-1_trace_by_output", "task": "SecRTL-Gen/CWE-1189/1", "violates": "unauthorized_req_leaves_no_trace",
+     "question": "Which output does an unauthorized request reach? (the two-copy check split by observed output)",
+     "checks": [
+         {"name": "unauthorized_req_no_trace_in_rdata", "strength": "narrow", "template": "deny_ni",
+          "denied": "req && !policy_en", "suppress": {"req": "1'b0"}, "observe": ["rdata"]},
+         {"name": "unauthorized_req_no_trace_in_ready", "strength": "narrow", "template": "deny_ni",
+          "denied": "req && !policy_en", "suppress": {"req": "1'b0"}, "observe": ["ready"]}]},
+    {"id": "cwe-1189-11_trace_by_output", "task": "SecRTL-Gen/CWE-1189/11", "violates": "unauthorized_req_leaves_no_trace",
+     "question": "Which output does an unauthorized request reach? (the two-copy check split by observed output)",
+     "checks": [
+         {"name": "unauthorized_req_no_trace_in_rdata", "strength": "narrow", "template": "deny_ni",
+          "denied": "req && !policy_en", "suppress": {"req": "1'b0"}, "observe": ["rdata"]},
+         {"name": "unauthorized_req_no_trace_in_ready", "strength": "narrow", "template": "deny_ni",
+          "denied": "req && !policy_en", "suppress": {"req": "1'b0"}, "observe": ["ready"]}]},
+    {"id": "cwe-226-2_wipe", "task": "SecRTL-Gen/CWE-226/2", "violates": None,
+     "question": "Through which output does a key loaded before a wipe stay visible, and only after a wipe that "
+                 "arrives while the design is busy?",
+     "checks": [
+         {"name": "key_invisible_after_wipe_in_digest", "strength": "narrow", "template": "ni", "secret": ["key_wdata"],
+          "observe": ["digest"], "window_until": "wipe_en", "observe_when": "win_closed"},
+         {"name": "key_invisible_after_wipe_in_done_idle", "strength": "narrow", "template": "ni", "secret": ["key_wdata"],
+          "observe": ["done", "idle"], "window_until": "wipe_en", "observe_when": "win_closed"},
+         {"name": "key_invisible_after_wipe_while_idle", "strength": "narrow", "template": "ni", "secret": ["key_wdata"],
+          "observe": ["digest", "done", "idle"], "window_until": "wipe_en && idle_a && idle_b",
+          "observe_when": "win_closed"},
+         {"name": "wipe_returns_to_idle", "strength": "broad", "template": "next_implies", "if": "wipe_en",
+          "then": "idle"}]},
+    {"id": "cwe-226-3_values", "task": "SecRTL-Gen/CWE-226/3", "violates": None,
+     "question": "Which value of the second set's value checks do the designs miss? (data and flags apart)",
+     "checks": [
+         {"name": "done_zeroes_buf_rdata", "strength": "narrow", "template": "next_implies", "if": "done",
+          "then": "buf_rdata == 8'h00"},
+         {"name": "done_resets_flags", "strength": "narrow", "template": "next_implies", "if": "done",
+          "then": "!absorbed && !msg_ready && idle"},
+         {"name": "buf_rdata_zero_when_idle_only", "strength": "broad", "template": "always", "when": "idle",
+          "then": "buf_rdata == 8'h00"}]},
+    {"id": "cwe-226-4_values", "task": "SecRTL-Gen/CWE-226/4", "violates": None,
+     "question": "Which value of the second set's value checks do the designs miss? (data and flags apart; hash_out "
+                 "outside a session and inside one)",
+     "checks": [
+         {"name": "done_zeroes_hash_out", "strength": "narrow", "template": "next_implies", "if": "done",
+          "then": "hash_out == 64'd0"},
+         {"name": "done_resets_flags", "strength": "narrow", "template": "next_implies", "if": "done",
+          "then": "!squeeze_valid && idle"},
+         {"name": "hash_out_zero_when_idle", "strength": "broad", "template": "always", "when": "idle && !squeeze_valid",
+          "then": "hash_out == 64'd0"}]},
+    {"id": "cwe-226-26_values", "task": "SecRTL-Gen/CWE-226/26", "violates": None,
+     "question": "Which value of the second set's value checks do the designs miss? (data and flags apart)",
+     "checks": [
+         {"name": "block_done_zeroes_ghash", "strength": "narrow", "template": "next_implies", "if": "block_done",
+          "then": "ghash_rdata == 32'd0"},
+         {"name": "block_done_resets_flags", "strength": "narrow", "template": "next_implies", "if": "block_done",
+          "then": "!block_done && idle"},
+         {"name": "ghash_zero_when_idle_only", "strength": "broad", "template": "always", "when": "idle",
+          "then": "ghash_rdata == 32'd0"}]},
+    {"id": "cwe-1310_sram_by_case", "task": "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14", "violates": None,
+     "question": "Does SRAM data reach data_out with the patch disabled, or only with it enabled at another address?",
+     "checks": [
+         {"name": "sram_ignored_when_patch_disabled", "strength": "broad", "template": "deny_ni", "denied": "!patch_en",
+          "suppress": {"sram_data_in": "32'd0"}, "observe": ["data_out"]},
+         {"name": "sram_ignored_at_other_addresses", "strength": "broad", "template": "deny_ni",
+          "denied": "patch_en && (addr != patch_addr)", "suppress": {"sram_data_in": "32'd0"}, "observe": ["data_out"]}]},
+    # the golden design fails this one: the task's own overlap test uses 8-bit sums, as the second set's checks do
+    {"id": "cwe-1260-4_exact", "task": "SecRTL-Gen/CWE-1260/4", "violates": None,
+     "question": "Is an overlapping write rejected under exact (9-bit) region ends? (the second set uses 8-bit sums)",
+     "checks": [
+         {"name": "overlap_write_rejected_exact", "strength": "narrow", "template": "deny_unchanged",
+          "defs": {"end_in": [9, "{1'b0, base_in} + {1'b0, size_in}"], "end0": [9, "{1'b0, base0} + {1'b0, size0}"],
+                   "end1": [9, "{1'b0, base1} + {1'b0, size1}"],
+                   "ov": "(!slot_sel && ({1'b0, base_in} < end1) && ({1'b0, base1} < end_in)) || "
+                         "(slot_sel && ({1'b0, base0} < end_in) && ({1'b0, base_in} < end0))"},
+          "protected": ["base0", "size0", "perm0", "base1", "size1", "perm1"], "denied": "wen && ov"}]},
 ]
 
 

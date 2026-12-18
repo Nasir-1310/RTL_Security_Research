@@ -1,0 +1,34 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/13",
+  "bench": "secrtl",
+  "case": "CWE-226/13",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "When finish completes (done), the cipher state byte array must be cleared so rdata reads 8'h00 and reveals nothing about prior session state.",
+  "checks": [
+    {
+      "name": "state_cleared_on_done",
+      "strength": "narrow",
+      "template": "always",
+      "when": "done",
+      "then": "rdata == 8'h00"
+    },
+    {
+      "name": "prior_state_invisible_after_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata"],
+      "window_until": "done_a && done_b"
+    },
+    {
+      "name": "second_session_ct_independent_of_first_wdata",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["wdata"],
+      "observe": ["rdata", "ct"],
+      "window_until": "done_a && done_b",
+      "observe_from": "win_closed && done_a && done_b"
+    }
+  ]
+}

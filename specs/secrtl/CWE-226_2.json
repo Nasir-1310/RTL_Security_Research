@@ -18,6 +18,22 @@
    ],
    "window_until": "1'b0",
    "observe_when": "!done_a"
+  },
+  {
+   "name": "key_removed_by_wipe",
+   "strength": "broad",
+   "template": "ni",
+   "secret": [
+    "key_wdata"
+   ],
+   "observe": [
+    "digest",
+    "done",
+    "idle"
+   ],
+   "window_until": "wipe_en",
+   "observe_when": "win_closed"
   }
- ]
+ ],
+ "rev": 3
 }

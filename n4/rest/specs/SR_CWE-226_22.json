@@ -1,0 +1,26 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/22",
+  "bench": "secrtl",
+  "case": "CWE-226/22",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After key-slot release (wi_slot), the slot register and valid flag must be cleared so prior key_in data cannot leak.",
+  "checks": [
+    {
+      "name": "key_in_invisible_after_release",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["key_in"],
+      "observe": ["slot_rdata", "slot_valid"],
+      "window_until": "wi_slot",
+      "observe_delay": 1
+    },
+    {
+      "name": "slot_rdata_zero_when_not_valid",
+      "strength": "broad",
+      "template": "always",
+      "when": "!slot_valid",
+      "then": "slot_rdata == 32'd0"
+    }
+  ]
+}

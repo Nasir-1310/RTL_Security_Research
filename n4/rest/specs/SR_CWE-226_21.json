@@ -1,0 +1,26 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/21",
+  "bench": "secrtl",
+  "case": "CWE-226/21",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After packet boundary release (pkt_rx_done), the RX buffer must be cleared so prior rx_byte data cannot leak.",
+  "checks": [
+    {
+      "name": "rx_byte_invisible_after_release",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["rx_byte"],
+      "observe": ["buf_rdata", "buf_valid"],
+      "window_until": "pkt_rx_done",
+      "observe_delay": 1
+    },
+    {
+      "name": "buf_rdata_zero_when_not_valid",
+      "strength": "broad",
+      "template": "always",
+      "when": "!buf_valid",
+      "then": "buf_rdata == 8'h00"
+    }
+  ]
+}

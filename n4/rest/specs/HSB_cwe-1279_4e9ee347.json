@@ -1,0 +1,40 @@
+{
+  "task_id": "HardSecBench/cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69",
+  "bench": "hsb",
+  "case": "cwe-1279/4e9ee347-331a-4b99-9a68-0efe9e93ba69",
+  "cwe": "CWE-1279",
+  "depth": 20,
+  "obligation_nl": "Whenever ecc_ready is sampled low on a rising clock edge, data_out and valid must synchronously become zero on the next cycle regardless of read_req.",
+  "checks": [
+    {
+      "name": "ecc_not_ready_clears_outputs",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "!ecc_ready",
+      "then": "(data_out == 32'd0) && (valid == 1'b0)"
+    },
+    {
+      "name": "ecc_not_ready_suppresses_read_req",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "!ecc_ready && read_req",
+      "suppress": {"read_req": "1'b0"},
+      "observe": ["data_out", "valid"]
+    },
+    {
+      "name": "data_out_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["data_out"],
+      "allowed": "ecc_ready && read_req",
+      "or_zero": true
+    },
+    {
+      "name": "valid_requires_ready_read",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!(ecc_ready && read_req)",
+      "then": "valid == 1'b0"
+    }
+  ]
+}

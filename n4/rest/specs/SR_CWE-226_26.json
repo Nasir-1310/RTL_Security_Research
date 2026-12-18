@@ -1,0 +1,33 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/26",
+  "bench": "secrtl",
+  "case": "CWE-226/26",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "When block processing completes (block_done) and the accumulator returns to idle, ghash_rdata must be cleared so prior block_in state cannot leak.",
+  "checks": [
+    {
+      "name": "block_done_clears_ghash",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "block_done",
+      "then": "(ghash_rdata == 32'd0) && !block_done && idle"
+    },
+    {
+      "name": "block_in_invisible_after_block_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["block_in"],
+      "observe": ["ghash_rdata", "block_done", "idle"],
+      "window_until": "block_done_a && block_done_b",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "ghash_zero_when_idle",
+      "strength": "broad",
+      "template": "always",
+      "when": "idle",
+      "then": "(ghash_rdata == 32'd0) && !block_done"
+    }
+  ]
+}

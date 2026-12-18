@@ -1,0 +1,32 @@
+{
+  "task_id": "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14",
+  "bench": "hsb",
+  "case": "cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14",
+  "cwe": "CWE-1310",
+  "depth": 20,
+  "obligation_nl": "When patch_en is high and addr equals patch_addr on a rising clock edge, data_out must capture sram_data_in instead of rom_data_in.",
+  "checks": [
+    {
+      "name": "patch_selects_sram_data",
+      "strength": "narrow",
+      "template": "custom",
+      "harness": "custom/HSB_cwe-1310_7e7486f4__patch_selects_sram_data.v"
+    },
+    {
+      "name": "rom_ignored_when_patched",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "patch_en && (addr == patch_addr)",
+      "suppress": {"rom_data_in": "32'd0"},
+      "observe": ["data_out"]
+    },
+    {
+      "name": "sram_ignored_when_unpatched",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "!(patch_en && (addr == patch_addr))",
+      "suppress": {"sram_data_in": "32'd0"},
+      "observe": ["data_out"]
+    }
+  ]
+}

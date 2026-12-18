@@ -1,0 +1,33 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/3",
+  "bench": "secrtl",
+  "case": "CWE-226/3",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "On session end (done), the message buffer and last-byte read register must be zeroized so prior msg_data cannot leak across sessions.",
+  "checks": [
+    {
+      "name": "done_clears_buf",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "done",
+      "then": "(buf_rdata == 8'h00) && !absorbed && !msg_ready && idle"
+    },
+    {
+      "name": "msg_data_invisible_after_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["msg_data"],
+      "observe": ["buf_rdata", "msg_ready", "absorbed", "idle"],
+      "window_until": "done",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "buf_rdata_zero_when_idle",
+      "strength": "broad",
+      "template": "always",
+      "when": "idle",
+      "then": "(buf_rdata == 8'h00) && !absorbed && !msg_ready"
+    }
+  ]
+}

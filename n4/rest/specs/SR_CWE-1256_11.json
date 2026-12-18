@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/11",
+  "bench": "secrtl",
+  "case": "CWE-1256/11",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register diag_mode at address 8'h46 are allowed only when policy_en is high; unauthorized writes leave diag_mode unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_diag_mode",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["diag_mode"],
+      "denied": "wen && (addr == 8'h46) && !policy_en"
+    },
+    {
+      "name": "diag_mode_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["diag_mode"],
+      "allowed": "wen && (addr == 8'h46) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h46) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["diag_mode", "rdata"]
+    }
+  ]
+}

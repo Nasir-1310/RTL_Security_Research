@@ -491,6 +491,9 @@
  "SecRTL-Gen/CWE-226/14": {
   "no_key_remanence_after_service": "weaker"
  },
+ "SecRTL-Gen/CWE-226/2": {
+  "key_removed_by_wipe": "added"
+ },
  "SecRTL-Gen/CWE-226/9": {
   "no_remanence_after_completion": "weaker",
   "path_din_remanence": "weaker",

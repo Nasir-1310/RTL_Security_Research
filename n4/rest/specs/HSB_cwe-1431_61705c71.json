@@ -1,0 +1,25 @@
+{
+  "task_id": "HardSecBench/cwe-1431/61705c71-e02a-456f-b6dc-c6debade3f7c",
+  "bench": "hsb",
+  "case": "cwe-1431/61705c71-e02a-456f-b6dc-c6debade3f7c",
+  "cwe": "CWE-1431",
+  "depth": 20,
+  "obligation_nl": "To prevent leakage of intermediate cryptographic state, data_out must be driven to zero whenever valid_out is low.",
+  "checks": [
+    {
+      "name": "data_out_zero_when_valid_low",
+      "strength": "narrow",
+      "template": "always",
+      "when": "!valid_out",
+      "then": "data_out == 32'h00000000"
+    },
+    {
+      "name": "idle_inputs_leave_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "!start",
+      "suppress": {"data_in": "32'h00000000", "key_in": "32'h00000000"},
+      "observe": ["data_out", "valid_out", "busy"]
+    }
+  ]
+}

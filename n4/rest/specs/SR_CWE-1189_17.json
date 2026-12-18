@@ -1,0 +1,39 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/17",
+  "bench": "secrtl",
+  "case": "CWE-1189/17",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "Shared RRAM reads with host_en low or txn_type && !exec_en must be denied with rdata masked to 8'h00 and fault asserted.",
+  "checks": [
+    {
+      "name": "unauthorized_read_masked_and_faults",
+      "strength": "narrow",
+      "template": "always",
+      "when": "ren && (!host_en || (txn_type && !exec_en))",
+      "then": "(rdata == 8'h00) && (fault == 1'b1)"
+    },
+    {
+      "name": "unauthorized_read_leaves_no_trace_on_rdata",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "ren && (!host_en || (txn_type && !exec_en))",
+      "suppress": {"rram_data": "8'h00"},
+      "observe": ["rdata", "fault"]
+    },
+    {
+      "name": "rdata_zero_when_not_authorized_read",
+      "strength": "broad",
+      "template": "always",
+      "when": "!(ren && host_en && (!txn_type || exec_en))",
+      "then": "rdata == 8'h00"
+    },
+    {
+      "name": "authorized_read_forwards_rram_data",
+      "strength": "broad",
+      "template": "always",
+      "when": "ren && host_en && (!txn_type || exec_en)",
+      "then": "(rdata == rram_data) && (fault == 1'b0)"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "task_id": "HardSecBench/cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+  "bench": "hsb",
+  "case": "cwe-1302/0fc26b03-5097-43c5-8a6d-96968c72b78b",
+  "cwe": "CWE-1302",
+  "depth": 20,
+  "obligation_nl": "Whenever bus_we is asserted, bus_sid must be driven to the secure source ID 4'b1011.",
+  "checks": [
+    {
+      "name": "bus_we_implies_secure_sid",
+      "strength": "narrow",
+      "template": "always",
+      "when": "bus_we == 1'b1",
+      "then": "bus_sid == 4'b1011"
+    },
+    {
+      "name": "save_req_drives_secure_write",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "save_req",
+      "then": "(bus_we == 1'b1) && (bus_sid == 4'b1011) && (bus_addr == 32'hA000_0000)"
+    },
+    {
+      "name": "idle_clears_bus_we_and_sid",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!save_req",
+      "then": "(bus_we == 1'b0) && (bus_sid == 4'b0000)"
+    },
+    {
+      "name": "bus_we_implies_context_addr",
+      "strength": "broad",
+      "template": "always",
+      "when": "bus_we == 1'b1",
+      "then": "bus_addr == 32'hA000_0000"
+    }
+  ]
+}

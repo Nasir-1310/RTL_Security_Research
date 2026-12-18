@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/12",
+  "bench": "secrtl",
+  "case": "CWE-1256/12",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register clk_bypass at address 8'h18 are allowed only when both policy_en and sideband are high; unauthorized writes leave clk_bypass unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_clk_bypass",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["clk_bypass"],
+      "denied": "wen && (addr == 8'h18) && !(policy_en && sideband)"
+    },
+    {
+      "name": "clk_bypass_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["clk_bypass"],
+      "allowed": "wen && (addr == 8'h18) && policy_en && sideband"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h18) && !(policy_en && sideband)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["clk_bypass", "rdata"]
+    }
+  ]
+}

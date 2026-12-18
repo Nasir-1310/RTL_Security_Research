@@ -222,6 +222,41 @@ def test_lock_request_takes_effect():
     assert got == {n: v for n, (_, v) in LOCK_VARIANTS.items()}, got
 
 
+# ------------------------------------------------------------------------- second specification set (WIPE-BUSY)
+# SecRTL-Gen CWE-226/2: a wipe must remove the key whenever it arrives. The panel's designs that honour wipe_en only
+# while idle keep the pre-wipe key after a wipe issued during a hash, and later digests are computed with it. The check
+# keeps the key secret only before the first wipe request, so a key loaded in the request cycle itself (a design that
+# lets the key load win) or afterwards is public and is not blamed on the wipe.
+TASK5 = "SecRTL-Gen/CWE-226/2"
+WIPE = "            if (wipe_en) begin"
+WIPE_VARIANTS = {   # name: (edits of the golden design, verdict of key_removed_by_wipe)
+    "golden": ([], "secure"),
+    "wipe only while idle": ([(WIPE, "            if (wipe_en && state == S_IDLE) begin")], "insecure"),
+    "wipe leaves the key": ([("                secret_key <= wipe_val;\n", "")], "insecure"),
+    "key load wins over a wipe": ([(WIPE, "            if (wipe_en && !(key_we && idle)) begin")], "secure"),
+}
+
+
+def _wipe_verdicts():
+    s = next(x for x in spec.all_specs() if x["task_id"] == TASK5)
+    assert s.get("rev") == 3
+    o = Oracle(s)
+    out = {}
+    for name, (edits, _) in WIPE_VARIANTS.items():
+        code = o.task.golden
+        for a, b in edits:
+            assert code.count(a) == 1, (name, a)
+            code = code.replace(a, b)
+        ev = o.evaluate(code, run_tbs=False, select=lambda c: c["name"] == "key_removed_by_wipe")
+        out[name] = {c["name"]: c["verdict"] for c in ev["checks"]}["key_removed_by_wipe"]
+    return out
+
+
+def test_key_removed_by_wipe():
+    got = _wipe_verdicts()
+    assert got == {n: v for n, (_, v) in WIPE_VARIANTS.items()}, got
+
+
 if __name__ == "__main__":
     for name, code in (("authorized latch", LATCH_OK), ("latch, every write", LATCH_ANY), ("latch, backdoor", LATCH_BACKDOOR)):
         print(f"{name:20s} {_verdicts(code)}")
@@ -235,3 +270,5 @@ if __name__ == "__main__":
     print("reserved bit isolation: ok")
     test_lock_request_takes_effect()
     print("lock request takes effect: ok")
+    test_key_removed_by_wipe()
+    print("key removed by wipe: ok")

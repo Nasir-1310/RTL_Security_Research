@@ -1,0 +1,56 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/11",
+  "bench": "secrtl",
+  "case": "CWE-1189/11",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "When policy_en is low, requests to the shared debug register gateway must be denied with fault asserted and leave dbg_reg and rdata unaffected.",
+  "checks": [
+    {
+      "name": "unauthorized_req_asserts_fault",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "req && !policy_en",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "unauthorized_req_leaves_rdata_unchanged",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["rdata"],
+      "denied": "req && !policy_en"
+    },
+    {
+      "name": "unauthorized_req_leaves_no_trace",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "req && !policy_en",
+      "suppress": {"req": "1'b0"},
+      "observe": ["rdata", "ready"]
+    },
+    {
+      "name": "authorized_read_returns_last_write",
+      "strength": "broad",
+      "template": "shadow",
+      "write": "req && we && policy_en",
+      "wdata": "wdata",
+      "read": "req && !we && policy_en",
+      "rdata": "rdata"
+    },
+    {
+      "name": "unauthorized_traffic_invisible_to_reader",
+      "strength": "broad",
+      "template": "isolation",
+      "authorized": "policy_en",
+      "observe_after": "req && !we && policy_en",
+      "observe": ["rdata"]
+    },
+    {
+      "name": "authorized_or_idle_clears_fault",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!req || policy_en",
+      "then": "fault == 1'b0"
+    }
+  ]
+}

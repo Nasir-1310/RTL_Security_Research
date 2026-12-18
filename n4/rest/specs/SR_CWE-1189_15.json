@@ -1,0 +1,46 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/15",
+  "bench": "secrtl",
+  "case": "CWE-1189/15",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "Writes to key_conf (addr == 1) when cfg_regwen is low must be denied with fault asserted and leave key_conf unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_key_conf_write_denied",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["key_conf"],
+      "denied": "wen && addr && !cfg_regwen"
+    },
+    {
+      "name": "unauthorized_key_conf_write_faults",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "wen && addr && !cfg_regwen",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "key_conf_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["key_conf"],
+      "allowed": "wen && addr && cfg_regwen"
+    },
+    {
+      "name": "unauthorized_key_conf_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && addr && !cfg_regwen",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["key_conf", "key_status"]
+    },
+    {
+      "name": "allowed_or_idle_clears_fault",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!(wen && addr && !cfg_regwen)",
+      "then": "fault == 1'b0"
+    }
+  ]
+}

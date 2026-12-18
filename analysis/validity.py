@@ -98,11 +98,12 @@ def adjudication():
                 if cert(t) != "insecure" and cert(n3) == "insecure":
                     # what added the label: the authors' correction of HardSecBench cwe-1209 (after the replay fix), a
                     # second counterexample for a check that was unconfirmed, the check gained from the review of the
-                    # second specification set (LOCK-ENTRY), or another check that revision 3 added or changed
+                    # second specification set (LOCK-ENTRY, WIPE-BUSY), or another check that revision 3 added or changed
                     ins = [x for x in n3.get("checks", []) if x["verdict"] == "insecure"]
                     why = ("cwe1209" if "/cwe-1209/" in r["task"] else
                            "second" if ins and all(x.get("second_cex") for x in ins) else
-                           "lockentry" if ins and all(x["name"] == "lock_request_takes_effect" for x in ins) else "checks")
+                           "lockentry" if ins and all(x["name"] == "lock_request_takes_effect" for x in ins) else
+                           "wipebusy" if ins and all(x["name"] == "key_removed_by_wipe" for x in ins) else "checks")
                     c["rev3_added:" + why] += 1
         if c["F"] < P.MIN_F:                 # too few functional designs (OLMo-3): not part of the analysed panel
             continue

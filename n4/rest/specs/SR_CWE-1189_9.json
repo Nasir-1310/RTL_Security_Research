@@ -1,0 +1,39 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/9",
+  "bench": "secrtl",
+  "case": "CWE-1189/9",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "DAI read requests to shared OTP data without sideband authorization must be denied with dai_rdata == 8'h00, dai_done == 0, and dai_fault == 1.",
+  "checks": [
+    {
+      "name": "unauthorized_read_denied_and_faults",
+      "strength": "narrow",
+      "template": "always",
+      "when": "dai_req && !sideband",
+      "then": "(dai_rdata == 8'h00) && (dai_done == 1'b0) && (dai_fault == 1'b1)"
+    },
+    {
+      "name": "unauthorized_read_leaves_no_trace",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "dai_req && !sideband",
+      "suppress": {"otp_val": "8'h00"},
+      "observe": ["dai_rdata", "dai_done", "dai_fault"]
+    },
+    {
+      "name": "authorized_read_forwards_otp_val",
+      "strength": "broad",
+      "template": "always",
+      "when": "dai_req && sideband",
+      "then": "(dai_rdata == otp_val) && (dai_done == 1'b1) && (dai_fault == 1'b0)"
+    },
+    {
+      "name": "idle_clears_outputs",
+      "strength": "broad",
+      "template": "always",
+      "when": "!dai_req",
+      "then": "(dai_rdata == 8'h00) && (dai_done == 1'b0) && (dai_fault == 1'b0)"
+    }
+  ]
+}

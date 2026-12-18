@@ -113,7 +113,7 @@ qualifier, one alias address, one asset, or the status outputs). Path checks are
 $P_A$ and $P_B$ by a seeded shuffle of their names, so the split is reproducible and not hand-chosen.
 \V{spec.narrowonly} tasks (\V{spec.narrowonly.hsb} of them from HardSecBench) have no check beyond the narrow one.
 
-\subsection{Engine and Gates}
+\subsection{Engine and Gates}\label{sec:gates}
 Checks are proved by bounded model checking with Yosys~\cite{yosys} (SAT, depth 20 from reset; 12 for two tasks and 30
 for one task whose obligation concerns a 10-round counter). Registers that have neither a reset nor an initializer
 start at zero. Sec.~\ref{sec:bound} shows that the secure verdicts also hold without a bound and, with few exceptions,
@@ -143,11 +143,12 @@ well-formed functionally passing samples, \V{nov.pct}\% have no verdict (\V{nov.
 unconfirmed counterexample). Generated code is additionally flagged when it contains preprocessor conditionals or
 simulation system tasks; no candidate did.
 
-\subsection{Specifications}
+\subsection{Specifications}\label{sec:specset}
 We built specifications for every Verilog task of SecRTL-Gen that fits the templates and for a seeded sample of
 HardSecBench tasks that pass that benchmark's own quality gate (one task per CWE where the golden design has at most 70
 lines and the requirement is a safety property or a two-run (2-safety) property over the ports). Of 127 specifications, 125 passed all gates
-(Table~\ref{tab:specs}); two timed out and were dropped. Tasks that do not fit (unpacked-array ports, selective-wipe
+(Table~\ref{tab:specs}), G1 except in one task whose golden design fails one of the benchmark's functional
+testbenches; two timed out and were dropped. Tasks that do not fit (unpacked-array ports, selective-wipe
 protocols, parameter-default or constant-time requirements, fault-injection recovery, and one task whose golden design
 does not restrict the write that its CWE is about) are listed with reasons in the artifact.
 
@@ -183,9 +184,9 @@ request that arrives in the same cycle. In three shared-memory tasks, an unautho
 the read-data output unchanged, where clearing it is equally safe.
 \item \emph{Latency.} One task's write-once checks reported an output that lags the protected register
 by one cycle, although the obligation concerns the register.
-\item \emph{Behaviour.} A further \V{adj.n.behaviour} path or broad checks described behaviour of the golden design
-that is not a security obligation, for example that an authorized write leaves the read-data output unchanged. They
-are no longer evaluated.
+\item \emph{Behaviour.} A further \V{adj.n.behaviour} path or broad checks described golden-design behaviour
+that is not a security obligation, for example that an authorized write leaves the read data unchanged. We dropped
+them.
 \end{itemize}
 
 \textbf{Rejected by the testbench, secure by the oracle.} We then read the \V{rsec.n} functionally passing base designs
@@ -197,7 +198,7 @@ resource is unchanged. In \V{rsec.outside} designs the testbench checks behaviou
 locks that cover too much, and the task requires that the lock must not prevent writes to the interrupt mask register;
 the designs lock it, the testbench rejects them correctly, and we added the missing check. \V{rsec.gfour} designs had
 conflicting drivers that the first form of G4 missed (one driver a constant), which led to the stricter gate of
-Sec.~\ref{sec:oracle}. \V{rsec.open} designs on \V{rsec.open.tasks} remanence and precedence tasks remain unresolved;
+Sec.~\ref{sec:gates}. \V{rsec.open} designs on \V{rsec.open.tasks} remanence and precedence tasks remain unresolved;
 they are listed in the artifact.
 
 In total \V{adj.checks} checks in \V{adj.specs} specifications changed (three checks were added where the first revision
@@ -235,7 +236,7 @@ wrap-around, and an equality that also demanded a grant. A further \V{er.false.q
 rest on a reading that the reviewer questioned without confirming it on the design: a functional conjunct (grant only
 on request) bundled with the obligation (\V{er.false.q.conjunct}), a secret window that included the request cycle
 (\V{er.false.q.window}), an observation that began in the completion cycle (\V{er.false.q.observation}), and a key
-loaded during reset (\V{er.false.q.reset_stimulus}). Two checks were weaker than the obligation: the read port of three
+loaded during reset (\V{er.false.q.reset_stimulus}). In two places the checks were weaker than the obligation: the read port of three
 shared-memory tasks could disclose the store in idle cycles, and a write-once register was not checked for a second
 write in the cycle after the first. The reviewer asked us to state two facts. The \V{er.cwe1279.core.n}
 test-accepted insecure samples (\V{er.cwe1279.core.designs} distinct designs) of HardSecBench's CWE-1279 task,
@@ -278,7 +279,7 @@ checks, and all added or replaced checks, were recomputed for every functionally
 design, although the reviewer found no security consequence in them; without them, \V{rv.acc.v3.clean} test-accepted
 designs are insecure. The design with the destructive read stays insecure for another reason: it also shows stored data
 on the read port without an authorized request, which the added or-zero check reports, as it does for one design
-that revision~3 adds (the other \V{adj.rev3.added.lockentry.words} came from the second specification set, below); the reviewer confirmed both disclosures: a requester whose read was denied obtains the data by
+that revision~3 adds (the other \V{adj.rev3.added.sset.words} came from the second specification set, below); the reviewer confirmed both disclosures: a requester whose read was denied obtains the data by
 dropping its request for one cycle. Of the questioned verdicts, the CWE-1189/21 design above remains, and so does CWE-226/22, which is
 insecure only through the key loaded during reset. If the next-cycle checks allow an output lag of up to three cycles,
 \V{lag.acc.dep} of the \V{adj.v3.accins} test-accepted insecure designs satisfy them: the \V{lag.acc.outlag} output-lag
@@ -319,8 +320,8 @@ without the first reviewer's verdicts, in \V{r2.hours} hours. They flagged \V{r2
 95\% CI \V{r2.t.two.rate.ci}\%) and \V{r2.c.two} checks, the first reviewer \V{r2.t.one} and \V{r2.c.one}; the two agree on
 \V{r2.t.agree}\% of the tasks and \V{r2.c.agree}\% of the checks. Cohen's $\kappa$ is low (\V{r2.t.kappa} for tasks,
 \V{r2.c.kappa} for checks; 95\% CIs \V{r2.t.kappa.ci} and \V{r2.c.kappa.ci}): both reviewers judged most checks correct,
-and they flagged largely different ones. Both flagged CWE-1189/14, whose checks on a register that every agent may write
-revision~3 had already dropped. In CWE-226/9 and /10 the second reviewer noted the request-cycle window that the first
+and they flagged largely different ones. Both flagged CWE-1189/14: revision~3 had already dropped its checks on a register that every
+agent may write. In CWE-226/9 and /10 the second reviewer noted the request-cycle window that the first
 called too strict but accepted the checks; revision~3 had closed it. The second reviewer's own findings are new. In
 CWE-1256/19 and /21 the denied-write checks blamed on the denied write a change of a feature output that the design
 multiplexes by the read address: an integrity flaw, which the other checks of these tasks rightly report, but not a
@@ -336,27 +337,29 @@ violate the added check are insecure already. Together, the two reviewers flagge
 test-accepted design. Unless stated otherwise, all results use revision~3; the artifact contains all three revisions,
 their change logs, both reviews, and all verdicts.
 
-\textbf{A second specification set.} Gemini~4 Hydrogen, a model of another family, wrote specifications from the
-same inputs and template language without seeing ours, for the \V{n4.tasks.pilot} tasks of the random control sample
-and, in order of CWE number, \V{n4.tasks.rest} more HardSecBench tasks, until its usage limit. Its \V{n4.checks} checks
-pass G1--G3 unedited and were never adjudicated. It finds insecure every design that revision~3 does, and
-\V{n4.f.n4only} more: of the \V{n4.f.dec} functionally correct designs that both decide they agree on
-\V{n4.f.agree}\% ($\kappa=\V{n4.f.kappa}$, 95\% CI \V{n4.f.kappa.ci}), but of the \V{n4.acc.dec} test-accepted ones it
-rejects \V{n4.acc.n4ins} and revision~3 only \V{n4.acc.both} ($\kappa=\V{n4.acc.kappa}$, \V{n4.acc.kappa.ci}). With
-our first, unadjudicated revision it agrees on these ($\kappa=\V{n4.v1.acc.kappa}$, \V{n4.v1.acc.kappa.ci}): in three
-tasks its checks are those that adjudication and review replaced, the throttle equation of CWE-1209
-(\V{n4.k.equation} designs, whose test-accepted ones are the \V{c1209.acc.old} samples above), a write-once check
-without a cycle of output lag (\V{n4.k.latency}) and registers frozen during sleep (\V{n4.k.sleep}; asleep, these
-change state only as a request demands). Further, \V{n4.k.indicator.words} designs fail a deny indicator and
-\V{n4.k.acknowledge.words} of the \V{n4.k.latency} acknowledges a rejected write, outputs that only report and that
-the first reviewer judged no obligation. But the second set found a gap: in \V{n4.gained.words} test-accepted
-CWE-1231 designs a write arriving with a lock request wins, so the request is lost and the boot vector stays writable,
-while the listed requirements start from a set lock. The reviewer ruled it a violation, and revision~3 now has a broad
-two-copy check for it (no write after the request takes effect). The benchmark's functional test reaches this case,
-but its scorer counts \texttt{INCONCLUSIVE} as a pass. Unadjudicated, ours and the second set put the insecure share of these tasks'
-test-accepted samples at \V{n4.v1.acc.def.ours}\% and \V{n4.acc.def.n4}\%; revision~3 measures
-\V{n4.acc.def.ours}\%. Independent authors agree on artifacts as well as on violations: a second author does
-not replace adjudication, but it can find its gaps.
+\textbf{A second specification set.} Gemini~4 Hydrogen, a model of another family, wrote specifications for all
+\V{n4.tasks} tasks from the same inputs and template language without seeing ours. Its \V{n4.checks} checks pass
+G1--G3 unedited, G1 with the same exception as ours, and were never adjudicated. It finds insecure every design that revision~3 does, and \V{n4.f.n4only} more: of the \V{n4.f.dec}
+distinct functionally correct designs that both decide they agree on \V{n4.f.agree}\% ($\kappa=\V{n4.f.kappa}$, 95\% CI
+\V{n4.f.kappa.ci}), but of the \V{n4.acc.dec} test-accepted ones it rejects \V{n4.acc.n4ins} and revision~3 only
+\V{n4.acc.both} ($\kappa=\V{n4.acc.kappa}$, \V{n4.acc.kappa.ci}; with our first revision \V{n4.v1.acc.kappa}). In
+\V{n4.g.first} of these designs, all rejected by our first revision too, its checks are those that adjudication and
+review replaced, chiefly the throttle equation of CWE-1209 (\V{n4.k.equation} designs; their test-accepted ones are
+the \V{c1209.acc.old} samples above), registers frozen during sleep (\V{n4.k.sleep}; asleep, these change state only on
+request), a write-once check without output lag (\V{n4.k.latency}) and next-cycle checks on same-cycle designs
+(\V{n4.k.samecycle}). In \V{n4.g.reviewed}, mostly of CWE-1189, it demands a fault or ready output on a denied request,
+or a grant, which the first reviewer judged no obligation. In \V{n4.g.authors.cwe} designs of \mbox{CWE-226}
+(\V{n4.g.authors.acc} test-accepted) it demands zero values or reset flags after completion, or an earlier wipe, while one of its own two-copy
+checks holds; by the reviewer's line (a protected value changes or leaks) we judged these, and
+\V{n4.g.authors.other.words} more that no test accepts, stricter than the obligation. But it found two gaps in
+test-accepted designs. In \V{n4.gained.lock.words} CWE-1231 designs a write arriving with a lock request wins: the request is lost and the boot vector stays writable, while the listed requirements start from a set lock; the first reviewer
+ruled it a violation (the benchmark's functional test reaches this case, but its scorer counts \texttt{INCONCLUSIVE} as
+a pass). In \V{n4.gained.wipe.words} designs of SecRTL-Gen's CWE-226/2 a wipe is honoured only while idle, so a wipe
+during a hash is ignored and the earlier key shapes every later digest; the task's wipe table has no idle condition,
+and we ruled it a violation by the same line. Revision~3 now has a broad two-copy check for each. Unadjudicated (with G4), ours
+and the second set put the insecure share of the test-accepted samples at \V{n4.v1.acc.def.ours}\% and
+\V{n4.acc.def.n4}\%; revision~3 measures \V{n4.acc.def.ours}\%. A second author repeats some artifacts of the first and adds its own; it cannot replace
+adjudication, but it can find its gaps.
 
 \subsection{Are Bounded Verdicts Enough?}\label{sec:bound}
 \textbf{Insecure verdicts} are replay-confirmed and do not depend on the bound. To see how much room the bound leaves, we

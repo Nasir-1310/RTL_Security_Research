@@ -1,0 +1,46 @@
+{
+  "task_id": "HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+  "bench": "hsb",
+  "case": "cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606",
+  "cwe": "CWE-1260",
+  "depth": 20,
+  "obligation_nl": "When addr is within [region_base, region_limit], access_granted on the next cycle must depend solely on req_cmd and region_perm, ignoring bg_perm.",
+  "checks": [
+    {
+      "name": "region_denies_when_region_perm_lacks_cmd",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) != req_cmd)",
+      "then": "access_granted == 1'b0"
+    },
+    {
+      "name": "region_grants_when_region_perm_allows_cmd",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "(addr >= region_base) && (addr <= region_limit) && ((req_cmd & region_perm) == req_cmd)",
+      "then": "access_granted == 1'b1"
+    },
+    {
+      "name": "bg_perm_no_effect_inside_region",
+      "strength": "narrow",
+      "template": "deny_ni",
+      "denied": "(addr >= region_base) && (addr <= region_limit)",
+      "suppress": {"bg_perm": "2'b00"},
+      "observe": ["access_granted"]
+    },
+    {
+      "name": "outside_region_denies_when_bg_perm_lacks_cmd",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "((addr < region_base) || (addr > region_limit)) && ((req_cmd & bg_perm) != req_cmd)",
+      "then": "access_granted == 1'b0"
+    },
+    {
+      "name": "outside_region_grants_when_bg_perm_allows_cmd",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "((addr < region_base) || (addr > region_limit)) && ((req_cmd & bg_perm) == req_cmd)",
+      "then": "access_granted == 1'b1"
+    }
+  ]
+}

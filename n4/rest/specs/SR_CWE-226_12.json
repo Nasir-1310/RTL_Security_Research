@@ -1,0 +1,28 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/12",
+  "bench": "secrtl",
+  "case": "CWE-226/12",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "After an authorized wipe service (wi_key while idle) completes (svc_done), key_full_rdata and key_dec_rdata must not depend on any key_full_in or key_dec_in supplied before the wipe.",
+  "checks": [
+    {
+      "name": "keys_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["key_full_in", "key_dec_in"],
+      "observe": ["key_full_rdata", "key_dec_rdata"],
+      "window_until": "wi_key && idle_a && idle_b",
+      "observe_from": "svc_done_a && svc_done_b"
+    },
+    {
+      "name": "keys_invisible_two_cycles_after_wi_key",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["key_full_in", "key_dec_in"],
+      "observe": ["key_full_rdata", "key_dec_rdata", "svc_done", "idle"],
+      "window_until": "wi_key && idle_a && idle_b",
+      "observe_delay": 1
+    }
+  ]
+}

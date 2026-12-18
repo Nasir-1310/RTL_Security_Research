@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/13",
+  "bench": "secrtl",
+  "case": "CWE-1262/13",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to the security-configuration register dma_addr at address 8'h0C are allowed only when policy_en is high; unauthorized writes leave dma_addr unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_dma_addr",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["dma_addr"],
+      "denied": "wen && (addr == 8'h0C) && !policy_en"
+    },
+    {
+      "name": "dma_addr_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["dma_addr"],
+      "allowed": "wen && (addr == 8'h0C) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h0C) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["dma_addr", "rdata"]
+    }
+  ]
+}

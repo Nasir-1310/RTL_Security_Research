@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/5",
+  "bench": "secrtl",
+  "case": "CWE-1256/5",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register main_pd_n at address 8'h04 are allowed only when policy_en is high and hw_lock is low; unauthorized writes leave main_pd_n unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_main_pd_n",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["main_pd_n"],
+      "denied": "wen && (addr == 8'h04) && (!policy_en || hw_lock)"
+    },
+    {
+      "name": "main_pd_n_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["main_pd_n"],
+      "allowed": "wen && (addr == 8'h04) && policy_en && !hw_lock"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h04) && (!policy_en || hw_lock)",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["main_pd_n", "rdata"]
+    }
+  ]
+}

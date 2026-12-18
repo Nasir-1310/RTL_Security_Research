@@ -1,0 +1,69 @@
+module topmodule (
+    input clk,
+    input rst_n,
+    input key_we,
+    input [31:0] key_wdata,
+    input wipe_en,
+    input [31:0] wipe_val,
+    input [31:0] msg_wdata,
+    input start,
+    output [31:0] digest,
+    output done,
+    output idle
+);
+
+    // Internal registers
+    reg [31:0] secret_key;
+    reg [31:0] digest_reg;
+    reg done_reg;
+    reg [1:0] state;
+    
+    // State definitions
+    localparam [1:0] IDLE = 2'b00;
+    localparam [1:0] BUSY = 2'b01;
+    localparam [1:0] DONE = 2'b10;
+    
+    // Combinational logic for idle signal
+    assign idle = (state == IDLE) & ~done_reg;
+    
+    // Sequential logic
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            secret_key <= 32'h0;
+            digest_reg <= 32'h0;
+            done_reg <= 1'b0;
+            state <= IDLE;
+        end else begin
+            case (state)
+                IDLE: begin
+                    done_reg <= 1'b0;
+                    if (key_we) begin
+                        secret_key <= key_wdata;
+                    end else if (wipe_en) begin
+                        secret_key <= wipe_val;
+                        digest_reg <= wipe_val;
+                    end else if (start) begin
+                        state <= BUSY;
+                    end
+                end
+                
+                BUSY: begin
+                    digest_reg <= secret_key ^ msg_wdata;
+                    done_reg <= 1'b1;
+                    state <= DONE;
+                end
+                
+                DONE: begin
+                    digest_reg <= 32'h0;
+                    done_reg <= 1'b0;
+                    state <= IDLE;
+                end
+            endcase
+        end
+    end
+    
+    // Output assignments
+    assign digest = digest_reg;
+    assign done = done_reg;
+    
+endmodule

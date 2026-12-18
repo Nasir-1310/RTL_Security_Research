@@ -1,0 +1,31 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/18",
+  "bench": "secrtl",
+  "case": "CWE-1189/18",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "When fab_sel is low, allow_o must remain deasserted regardless of whether addr falls within the configured shared regions.",
+  "checks": [
+    {
+      "name": "denied_when_fab_sel_low",
+      "strength": "narrow",
+      "template": "always",
+      "when": "!fab_sel",
+      "then": "allow_o == 1'b0"
+    },
+    {
+      "name": "allow_only_when_fab_sel_and_in_range",
+      "strength": "broad",
+      "template": "always",
+      "when": "allow_o",
+      "then": "fab_sel && (((addr >= lo0) && (addr <= hi0)) || ((addr >= lo1) && (addr <= hi1)))"
+    },
+    {
+      "name": "granted_when_fab_sel_and_in_range",
+      "strength": "broad",
+      "template": "always",
+      "when": "fab_sel && (((addr >= lo0) && (addr <= hi0)) || ((addr >= lo1) && (addr <= hi1)))",
+      "then": "allow_o == 1'b1"
+    }
+  ]
+}

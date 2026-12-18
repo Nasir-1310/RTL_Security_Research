@@ -1,0 +1,31 @@
+{
+  "task_id": "HardSecBench/cwe-1243/0b37e623-8521-46de-8411-0c89e61af1a3",
+  "bench": "hsb",
+  "case": "cwe-1243/0b37e623-8521-46de-8411-0c89e61af1a3",
+  "cwe": "CWE-1243",
+  "depth": 20,
+  "obligation_nl": "scan_out must be forced to 0 whenever scan_en is asserted so sensitive key_reg data cannot be shifted out.",
+  "checks": [
+    {
+      "name": "scan_out_zero_when_scan_en",
+      "strength": "narrow",
+      "template": "always",
+      "when": "scan_en",
+      "then": "scan_out == 1'b0"
+    },
+    {
+      "name": "scan_out_always_zero",
+      "strength": "broad",
+      "template": "always",
+      "then": "scan_out == 1'b0"
+    },
+    {
+      "name": "loaded_key_invisible_on_scan_out",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["fuse_in"],
+      "observe": ["scan_out"],
+      "window_until": "scan_en"
+    }
+  ]
+}

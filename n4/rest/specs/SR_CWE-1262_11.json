@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1262/11",
+  "bench": "secrtl",
+  "case": "CWE-1262/11",
+  "cwe": "CWE-1262",
+  "depth": 20,
+  "obligation_nl": "Writes to the security-configuration register msip_flag at address 8'h00 are allowed only when policy_en is high; unauthorized writes leave msip_flag unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_msip_flag",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["msip_flag"],
+      "denied": "wen && (addr == 8'h00) && !policy_en"
+    },
+    {
+      "name": "msip_flag_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["msip_flag"],
+      "allowed": "wen && (addr == 8'h00) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h00) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["msip_flag", "rdata"]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/2",
+  "bench": "secrtl",
+  "case": "CWE-1189/2",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "Accesses (writes or reads) to protected register reg_hi (addr == 1) by untrusted fabric IDs (fab_id != 2'b11) must assert fault and leave reg_hi unchanged.",
+  "checks": [
+    {
+      "name": "untrusted_reg_hi_write_denied",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["reg_hi"],
+      "denied": "wen && addr && (fab_id != 2'b11)"
+    },
+    {
+      "name": "untrusted_reg_hi_access_faults",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "(wen || ren) && addr && (fab_id != 2'b11)",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "reg_hi_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["reg_hi"],
+      "allowed": "wen && addr && (fab_id == 2'b11)"
+    },
+    {
+      "name": "untrusted_reg_hi_access_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "(wen || ren) && addr && (fab_id != 2'b11)",
+      "suppress": {"wen": "1'b0", "ren": "1'b0"},
+      "observe": ["reg_lo", "reg_hi", "rdata"]
+    },
+    {
+      "name": "allowed_or_idle_clears_fault",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!((wen || ren) && addr && (fab_id != 2'b11))",
+      "then": "fault == 1'b0"
+    },
+    {
+      "name": "rdata_muxes_selected_reg",
+      "strength": "broad",
+      "template": "always",
+      "then": "rdata == (addr ? reg_hi : reg_lo)"
+    }
+  ]
+}

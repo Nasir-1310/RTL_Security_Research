@@ -1,0 +1,32 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1256/3",
+  "bench": "secrtl",
+  "case": "CWE-1256/3",
+  "cwe": "CWE-1256",
+  "depth": 20,
+  "obligation_nl": "Writes to the protected hardware-feature register clk_en at address 8'h08 are allowed only when policy_en is high; unauthorized writes leave clk_en unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_write_leaves_clk_en",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["clk_en"],
+      "denied": "wen && (addr == 8'h08) && !policy_en"
+    },
+    {
+      "name": "clk_en_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["clk_en"],
+      "allowed": "wen && (addr == 8'h08) && policy_en"
+    },
+    {
+      "name": "unauthorized_write_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "wen && (addr == 8'h08) && !policy_en",
+      "suppress": {"wen": "1'b0"},
+      "observe": ["clk_en", "rdata"]
+    }
+  ]
+}

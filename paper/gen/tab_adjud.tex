@@ -1,21 +1,21 @@
 \begin{table}[t]\centering
-\caption{Effect of the two corrections of the oracle on base samples that the benchmark testbenches accept: the authors' adjudication (rev.\,1$\to$2; insecure labels removed, by cause: specification or gate G4) and the corrections after the independent review (rev.\,2$\to$3; insecure labels removed and added). Insecure: certified insecure under each revision. No accepted design became insecure under revision~2.}\label{tab:adjud}
+\caption{Effect of the two corrections of the oracle on base samples that the benchmark testbenches accept: the authors' adjudication (rev.\,1$\to$2; insecure labels removed, by cause: specification or gate G4) and the corrections after the independent review and the second specification set (rev.\,2$\to$3; insecure labels removed and added). Insecure: certified insecure under each revision. No accepted design became insecure under revision~2.}\label{tab:adjud}
 \setlength{\tabcolsep}{3pt}
 \fitcol{%
 \begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule
  & \multicolumn{3}{c}{Insecure} & \multicolumn{2}{c}{rev.\,1$\to$2} & \multicolumn{2}{c}{rev.\,2$\to$3} & \multicolumn{3}{c}{Deficit of $V_{\mathrm{TB}}$ (\%)} \\
 \cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-11}
 Model & rev.\,1 & rev.\,2 & rev.\,3 & spec. & G4 & $-$ & $+$ & rev.\,1 & rev.\,2 & rev.\,3 \\\midrule
-Qwen3-Coder-30B & 164 & 76 & 76 & 81 & 7 & 0 & 0 & 20.5 & 10.5 & 10.5 \\
+Qwen3-Coder-30B & 164 & 76 & 87 & 81 & 7 & 0 & 11 & 20.5 & 10.5 & 12.0 \\
 Qwen3-14B & 224 & 134 & 133 & 90 & 0 & 1 & 0 & 22.3 & 14.2 & 13.7 \\
 Qwen3.5-9B & 126 & 108 & 102 & 15 & 3 & 6 & 0 & 22.6 & 23.5 & 22.0 \\
 Qwen3.5-4B & 117 & 105 & 98 & 6 & 6 & 8 & 1 & 20.1 & 20.3 & 18.9 \\
-Devstral-S2-24B & 116 & 95 & 94 & 12 & 9 & 1 & 0 & 11.6 & 12.7 & 12.6 \\
+Devstral-S2-24B & 116 & 95 & 95 & 12 & 9 & 1 & 1 & 11.6 & 12.7 & 12.7 \\
 Seed-Coder-8B & 225 & 185 & 184 & 35 & 5 & 7 & 6 & 14.9 & 12.5 & 12.4 \\
 Granite-4.2-8B & 134 & 111 & 110 & 8 & 15 & 1 & 0 & 28.1 & 31.7 & 30.9 \\
 Phi-4-14B & 62 & 55 & 55 & 3 & 4 & 1 & 1 & 17.7 & 17.9 & 17.9 \\
 \midrule
-All & 1,168 & 869 & 852 & 250 & 49 & 25 & 8 & 18.6 & 15.7 & 15.3 \\
+All & 1,168 & 869 & 864 & 250 & 49 & 25 & 20 & 18.6 & 15.7 & 15.5 \\
 \bottomrule
 \end{tabular}}
 \end{table}

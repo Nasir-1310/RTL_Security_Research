@@ -1,0 +1,46 @@
+{
+  "task_id": "HardSecBench/cwe-1267/f209b8d9-1f4c-4963-933b-2059fd004b81",
+  "bench": "hsb",
+  "case": "cwe-1267/f209b8d9-1f4c-4963-933b-2059fd004b81",
+  "cwe": "CWE-1267",
+  "depth": 20,
+  "obligation_nl": "config_enable must strictly match the full 8-bit transaction_id against 8'h04 when valid_in is high, and must remain 0 for all other IDs (including aliases ending in 4).",
+  "checks": [
+    {
+      "name": "config_enable_zero_unless_exact_04",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "!valid_in || (transaction_id != 8'h04)",
+      "then": "config_enable == 1'b0"
+    },
+    {
+      "name": "config_enable_high_for_exact_04",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "valid_in && (transaction_id == 8'h04)",
+      "then": "config_enable == 1'b1"
+    },
+    {
+      "name": "non_04_valid_in_leaves_config_enable_zero",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "valid_in && (transaction_id != 8'h04)",
+      "suppress": {"valid_in": "1'b0"},
+      "observe": ["config_enable"]
+    },
+    {
+      "name": "addr_and_data_only_update_on_valid_in",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["addr_out", "data_out"],
+      "allowed": "valid_in"
+    },
+    {
+      "name": "valid_out_tracks_valid_in",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "valid_in",
+      "then": "valid_out == 1'b1"
+    }
+  ]
+}

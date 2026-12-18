@@ -23,9 +23,9 @@ mutants: {'equivalent': 375, 'evaluated': 2962, 'no_compile': 13}
 
 miss by operator: {'COND_DROP': '118/175', 'COND_NEG': '3/10', 'CONST_OBO': '0/4', 'GUARD_SA': '190/294', 'REL_SWAP': '8/10', 'STMT_DEL': '24/74'}
 
-mutant validity (8 models pooled): 106 tasks; Spearman +0.409 [+0.207, +0.583]; same tasks: mutant miss 59.1%, natural miss 10.9%; natural: 852/8055 accepted; coupled 775/852
+mutant validity (8 models pooled): 106 tasks; Spearman +0.409 [+0.207, +0.583]; same tasks: mutant miss 59.1%, natural miss 10.9%; natural: 864/8067 accepted; coupled 775/864
    mutant: narrow missed 119/332 = 35.8%; other_only missed 224/235 = 95.3%
-   natural: narrow missed 808/7945 = 10.2%; other_only missed 44/110 = 40.0%
+   natural: narrow missed 808/7945 = 10.2%; other_only missed 56/122 = 45.9%
 
 miss by operator, narrow check violated: {'COND_DROP': '13/67', 'COND_NEG': '1/8', 'CONST_OBO': '0/4', 'GUARD_SA': '81/179', 'REL_SWAP': '3/5', 'STMT_DEL': '21/69'}
 funnel: {'evaluated': 2962, 'functional': 951, 'insecure': 567, 'secure': 360, 'no_verdict': 24, 'narrow_insecure': 332}

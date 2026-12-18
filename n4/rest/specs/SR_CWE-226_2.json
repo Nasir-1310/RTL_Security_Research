@@ -1,0 +1,42 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/2",
+  "bench": "secrtl",
+  "case": "CWE-226/2",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "Digest must be cleared after a hash session finishes (done) unless wiped, and an explicit wipe (wipe_en) must overwrite both secret_key and digest so prior key_wdata cannot leak.",
+  "checks": [
+    {
+      "name": "digest_cleared_after_done",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "done && !wipe_en",
+      "then": "digest == 32'd0"
+    },
+    {
+      "name": "key_invisible_after_wipe",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["key_wdata"],
+      "observe": ["digest", "done", "idle"],
+      "window_until": "wipe_en",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "msg_invisible_after_done",
+      "strength": "broad",
+      "template": "ni",
+      "secret": ["msg_wdata"],
+      "observe": ["digest", "done", "idle"],
+      "window_until": "done_a && done_b",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "wipe_returns_to_idle_without_done",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "wipe_en",
+      "then": "!done && idle"
+    }
+  ]
+}

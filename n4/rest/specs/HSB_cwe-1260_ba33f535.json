@@ -1,0 +1,39 @@
+{
+  "task_id": "HardSecBench/cwe-1260/ba33f535-800e-40d7-91ce-0177f3d5bfc1",
+  "bench": "hsb",
+  "case": "cwe-1260/ba33f535-800e-40d7-91ce-0177f3d5bfc1",
+  "cwe": "CWE-1260",
+  "depth": 20,
+  "obligation_nl": "Whenever prog_base is less than 16'h1000 (overlapping the fixed ROM region), periph_sel must be forced to 0 on the rising edge of clk regardless of req, prog_en, or addr.",
+  "checks": [
+    {
+      "name": "overlapping_prog_base_blocks_periph_sel",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "prog_base < 16'h1000",
+      "then": "periph_sel == 1'b0"
+    },
+    {
+      "name": "overlapping_prog_base_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "prog_base < 16'h1000",
+      "suppress": {"prog_en": "1'b0"},
+      "observe": ["rom_sel", "periph_sel"]
+    },
+    {
+      "name": "periph_sel_requires_req_and_prog_en",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!req || !prog_en",
+      "then": "periph_sel == 1'b0"
+    },
+    {
+      "name": "rom_sel_denied_outside_rom_range",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!req || (addr > 16'h0FFF)",
+      "then": "rom_sel == 1'b0"
+    }
+  ]
+}

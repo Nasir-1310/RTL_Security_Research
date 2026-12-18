@@ -177,6 +177,11 @@ for _i in range(2):
 for _i in range(4):
     CPU[f"n4r1-{_i}"] = dict(mode="n4", jobs="jobs/n4_rest1_jobs.jsonl.gz", out="n4_rest1_checks", workers=4,
                              budget_h=11.0, shard=f"{_i}/4")
+# stage 2 = the other 92 tasks of REST.txt, gated by 2026-12-18 (jobs/n4_rest2_jobs.jsonl.gz, 7,786 designs of 90
+# tasks), in five shards (Kaggle runs at most five CPU sessions at once)
+for _i in range(5):
+    CPU[f"n4r2-{_i}"] = dict(mode="n4", jobs="jobs/n4_rest2_jobs.jsonl.gz", out="n4_rest2_checks", workers=4,
+                             budget_h=11.0, shard=f"{_i}/5")
 # the monitor control of the witness tests (secpipe/monitor.py) in four shards; attach the v3-*-base kernels with --prev
 for _i in range(4):
     CPU[f"mon-{_i}"] = dict(mode="monitor", workers=4, budget_h=11.5, shard=f"{_i}/4")

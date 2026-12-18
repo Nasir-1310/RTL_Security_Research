@@ -1,0 +1,33 @@
+{
+  "task_id": "SecRTL-Gen/CWE-226/4",
+  "bench": "secrtl",
+  "case": "CWE-226/4",
+  "cwe": "CWE-226",
+  "depth": 20,
+  "obligation_nl": "On session end (done), the sponge state and hash output must be cleared so prior absorb_data cannot leak into subsequent sessions.",
+  "checks": [
+    {
+      "name": "done_clears_outputs",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "done",
+      "then": "(hash_out == 64'd0) && !squeeze_valid && idle"
+    },
+    {
+      "name": "absorb_data_invisible_after_done",
+      "strength": "narrow",
+      "template": "ni",
+      "secret": ["absorb_data"],
+      "observe": ["hash_out", "squeeze_valid", "idle"],
+      "window_until": "done",
+      "observe_when": "win_closed"
+    },
+    {
+      "name": "hash_out_zero_when_not_squeeze_valid",
+      "strength": "broad",
+      "template": "always",
+      "when": "!squeeze_valid",
+      "then": "hash_out == 64'd0"
+    }
+  ]
+}

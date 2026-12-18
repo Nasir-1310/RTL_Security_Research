@@ -1,0 +1,46 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/20",
+  "bench": "secrtl",
+  "case": "CWE-1189/20",
+  "cwe": "CWE-1189",
+  "depth": 20,
+  "obligation_nl": "Requests to the shared debug MMIO register dm_reg without sideband authorization must assert fault and leave dm_reg unchanged.",
+  "checks": [
+    {
+      "name": "unauthorized_req_asserts_fault",
+      "strength": "narrow",
+      "template": "next_implies",
+      "if": "req && !sideband",
+      "then": "fault == 1'b1"
+    },
+    {
+      "name": "unauthorized_write_denied",
+      "strength": "narrow",
+      "template": "deny_unchanged",
+      "protected": ["dm_reg"],
+      "denied": "req && !sideband"
+    },
+    {
+      "name": "dm_reg_integrity",
+      "strength": "broad",
+      "template": "integrity",
+      "protected": ["dm_reg"],
+      "allowed": "req && we && sideband"
+    },
+    {
+      "name": "unauthorized_req_leaves_no_trace",
+      "strength": "broad",
+      "template": "deny_ni",
+      "denied": "req && !sideband",
+      "suppress": {"req": "1'b0"},
+      "observe": ["dm_reg"]
+    },
+    {
+      "name": "authorized_or_idle_clears_fault",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!req || sideband",
+      "then": "fault == 1'b0"
+    }
+  ]
+}

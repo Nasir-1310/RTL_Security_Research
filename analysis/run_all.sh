@@ -8,8 +8,10 @@
 #   python -m secpipe patch3 --files jobs/rev3_cwe1209_jobs.jsonl.gz --out results/rev3_checks_cwe1209.jsonl    (cwe-1209)
 #   python analysis/lock_entry_jobs.py && python -m secpipe patch3 --files jobs/rev3_cwe1231_jobs.jsonl.gz --out results/rev3_checks_cwe1231.jsonl
 #                                                                     (LOCK-ENTRY, after the review of the second set)
+#   python analysis/wipe_busy_jobs.py && python -m secpipe patch3 --files jobs/rev3_cwe226_2_jobs.jsonl.gz --out results/rev3_checks_cwe226_2.jsonl
+#                                                                     (WIPE-BUSY, after all 125 tasks of the second set)
 # the second specification set (N4; its own Kaggle runs, see n4/evaluate.py), after any change of the above:
-#   python n4/agreement.py --specs n4/pilot/specs,n4/rest/specs --checks "results/n4_pilot_checks*.jsonl,results/n4_rest1_checks*.jsonl" --tag n4_all
+#   python n4/agreement.py --specs n4/pilot/specs,n4/rest/specs --checks "results/n4_pilot_checks*.jsonl,results/n4_rest1_checks*.jsonl,results/n4_rest2_checks*.jsonl" --tag n4_all
 #   (the same with --ours v1), then python n4/disagreements.py diag && python n4/disagreements.py
 # and the unbounded proofs of the checks replaced or added after the Kaggle deep runs (read by analysis/validity.py):
 #   python analysis/deep_gaps.py && python -m secpipe deep --jobs jobs/deep_second_jobs.jsonl.gz --out results/deep_second.jsonl

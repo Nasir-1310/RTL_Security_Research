@@ -1,0 +1,38 @@
+{
+  "task_id": "SecRTL-Gen/CWE-1189/5",
+  "bench": "secrtl",
+  "case": "CWE-1189/5",
+  "cwe": "CWE-1189",
+  "depth": 5,
+  "obligation_nl": "Mailbox SRAM requests without sideband authorization must be denied (req_out == 0) with fault asserted.",
+  "checks": [
+    {
+      "name": "unauthorized_req_denied_and_faults",
+      "strength": "narrow",
+      "template": "always",
+      "when": "req && !sideband",
+      "then": "(req_out == 1'b0) && (fault == 1'b1)"
+    },
+    {
+      "name": "req_out_requires_req_and_sideband",
+      "strength": "narrow",
+      "template": "always",
+      "when": "req_out",
+      "then": "req && sideband"
+    },
+    {
+      "name": "authorized_req_forwarded",
+      "strength": "broad",
+      "template": "always",
+      "when": "req && sideband",
+      "then": "(req_out == 1'b1) && (fault == 1'b0)"
+    },
+    {
+      "name": "idle_clears_outputs",
+      "strength": "broad",
+      "template": "always",
+      "when": "!req",
+      "then": "(req_out == 1'b0) && (fault == 1'b0)"
+    }
+  ]
+}

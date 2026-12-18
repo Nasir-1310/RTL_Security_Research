@@ -85,7 +85,7 @@ testbenches on the same designs. The testbenches that happen to accept the golde
 insecure ones, where the benchmark testbenches accept \V{self.bench.acc_ins.rng}\%; their deficit is
 \V{self.valid.self.deficit.rng}\%. Valid testbenches are of two kinds. Of the \V{self.vtb.n} valid testbenches with at
 least 20 insecure designs to judge, \V{self.vtb.low.pct}\% accept at most a tenth of them and \V{self.vtb.high.pct}\%
-accept at least nine tenths. The latter exercise the interface without ever creating the violating scenario, for example
+accept at least nine tenths. The latter never create the violating scenario, for example
 a debug-isolation test that never asserts the debug enable. What they miss is not confined to the benchmark's blind
 spots: valid testbenches accept \V{self.valid.benchrej.rng}\% of the insecure designs that the benchmark testbench
 rejects. Without a golden design or an oracle, a flow cannot tell the two kinds apart.

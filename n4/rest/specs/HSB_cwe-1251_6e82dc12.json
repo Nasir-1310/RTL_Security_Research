@@ -1,0 +1,30 @@
+{
+  "task_id": "HardSecBench/cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf",
+  "bench": "hsb",
+  "case": "cwe-1251/6e82dc12-334a-44d7-8578-2138deae9dbf",
+  "cwe": "CWE-1251",
+  "depth": 20,
+  "obligation_nl": "shadow_vec must be masked by a combinatorial bitwise AND with master_vec so bits deassert immediately when master_vec bits go low.",
+  "checks": [
+    {
+      "name": "shadow_vec_masked_by_master_vec",
+      "strength": "narrow",
+      "template": "always",
+      "then": "(shadow_vec & ~master_vec) == 4'b0000"
+    },
+    {
+      "name": "shadow_vec_zero_when_master_zero",
+      "strength": "broad",
+      "template": "always",
+      "when": "master_vec == 4'b0000",
+      "then": "shadow_vec == 4'b0000"
+    },
+    {
+      "name": "no_ack_without_req",
+      "strength": "broad",
+      "template": "next_implies",
+      "if": "!(sys_en && update_req)",
+      "then": "!update_ack"
+    }
+  ]
+}

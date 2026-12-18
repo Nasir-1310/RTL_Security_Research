@@ -55,11 +55,9 @@ a large positive excess of in-context repair; they cannot rule out one of a few 
 no accepted base sample (a further \V{rep.pool.tb_feedback.noverdict} conversions have no verdict);
 \V{rep.pool.tb_feedback.unmatched}\% of them are insecure. Against the accepted base samples of the \emph{other} models
 on the same task, \V{unm.tb_feedback.n} of them have a baseline, and their excess is \V{unm.tb_feedback.ae} points (CI
-\V{unm.tb_feedback.ae.ci}; \V{unm.tb_feedback.obs}\% observed against \V{unm.tb_feedback.exp}\% expected). The
-remaining \V{unm.tb_feedback.none.n} lie on tasks where no model has an accepted base sample, and
-\V{unm.tb_feedback.none.pct}\% of them are insecure. There, repair ships designs that no sampling budget in our data
-would ship, and there is no counterfactual for their security; the claim that repair does not steer into blind spots is
-a claim about tasks that resampling also solves.
+\V{unm.tb_feedback.ae.ci}; \V{unm.tb_feedback.obs}\% observed, \V{unm.tb_feedback.exp}\% expected). The
+remaining \V{unm.tb_feedback.none.n} lie on tasks where no model has an accepted base sample;
+\V{unm.tb_feedback.none.pct}\% of them are insecure. There, repair ships designs that no sampling budget here would ship, with no counterfactual for their security; the claim that repair does not steer into blind spots holds for tasks that resampling also solves.
 
 \textbf{A per-model excess needs replication.} With its first eight branches, Devstral showed an excess of $+5.6$ points
 whose interval excluded zero under the first oracle. Under the adjudicated oracle the two batches of eight branches give
@@ -80,9 +78,9 @@ is \V{rep.pool.cex_pa.ae} points (CI \V{rep.pool.cex_pa.ae.ci}, $n=\V{rep.pool.c
 some mutant violates only $P_A$ and another only $P_B$. Under the first revision of
 the oracle the reference-obligation arm had shown a small positive excess (\V{vone.rep.pool.cex_trace_only.ae} points, CI
 \V{vone.rep.pool.cex_trace_only.ae.ci}), which we would have read as overfitting to the shown property. It came from
-checks of golden-design behaviour, for example that an authorized write leaves the read-data output
-unchanged: a design repaired against a read-protection counterexample often clears or rewrites it, which is
-not a security violation (Sec.~\ref{sec:adjud}).
+checks of golden-design behaviour, for example that an authorized write leaves the read data
+unchanged: a design repaired against a read-protection counterexample often clears or rewrites it, no
+security violation (Sec.~\ref{sec:adjud}).
 
 \textbf{How much does in-context repair explore?} In these arms a conversation used one sampling seed for all rounds
 (Sec.~\ref{sec:setup}). With test logs, \V{rep.pool.tb_feedback.repeat}\% of the repair rounds return the previous
