@@ -16,7 +16,7 @@
 
 **এই অংশটাই এখন প্রযোজ্য।** নিচের 7 December অংশ আর তার ভেতরের N4-এর নোট (8–18 Dec) পটভূমি। যেসব সংখ্যা বদলেছে, সেগুলো এখানে।
 User ঘুমাতে যাওয়ার আগে সব সিদ্ধান্ত নেওয়ার দায়িত্ব দিয়েছিলেন; নিচের WIPE-BUSY আর "authors" group সেই দায়িত্বে নেওয়া সিদ্ধান্ত।
-এখনো commit হয়নি।
+**Git:** এই সব কাজ commit `6b2946e`-এ: branch `n4-second-set-all-tasks`-এ push, তারপর main-এ fast-forward merge ও push (18 December)।
 
 ### এক নজরে
 
@@ -108,7 +108,7 @@ User ঘুমাতে যাওয়ার আগে সব সিদ্ধ�
   - Threats: "the first of these changed two conclusions"।
   - Verilator-এর বাক্য: 2,112 সংখ্যাটা সব G4 failure; "for several drivers or a combinational loop" অংশটা বাদ।
   - "In two places the checks were weaker", "the deficit of a task", `\label{sec:gates}`-এ সঠিক reference, আর CWE-1189/14-এর বাক্য সহজ করা হয়েছে।
-- **Fig. 2 ঠিক করা হয়েছে (18 Dec সকাল, user ধরেছেন):** panel (a)-তে সব curve ডান কিনারায় জড়ো হয়ে ছিল। কারণ: `analysis/make_paper.py`-র `figures()`-এ log scale বসানোর আগে `set_xlim(right=…)` ডাকা হতো; linear scale-এর ঋণাত্মক বাঁ সীমা log-এ খুব ছোট মানে আটকে যেত। Commit করা আগের version-এও (HEAD) একই ছিল, অর্থাৎ পুরনো bug; PDF-এর text পড়া review এটা ধরতে পারে না। এখন আগে log scale, তারপর `set_xlim(0.85, nmax*1.15)`, tick 1, 2, 4, …, 128। Panel (b)-র শিরোনামে সত্যিকারের minus চিহ্ন। সংখ্যা বদলায়নি (`numbers.tex` হুবহু এক), paper 18 page।
+- **Fig. 2 ঠিক করা হয়েছে (18 Dec সকাল, user ধরেছেন):** panel (a)-তে সব curve ডান কিনারায় জড়ো হয়ে ছিল। কারণ: `analysis/make_paper.py`-র `figures()`-এ log scale বসানোর আগে `set_xlim(right=…)` ডাকা হতো; linear scale-এর ঋণাত্মক বাঁ সীমা log-এ খুব ছোট মানে আটকে যেত। Commit করা আগের version-এও (HEAD) একই ছিল, অর্থাৎ পুরনো bug; PDF-এর text পড়া review এটা ধরতে পারে না। এখন আগে log scale, তারপর `set_xlim(0.85, nmax*1.15)`, tick 1, 2, 4, …, 128। Panel (b)-র শিরোনামে সত্যিকারের minus চিহ্ন। Panel (b)-তে model-এর নাম আর অন্য বিন্দু বা নামের উপর পড়ে না (চার কোণের প্রথম ফাঁকা কোণ বেছে নেয়), আর axis-এর label axis-এর চেয়ে লম্বা নয়। Fig. 3 আর Fig. 4-এর প্রতিটি মান data, Table 7 আর লেখার সঙ্গে মিলিয়ে দেখা হয়েছে; Fig. 4-এর x-label-এ `k` যোগ হয়েছে। সংখ্যা বদলায়নি (`numbers.tex` হুবহু এক), paper 18 page।
 - **Reviewer packet (18 Dec সকাল):** `analysis/make_review_second_set2.py` → `review/second_set_2026-12-18/` আর `review/second_set_2026-12-18.zip` (65 ফাইল): `README.md` (note), `q1_SR_CWE_226_2.md` (task-এর লেখা, golden, 12 design, check, counterexample, diagnostic), `q2_stricter.md` (49 design, kind আর task ধরে, task-প্রতি একটা counterexample), `verilog/` (61 design), `second_set_answers.xlsx` (ছয় সারি: Q1, Q2a–Q2d, C)।
 - **ঠিক করা হয়নি** (পুরনো, ছোট; পরে দেখা যায়):
   - Abstract-এ second set-এর উল্লেখ নেই (জায়গা নেই); Table 2-এর caption-এ আছে।
@@ -122,7 +122,7 @@ User ঘুমাতে যাওয়ার আগে সব সিদ্ধ�
 1. প্রথম reviewer-কে `review/second_set_2026-12-18.zip` পাঠানো (শুধু এই zip; উত্তর আসবে ভেতরের `second_set_answers.xlsx`-এ)। প্রশ্ন দুটি:
    - প্রশ্ন 1: WIPE-BUSY কি violation?
    - প্রশ্ন 2: authors group-এর 49টি design কি obligation-এর চেয়ে কড়া?
-2. বললে commit ও push (branch → main, আগের মতো)।
+2. Commit ও push হয়ে গেছে (`6b2946e`, 18 December)। এর পরের কাজ (paper-এর সহজ ভাষার revision) আলাদা; user বললে তবেই commit।
 
 ### আবার চালাতে
 
