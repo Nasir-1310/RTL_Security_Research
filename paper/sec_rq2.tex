@@ -2,83 +2,81 @@
 \section{RQ2: Selection Against an Imperfect Verifier}\label{sec:select}
 \input{gen/tab_select}
 
-Table~\ref{tab:select} summarizes the base samples. Between \V{rng.F.min}\% and \V{rng.F.max}\% of the samples pass the
-functional tests, and between \V{rng.b.min}\% and \V{rng.b.max}\% of the functionally correct designs are insecure.
-Security does not follow size or recency: the 8B Seed-Coder writes the smallest share of insecure designs
-(\V{sel.sc.b}\%), the 30B Qwen3-Coder and the newer Qwen3.5-9B the largest (\V{sel.qc.b}\% and \V{sel.qn.b}\%).
+Between \V{rng.F.min}\% and \V{rng.F.max}\% of the base samples pass the functional tests (Table~\ref{tab:select}),
+and between \V{rng.b.min}\% and \V{rng.b.max}\% of the functionally correct designs are insecure. Security does not
+follow size or recency: the 8B Seed-Coder writes the fewest insecure designs (\V{sel.sc.b}\%), the 30B Qwen3-Coder and
+the newer Qwen3.5-9B the largest (\V{sel.qc.b}\% and \V{sel.qn.b}\%).
 
-\textbf{A proof of the reference obligation removes the deficit it targets.} Replacing the security testbench by a
-proof of the narrow checks ($V_{\mathrm{N}}$) leaves at most \V{rng.v5def.max}\% insecure designs among those accepted, for every
-model (pooled \V{pool.v5def}\%), where the testbenches leave \V{rng.v1def.min}--\V{rng.v1def.max}\%. By
-construction, $V_{\mathrm{N}}$ is judged only on broad and path checks, and \V{spec.narrowonly} tasks have none; nearly all
-the $V_{\mathrm{TB}}$ deficit (\V{tax.stated.pct}\%) violates the narrow check, which $V_{\mathrm{N}}$ excludes. On that
-yardstick the verifiers are alike: of the testbench-accepted designs that satisfy the narrow check,
-\V{pool.cl.residual_V1_narrow_ok}\% violate another check. The gain of $V_{\mathrm{N}}$ is exactly the reference
-obligation; its price is acceptance: $V_{\mathrm{N}}$ accepts \V{rng.v5acc.min}--\V{rng.v5acc.max}\% of the samples, $V_{\mathrm{TB}}$
-\V{rng.v1acc.min}--\V{rng.v1acc.max}\%. A proof of one family ($P_A$) leaves
+\textbf{A proof of the reference obligation removes the deficit it targets.} If a proof of the narrow checks replaces
+the security testbench ($V_{\mathrm{N}}$), at most \V{rng.v5def.max}\% of the accepted designs are insecure, for every
+model (pooled \V{pool.v5def}\%), where the testbenches leave \V{rng.v1def.min}--\V{rng.v1def.max}\%. By construction,
+$V_{\mathrm{N}}$ is judged only on broad and path checks, and \V{spec.narrowonly} tasks have none. Nearly all of the
+$V_{\mathrm{TB}}$ deficit (\V{tax.stated.pct}\%) violates a narrow check, which $V_{\mathrm{N}}$ excludes. On the same
+yardstick the two verifiers are alike: of the test-accepted designs that satisfy the narrow checks,
+\V{pool.cl.residual_V1_narrow_ok}\% violate another check. So the gain of $V_{\mathrm{N}}$ is exactly the reference
+obligation, and its price is acceptance: $V_{\mathrm{N}}$ accepts \V{rng.v5acc.min}--\V{rng.v5acc.max}\% of the
+samples, $V_{\mathrm{TB}}$ \V{rng.v1acc.min}--\V{rng.v1acc.max}\%. A proof of one family ($P_A$) leaves
 \V{rng.vadef.min}--\V{rng.vadef.max}\% of the accepted designs insecure on the held-out family ($P_B$): partial
-properties, like partial tests, certify what they state.
+properties, like partial tests, certify only what they state.
 
-\textbf{The deficit decomposes.} Pooled over the panel, $b=\V{pool.b}\%$, $\mathrm{FAR}=\V{pool.far}\%$ (CI
-\V{pool.cl.FAR.ci}) and $\mathrm{FRR}=\V{pool.frr}\%$, which by Eq.~(\ref{eq:baserate}) gives the pooled deficit of
-\V{pool.v1def}\%. The security testbenches therefore catch about nine in ten natural insecure designs (pooled; per model
-\V{rng.catch.min}--\V{rng.catch.max}\%) and rarely reject secure ones; the deficit is large
-because insecure designs are the majority of what the models write at this hint level. At the pooled base rate, a
-deficit of 5\% would need a natural FAR of at most \V{pool.farneeded.5}\%, and 1\% a FAR of at most
-\V{pool.farneeded.1}\%.
+\textbf{The testbenches catch most insecure designs, but insecure designs are common.} Pooled over the panel,
+$b=\V{pool.b}\%$, $\mathrm{FAR}=\V{pool.far}\%$ (CI \V{pool.cl.FAR.ci}) and $\mathrm{FRR}=\V{pool.frr}\%$, which by
+Eq.~(\ref{eq:baserate}) give the pooled deficit of \V{pool.v1def}\%. So the security testbenches catch about nine in
+ten natural insecure designs (pooled; per model \V{rng.catch.min}--\V{rng.catch.max}\%) and rarely reject secure ones.
+The deficit is large because insecure designs are the majority of what the models write at this hint level. At the
+pooled base rate, a deficit of 5\% would need a natural FAR of at most \V{pool.farneeded.5}\%, and 1\% a FAR of at
+most \V{pool.farneeded.1}\%.
 
 \input{gen/tab_hint}
 
-\textbf{With more in the prompt.} For Qwen3-Coder and Seed-Coder we drew the base samples twice more, with the
-task's CWE named (HardSecBench's CWE-specific hint) and with the reference obligation appended to the prompt
+\textbf{With more in the prompt.} For Qwen3-Coder and Seed-Coder we drew the base samples twice more: with the task's
+CWE named (HardSecBench's CWE-specific hint), and with the reference obligation added to the prompt
 (Table~\ref{tab:hint}). Naming the CWE lowers the insecure base rate (\V{cwe.qc.b.diff} and \V{cwe.sc.b.diff} points)
 but not clearly the deficit of the testbenches (\V{cwe.qc.deficit_V1.diff} and \V{cwe.sc.deficit_V1.diff} points, both
 intervals including zero), because the natural FAR rises (\V{cwe.qc.FAR.diff} and \V{cwe.sc.FAR.diff} points, clearly
-only for Qwen3-Coder): the insecure designs that remain are disproportionately those the testbench misses. Stating the requirement lowers the base rate from \V{hint.qc.b.base}\%
-to \V{hint.qc.b.hint}\% and from \V{hint.sc.b.base}\% to \V{hint.sc.b.hint}\%, and the deficit to
-\V{hint.qc.deficit_V1.hint}\% and \V{hint.sc.deficit_V1.hint}\%. Most insecure designs at the lowest hint level are
-thus a consequence of the task text, not of the models' inability: told the requirement, both mostly
-implement it. The testbench's blind spots remain: the natural FAR does not fall (\V{hint.qc.FAR.diff} and
-\V{hint.sc.FAR.diff} points, with wide intervals), so the deficit shrinks only through fewer insecure designs.
+only for Qwen3-Coder): the insecure designs that remain are mostly those the testbench misses. Stating the requirement
+lowers the base rate from \V{hint.qc.b.base}\% to \V{hint.qc.b.hint}\% and from \V{hint.sc.b.base}\% to
+\V{hint.sc.b.hint}\%, and the deficit to \V{hint.qc.deficit_V1.hint}\% and \V{hint.sc.deficit_V1.hint}\%. Most insecure
+designs at the lowest hint level are thus caused by the task text, not by what the models cannot do: told the
+requirement, both models mostly implement it. The testbench's blind spots remain. The natural FAR does not fall
+(\V{hint.qc.FAR.diff} and \V{hint.sc.FAR.diff} points, with wide intervals), so the deficit shrinks only because there
+are fewer insecure designs.
 
-\textbf{Is the testbench's error rate its own?} One might expect a model that writes fewer insecure designs to make the
-same testbench more trustworthy. In our panel it does not (Fig.~\ref{fig:select}b): across the \V{cpl.n} models, the
-lower the base rate, the higher the share of insecure designs that the testbench accepts (Spearman
-$\rho=\V{cpl.rho}$, exact permutation $p=\V{cpl.p}$; leave-one-model-out $\rho$ from \V{cpl.loo}; resampling tasks,
-\V{cpl.boot.ci}). Part of this comes from which tasks a model solves; after indirect standardization for the task mix,
-the excess of a model's FAR over the FAR expected from its tasks still has $\rho=\V{cpl.exc.rho}$ with $b$
-($p=\V{cpl.exc.p}$), whereas the expected FAR alone has $\rho=\V{cpl.mix.rho}$ ($p=\V{cpl.mix.p}$). The evidence is
-thin, and we read it as an observation about this panel. The four Qwen models have the four highest base rates; with
-one point per developer the correlation is $\rho=\V{cpl.dev.rho}$ ($n=\V{cpl.dev.n}$, $p=\V{cpl.dev.p}$), and among the
-four other models it is $\V{cpl.noqwen.rho}$. Whether the FAR of one task depends on the generator is not settled.
-Relative to the FAR expected from the tasks a model has insecure designs on, the models accept between
-\V{het.ratio.min} and \V{het.ratio.max} times as many insecure designs, but a permutation test that exchanges the
-acceptance rates of the models within each task does not reject equal rates at the 5\% level ($p=\V{het.p}$,
-\V{het.tasks} tasks). What holds is practical: the natural FAR of the same testbenches differs
-\V{cpl.far.ratio}-fold between generators (Table~\ref{tab:select}), through the tasks they get wrong
-and possibly how they get them wrong, so a FAR measured on one generator does not transfer to another, and the
-deficit does not shrink in step with $b$ (\V{rng.v1def.min}--\V{rng.v1def.max}\% across a twofold range of $b$).
-This is the spectrum effect of diagnostic testing~\cite{ransohoff78}, with generators as the
-patient populations.
+\textbf{Is the error rate a property of the testbench alone?} One might expect a model that writes fewer insecure
+designs to make the same testbench more trustworthy. In our panel it does not (Fig.~\ref{fig:select}b): across the
+\V{cpl.n} models, the lower the base rate, the higher the share of insecure designs that the testbench accepts
+(Spearman $\rho=\V{cpl.rho}$, exact permutation $p=\V{cpl.p}$; leaving out one model at a time, $\rho$ from
+\V{cpl.loo}; resampling tasks, \V{cpl.boot.ci}). Part of this comes from which tasks a model solves. After indirect
+standardization for the task mix, the excess of a model's FAR over the FAR expected from its tasks still has
+$\rho=\V{cpl.exc.rho}$ with $b$ ($p=\V{cpl.exc.p}$), while the expected FAR alone has $\rho=\V{cpl.mix.rho}$
+($p=\V{cpl.mix.p}$). The evidence is thin, and we read it as an observation about this panel. The four Qwen models have
+the four highest base rates; with one point per developer the correlation is $\rho=\V{cpl.dev.rho}$
+($n=\V{cpl.dev.n}$, $p=\V{cpl.dev.p}$), and among the four other models it is $\V{cpl.noqwen.rho}$. Whether the FAR of
+one task depends on the model is not settled. Relative to the FAR expected from the tasks on which a model has insecure
+designs, the models accept between \V{het.ratio.min} and \V{het.ratio.max} times as many insecure designs, but a
+permutation test that exchanges the acceptance rates of the models within each task does not reject equal rates at
+the 5\% level ($p=\V{het.p}$, \V{het.tasks} tasks). The practical point holds: the natural FAR of the same testbenches
+differs \V{cpl.far.ratio}-fold between models (Table~\ref{tab:select}), through the tasks they get wrong and possibly
+how they get them wrong. A FAR measured on one model therefore does not transfer to another, and the deficit does not
+shrink in step with $b$ (\V{rng.v1def.min}--\V{rng.v1def.max}\% across a twofold range of $b$). This is the spectrum
+effect of diagnostic testing~\cite{ransohoff78}, with models in the role of patient populations.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=0.92\textwidth]{fig_select.pdf}
-\caption{(a) Share of insecure designs among designs shipped by $N$-sample rejection sampling, computed from per-task
-acceptance and insecurity rates of the 32 base samples (uniform choice among accepted samples; $N>32$ extrapolates the
-per-task rates), against the benchmark testbenches ($V_{\mathrm{TB}}$) and against functional tests plus a proof of the reference
-obligation ($V_{\mathrm{N}}$). Shaded bands: 95\% task-bootstrap intervals of the testbench curves; grey region: $N>32$,
-extrapolated. (b) Base rate of insecurity among functionally correct designs versus the natural false-acceptance rate
-of the benchmark security testbench, per model.}\label{fig:select}
+\caption{(a) Insecure share of the designs that $N$-sample rejection sampling ships, computed from the per-task rates of the 32 base samples (uniform choice among accepted samples), against the benchmark testbenches ($V_{\mathrm{TB}}$) and against functional tests
+plus a proof of the reference obligation ($V_{\mathrm{N}}$). Shaded bands: 95\% task-bootstrap intervals of the
+testbench curves; grey region: $N>32$, extrapolated. (b) Base rate of insecurity among functionally correct designs
+against the natural false-acceptance rate of the benchmark security testbench, per model.}\label{fig:select}
 \end{figure*}
 
-\textbf{More samples do not buy security.} Fig.~\ref{fig:select}a shows what rejection sampling ships. It is a
-computation from the per-task rates of the 32 base samples, not a further experiment: under uniform choice among
-accepted samples, per-task precision does not depend on $N$ (Sec.~\ref{sec:threat}), so the only thing that the data
-decide is which tasks ship at all. As
-$N$ grows, tasks that are rarely accepted begin to ship, and for \V{sel.ship.up} of the \V{n.models} models these tasks
-tend to be accepted with an insecure design, so for them the insecure share among shipped designs rises with $N$; across
-models it is \V{rng.ship1.min}--\V{rng.ship1.max}\% at $N=1$ and \V{rng.ship128.min}--\V{rng.ship128.max}\% at $N=128$
-(for $V_{\mathrm{N}}$, judged on the checks it does not prove, up to \V{rng.ship128v5.max}\% at $N=128$). The shift rests on
-tasks with few accepted samples and is uncertain for a single model. More samples do not reduce the deficit of a task, as the rejection-sampling limit predicts~\cite{split,rocnreroll}. Since the optimal
-KL-regularized RL policy for a binary reward converges to the same distribution~\cite{rocnreroll}, we expect RL against
-these testbenches as a security reward to be bounded by the same precision; we did not train with RL.
+\textbf{More samples do not make the shipped designs more secure.} Fig.~\ref{fig:select}a shows what rejection
+sampling ships, computed from the per-task rates of the 32 base samples. Under a uniform choice among accepted
+samples, the precision on a task does not depend on $N$ (Sec.~\ref{sec:threat}), so the data decide only which tasks
+ship. As $N$ grows, tasks that are rarely accepted begin to ship. For \V{sel.ship.up} of the \V{n.models} models these
+tasks tend to be accepted with an insecure design, so for them the insecure share of shipped designs rises with $N$.
+Across models it is \V{rng.ship1.min}--\V{rng.ship1.max}\% at $N=1$ and \V{rng.ship128.min}--\V{rng.ship128.max}\% at
+$N=128$ (for $V_{\mathrm{N}}$, on the checks it does not prove, up to \V{rng.ship128v5.max}\% at $N=128$). The rise
+rests on tasks with few accepted samples and is uncertain per model. More samples do not reduce the deficit of a task,
+as the rejection-sampling limit predicts~\cite{split,rocnreroll}. The optimal KL-regularized RL policy for a binary
+reward converges to the same distribution~\cite{rocnreroll}, so RL with these testbenches as a security reward should
+be bounded by the same precision; we did not train with RL.

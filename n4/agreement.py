@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT))
 B = 2000
 # checks that our oracle gained after the first reviewer ruled on the second set's disagreements (secpipe/revise3.py,
 # later correction LOCK-ENTRY; review/second_set_answers.xlsx, point A), and the check that the authors added by the
-# reviewer's line after the second set was completed for all tasks (later correction WIPE-BUSY, CWE-226/2)
+# reviewer's line after the second set was completed for all tasks (later correction WIPE-BUSY, CWE-226/2; the first
+# reviewer confirmed it, review/second_set_answers_2026-12-18.xlsx, row Q1)
 GAINED = {("HardSecBench/cwe-1231/91b6183f-e69b-4469-95a8-d16b91a09269", "lock_request_takes_effect"),
           ("SecRTL-Gen/CWE-226/2", "key_removed_by_wipe")}
 

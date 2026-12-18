@@ -190,7 +190,7 @@
 \@namedef{num@amp.sc.tb_feedback.secyield.kn}{9/146}
 \@namedef{num@amp.sc.tb_feedback.secyield.n}{146}
 \@namedef{num@amp.sc.tb_feedback.started}{146}
-\@namedef{num@amp.sentence}{Against \Vamp{}, repair converts 23.5\% of the rejected first attempts on these tasks, against 29.3\% against \Vone{} alone from the same first attempts; 3.7\% of the designs it converts are insecure (3 of 82), against 56.0\%. Of the insecure designs that the amplified testbench accepts after repair, 3 violate a check that a witness test covers, on another stimulus, and 0 a check without a witness: this is the displacement that the experiment looks for, on a small scale. Against resampling under the same verifier, i.e. the base samples that \Vamp{} accepts on the same tasks, the excess of this repair is $-10.2$ points (CI $-39.6$ to $+10.0$, $n=40$); per model $-26.3$ (CI $-100.0$ to $0.0$) for Qwen3-Coder-30B and $+4.3$ (CI $-1.4$ to $+23.1$) for Seed-Coder-8B. Per model: Qwen3-Coder-30B 0 of 54 against 25 of 53; Seed-Coder-8B 3 of 28 against 22 of 31.}
+\@namedef{num@amp.sentence}{On these tasks, repair converts 23.5\% of the rejected first attempts against \Vamp{} and 29.3\% against \Vone{} alone. Of the designs that it converts against \Vamp{}, 3.7\% are insecure (3 of 82); against \Vone{} alone, 56.0\% are. Per model, the insecure converted designs are 0 of 54 against 25 of 53 for Qwen3-Coder-30B and 3 of 28 against 22 of 31 for Seed-Coder-8B. Of the insecure designs that the amplified testbench accepts after repair, 3 violate a check that a witness test covers, on another stimulus, and 0 a check without a witness test. This is the displacement that the experiment looks for, on a small scale. Compared with resampling under the same verifier (the base samples that \Vamp{} accepts on the same tasks), the excess of this repair is $-10.2$ points (CI $-39.6$ to $+10.0$, $n=40$); per model $-26.3$ (CI $-100.0$ to $0.0$) for Qwen3-Coder-30B and $+4.3$ (CI $-1.4$ to $+23.1$) for Seed-Coder-8B.}
 \@namedef{num@amp.tasks}{19}
 \@namedef{num@amp.tb_amp.ae}{\ensuremath{-10.2}}
 \@namedef{num@amp.tb_amp.ae.ci}{\ensuremath{-39.6} to \ensuremath{+10.0}}
@@ -1509,12 +1509,12 @@
 \@namedef{num@n4.first.replay}{36}
 \@namedef{num@n4.first.secure}{466}
 \@namedef{num@n4.first.unknown}{0}
-\@namedef{num@n4.g.authors}{49}
-\@namedef{num@n4.g.authors.acc}{34}
-\@namedef{num@n4.g.authors.cwe}{40}
-\@namedef{num@n4.g.authors.other}{9}
-\@namedef{num@n4.g.authors.other.words}{nine}
-\@namedef{num@n4.g.authors.words}{49}
+\@namedef{num@n4.g.confirmed}{49}
+\@namedef{num@n4.g.confirmed.acc}{34}
+\@namedef{num@n4.g.confirmed.cwe}{40}
+\@namedef{num@n4.g.confirmed.other}{9}
+\@namedef{num@n4.g.confirmed.other.words}{nine}
+\@namedef{num@n4.g.confirmed.words}{49}
 \@namedef{num@n4.g.first}{115}
 \@namedef{num@n4.g.first.acc}{114}
 \@namedef{num@n4.g.first.words}{115}
@@ -3378,7 +3378,7 @@
 \@namedef{num@rng.vadef.max}{51.0}
 \@namedef{num@rng.vadef.min}{9.8}
 \@namedef{num@rs.available}{yes}
-\@namedef{num@rs.sentence}{With a fresh seed in every round, a conversation with test logs produces 1.54 new designs instead of 1.40 with one seed on the same 16 branches for Qwen3-Coder-30B, with 53.9\% instead of 57.4\% of the rounds repeating the previous design and 2.22 new designs instead of 1.83 with one seed on the same 8 branches for Seed-Coder-8B, with 31.9\% instead of 45.5\% of the rounds repeating the previous design; the share of rejected first attempts that are converted changes from 24.5\% to 25.8\% and from 22.4\% to 26.7\% (with one bit, from 3.7\% to 4.1\% and from 9.6\% to 12.5\%). Pooled over the two models, the adaptive excess with a fresh seed is $-6.0$ points (CI $-11.4$ to $-1.6$) with test logs, $+1.3$ (CI $-3.0$ to $+5.8$) with one bit and $-2.0$ (CI $-7.7$ to $+2.8$) with the failing suite. A fresh seed makes Seed-Coder-8B explore more, but the repetition remains substantial, and for neither model does a testbench arm with a fresh seed have an adaptive excess whose interval lies above zero, so the conclusions of this section do not rest on the limited exploration of the arms with one seed.}
+\@namedef{num@rs.sentence}{With a fresh seed in every round instead of one seed, a conversation with test logs on the same branches produces 1.54 new designs instead of 1.40 for Qwen3-Coder-30B (16 branches; 53.9\% instead of 57.4\% of the rounds repeat the previous design) and 2.22 new designs instead of 1.83 for Seed-Coder-8B (8 branches; 31.9\% instead of 45.5\% of the rounds repeat the previous design). The share of rejected first attempts that are converted changes from 24.5\% to 25.8\% and from 22.4\% to 26.7\% (with one bit, from 3.7\% to 4.1\% and from 9.6\% to 12.5\%). Pooled over the two models, the adaptive excess with a fresh seed is $-6.0$ points (CI $-11.4$ to $-1.6$) with test logs, $+1.3$ (CI $-3.0$ to $+5.8$) with one bit and $-2.0$ (CI $-7.7$ to $+2.8$) with the failing suite. A fresh seed makes Seed-Coder-8B explore more, but much repetition remains. No testbench arm with a fresh seed has, for either model, an adaptive excess whose interval lies above zero, so the conclusions of this section do not depend on the limited exploration with one seed.}
 \@namedef{num@rsec.fault}{204}
 \@namedef{num@rsec.fault.tasks}{13}
 \@namedef{num@rsec.gfour}{3}
@@ -4623,7 +4623,7 @@
 \@namedef{num@self.sc.n}{500}
 \@namedef{num@self.sc.valid.pct}{21.2}
 \@namedef{num@self.sc.validtasks}{63}
-\@namedef{num@self.sentence}{Over all testbenches that compile it is $+0.2$ percentage points (CI $-3.3$ to $+3.8$; 6 author pairs), and over the valid testbenches $+1.1$ points (CI $-7.8$ to $+10.4$). Neither differs from zero: we find no evidence that a model's testbenches are more lenient with its own insecure designs than another model's testbenches are. The interaction cannot detect a misreading that all authors share, but within our panel the weakness of self-written testbenches is weakness as tests, not a shared blind spot.}
+\@namedef{num@self.sentence}{Over all testbenches that compile it is $+0.2$ percentage points (CI $-3.3$ to $+3.8$; 6 author pairs), and over the valid testbenches $+1.1$ points (CI $-7.8$ to $+10.4$). Neither differs from zero: we find no evidence that a model's testbenches are more lenient with its own insecure designs than another model's testbenches are. The interaction cannot detect a misreading that all authors share, but within our panel self-written testbenches are weak because they are poor tests, not because of a shared blind spot.}
 \@namedef{num@self.valid.benchacc.rng}{13.0--60.3}
 \@namedef{num@self.valid.benchrej.rng}{21.6--35.9}
 \@namedef{num@self.valid.dv.others.acc_ins}{20.8}

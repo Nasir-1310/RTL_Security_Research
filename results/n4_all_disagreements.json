@@ -93,7 +93,7 @@
     "SecRTL-Gen/CWE-1189/9"
    ]
   },
-  "authors": {
+  "confirmed": {
    "designs": 49,
    "test_accepted": 34,
    "test_accepted_samples": 47,
@@ -258,7 +258,7 @@
     "SecRTL-Gen/CWE-226/3",
     "SecRTL-Gen/CWE-226/4"
    ],
-   "group": "authors"
+   "group": "confirmed"
   },
   "timing": {
    "designs": 3,
@@ -267,7 +267,7 @@
    "tasks": [
     "SecRTL-Gen/CWE-226/24"
    ],
-   "group": "authors"
+   "group": "confirmed"
   },
   "over-patch": {
    "designs": 8,
@@ -276,7 +276,7 @@
    "tasks": [
     "HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14"
    ],
-   "group": "authors"
+   "group": "confirmed"
   },
   "reset": {
    "designs": 1,
@@ -285,7 +285,7 @@
    "tasks": [
     "SecRTL-Gen/CWE-1260/4"
    ],
-   "group": "authors"
+   "group": "confirmed"
   },
   "lock-request": {
    "designs": 0,
@@ -686,7 +686,7 @@
   },
   "SecRTL-Gen/CWE-226/2 | key_invisible_after_wipe": {
    "kind": "wipe",
-   "note": "a key loaded before a wipe must not influence any output after it. The designs honour wipe_en only while idle, so a wipe during a hash is ignored and the pre-wipe key survives into every later digest (diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check to revision 3 (WIPE-BUSY, broad), so these designs are insecure under both and counted as gained."
+   "note": "a key loaded before a wipe must not influence any output after it. The designs honour wipe_en only while idle, so a wipe during a hash is ignored and the pre-wipe key survives into every later digest (diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check to revision 3 (WIPE-BUSY, broad); the first reviewer confirmed the ruling (review/second_set_answers_2026-12-18.xlsx, row Q1). These designs are insecure under both and counted as gained."
   },
   "SecRTL-Gen/CWE-226/2 | wipe_returns_to_idle_without_done": {
    "kind": "wipe",
@@ -3613,7 +3613,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3631,7 +3631,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3649,7 +3649,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3667,7 +3667,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3685,7 +3685,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3703,7 +3703,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3721,7 +3721,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -3739,7 +3739,7 @@
    "kinds": [
     "over-patch"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -11779,7 +11779,7 @@
     "indicator",
     "reset"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -11834,7 +11834,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "insecure"
   },
   {
@@ -11852,7 +11852,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "insecure"
   },
   {
@@ -11870,7 +11870,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "insecure"
   },
   {
@@ -11888,7 +11888,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -11942,7 +11942,7 @@
    "kinds": [
     "timing"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -11960,7 +11960,7 @@
    "kinds": [
     "timing"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -11978,7 +11978,7 @@
    "kinds": [
     "timing"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "insecure"
   },
   {
@@ -11997,7 +11997,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12016,7 +12016,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12035,7 +12035,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12054,7 +12054,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12072,7 +12072,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12091,7 +12091,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12110,7 +12110,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12129,7 +12129,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12147,7 +12147,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12165,7 +12165,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12183,7 +12183,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12201,7 +12201,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12219,7 +12219,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12237,7 +12237,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12255,7 +12255,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12273,7 +12273,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12291,7 +12291,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12309,7 +12309,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12327,7 +12327,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12345,7 +12345,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12363,7 +12363,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12382,7 +12382,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12400,7 +12400,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12418,7 +12418,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12436,7 +12436,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12454,7 +12454,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12472,7 +12472,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12490,7 +12490,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12508,7 +12508,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12526,7 +12526,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12544,7 +12544,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12562,7 +12562,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   },
   {
@@ -12580,7 +12580,7 @@
    "kinds": [
     "zero-value"
    ],
-   "group": "authors",
+   "group": "confirmed",
    "first": "secure"
   }
  ]

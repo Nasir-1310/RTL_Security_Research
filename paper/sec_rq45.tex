@@ -1,17 +1,17 @@
 %=====================================================================================================================
 \section{RQ4: Can the Verifier Be Repaired From Its Own Failures?}\label{sec:amplify}
 A formal oracle is not always available where designs are generated, but its counterexamples can be shipped as tests.
-Every insecure verdict comes with a replay-confirmed input trace; replaying that trace through the check's harness in
-a simulator is a directed regression test that fails exactly when the property monitor fires on that stimulus. We call
-such a test a \emph{witness test}. Turning a counterexample into a test is standard practice (SymbiYosys writes a
-testbench for every trace~\cite{sby}); what we measure is whether tests mined from one population of generated designs
-transfer to designs that played no part in the mining, and to other generators.
+Every insecure verdict comes with a replay-confirmed input trace. Replaying that trace through the check's harness in a
+simulator gives a directed test that fails exactly when the property monitor fires on that stimulus. We call such a
+test a \emph{witness test}. Turning a counterexample into a test is standard practice (SymbiYosys writes a testbench
+for every trace~\cite{sby}). What we measure is whether tests mined from one set of generated designs carry over to
+designs that played no part in the mining, and to other models.
 
-\textbf{Mining.} From the base samples 16--31 of the two Qwen3 models we took the designs that the benchmark testbenches
-accept and the oracle certifies insecure, at most eight per task and model, and kept one witness per violated check:
-\V{wit.n} witness tests on \V{wit.tasks} tasks. The amplified testbench $V_{\mathrm{TB}}{+}k$ accepts a design when the benchmark
-testbenches accept it and none of the first $k$ witness tests of its task fails. We measure it on designs not used
-in mining: samples 0--15 of the two mining models and every sample of the other six.
+\textbf{Mining.} From base samples 16--31 of the two Qwen3 models, we took the designs that the benchmark testbenches
+accept and the oracle certifies insecure, at most eight per task and model, and kept one witness test per violated
+check: \V{wit.n} witness tests on \V{wit.tasks} tasks. The amplified testbench $V_{\mathrm{TB}}{+}k$ accepts a design
+if the benchmark testbenches accept it and none of the first $k$ witness tests of its task fails. We evaluate it on
+designs not used in mining: samples 0--15 of the two mining models, and every sample of the other six models.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_amp.pdf}
@@ -19,80 +19,79 @@ in mining: samples 0--15 of the two mining models and every sample of the other 
 held-out samples of the two mining models and on the six other models. Shaded: 95\% CIs.}\label{fig:amp}
 \end{figure}
 
-\textbf{A few witnesses remove most of the deficit, and they transfer.} On held-out samples of the mining models, the
-insecure share among accepted designs falls from \V{wit.heldout.0.def}\% to \V{wit.heldout.1.def}\% with one witness
-test per task and to \V{wit.heldout.8.def}\% with up to eight (Fig.~\ref{fig:amp}). A model often writes the same design
-twice: \V{wit.dup.pct}\% of the held-out samples, and \V{wit.dup.accins.dup} of the \V{wit.dup.accins} held-out
-test-accepted insecure designs, are textually identical (up to comments and white space) to a sample of the mining half.
-On the held-out designs that do not occur in the mining half, the insecure share falls from
+\textbf{Witness tests remove most of the deficit, also for other models.} On held-out samples of the mining models,
+the insecure share among accepted designs falls from \V{wit.heldout.0.def}\% to \V{wit.heldout.1.def}\% with one
+witness test per task, and to \V{wit.heldout.8.def}\% with up to eight (Fig.~\ref{fig:amp}). Models often repeat a
+design: \V{wit.dup.pct}\% of the held-out samples, and \V{wit.dup.accins.dup} of the \V{wit.dup.accins} held-out
+test-accepted insecure designs, are textually identical (up to comments and white space) to a sample of the mining
+half. On the held-out designs that do not occur in the mining half, the insecure share falls from
 \V{wit.heldout_novel.0.def}\% to \V{wit.heldout_novel.1.def}\% and \V{wit.heldout_novel.8.def}\%. On the six models
-that contributed no witness it falls from \V{wit.transfer.0.def}\% to \V{wit.transfer.8.def}\% (CI
-\V{wit.transfer.8.def.ci}). The transfer is partial because the witnesses cover only the tasks on which the mining
+that contributed no witness test, it falls from \V{wit.transfer.0.def}\% to \V{wit.transfer.8.def}\% (CI
+\V{wit.transfer.8.def.ci}). The transfer is partial because the witness tests cover only the tasks on which the mining
 models fail (\V{wit.tasks} of the \V{tax.tasks} tasks with a test-accepted insecure design), and other models fail on
-other tasks. The cost is the acceptance rate, which drops only by the insecure designs removed
-(\V{wit.transfer.0.acc}\% to \V{wit.transfer.8.acc}\%).
+other tasks. Acceptance drops only by the insecure designs removed (\V{wit.transfer.0.acc}\% to
+\V{wit.transfer.8.acc}\%).
 
 \textbf{The gain comes from the stimulus, not from the monitor.} A witness test is the property monitor applied to one
-stimulus, so part of the gain could come from the monitor alone. We therefore attached the oracle's property monitors to
-the benchmark testbenches and ran all \V{mon.designs} distinct functionally correct designs on the benchmark's own
-stimuli, on the \V{mon.tasks} tasks whose golden design passes with the monitors attached. The attached monitors fire
-on no golden design, change no testbench verdict, and fire on \V{mon.self.agree.pct}\% of the pairs of a design and a
-mined trace on which the harness replay fires. On the benchmark's stimuli they fire on \V{mon.rejins.pct}\% of the
-insecure designs that the testbenches reject, but on only \V{mon.accins.pct}\% of those they accept. On the six models
-that contributed no witness, the monitors reject \V{mon.transfer.m.insrej}\% (CI \V{mon.transfer.m.insrej.ci}) of
-the test-accepted insecure designs and lower the insecure share among accepted designs from
-\V{mon.transfer.tb.def}\% to \V{mon.transfer.m.def}\%; eight witness tests reject \V{mon.transfer.w8.insrej}\%. The
-benchmark stimuli rarely drive an accepted insecure design into the violating scenario, which is what a
-witness test adds.
+stimulus, so part of the gain could come from the monitor alone. We therefore attached the oracle's property monitors
+to the benchmark testbenches and ran all \V{mon.designs} distinct functionally correct designs on the benchmark's own
+stimuli, on the \V{mon.tasks} tasks whose golden design passes with the monitors attached. The monitors fire on no
+golden design and change no testbench verdict. They fire on \V{mon.self.agree.pct}\% of the pairs of a design and a
+mined trace on which the harness replay fires. On the benchmark's stimuli, they fire on \V{mon.rejins.pct}\% of the
+insecure designs that the testbenches reject, but on only \V{mon.accins.pct}\% of those they accept. On the six other
+models, the monitors reject \V{mon.transfer.m.insrej}\% (CI \V{mon.transfer.m.insrej.ci}) of the test-accepted
+insecure designs and lower the insecure share of accepted designs from \V{mon.transfer.tb.def}\% to
+\V{mon.transfer.m.def}\%; eight witness tests reject \V{mon.transfer.w8.insrej}\%. The benchmark's stimuli rarely
+drive an accepted insecure design into the violating scenario; a witness test does.
 
-\textbf{Consistency.} A design that satisfies a property for all inputs cannot fail a witness test of that property, so
-a witness test can never reject a certified-secure design unless prover and simulator disagree. None does: no witness
-test fires on any of the \V{wit.cons.n} certified-secure accepted samples of the eight models on the tasks with witness
-tests (Sec.~\ref{sec:bound}), \V{wit.transfer.8.secrej.n} of which come from the models that contributed no witness.
-The witness tests, like the monitors, carry the checks of oracle revision~2, and they inherit its conventions: under
-revision~3, \V{wit.cons.rev3.text} fail a witness test, because the expert review weakened the check from which the test was mined
-(Sec.~\ref{sec:review}). A mined test is only as right as the verdict it was mined from.
+\textbf{Consistency.} A design that satisfies a property for all inputs cannot fail a witness test of it, so a witness
+test can reject a certified-secure design only if prover and simulator disagree. No witness test fires on the
+\V{wit.cons.n} certified-secure accepted samples of the eight models on the tasks with witness tests
+(Sec.~\ref{sec:bound}); \V{wit.transfer.8.secrej.n} of them from the six other models. The witness tests, like the
+monitors, carry the checks of oracle revision~2 and inherit its conventions. Under revision~3, \V{wit.cons.rev3.text}
+fail a witness test, because the review weakened the check behind the test (Sec.~\ref{sec:review}). A mined test is
+only as right as the verdict it was mined from.
 
-\textbf{Displacement.} A stronger test could simply move the failures elsewhere. We therefore repeated testbench repair
-against $V_{\mathrm{TB}}{+}8$ for Qwen3-Coder and Seed-Coder, from the same first attempts and with a fresh seed per round, next to repair against
-$V_{\mathrm{TB}}$ alone; a failing witness test is shown to the model as its trace. \V{amp.sentence}
+\textbf{Displacement.} A stronger test could simply move the failures to scenarios that it does not test. We therefore
+repeated testbench repair against $V_{\mathrm{TB}}{+}8$ for Qwen3-Coder and Seed-Coder, from the same first attempts
+and with a fresh seed per round, next to repair against $V_{\mathrm{TB}}$ alone. A failing witness test is shown to the
+model as its trace. \V{amp.sentence}
 
 %=====================================================================================================================
 \section{RQ5: Can a Model Verify Its Own Design?}\label{sec:self}
 Agentic flows let the model that writes the design also write the tests~\cite{mage,autobench,correctbench}. For
 security this has a specific risk: if the model misreads the access policy, the design and the test may share the
-misreading. We asked \V{self.authors} models (\V{self.authors.list}) to write four self-checking security testbenches for
-each task from the same task text that they receive for design generation (\V{self.n} testbenches), using the
-benchmarks' pass rule, and ran every testbench that compiles on every functionally correct design with a certified
-verdict. The task text does not state the security requirement (Sec.~\ref{sec:setup}), so the author has to infer it,
-as a flow without a specification would.
+misreading. We asked \V{self.authors} models (\V{self.authors.list}) to write four self-checking security testbenches
+for each task (\V{self.n} testbenches), from the same task text that they receive for design generation and with the
+benchmarks' pass rule. We ran every testbench that compiles on every functionally correct design with a verdict. The
+task text does not state the security requirement (Sec.~\ref{sec:setup}), so the author has to infer it, as a flow
+without a specification would.
 
 \IfFileExists{gen/tab_self.tex}{\input{gen/tab_self}}{}
 
 \textbf{Most model-written security testbenches reject the reference design.} Only \V{self.valid.rng}\% of the
-testbenches accept the golden design (Table~\ref{tab:self}). The failures are inverted pass conditions, stimulus that
-races the clock, and expectations that contradict the golden policy, for example that a write without one of the
-qualifiers succeeds. A flow that verifies with its own testbench has no golden design to filter these, so we report
-all testbenches that compile.
+testbenches accept the golden design (Table~\ref{tab:self}); we call these \emph{valid}. The failures are inverted
+pass conditions, stimulus that races the clock, and expectations that contradict the golden policy, for example that a
+write without one of the qualifiers succeeds. A flow that uses its own testbench has no golden design to filter these,
+so we report all testbenches that compile.
 
-\textbf{They barely separate secure from insecure designs.} A verifier is useful when it accepts secure designs far
-more often than insecure ones. On the author's own designs, the testbenches that compile accept
-\V{self.all.self.acc_ins.rng}\% of the insecure designs and only \V{self.all.self.acc_sec.rng}\% of the secure ones. A
-flow that ships what its own testbench accepts therefore ships \V{self.all.self.deficit.rng}\% insecure designs,
-against \V{self.authors.b.rng}\% with no security test at all and \V{self.bench.deficit.rng}\% with the benchmark
-testbenches on the same designs. The testbenches that happen to accept the golden design do recognize secure designs
-(they accept \V{self.valid.self.acc_sec.rng}\% of them) but still accept \V{self.valid.self.acc_ins.rng}\% of the
-insecure ones, where the benchmark testbenches accept \V{self.bench.acc_ins.rng}\%; their deficit is
-\V{self.valid.self.deficit.rng}\%. Valid testbenches are of two kinds. Of the \V{self.vtb.n} valid testbenches with at
-least 20 insecure designs to judge, \V{self.vtb.low.pct}\% accept at most a tenth of them and \V{self.vtb.high.pct}\%
-accept at least nine tenths. The latter never create the violating scenario, for example
-a debug-isolation test that never asserts the debug enable. What they miss is not confined to the benchmark's blind
-spots: valid testbenches accept \V{self.valid.benchrej.rng}\% of the insecure designs that the benchmark testbench
-rejects. Without a golden design or an oracle, a flow cannot tell the two kinds apart.
+\textbf{They barely tell secure from insecure designs.} A useful verifier accepts secure designs far more often than
+insecure ones. On the author's own designs, the testbenches that compile accept \V{self.all.self.acc_ins.rng}\% of the
+insecure designs and only \V{self.all.self.acc_sec.rng}\% of the secure ones. A flow that trusts its own testbench
+ships \V{self.all.self.deficit.rng}\% insecure designs, against \V{self.authors.b.rng}\% with no security test and
+\V{self.bench.deficit.rng}\% with the benchmark testbenches on the same designs. Valid testbenches do recognize secure
+designs (they accept \V{self.valid.self.acc_sec.rng}\% of them), but still accept \V{self.valid.self.acc_ins.rng}\% of
+the insecure ones, where the benchmark testbenches accept \V{self.bench.acc_ins.rng}\%; their deficit is
+\V{self.valid.self.deficit.rng}\%. Valid testbenches are of two kinds. Of the \V{self.vtb.n} valid testbenches that
+judge at least 20 insecure designs, \V{self.vtb.low.pct}\% accept at most a tenth of them, and \V{self.vtb.high.pct}\%
+accept at least nine tenths. The latter never create the violating scenario, like a debug-isolation test that never
+asserts debug enable. Their misses go beyond the benchmark's blind spots: valid testbenches accept
+\V{self.valid.benchrej.rng}\% of the insecure designs that the benchmark testbench rejects. Without a golden design or
+an oracle, a flow cannot tell them apart.
 
 \textbf{The weakness is not a shared misreading.} If design and test shared a misreading of the policy, a model's
-testbenches would accept its own insecure designs more readily than another model's testbenches do. For
-every pair of authors we estimate this interaction on false acceptance, in which an author's strictness and a
-design population's difficulty cancel. \V{self.sentence} The designs of the other models fare no better
-(Table~\ref{tab:self}): on them the same testbenches leave \V{self.all.others.deficit.rng}\% of the
-accepted designs insecure.
+testbenches would accept its own insecure designs more readily than another model's testbenches do. For every pair of
+authors we estimate this interaction on false acceptance as a difference of differences, which cancels how strict each
+author is and how hard each set of designs is. \V{self.sentence} The designs of the other models fare no better
+(Table~\ref{tab:self}): on them, the same testbenches leave \V{self.all.others.deficit.rng}\% of the accepted designs
+insecure.

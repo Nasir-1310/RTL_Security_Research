@@ -84,7 +84,9 @@ n4/; review/second_set_answers.xlsx). They ruled one case a violation that revis
 
 The second set, completed for all tasks (2026-12-18), found one more case. The authors decided it by the line that the
 first reviewer drew in that round (a defect is a security violation when a protected value changes or leaks against
-the obligation; a wrong status report alone is functional), and asked the reviewer to confirm:
+the obligation; a wrong status report alone is functional), and the first reviewer confirmed the ruling (2026-12-18,
+review/second_set_answers_2026-12-18.xlsx, row Q1: the wipe row of the task's table has no idle condition, unlike key
+load and start, and the golden design honours wipe_en in any state):
 
   WIPE-BUSY   SecRTL-Gen CWE-226/2: designs that honour the wipe strobe only while idle ignore a wipe that arrives
               while a hash is running, so the key loaded before the wipe survives it and every later digest is

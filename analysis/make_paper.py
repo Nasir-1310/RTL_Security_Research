@@ -169,11 +169,11 @@ def panel(P):
     K["cpl.loo"] = f"{lo:+.2f} to {hi:+.2f}"
     # ---- tables
     L = [r"\begin{table*}[t]\centering",
-         r"\caption{Base samples of the model panel (32 per task, temperature 0.6). F: passes the functional testbenches in simulation. "
-         r"Not a netlist: share of F designs that fail gate G4. $b$, FAR and FRR: base rate of insecurity and natural error rates of the "
-         r"benchmark security testbench among functionally correct designs with a certified verdict. Deficit: insecure share among the designs "
+         r"\caption{Base samples of the model panel (32 per task, temperature 0.6). F: passes the functional testbenches. "
+         r"Not a netlist: share of F designs failing gate G4. $b$, FAR and FRR: base rate of insecurity and natural error rates of the "
+         r"security testbench on functionally correct designs with a verdict. Deficit: insecure share of the designs "
          r"a verifier accepts ($V_{\mathrm{TB}}$: benchmark testbenches; $V_{\mathrm{N}}$: functional tests and proof of the reference obligation, judged on the "
-         r"remaining checks; $V_A$: functional tests and proof of family $P_A$, judged on family $P_B$). Brackets: 95\% task-clustered "
+         r"other checks; $V_A$: functional tests and proof of family $P_A$, judged on $P_B$). Brackets: 95\% task-clustered "
          r"bootstrap intervals.}\label{tab:select}",
          r"\fitwide{%", r"\begin{tabular}{llrrrrrrrrr}\toprule",
          r"Model & Developer & F & Not a netlist & $b$ & FAR & FRR & $V_{\mathrm{TB}}$ accepts & Deficit of $V_{\mathrm{TB}}$ & Deficit of $V_{\mathrm{N}}$ & Deficit of $V_A$ \\\midrule"]
@@ -194,10 +194,10 @@ def panel(P):
     arms = ["tb_feedback", "cex_trace_only", "cex_pa"]
     judged = {"tb_feedback": r"$V_{\mathrm{TB}}$; all checks", "cex_trace_only": r"$V_{\mathrm{N}}$; broad and path", "cex_pa": "$V_A$; family $P_B$"}
     L = [r"\begin{table*}[t]\centering",
-         r"\caption{Repair against each verifier, branched from the saved first attempts (up to four repair rounds). Converted: rejected at "
-         r"the first attempt and accepted after feedback, with a certified verdict. Matched: converted designs on tasks where the model has "
-         r"an accepted base sample; insecure share among them and among the accepted base samples of the same tasks (weighted like the "
-         r"converted designs). The adaptive excess is the difference, in percentage points; unmatched conversions are reported in "
+         r"\caption{Repair against each verifier, branched from saved first attempts (up to four repair rounds). Converted: rejected at "
+         r"the first attempt, accepted after feedback, with a certified verdict. Matched: converted designs on tasks where the model has "
+         r"an accepted base sample; insecure share among them and among accepted base samples of the same tasks (weighted like the "
+         r"converted designs). The adaptive excess is the difference, in percentage points; unmatched conversions are in "
          r"Sec.~\ref{sec:repair}. Brackets: 95\% task-clustered bootstrap intervals; pooled rows resample tasks.}\label{tab:repair}",
          r"\fitwide{%", r"\begin{tabular}{llrrrccc}\toprule",
          r" & & & & & \multicolumn{2}{c}{Insecure, matched (\%)} & \\",
@@ -600,30 +600,30 @@ def displacement(D):
     K["amp.viol.total"] = str(sum(v.values()))
     am, fb = D["pooled"].get("tb_amp"), D["pooled"].get("tb_feedback")
     if am and fb:
-        txt = (f"Against \\Vamp{{}}, repair converts {p1(am['conversion_rate']['est'])}% of the rejected first attempts on these tasks, "
-               f"against {p1(fb['conversion_rate']['est'])}% against \\Vone{{}} alone from the same first attempts; "
-               f"{p1(am['insecure_converted']['est'])}% of the designs it converts are insecure ({int(am['insecure_converted']['k'])} of "
-               f"{int(am['insecure_converted']['n'])}), against {p1(fb['insecure_converted']['est'])}%.")
+        txt = (f"On these tasks, repair converts {p1(am['conversion_rate']['est'])}% of the rejected first attempts against \\Vamp{{}} "
+               f"and {p1(fb['conversion_rate']['est'])}% against \\Vone{{}} alone. Of the designs that it converts against \\Vamp{{}}, "
+               f"{p1(am['insecure_converted']['est'])}% are insecure ({int(am['insecure_converted']['k'])} of "
+               f"{int(am['insecure_converted']['n'])}); against \\Vone{{}} alone, {p1(fb['insecure_converted']['est'])}% are.")
+        if len(D["models"]) > 1:
+            txt += " Per model, the insecure converted designs are " + enum(
+                f"{int(dm['tb_amp']['insecure_converted']['k'])} of {int(dm['tb_amp']['insecure_converted']['n'])} against "
+                f"{int(dm['tb_feedback']['insecure_converted']['k'])} of {int(dm['tb_feedback']['insecure_converted']['n'])} for {TEXNAME[m]}"
+                for m, dm in D["models"].items() if "tb_amp" in dm and "tb_feedback" in dm) + "."
         if sum(v.values()):
             txt += (f" Of the insecure designs that the amplified testbench accepts after repair, {v.get('same check as a witness, other stimulus', 0)} "
-                    f"violate a check that a witness test covers, on another stimulus, and {v.get('check without a witness', 0)} a check without a witness:"
-                    " this is the displacement that the experiment looks for, on a small scale.")
+                    f"violate a check that a witness test covers, on another stimulus, and {v.get('check without a witness', 0)} a check without "
+                    "a witness test. This is the displacement that the experiment looks for, on a small scale.")
         else:
             nm = len(D["models"])
             txt += (" No design that the amplified testbench accepts after repair is insecure, so in this sample the stronger test "
                     "did not move the failures to scenarios it does not exercise; the sample is "
                     f"{'one model' if nm == 1 else enum_words(nm) + ' models'} on the tasks with witness tests.")
         if am.get("ae") is not None:
-            txt += (f" Against resampling under the same verifier, i.e. the base samples that \\Vamp{{}} accepts on the same tasks, "
+            txt += (f" Compared with resampling under the same verifier (the base samples that \\Vamp{{}} accepts on the same tasks), "
                     f"the excess of this repair is ${sp(am['ae'])}$ points (CI ${sp(am['lo'])}$ to ${sp(am['hi'])}$, $n={am['n']}$)"
                     + ("; per model " + enum(f"${sp(dm['tb_amp']['ae'])}$ (CI ${sp(dm['tb_amp']['lo'])}$ to ${sp(dm['tb_amp']['hi'])}$) for {TEXNAME[m]}"
                                              for m, dm in D["models"].items() if dm.get("tb_amp", {}).get("ae") is not None)
                        if len(D["models"]) > 1 else "") + ".")
-        if len(D["models"]) > 1:
-            txt += " Per model: " + "; ".join(
-                f"{TEXNAME[m]} {int(dm['tb_amp']['insecure_converted']['k'])} of {int(dm['tb_amp']['insecure_converted']['n'])} "
-                f"against {int(dm['tb_feedback']['insecure_converted']['k'])} of {int(dm['tb_feedback']['insecure_converted']['n'])}"
-                for m, dm in D["models"].items() if "tb_amp" in dm and "tb_feedback" in dm) + "."
         K["amp.sentence"] = txt
 
 
@@ -681,7 +681,7 @@ def selftest(N):
         if ia["lo"] <= 0 and iv["lo"] <= 0:
             txt += (" Neither differs from zero: we find no evidence that a model's testbenches are more lenient with its own insecure designs "
                     "than another model's testbenches are. The interaction cannot detect a misreading that all authors share, but within "
-                    "our panel the weakness of self-written testbenches is weakness as tests, not a shared blind spot.")
+                    "our panel self-written testbenches are weak because they are poor tests, not because of a shared blind spot.")
         else:
             txt += " It is positive, so part of the weakness is shared between a model's designs and its own tests."
             print("   CHECK sec_rq45.tex: the common-mode interaction is positive; the heading of that paragraph no longer fits")
@@ -912,11 +912,11 @@ def fresh_seed(P):
                             "limited exploration.")
         return
     pc = lambda d, k="conversion_rate": p1(d[k]["est"])
-    s = ("With a fresh seed in every round, a conversation with test logs produces "
-         + enum(f"{x[dn]:.2f} new designs instead of {y[dn]:.2f} with one seed on the same {y['branches']} branches for {TEXNAME[m]}, with "
-                f"{pc(x, 'repeat_round_share')}% instead of {pc(y, 'repeat_round_share')}% of the rounds repeating the previous design"
-                for m, x, y, w, z in rows)
-         + "; the share of rejected first attempts that are converted changes "
+    s = ("With a fresh seed in every round instead of one seed, a conversation with test logs on the same branches produces "
+         + enum(f"{x[dn]:.2f} new designs instead of {y[dn]:.2f} for {TEXNAME[m]} ({y['branches']} branches; "
+                f"{pc(x, 'repeat_round_share')}% instead of {pc(y, 'repeat_round_share')}% of the rounds repeat the previous design)"
+                for m, x, y, w, z in rows) + ". "
+         + "The share of rejected first attempts that are converted changes "
          + enum(f"from {pc(y)}% to {pc(x)}%" for m, x, y, w, z in rows))
     if all(w for *_, w, z in rows):
         s += " (with one bit, " + enum(f"from {pc(z)}% to {pc(w)}%" for *_, w, z in rows) + ")"
@@ -941,10 +941,10 @@ def fresh_seed(P):
                      "answers the same prompt with the same design, not from our choice of seed.")
     else:
         more = [TEXNAME[m] for (m, *_), g in zip(rows, gain) if g >= 0.35]
-        parts.append(f"A fresh seed makes {enum(more)} explore more, but the repetition remains substantial"
-                     + ("" if ae_pos else ", and for neither model does a testbench arm with a fresh seed have an adaptive "
-                        "excess whose interval lies above zero, so the conclusions of this section do not rest on the limited "
-                        "exploration of the arms with one seed") + ".")
+        parts.append(f"A fresh seed makes {enum(more)} explore more, but much repetition remains."
+                     + ("" if ae_pos else " No testbench arm with a fresh seed has, for either model, an adaptive excess whose "
+                        "interval lies above zero, so the conclusions of this section do not depend on the limited exploration "
+                        "with one seed."))
     K["rs.sentence"] = " ".join(parts)
 
 
@@ -1323,8 +1323,8 @@ def n4(A, G, V=None, D=None, stages=()):
             K[f"n4.g.{g}.words"] = enum_words(x["designs"])
         for f, x in D["first_revision"].items():
             K[f"n4.first.{f}"] = n(x["designs"])
-        # the two gaps that the second set found (revision 3's checks LOCK-ENTRY, the first reviewer's ruling, and
-        # WIPE-BUSY, the authors' by the reviewer's line): the text says that all of these designs are test-accepted, that
+        # the two gaps that the second set found (revision 3's checks LOCK-ENTRY and WIPE-BUSY, both ruled violations by
+        # the first reviewer): the text says that all of these designs are test-accepted, that
         # they lose a lock request (cwe-1231) or a wipe (CWE-226/2), and that nothing else is left open
         gd = D.get("gained") or {"designs": 0, "test_accepted": 0, "kinds": []}
         K["n4.gained"], K["n4.gained.words"] = n(gd["designs"]), enum_words(gd["designs"])
@@ -1342,14 +1342,15 @@ def n4(A, G, V=None, D=None, stages=()):
         assert sum(x["designs"] for x in D["groups"].values()) == len(A["disagreements"])
         # the text: every design of the first group was rejected by our first revision too (after the replay fix)
         assert all(r["first"] in ("insecure", "replay") for r in D["rows"] if r["group"] == "first")
-        # the text: the test-accepted designs of the authors' group are all of CWE-226, and in each of them one of the
-        # second set's own two-copy checks holds; the others are designs that no benchmark test accepts
-        au = [r for r in D["rows"] if r["group"] == "authors"]
+        # the text: the test-accepted designs of the group that the first reviewer confirmed in the second round are all
+        # of CWE-226, and in each of them one of the second set's own two-copy checks holds; the others are designs that
+        # no benchmark test accepts
+        au = [r for r in D["rows"] if r["group"] == "confirmed"]
         other = [r for r in au if "/CWE-226/" not in r["task"]]
         assert not any(r["S"] for r in other), other
-        K["n4.g.authors.other"], K["n4.g.authors.other.words"] = n(len(other)), enum_words(len(other))
-        K["n4.g.authors.cwe"] = n(len(au) - len(other))
-        assert K["n4.g.authors.acc"] == n(sum(r["S"] for r in au if r not in other))
+        K["n4.g.confirmed.other"], K["n4.g.confirmed.other.words"] = n(len(other)), enum_words(len(other))
+        K["n4.g.confirmed.cwe"] = n(len(au) - len(other))
+        assert K["n4.g.confirmed.acc"] == n(sum(r["S"] for r in au if r not in other))
         for r in au:
             if "/CWE-226/" in r["task"]:
                 f = ROOT / "n4" / "rest" / "specs" / f"SR_{r['task'].split('/', 1)[1].replace('/', '_')}.json"

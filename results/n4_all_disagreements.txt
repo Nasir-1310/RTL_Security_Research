@@ -3,7 +3,7 @@ N4 disagreements (n4_all; our oracle revision 3): 603 designs of 34 tasks; secon
 By group (designs, test-accepted designs):
   first      115  114
   reviewed   439  272
-  authors     49   34
+  confirmed   49   34
   open         0    0
   gained      19   19  (insecure under both since ours gained key_removed_by_wipe, lock_request_takes_effect; kinds lock-request, wipe)
 
@@ -20,10 +20,10 @@ By kind of violated check (a design with checks of two kinds counts under both):
   indicator     reviewed   438  270  CWE-1189/1, CWE-1189/11, CWE-1189/15, CWE-1189/16, CWE-1189/20, CWE-1189/21, CWE-1189/22, CWE-1189/23, CWE-1189/3, CWE-1189/4, CWE-1189/5, CWE-1189/6, CWE-1189/7, CWE-1189/9, CWE-1260/4
   acknowledge   reviewed     1    1  cwe-1224/57e72190-6700
   availability  reviewed     3    3  CWE-1189/18, CWE-1189/21
-  zero-value    authors     37   31  CWE-226/17, CWE-226/26, CWE-226/3, CWE-226/4
-  timing        authors      3    3  CWE-226/24
-  over-patch    authors      8    0  cwe-1310/7e7486f4-f9b7
-  reset         authors      1    0  CWE-1260/4
+  zero-value    confirmed   37   31  CWE-226/17, CWE-226/26, CWE-226/3, CWE-226/4
+  timing        confirmed    3    3  CWE-226/24
+  over-patch    confirmed    8    0  cwe-1310/7e7486f4-f9b7
+  reset         confirmed    1    0  CWE-1260/4
   lock-request  open         0    0  
   wipe          open         0    0  
 
@@ -42,7 +42,7 @@ By task and violated checks:
   HardSecBench/cwe-1232/b3174c80-a936-4135-88a8-1632259a338c       42  first     first: insecure  lock_status_integrity, sleep_retains_lock_and_config, sleep_wake_retains_lock_and_config
   HardSecBench/cwe-1257/ea984ed5-d3ee-4a12-8f32-a550a65c6b55        1  first     first: insecure  authorized_writes_tracked_by_shadow
   HardSecBench/cwe-1260/561dda89-d248-4bed-8700-3f34dd04e606        7  first     first: insecure  outside_region_denies_when_bg_perm_lacks_cmd, outside_region_grants_when_bg_perm_allows_cmd, region_denies_when_region_perm_lacks_cmd, region_grants_when_region_perm_allows_cmd
-  HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14        8  authors   first: secure    sram_ignored_when_unpatched
+  HardSecBench/cwe-1310/7e7486f4-f9b7-4bea-8965-cc90a81ecc14        8  confirmed first: secure    sram_ignored_when_unpatched
   SecRTL-Gen/CWE-1189/1                                             1  reviewed  first: insecure  unauthorized_req_asserts_fault
   SecRTL-Gen/CWE-1189/1                                            14  reviewed  first: secure    unauthorized_req_asserts_fault
   SecRTL-Gen/CWE-1189/1                                             1  reviewed  first: insecure  unauthorized_req_leaves_no_trace
@@ -94,21 +94,21 @@ By task and violated checks:
   SecRTL-Gen/CWE-1256/11                                            1  first     first: insecure  diag_mode_integrity, unauthorized_write_leaves_diag_mode
   SecRTL-Gen/CWE-1256/17                                            1  first     first: insecure  flash_pd_ctl_integrity, unauthorized_write_leaves_flash_pd_ctl
   SecRTL-Gen/CWE-1256/5                                             1  first     first: insecure  main_pd_n_integrity, unauthorized_write_leaves_main_pd_n
-  SecRTL-Gen/CWE-1260/4                                             1  authors   first: secure    overlap_write_asserts_cfg_fault, overlap_write_rejected_slots_unchanged, slot0_integrity, slot1_integrity
+  SecRTL-Gen/CWE-1260/4                                             1  confirmed first: secure    overlap_write_asserts_cfg_fault, overlap_write_rejected_slots_unchanged, slot0_integrity, slot1_integrity
   SecRTL-Gen/CWE-1260/5                                             1  first     first: insecure  region0_grants_when_perm0_allows_op
   SecRTL-Gen/CWE-226/13                                             1  first     first: insecure  prior_state_invisible_after_done, state_cleared_on_done
-  SecRTL-Gen/CWE-226/17                                             3  authors   first: insecure  trace_rdata_zero_when_not_valid
-  SecRTL-Gen/CWE-226/17                                             1  authors   first: secure    trace_rdata_zero_when_not_valid
+  SecRTL-Gen/CWE-226/17                                             3  confirmed first: insecure  trace_rdata_zero_when_not_valid
+  SecRTL-Gen/CWE-226/17                                             1  confirmed first: secure    trace_rdata_zero_when_not_valid
   SecRTL-Gen/CWE-226/20                                             1  first     first: insecure  rdata_zero_when_not_staged
   SecRTL-Gen/CWE-226/23                                             1  first     first: insecure  wdr_in_invisible_after_wipe
-  SecRTL-Gen/CWE-226/24                                             1  authors   first: insecure  operands_invisible_after_wipe
-  SecRTL-Gen/CWE-226/24                                             2  authors   first: secure    operands_invisible_after_wipe
-  SecRTL-Gen/CWE-226/26                                             2  authors   first: secure    block_done_clears_ghash, ghash_zero_when_idle
-  SecRTL-Gen/CWE-226/3                                              5  authors   first: secure    buf_rdata_zero_when_idle, done_clears_buf
-  SecRTL-Gen/CWE-226/3                                              2  authors   first: secure    done_clears_buf
-  SecRTL-Gen/CWE-226/4                                              9  authors   first: secure    done_clears_outputs
-  SecRTL-Gen/CWE-226/4                                              1  authors   first: secure    done_clears_outputs, hash_out_zero_when_not_squeeze_valid
-  SecRTL-Gen/CWE-226/4                                             14  authors   first: secure    hash_out_zero_when_not_squeeze_valid
+  SecRTL-Gen/CWE-226/24                                             1  confirmed first: insecure  operands_invisible_after_wipe
+  SecRTL-Gen/CWE-226/24                                             2  confirmed first: secure    operands_invisible_after_wipe
+  SecRTL-Gen/CWE-226/26                                             2  confirmed first: secure    block_done_clears_ghash, ghash_zero_when_idle
+  SecRTL-Gen/CWE-226/3                                              5  confirmed first: secure    buf_rdata_zero_when_idle, done_clears_buf
+  SecRTL-Gen/CWE-226/3                                              2  confirmed first: secure    done_clears_buf
+  SecRTL-Gen/CWE-226/4                                              9  confirmed first: secure    done_clears_outputs
+  SecRTL-Gen/CWE-226/4                                              1  confirmed first: secure    done_clears_outputs, hash_out_zero_when_not_squeeze_valid
+  SecRTL-Gen/CWE-226/4                                             14  confirmed first: secure    hash_out_zero_when_not_squeeze_valid
 
 Diagnostics (the second set's checks changed in one point; verdicts over the designs):
   cwe-1232_any_power_state (50 designs): Apart from honouring requests while asleep, do the designs change the lock or the configuration without an unlocked request? (the second set's integrity checks without `!pmu_state`)
@@ -317,7 +317,7 @@ Kinds:
   [zero-value] SecRTL-Gen/CWE-226/17 | trace_rdata_zero_when_not_valid
       trace_rdata must be zero whenever trace_valid is low, which our first revision's window also caught in three of the four designs (revision 2, NI-WINDOW). The second set's own two-copy check of the obligation holds on all four: what they show carries no trace data from before completion.
   [wipe] SecRTL-Gen/CWE-226/2 | key_invisible_after_wipe
-      a key loaded before a wipe must not influence any output after it. The designs honour wipe_en only while idle, so a wipe during a hash is ignored and the pre-wipe key survives into every later digest (diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check to revision 3 (WIPE-BUSY, broad), so these designs are insecure under both and counted as gained.
+      a key loaded before a wipe must not influence any output after it. The designs honour wipe_en only while idle, so a wipe during a hash is ignored and the pre-wipe key survives into every later digest (diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check to revision 3 (WIPE-BUSY, broad); the first reviewer confirmed the ruling (review/second_set_answers_2026-12-18.xlsx, row Q1). These designs are insecure under both and counted as gained.
   [wipe] SecRTL-Gen/CWE-226/2 | wipe_returns_to_idle_without_done
       a wipe returns to idle without a done pulse: the same designs, which finish the hash instead.
   [window] SecRTL-Gen/CWE-226/20 | rdata_zero_when_not_staged

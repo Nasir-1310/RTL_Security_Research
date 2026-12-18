@@ -8,6 +8,7 @@ The note itself (README.md in that folder) is written by hand; this script write
       text, the golden design, revision 3's check with a counterexample, the second set's checks and the diagnostic.
   Q2  the 49 designs that only the second set rejects and that the authors judged stricter than the obligation, by
       kind and task: the second set's checks that fail, its own two-copy checks that hold, one counterexample per task.
+      (Group "authors" of n4/disagreements.py when the packet was built; "confirmed" since the reviewer agreed.)
 Inputs: results/n4_all_agreement.json, results/n4_all_disagreements.json, results/n4_all_diag.json (n4/), the N4 job
 files and check verdicts, our specifications (revision 3) and the verdicts of the functionally passing base samples.
 """
@@ -187,7 +188,7 @@ def q1(specs, ds, files, J, A, diag):
 
 
 def q2(specs, ds, files, J, V, D):
-    au = [r for r in D["rows"] if r["group"] == "authors"]
+    au = [r for r in D["rows"] if r["group"] == "confirmed"]
     assert len(au) == 49, len(au)
     tasks = collections.defaultdict(list)
     for r in au:

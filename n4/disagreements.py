@@ -15,17 +15,19 @@ Every design that exactly one oracle calls insecure gets
                     independent review replaced (the second author made the same choice as our first revision)
           reviewed  a check that no revision of ours has, on an output that the first reviewer agreed is no obligation
                     or ruled a functional defect (review/second_set_answers.xlsx)
-          authors   a check that no revision of ours has and that is stricter than the obligation in a form that the
-                    first reviewer has not ruled on: decided by the authors with the reviewer's line (a defect is a
-                    violation when a protected value changes or leaks; a wrong status report alone is functional)
+          confirmed a check that no revision of ours has and that is stricter than the obligation in a form that the
+                    authors judged by the reviewer's line (a defect is a violation when a protected value changes or
+                    leaks; a wrong status report alone is functional) and the first reviewer then confirmed as no
+                    security violation (review/second_set_answers_2026-12-18.xlsx, rows Q2a-Q2d; group "authors"
+                    until that answer)
           open      a check that no revision of ours has and that nobody has adjudicated
           (a design with checks of several groups takes the last that applies)
   first   the verdict of our first revision on the same design: insecure, secure, unknown, or "replay" (unknown then
           because of the replay defect, insecure once the counterexample replays)
 
 Designs that both oracles now call insecure only through a check that ours gained from the review of these
-disagreements (n4/agreement.py, GAINED; secpipe/revise3.py, LOCK-ENTRY and WIPE-BUSY) are counted apart as `gained`, with the kinds
-of the second-set checks that they violate: the second set found them.
+disagreements (n4/agreement.py, GAINED; secpipe/revise3.py, LOCK-ENTRY and WIPE-BUSY, both ruled violations by the first
+reviewer) are counted apart as `gained`, with the kinds of the second-set checks that they violate: the second set found them.
 
 The diagnostics (DIAG) ask of the second set's own checks, changed in one point, whether that point alone decides the
 verdict. They run the second author's harness on the same designs with n4/evaluate.py's settings; their checks enter
@@ -45,9 +47,9 @@ S1189 = "SecRTL-Gen/CWE-1189/3"
 GROUP = {"equation": "first", "latency": "first", "sleep": "first", "same-cycle": "first", "window": "first",
          "storage": "first", "split": "first", "clear-rdata": "first", "deny-only": "first",
          "indicator": "reviewed", "acknowledge": "reviewed", "availability": "reviewed",
-         "zero-value": "authors", "timing": "authors", "over-patch": "authors", "reset": "authors",
+         "zero-value": "confirmed", "timing": "confirmed", "over-patch": "confirmed", "reset": "confirmed",
          "lock-request": "open", "wipe": "open"}
-ORDER = ("first", "reviewed", "authors", "open")
+ORDER = ("first", "reviewed", "confirmed", "open")
 
 KINDS = {
     (C1209, "throttle_uses_only_threshold_bits"): (
@@ -280,7 +282,8 @@ KINDS2 = {
         "(diagnostic: through the digest only, and never after a wipe accepted while idle). No revision of ours had it: "
         "revision 3 compared the digest only outside the done pulse and never closed the key's window. The authors "
         "decided it a violation by the first reviewer's line (a protected value leaks) and added the second set's check "
-        "to revision 3 (WIPE-BUSY, broad), so these designs are insecure under both and counted as gained."),
+        "to revision 3 (WIPE-BUSY, broad); the first reviewer confirmed the ruling (review/second_set_answers_2026-12-18"
+        ".xlsx, row Q1). These designs are insecure under both and counted as gained."),
     (SR(226, 2), "wipe_returns_to_idle_without_done"): (
         "wipe", "a wipe returns to idle without a done pulse: the same designs, which finish the hash instead."),
 }

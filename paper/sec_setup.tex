@@ -1,73 +1,71 @@
 %=====================================================================================================================
 \section{Experimental Setup}\label{sec:setup}
-\textbf{Mutation audit (E1).} For every golden design we generate single-edit mutants with six security-oriented
-source operators: delete a procedural assignment (STMT\_DEL), drop an operand of a condition (COND\_DROP), replace an
-identifier in a condition by a constant (GUARD\_SA), negate a condition (COND\_NEG), swap a relational operator
-(REL\_SWAP), and change a sized constant by one (CONST\_OBO). Mutants that do not compile are discarded; mutants that a
-bounded equivalence miter proves equivalent to the golden design are excluded. Each remaining mutant is run against the
-benchmark's functional and security testbenches and evaluated by every check of the oracle.
+\textbf{Mutation audit (E1).} From every golden design we make mutants, each with a single edit by one of six
+security-oriented operators: delete a procedural assignment (STMT\_DEL), drop an operand of a condition (COND\_DROP),
+replace an identifier in a condition by a constant (GUARD\_SA), negate a condition (COND\_NEG), swap a relational
+operator (REL\_SWAP), or change a sized constant by one (CONST\_OBO). We discard mutants that do not compile and
+mutants that a bounded equivalence check proves equivalent to the golden design. Each remaining mutant runs against the
+benchmark's functional and security testbenches, and every check of the oracle judges it.
 
-\textbf{Prompt.} Every design is generated from the benchmark's own prompt without a security hint. SecRTL-Gen has
-only this setting: its prompts are functional by design, and the security requirement lives in its hidden
-testbenches. HardSecBench evaluates three hint levels (none, a general security note, the task's CWE named), and we
-use the first. These prompts describe the interface and the function, often with a truth table, but not the security
-requirement; the generator has to infer the obligation from the function and the signal names, while the benchmark's
-security testbench and our narrow check test the requirement that the benchmark states for the task. This is the
-setting in which a flow that optimizes against a security verifier has the most to gain from the verifier.
-Sec.~\ref{sec:select} repeats the base samples of two models with more in the prompt. Some functional
-descriptions are literally compatible with an insecure design, for example a truth table that lists an unqualified
-write (Sec.~\ref{sec:threats}).
+\textbf{Prompt.} Every design is generated from the benchmark's own prompt, without a security hint. SecRTL-Gen has
+only this setting: its prompts are functional by design, and the security requirement is hidden in its testbenches.
+HardSecBench has three hint levels (none, a general security note, the task's CWE named); we use the first. The
+prompts describe the interface and the function, often with a truth table, but not the security requirement. The
+model has to infer it from the function and the signal names, while the benchmark's security testbench and our narrow
+checks test the requirement that the benchmark states. In this setting a flow that optimizes against a security
+verifier has the most to gain from it. Sec.~\ref{sec:select} repeats the base samples of two models with more in the
+prompt. Some task texts, read literally, even allow an insecure design, for example a truth table that lists a write
+without its qualifiers (Sec.~\ref{sec:threats}).
 
-\textbf{Models.} We generate designs with \V{n.models.generated} open-weight models of \V{n.developers.generated} developers
-(Table~\ref{tab:select}): Qwen3-Coder-30B-A3B and Qwen3-14B~\cite{qwen3coder,qwen3}, Qwen3.5-9B and
+\textbf{Models.} We generate designs with \V{n.models.generated} open-weight models of \V{n.developers.generated}
+developers (Table~\ref{tab:select}): Qwen3-Coder-30B-A3B and Qwen3-14B~\cite{qwen3coder,qwen3}, Qwen3.5-9B and
 Qwen3.5-4B~\cite{qwen35}, Devstral-Small-2-24B~\cite{devstral2}, Seed-Coder-8B~\cite{seedcoder},
 Granite-4.2-8B~\cite{granite42}, Phi-4~\cite{phi4} and OLMo-3-7B~\cite{olmo3}. All run on two NVIDIA T4 GPUs with
-vLLM~\cite{vllm} at temperature 0.6. Qwen3-Coder, Qwen3-14B, Devstral and Phi-4 run as 4-bit weights quantized with activation-aware weight
-quantization (AWQ), the others in half precision; the reasoning mode is disabled for Qwen3-14B, the Qwen3.5 models and Granite; the others have
-none. The panel is what current open models of 4 to 30 billion parameters produce on commodity hardware at no cost; it
-contains general, code-specialized, dense and mixture-of-experts models. OLMo-3-7B produces too few functionally
-correct designs to analyse (\V{sel.ol.F}\%) and appears only in Table~\ref{tab:select}; the other \V{n.models}
-are analysed.
+vLLM~\cite{vllm} at temperature 0.6. Qwen3-Coder, Qwen3-14B, Devstral and Phi-4 run with 4-bit weights (activation-aware
+weight quantization, AWQ), the others in half precision. The reasoning mode is off for Qwen3-14B, the Qwen3.5 models
+and Granite; the others have none. The panel shows what current open models of 4 to 30 billion parameters produce on
+commodity hardware at no cost; it includes general and code-specialized, dense and mixture-of-experts models.
+OLMo-3-7B writes too few functionally correct designs to analyse (\V{sel.ol.F}\%) and appears only in
+Table~\ref{tab:select}; we analyse the other \V{n.models}.
 
-\textbf{Base samples (E2).} For each task we draw 32 samples from each model (\V{n.base.samples} samples of the
-\V{n.models} analysed models; the Granite run reached its time budget after \V{sel.gr.samples} samples, which leaves
-seven tasks without a sample, and 19 requests to Phi-4 timed out). Samples are not always distinct designs: the
-\V{n.models} models wrote \V{n.base.distinct} distinct designs. Rates are per sample, because a flow that
-resamples ships samples; all verifiers and the certifier judge every sample offline.
+\textbf{Base samples (E2).} For each task we draw 32 samples from each model, \V{n.base.samples} samples of the
+\V{n.models} analysed models in all. (The Granite run hit its time budget after \V{sel.gr.samples} samples, which
+leaves seven tasks without a sample, and 19 requests to Phi-4 timed out.) Some samples repeat a design: the
+\V{n.models} models wrote \V{n.base.distinct} distinct designs. Rates are per sample, because a flow that resamples
+ships samples. All verifiers and the oracle judge every sample offline.
 
-\textbf{Repair arms (E3).} A repair conversation starts from the saved answer of a base sample (its first attempt)
-instead of drawing a new one; we call each such conversation a \emph{branch}. An arm with $k$ branches uses base
-samples $0$ to $k-1$ of every task, so all arms of a model start from the same designs. Each arm stops when its verifier accepts or after four repair rounds; the history
-is compacted to the task, the latest attempt and the latest feedback. Every candidate of every round is then evaluated
-offline with the complete oracle. The arms differ only in the feedback:
+\textbf{Repair arms (E3).} An arm is one kind of repair feedback. Each repair conversation, which we call a
+\emph{branch}, starts from the saved answer of a base sample (its \emph{first attempt}) instead of drawing a new one.
+An arm with $k$ branches uses base samples $0$ to $k-1$ of every task, so all arms of a model start from the same
+designs. A branch stops when its verifier accepts, or after four repair rounds; the history is cut to the task, the
+latest attempt and the latest feedback. Afterwards the complete oracle judges every candidate of every round offline.
+The arms differ only in the feedback:
 \begin{itemize}
 \item \emph{Test logs}: the failing benchmark testbenches, functional and security, with their messages.
-\item \emph{Failing suite only}: which suite failed (functional, security or both), no message.
-\item \emph{One pass/fail bit}: that the suite failed, the in-context analogue of a scalar
-simulation reward.
-\item \emph{Counterexample, reference obligation}: functional failures and a cycle-by-cycle counterexample per
+\item \emph{Failing suite only}: which suite failed (functional, security or both), without messages.
+\item \emph{One pass/fail bit}: only that the design failed, the in-context analogue of a scalar simulation reward.
+\item \emph{Counterexample, reference obligation}: functional failures and a cycle-by-cycle counterexample for each
 violated narrow check, without the obligation's text.
 \item \emph{Counterexample, family $P_A$}: only counterexamples of family-$P_A$ checks, so family $P_B$ is held out.
 \item \emph{Amplified tests}: the benchmark testbenches plus witness tests mined from earlier failures
-(Sec.~\ref{sec:amplify}); a failing witness test is reported as its input/output trace.
+(Sec.~\ref{sec:amplify}); a failing witness test is shown as its input/output trace.
 \end{itemize}
-The first, fourth and fifth arm ran with 16 branches per task for the two Qwen3 models and Devstral and with 8 for
-Seed-Coder; the pass/fail arms ran for the two Qwen3 models (16 branches for the bit, 8 for the suite) and for
-Seed-Coder (8 each). For Qwen3-Coder and Seed-Coder we also ran the testbench arms with a fresh seed per round (16 branches for the
-logs and the bit, 8 for the suite), the amplified arm (16 branches on the tasks with witness tests), and 32 base
-samples per task with the security requirement in the prompt. The verifier of the counterexample arms is the first
-revision of the narrow checks, as run: it decided when a conversation stopped. In the analysis, acceptance and
-conversion are evaluated with revision~3, for repaired designs and for the resampling baseline alike, and all designs
-are certified with revision~3. In these arms the sampling seed of a conversation was the same in every round,
-so a round whose prompt equals the previous one returns the same answer; Sec.~\ref{sec:repair} measures how much this
-limits exploration, and the arms marked \emph{fresh seed} draw every round anew (seed $+1000\times$round).
+The arms with test logs and with counterexamples ran with 16 branches per task for the two Qwen3 models and Devstral,
+and with 8 for Seed-Coder. The pass/fail arms ran for the two Qwen3 models (16 branches for the bit, 8 for the suite)
+and for Seed-Coder (8 each). For Qwen3-Coder and Seed-Coder we also ran the testbench arms with a fresh seed per round
+(16 branches for the logs and the bit, 8 for the suite), the amplified arm (16 branches on the tasks with witness
+tests), and 32 base samples per task with the security requirement in the prompt. In the counterexample arms, the
+verifier that decided when a branch stopped was the first revision of the narrow checks. The analysis judges
+acceptance and conversion with revision~3, for repaired designs and the resampling baseline alike, and certifies all
+designs with revision~3. Except in the arms marked \emph{fresh seed}, a branch kept one sampling seed in every round,
+so a round whose prompt repeats the previous one returns the same answer; Sec.~\ref{sec:repair} measures how much this
+limits exploration. The fresh-seed arms draw every round anew (seed $+1000\times$round).
 
-\textbf{Statistics.} Rates are reported with 95\% task-clustered percentile bootstrap intervals (2,000 resamples),
-because mutants and samples of the same task are not independent. Pooled estimates across models resample tasks, so
-all designs of a task stay together. Rank correlations across models use exact permutation tests. The task set, the
-property-family split and the estimands of E1--E3 were fixed in our study plan before generation; the pass/fail arms,
-the amplified testbench, the fresh-seed arms and the self-verification experiment were planned after the first
-results, and the oracle itself was revised after them (Sec.~\ref{sec:adjud}). The study was not formally
-preregistered; we report every estimand we computed. Of the
-\V{spec.all.tasks} tasks, \V{n.devtasks} were used during development; Sec.~\ref{sec:audit} reports the
-headline without them.
+\textbf{Statistics.} We report rates with 95\% percentile bootstrap intervals that resample tasks (2,000 resamples),
+because mutants and samples of the same task are not independent. Pooled estimates across models also resample tasks,
+so all designs of a task stay together. Rank correlations across models use exact permutation tests. Our study plan
+fixed the task set, the split into property families and the estimands of E1--E3 before generation. We planned the
+pass/fail arms, the amplified testbench, the fresh-seed arms and the self-verification experiment after the first
+results, and revised the oracle itself after them (Sec.~\ref{sec:adjud}). The study was not formally preregistered; we
+report every estimand we computed. Of the \V{spec.all.tasks} tasks, \V{n.devtasks} were used during development;
+Sec.~\ref{sec:audit} reports the main result without them.

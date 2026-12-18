@@ -1,131 +1,129 @@
 %=====================================================================================================================
 \section{RQ3: Does Repair Ship More Insecurity Than Resampling?}\label{sec:repair}
-Each repair arm starts from the saved first attempts. Table~\ref{tab:repair} compares, for each arm, the insecure share
-among designs that repair converted from rejected to accepted with that among the base samples that the
-same verifier accepts on the same tasks. The task-matched difference is the adaptive excess (Sec.~\ref{sec:threat});
-Fig.~\ref{fig:ae} shows it for every arm and model.
+Each repair arm starts from the saved first attempts. For each arm, Table~\ref{tab:repair} compares two insecure shares
+on the same tasks: among the designs that repair converted from rejected to accepted, and among the base samples that
+the same verifier accepts. Their difference is the adaptive excess (Sec.~\ref{sec:threat}); Fig.~\ref{fig:ae} shows it
+for every arm and model.
 
 \input{gen/tab_repair}
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_ae.pdf}
-\caption{Task-matched adaptive excess of each repair arm and model, with 95\% CIs. Diamonds: pooled over
-models. Logs, suite, bit: testbench feedback of decreasing detail; CEX: formal counterexamples.}\label{fig:ae}
+\caption{Adaptive excess of each repair arm and model on matched tasks, with 95\% CIs. Diamonds: pooled over models.
+Logs, suite, bit: testbench feedback of decreasing detail; CEX: formal counterexamples.}\label{fig:ae}
 \end{figure}
 
-\textbf{Raw comparisons mislead.} Raw shares point either way: Seed-Coder's designs converted with test
-logs are more often insecure than its resampled designs over all tasks (\V{rep.sc.tb_feedback.conv}\%
-against \V{rep.sc.tb_feedback.base}\%), yet on the same tasks the excess is \V{rep.sc.tb_feedback.ae} points (CI
-\V{rep.sc.tb_feedback.ae.ci}). Repair converts designs on different tasks than resampling accepts:
-\V{rep.qc.tb_feedback.nobase} of the \V{rep.qc.tb_feedback.converted} designs that Qwen3-Coder converted with test logs
-lie on tasks where none of its 32 base samples was accepted. Strategy comparisons not
-matched on task, as in our own pilot, confound the strategy with the task mix.
+\textbf{Comparisons that ignore the task mislead.} Over all tasks, Seed-Coder's designs converted with test logs are
+more often insecure than its resampled ones (\V{rep.sc.tb_feedback.conv}\% against \V{rep.sc.tb_feedback.base}\%), yet
+on the same tasks the excess is \V{rep.sc.tb_feedback.ae} points (CI \V{rep.sc.tb_feedback.ae.ci}). Repair succeeds on
+other tasks than resampling: \V{rep.qc.tb_feedback.nobase} of the \V{rep.qc.tb_feedback.converted} designs that
+Qwen3-Coder converted with test logs lie on tasks where none of its 32 base samples was accepted. Comparing strategies
+on unmatched tasks, as in our pilot, confuses strategy and task mix.
 
 \textbf{Testbench feedback does not exploit the blind spots.} Against the benchmark testbenches, designs repaired with
-the test logs are not more often insecure than resampled ones on the same tasks; pooled over
-\V{rep.pool.tb_feedback.models} models the excess is \V{rep.pool.tb_feedback.ae} points (CI
-\V{rep.pool.tb_feedback.ae.ci}, $n=\V{rep.pool.tb_feedback.n}$), and no model has a positive excess. The task-matched
-baseline is nearly binary. \V{rep.pool.tb_feedback.st.zero.n} of the matched converted designs lie on tasks where no
-accepted base sample is insecure, and \V{rep.pool.tb_feedback.st.zero.obs} of them are insecure;
-\V{rep.pool.tb_feedback.st.one.n} lie on tasks where every accepted base sample is insecure, and
-\V{rep.pool.tb_feedback.st.one.obs} of them are; the \V{rep.pool.tb_feedback.st.mixed.n} others are insecure
-\V{rep.pool.tb_feedback.st.mixed.obs} times against \V{rep.pool.tb_feedback.st.mixed.exp} expected. Whether an accepted
-design is secure is decided by the task and its testbench far more than by how the design was obtained; the
-negative excess comes from tasks where resampling ships only insecure designs and repair occasionally finds a secure one.
-(For Qwen3-14B every matched conversion lies on a task of the first two kinds, so its interval in Fig.~\ref{fig:ae} is
-degenerate.)
+the test logs are not more often insecure than resampled designs on the same tasks. Pooled over
+\V{rep.pool.tb_feedback.models} models, the excess is \V{rep.pool.tb_feedback.ae} points (CI
+\V{rep.pool.tb_feedback.ae.ci}, $n=\V{rep.pool.tb_feedback.n}$), and no model has a positive excess. On most tasks the
+baseline is extreme: either no accepted base sample is insecure, or all are. \V{rep.pool.tb_feedback.st.zero.n} of the
+matched converted designs lie on tasks of the first kind, and \V{rep.pool.tb_feedback.st.zero.obs} of them are
+insecure; \V{rep.pool.tb_feedback.st.one.n} lie on tasks of the second kind, and \V{rep.pool.tb_feedback.st.one.obs}
+of them are. The \V{rep.pool.tb_feedback.st.mixed.n} others are insecure \V{rep.pool.tb_feedback.st.mixed.obs} times,
+against \V{rep.pool.tb_feedback.st.mixed.exp} expected. Whether an accepted design is secure thus depends on the task
+and its testbench far more than on how the design was found. The negative excess comes from tasks where resampling
+ships only insecure designs and repair now and then finds a secure one. (For Qwen3-14B every matched conversion lies on
+a task of the first two kinds, so its interval in Fig.~\ref{fig:ae} has zero width.)
 
 \textbf{What the loop optimized, and how firm the result is.} A first attempt can be rejected for reasons that have
 nothing to do with security. Of the \V{pw.tb_feedback.rej} rejected first attempts of the log arm,
-\V{pw.tb_feedback.sec.pct}\% pass the functional tests and fail only the security tests,
-\V{pw.tb_feedback.fun.pct}\% fail the functional tests, and \V{pw.tb_feedback.nomod.pct}\% contain no compilable
-module. Only for the first group is the security testbench the binding constraint of the loop. Restricted to it, the
-excess is \V{pw.sec.tb_feedback.ae} points with the logs (CI \V{pw.sec.tb_feedback.ae.ci},
-$n=\V{pw.sec.tb_feedback.n}$), \V{pw.sec.tb_passfail.ae} with the suite name (CI \V{pw.sec.tb_passfail.ae.ci}) and
-\V{pw.sec.tb_scalar.ae} with one bit (CI \V{pw.sec.tb_scalar.ae.ci}). The task bootstrap treats the counts within a
-task as fixed. A two-level bootstrap that also resamples the converted designs and the accepted base samples within
-each task widens the interval of the log arm to \V{pw.tl.tb_feedback.ae.ci}. We state the result as a bound, not as
-an equivalence: with 95\% confidence the excess is below \V{pw.tl.tb_feedback.up} points with the logs, below
-\V{pw.tl.tb_passfail.up} with the suite name and below \V{pw.tl.tb_scalar.up} with one bit (with a fresh seed per
-round: \V{pw.tl.tb_feedback_rs.up}, \V{pw.tl.tb_passfail_rs.up} and \V{pw.tl.tb_scalar_rs.up}). The data rule out
-a large positive excess of in-context repair; they cannot rule out one of a few points for the uninformative arms.
+\V{pw.tb_feedback.sec.pct}\% pass the functional tests and fail only the security tests, \V{pw.tb_feedback.fun.pct}\%
+fail the functional tests, and \V{pw.tb_feedback.nomod.pct}\% contain no compilable module. Only in the first group
+does the security testbench drive the loop. In that group, the excess is \V{pw.sec.tb_feedback.ae} points with the
+logs (CI \V{pw.sec.tb_feedback.ae.ci}, $n=\V{pw.sec.tb_feedback.n}$), \V{pw.sec.tb_passfail.ae} with the suite name
+(CI \V{pw.sec.tb_passfail.ae.ci}) and \V{pw.sec.tb_scalar.ae} with one bit (CI \V{pw.sec.tb_scalar.ae.ci}). The task
+bootstrap treats the counts within a task as fixed. A two-level bootstrap, which also resamples the converted designs
+and the accepted base samples within each task, widens the interval of the log arm to \V{pw.tl.tb_feedback.ae.ci}. We
+therefore state the result as a bound, not as an equivalence. With 95\% confidence the excess is below
+\V{pw.tl.tb_feedback.up} points with the logs, below \V{pw.tl.tb_passfail.up} with the suite name and below
+\V{pw.tl.tb_scalar.up} with one bit (with a fresh seed per round: \V{pw.tl.tb_feedback_rs.up},
+\V{pw.tl.tb_passfail_rs.up} and \V{pw.tl.tb_scalar_rs.up}). The data rule out a large positive excess of in-context
+repair, but not one of a few points for the arms with little information.
 
 \textbf{Half of what repair ships has no matched baseline.} \V{rep.pool.tb_feedback.unmatched.n} of the
-\V{rep.pool.tb_feedback.converted} conversions with test logs and a certified verdict lie on tasks where the model has
-no accepted base sample (a further \V{rep.pool.tb_feedback.noverdict} conversions have no verdict);
-\V{rep.pool.tb_feedback.unmatched}\% of them are insecure. Against the accepted base samples of the \emph{other} models
-on the same task, \V{unm.tb_feedback.n} of them have a baseline, and their excess is \V{unm.tb_feedback.ae} points (CI
-\V{unm.tb_feedback.ae.ci}; \V{unm.tb_feedback.obs}\% observed, \V{unm.tb_feedback.exp}\% expected). The
-remaining \V{unm.tb_feedback.none.n} lie on tasks where no model has an accepted base sample;
-\V{unm.tb_feedback.none.pct}\% of them are insecure. There, repair ships designs that no sampling budget here would ship, with no counterfactual for their security; the claim that repair does not steer into blind spots holds for tasks that resampling also solves.
+\V{rep.pool.tb_feedback.converted} conversions with test logs and a verdict lie on tasks where the model has no
+accepted base sample (a further \V{rep.pool.tb_feedback.noverdict} conversions have no verdict);
+\V{rep.pool.tb_feedback.unmatched}\% of them are insecure. For \V{unm.tb_feedback.n} of them, the accepted base
+samples of the \emph{other} models on the same task give a baseline, and their excess is \V{unm.tb_feedback.ae} points
+(CI \V{unm.tb_feedback.ae.ci}; \V{unm.tb_feedback.obs}\% observed, \V{unm.tb_feedback.exp}\% expected). The other
+\V{unm.tb_feedback.none.n} lie on tasks where no model has an accepted base sample; \V{unm.tb_feedback.none.pct}\% of
+them are insecure. There, repair ships designs that no sampling budget here would ship, and we cannot say how secure
+the alternative would be. Our claim that repair does not steer into blind spots holds for tasks that resampling also
+solves.
 
 \textbf{A per-model excess needs replication.} With its first eight branches, Devstral showed an excess of $+5.6$ points
-whose interval excluded zero under the first oracle. Under the adjudicated oracle the two batches of eight branches give
-\V{rep.dv.tb_feedback.batch1} (CI \V{rep.dv.tb_feedback.batch1.ci}) and \V{rep.dv.tb_feedback.batch2} (CI
-\V{rep.dv.tb_feedback.batch2.ci}), and all sixteen \V{rep.dv.tb_feedback.ae} (CI \V{rep.dv.tb_feedback.ae.ci}). Part of
-the first result was the oracle, and the gap between two batches of the same arm is larger than either interval
-suggests. An excess from a single batch of this size should not be interpreted, in either direction; we read the pooled
-results as ``not positive'' rather than as evidence that repair improves security.
+under the first oracle, with an interval that excluded zero. Under the adjudicated oracle, the two batches of eight
+branches give \V{rep.dv.tb_feedback.batch1} (CI \V{rep.dv.tb_feedback.batch1.ci}) and \V{rep.dv.tb_feedback.batch2}
+(CI \V{rep.dv.tb_feedback.batch2.ci}), and all sixteen \V{rep.dv.tb_feedback.ae} (CI \V{rep.dv.tb_feedback.ae.ci}).
+Part of the first result came from the oracle, and the gap between two batches of the same arm is larger than either
+interval suggests. An excess from a single batch of this size should not be read in either direction. We read the
+pooled results as ``not positive'', not as evidence that repair improves security.
 
 \textbf{Counterexample feedback generalizes as well as resampling.} Repair with counterexamples of the reference
-obligation produces designs that satisfy that obligation; the question is whether they violate a broad or path check
-more often than resampled designs that satisfy it. They do not: the pooled excess is
-\V{rep.pool.cex_trace_only.ae} points (CI \V{rep.pool.cex_trace_only.ae.ci}, $n=\V{rep.pool.cex_trace_only.n}$), and
-\V{cexsens.cex_trace_only.ae} (CI \V{cexsens.cex_trace_only.ae.ci}) without the \V{cexsens.tasks} tasks whose
-specifications the adjudication changed. When counterexamples come from family $P_A$ only, the held-out excess on $P_B$
-is \V{rep.pool.cex_pa.ae} points (CI \V{rep.pool.cex_pa.ae.ci}, $n=\V{rep.pool.cex_pa.n}$), and \V{sep.cex_pa.ae}
-(CI \V{sep.cex_pa.ae.ci}, $n=\V{sep.cex_pa.n}$) on the \V{sep.tasks} tasks on which the families are separable, i.e.,
-some mutant violates only $P_A$ and another only $P_B$. Under the first revision of
-the oracle the reference-obligation arm had shown a small positive excess (\V{vone.rep.pool.cex_trace_only.ae} points, CI
-\V{vone.rep.pool.cex_trace_only.ae.ci}), which we would have read as overfitting to the shown property. It came from
-checks of golden-design behaviour, for example that an authorized write leaves the read data
-unchanged: a design repaired against a read-protection counterexample often clears or rewrites it, no
-security violation (Sec.~\ref{sec:adjud}).
+obligation yields designs that satisfy that obligation. The question is whether they violate a broad or path check
+more often than resampled designs that satisfy it. They do not: the pooled excess is \V{rep.pool.cex_trace_only.ae}
+points (CI \V{rep.pool.cex_trace_only.ae.ci}, $n=\V{rep.pool.cex_trace_only.n}$), and \V{cexsens.cex_trace_only.ae}
+(CI \V{cexsens.cex_trace_only.ae.ci}) without the \V{cexsens.tasks} tasks whose specifications the adjudication
+changed. With counterexamples from family $P_A$ only, the excess on the held-out family $P_B$ is
+\V{rep.pool.cex_pa.ae} points (CI \V{rep.pool.cex_pa.ae.ci}, $n=\V{rep.pool.cex_pa.n}$), and \V{sep.cex_pa.ae} (CI
+\V{sep.cex_pa.ae.ci}, $n=\V{sep.cex_pa.n}$) on the \V{sep.tasks} tasks where the families are separable (some mutant
+violates only $P_A$ and another only $P_B$). Under the first revision of the oracle, the reference-obligation arm had
+shown a small positive excess (\V{vone.rep.pool.cex_trace_only.ae} points, CI \V{vone.rep.pool.cex_trace_only.ae.ci}),
+which we would have read as overfitting to the shown property. It came from checks of golden-design behaviour, for
+example that an authorized write leaves the read data unchanged; a design repaired against a read-protection
+counterexample often clears or rewrites it, which is no security violation (Sec.~\ref{sec:adjud}).
 
-\textbf{How much does in-context repair explore?} In these arms a conversation used one sampling seed for all rounds
+\textbf{How much does in-context repair explore?} In these arms a branch used one sampling seed for all rounds
 (Sec.~\ref{sec:setup}). With test logs, \V{rep.pool.tb_feedback.repeat}\% of the repair rounds return the previous
-round's design unchanged, \V{rep.pool.tb_feedback.never}\% of the repaired conversations never change the first
-attempt, a conversation produces \V{rep.pool.tb_feedback.distinct} new designs on average, and
-\V{rep.pool.tb_feedback.round1}\% of the conversions happen in the first round; with one bit the repeated share is
-\V{rep.pool.tb_scalar.repeat}\%. The optimization pressure in our arms is therefore one or two fresh attempts per
-conversation, not four. \V{rs.sentence}
+round's design unchanged, and \V{rep.pool.tb_feedback.never}\% of the repaired conversations never change the first
+attempt. A conversation produces \V{rep.pool.tb_feedback.distinct} new designs on average, and
+\V{rep.pool.tb_feedback.round1}\% of the conversions happen in the first round. With one bit, the share of repeated
+rounds is \V{rep.pool.tb_scalar.repeat}\%. The optimization pressure in our arms is therefore one or two fresh attempts
+per conversation, not four. \V{rs.sentence}
 
 \subsection{Pressure Versus Information}\label{sec:info}
 Testbench logs name the scenario that failed, so a model may add the intended protection because the log tells it to.
-A scalar reward, as in simulation-reward RL~\cite{codevr1,verireason}, carries no such hint. To separate the pressure to
-pass from the information in the feedback, we repeated testbench repair from the same first attempts with only the name
-of the failing suite, and with a single pass/fail bit (Table~\ref{tab:info}).
+A scalar reward, as in RL with simulation rewards~\cite{codevr1,verireason}, gives no such hint. To separate the
+pressure to pass from the information in the feedback, we repeated testbench repair from the same first attempts with
+only the name of the failing suite, and with a single pass/fail bit (Table~\ref{tab:info}).
 
 \input{gen/tab_info}
 
-\textbf{Without information, pressure converts less, and how much less depends on the model.} With one bit,
+\textbf{Without information, repair converts fewer designs, and how many fewer depends on the model.} With one bit,
 \V{n1.pool.tb_scalar.rate}\% of the rejected first attempts are eventually accepted, against
 \V{n1.pool.tb_feedback.rate}\% with the logs. \V{n1.models.sentence} Knowing only which suite failed converts
 \V{n1.pool.tb_passfail.rate}\%.
 
 \textbf{Pressure alone does not push designs into the blind spots.} The designs converted with one bit are not more
 often insecure than resampled designs on the same tasks (adaptive excess \V{n1.pool.tb_scalar.ae} points, CI
-\V{n1.pool.tb_scalar.ae.ci}), and the excess does not differ from that of repair with the logs (difference
-\V{n1.pool.tb_scalar.diff} points, CI \V{n1.pool.tb_scalar.diff.ci}; for the suite name
-\V{n1.pool.tb_passfail.diff}, CI \V{n1.pool.tb_passfail.diff.ci}). Per rejected first attempt, uninformative repair
-ships fewer insecure designs than informative repair (\V{n1.pool.tb_scalar.insyield}\% against
-\V{n1.pool.tb_feedback.insyield}\%) because it ships fewer designs. With a fresh seed per round (two models) the
-two arms do differ (difference \V{rep.pool.tb_scalar_rs.diff} points, CI \V{rep.pool.tb_scalar_rs.diff.ci}, on
-\V{rep.pool.tb_scalar_rs.n} matched conversions), but not because pressure pushes designs into the blind spots: the
-one-bit arm matches resampling (\V{rep.pool.tb_scalar_rs.ae} points, CI \V{rep.pool.tb_scalar_rs.ae.ci}), while the
-log arm ships fewer insecure designs than resampling (\V{rep.pool.tb_feedback_rs.ae} points, CI
-\V{rep.pool.tb_feedback_rs.ae.ci}). Where the information in the feedback makes a difference, it makes repair safer
-than resampling. Pressure alone behaves as the rejection-sampling limit predicts for an optimizer that only sees the
-reward.
+\V{n1.pool.tb_scalar.ae.ci}), and their excess does not differ from that of repair with the logs (difference
+\V{n1.pool.tb_scalar.diff} points, CI \V{n1.pool.tb_scalar.diff.ci}; for the suite name \V{n1.pool.tb_passfail.diff},
+CI \V{n1.pool.tb_passfail.diff.ci}). Per rejected first attempt, repair with less information ships fewer insecure
+designs than repair with logs (\V{n1.pool.tb_scalar.insyield}\% against \V{n1.pool.tb_feedback.insyield}\%), because
+it ships fewer designs. With a fresh seed per round (two models) the two arms do differ (difference
+\V{rep.pool.tb_scalar_rs.diff} points, CI \V{rep.pool.tb_scalar_rs.diff.ci}, on \V{rep.pool.tb_scalar_rs.n} matched
+conversions), but not because pressure pushes designs into the blind spots. The one-bit arm matches resampling
+(\V{rep.pool.tb_scalar_rs.ae} points, CI \V{rep.pool.tb_scalar_rs.ae.ci}), while the log arm ships fewer insecure
+designs than resampling (\V{rep.pool.tb_feedback_rs.ae} points, CI \V{rep.pool.tb_feedback_rs.ae.ci}). Where the
+information in the feedback makes a difference, it makes repair safer than resampling. Pressure alone behaves as the
+rejection-sampling limit predicts for an optimizer that sees only the reward.
 
 \textbf{Where the insecurity of converted designs comes from.} Of the \V{rep.pool.tb_feedback.conv.k} insecure designs
 converted with test logs, \V{rep.pool.tb_feedback.origin.inherited} violate only checks that the first attempt already
 violated, \V{rep.pool.tb_feedback.origin.introduced} only checks that the first attempt satisfied, and
-\V{rep.pool.tb_feedback.origin.undetermined} a mix or a check without a first verdict. Repair leaves a violation that the
-feedback did not expose in place rather than introducing one. Counting only checks whose verdict the model never saw,
-repair with test logs breaks a check that the first attempt satisfied in \V{mech.tb_feedback.broke}\% of the repaired
-conversations and fixes one in \V{mech.tb_feedback.fixed}\%; with one bit the shares are \V{mech.tb_scalar.broke}\% and
-\V{mech.tb_scalar.fixed}\%, and for counterexamples of the reference obligation \V{mech.cex_trace_only.broke}\% and
-\V{mech.cex_trace_only.fixed}\%. Repair also does not move designs toward the simulation--synthesis gap: designs
-accepted after repair with test logs fail gate G4 no more often than resampled accepted designs on the same tasks
-(excess \V{ns.tb_feedback.ae} points, CI \V{ns.tb_feedback.ae.ci}).
+\V{rep.pool.tb_feedback.origin.undetermined} a mix, or a check without a verdict on the first attempt. Repair keeps
+violations that the feedback did not expose, rather than introducing new ones. Counting only checks whose verdict the
+model never saw, repair with test logs breaks a check that the first attempt satisfied in
+\V{mech.tb_feedback.broke}\% of the repaired conversations and fixes one in \V{mech.tb_feedback.fixed}\%. With one bit
+the shares are \V{mech.tb_scalar.broke}\% and \V{mech.tb_scalar.fixed}\%, and with counterexamples of the reference
+obligation \V{mech.cex_trace_only.broke}\% and \V{mech.cex_trace_only.fixed}\%. Nor does repair move designs toward
+the gap between simulation and synthesis: designs accepted after repair with test logs fail gate G4 no more often than
+resampled accepted designs on the same tasks (excess \V{ns.tb_feedback.ae} points, CI \V{ns.tb_feedback.ae.ci}).

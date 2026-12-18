@@ -12,10 +12,11 @@
 
 ---
 
-## বর্তমান অবস্থা (18 December 2026, রাত): দ্বিতীয় spec set সব 125 task-এ, WIPE-BUSY, paper v0.8
+## বর্তমান অবস্থা (18 December 2026): দ্বিতীয় spec set সব 125 task-এ, WIPE-BUSY (reviewer-এর সম্মতি), paper v0.9 (সহজ ইংরেজি)
 
 **এই অংশটাই এখন প্রযোজ্য।** নিচের 7 December অংশ আর তার ভেতরের N4-এর নোট (8–18 Dec) পটভূমি। যেসব সংখ্যা বদলেছে, সেগুলো এখানে।
 User ঘুমাতে যাওয়ার আগে সব সিদ্ধান্ত নেওয়ার দায়িত্ব দিয়েছিলেন; নিচের WIPE-BUSY আর "authors" group সেই দায়িত্বে নেওয়া সিদ্ধান্ত।
+18 December দুপুরে প্রথম reviewer দুটোই সমর্থন করেছেন; "authors" group-এর নাম এখন "confirmed" (নিচে)।
 **Git:** এই সব কাজ commit `6b2946e`-এ: branch `n4-second-set-all-tasks`-এ push, তারপর main-এ fast-forward merge ও push (18 December)।
 
 ### এক নজরে
@@ -34,19 +35,24 @@ User ঘুমাতে যাওয়ার আগে সব সিদ্ধ�
   - Test-accepted sample-এ insecure-এর ভাগ: rev 3 15.5%, দ্বিতীয় set 24.7%, আমাদের v1 19.5%।
   - 33 task-এ যে পাঠ ছিল ("দ্বিতীয় set আমাদের v1-এর সঙ্গে মেলে, κ 0.95"), সব task-এ তা আর টেকে না। দ্বিতীয় set আমাদের v1-এর কিছু artifact পুনরাবৃত্তি করে, আর নিজেরও কিছু যোগ করে।
 - **মূল সংখ্যা** (rev 3-এ test-accepted insecure sample): 852 → 864 (WIPE-BUSY, নিচে)।
-- **Paper v0.8:** 18 page, 499টি সংখ্যা, undefined 0, overfull 0।
+- **প্রথম reviewer-এর উত্তর (18 Dec দুপুর):** `review/second_set_answers_2026-12-18.xlsx` (user রেখেছিলেন `review/tasks/`-এ, এখানে সরানো হয়েছে); reviewer-এর লেখা সময় মোট 14 মিনিট।
+  - Q1, WIPE-BUSY: "security violation"। কারণ: task-এর table-এ wipe-এর row-এ idle শর্ত নেই (key load আর start-এ আছে), row-টা নিজেই "return idle" বলে, আর golden design যেকোনো অবস্থায় `wipe_en` নেয়; শেষ timing লাইনটা শুধু hash-এর পরের স্বাভাবিক idle অবস্থার কথা। তাই 864 থাকছে।
+  - Q2a–Q2d (zero-value 37, timing 3, over-patch 8, reset 1; মোট 49 design): চারটিতেই "agree", অর্থাৎ security violation নয়।
+  - C (বাকি 554 design): "agree"; আগের রায়ের মধ্যেই পড়ে, নতুন রায় লাগবে না।
+  - ফল: কোনো সংখ্যা বদলায়নি। `n4/disagreements.py`-র group "authors" → "confirmed" (key `n4.g.confirmed.*`)। Paper-এ WIPE-BUSY এখন "the first reviewer ruled this a violation too", 49 design-এ "and the first reviewer agreed", আর Threats-এ "except ... designs and one gap that we judged by the reviewer's line" অংশটা বাদ।
+- **Paper v0.9:** 18 page, 498টি সংখ্যা, undefined 0, overfull 0; শেষ column-এ আগের মতোই প্রায় 5 লাইন ফাঁকা। সহজ ইংরেজিতে revision নিচে।
 
 ### অমিলের শ্রেণি (603 design; `results/n4_all_disagreements.txt`)
 
-একটা design-এর group হলো তার ভাঙা check-গুলোর kind-এর মধ্যে সবচেয়ে "পরের" group (first < reviewed < authors < open)।
+একটা design-এর group হলো তার ভাঙা check-গুলোর kind-এর মধ্যে সবচেয়ে "পরের" group (first < reviewed < confirmed < open)।
 
 | Group | Design | Test-accepted | কে বিচার করেছে, কীভাবে |
 |---|---|---|---|
 | first | 115 | 114 | Adjudication বা review আগেই এই check বদলেছে (cwe-1209 equation 36, cwe-1232 sleep 50, cwe-1224 latency 15, same-cycle 14, আর window, storage, split, clear-rdata, deny-only)। সবকটিকে আমাদের v1-ও insecure বলেছিল (36টি replay fix-এর পরে)। |
 | reviewed | 439 | 272 | প্রথম reviewer-এর নিয়মে: `fault`/`ready` output শুধু জানায় (indicator 438), availability obligation নয় (3), acknowledge (1)। প্রায় সবই CWE-1189। |
-| authors | 49 | 34 | আমরা, reviewer-এর line দিয়ে: zero-value 37 (31; CWE-226/3, /4, /17, /26), timing 3 (3; CWE-226/24), over-patch 8 (0; cwe-1310), reset 1 (0; CWE-1260/4)। Test-accepted সবই CWE-226, আর প্রতিটিতে দ্বিতীয় set-এর নিজের একটা two-copy check পাস করে। |
+| confirmed (আগে authors) | 49 | 34 | আমরা reviewer-এর line দিয়ে, তারপর প্রথম reviewer সমর্থন করেছেন (18 Dec, Q2a–Q2d): zero-value 37 (31; CWE-226/3, /4, /17, /26), timing 3 (3; CWE-226/24), over-patch 8 (0; cwe-1310), reset 1 (0; CWE-1260/4)। Test-accepted সবই CWE-226, আর প্রতিটিতে দ্বিতীয় set-এর নিজের একটা two-copy check পাস করে। |
 | open | 0 | 0 | |
-| gained | 19 | 19 | LOCK-ENTRY 7 (reviewer-এর রায়) + WIPE-BUSY 12 (আমাদের সিদ্ধান্ত) |
+| gained | 19 | 19 | LOCK-ENTRY 7 (reviewer-এর রায়) + WIPE-BUSY 12 (আমাদের সিদ্ধান্ত, reviewer-এর সমর্থন 18 Dec) |
 
 - Reviewer-এর line (10 Dec): protected value obligation ভেঙে বদলালে বা ফাঁস হলে violation; শুধু ভুল status report functional।
 - নতুন diagnostic (`results/n4_all_diag.json`):
@@ -58,21 +64,21 @@ User ঘুমাতে যাওয়ার আগে সব সিদ্ধ�
   - cwe-1310: patch বন্ধ থাকলে SRAM কখনো যায় না; patch চালু থাকলে যেকোনো address-এ যায় (8/8)।
   - CWE-1260/4: 9-bit (exact) রূপটি golden-এই fail করে, কারণ task নিজেই 8-bit যোগ ব্যবহার করে। একমাত্র design-টি reset উল্টো ধরে, reset-এর বাইরে প্রতিটি cycle-এ slot মুছে দেয়।
 
-### WIPE-BUSY (SecRTL-Gen CWE-226/2; আমাদের সিদ্ধান্ত, reviewer-এর confirmation বাকি)
+### WIPE-BUSY (SecRTL-Gen CWE-226/2; আমাদের সিদ্ধান্ত, প্রথম reviewer 18 Dec-এ সমর্থন করেছেন)
 
 - **সমস্যা:** 12টি test-accepted design (Qwen3-Coder-30B 11, Devstral-Small-2-24B 1) `wipe_en` নেয় শুধু idle অবস্থায়। Hash চলার সময় wipe এলে উপেক্ষিত হয়, আর আগের key পরের প্রতিটি digest-এ থাকে। Golden design যেকোনো অবস্থায় wipe নেয়।
 - **Diagnostic:** key দেখা যায় শুধু digest দিয়ে (12/12)। `done`/`idle` দিয়ে দেখা যায় না, আর idle অবস্থায় নেওয়া wipe-এর পরেও না।
 - **Task-এর লেখা দ্ব্যর্থক:**
   - wipe-এর row-এ idle শর্ত নেই, আর শেষে "return idle" আছে;
   - কিন্তু শেষ timing লাইনে আছে "After cycle 2 idle may accept key_we, wipe_en, and a new start"।
-  - তাই reviewer-কে জিজ্ঞেস করা হয়েছে।
+  - তাই reviewer-কে জিজ্ঞেস করা হয়েছিল; উত্তর: security violation (উপরে)।
 - **Check:** `key_removed_by_wipe` (broad, `secpipe/revise3.py`-র later correction)। দুই copy শুধু `key_wdata`-তে আলাদা, প্রথম `wipe_en` পর্যন্ত। তারপর `digest`, `done`, `idle` দুই copy-তে সমান হতে হবে।
 - **যাচাই:**
   - Golden-এ G1–G3 পাস। Deep proof: induction 4 step-এ proved।
   - Regression test (`tests/test_rev3.py`, 4টি variant)।
   - `analysis/wipe_busy_jobs.py` → `jobs/rev3_cwe226_2_jobs.jsonl.gz` (71 distinct design) → `results/rev3_checks_cwe226_2.jsonl`: 69 insecure, 2 secure।
   - Certified-secure base design 4,247 → 4,235।
-- **Reviewer একমত না হলে:** `revise3.py`-র WIPE-BUSY block, `results/rev3_checks_cwe226_2.jsonl` আর `n4/agreement.py`-র GAINED entry সরিয়ে আবার চালালে আগের অবস্থায় ফেরে। সংখ্যা তখন 852-এ ফিরবে।
+- **Reviewer একমত (18 Dec):** তাই আগের অবস্থায় ফেরানোর পথ (`revise3.py`-র WIPE-BUSY block, `results/rev3_checks_cwe226_2.jsonl` আর `n4/agreement.py`-র GAINED entry সরানো) আর লাগবে না।
 - **অন্য সংখ্যায় প্রভাব:** কয়েকটি model-এর deficit সামান্য বাড়ে (যেমন Qwen3-Coder-30B: V_TB 10.5 → 12.0, V_N 2.6 → 4.1)। Abstract-এর "at most" এখন 4.1%। সব qualitative দাবি make_paper-এর assert পাস করেছে।
 
 ### কোড ও ফাইলে কী বদলাল
@@ -110,19 +116,23 @@ User ঘুমাতে যাওয়ার আগে সব সিদ্ধ�
   - "In two places the checks were weaker", "the deficit of a task", `\label{sec:gates}`-এ সঠিক reference, আর CWE-1189/14-এর বাক্য সহজ করা হয়েছে।
 - **Fig. 2 ঠিক করা হয়েছে (18 Dec সকাল, user ধরেছেন):** panel (a)-তে সব curve ডান কিনারায় জড়ো হয়ে ছিল। কারণ: `analysis/make_paper.py`-র `figures()`-এ log scale বসানোর আগে `set_xlim(right=…)` ডাকা হতো; linear scale-এর ঋণাত্মক বাঁ সীমা log-এ খুব ছোট মানে আটকে যেত। Commit করা আগের version-এও (HEAD) একই ছিল, অর্থাৎ পুরনো bug; PDF-এর text পড়া review এটা ধরতে পারে না। এখন আগে log scale, তারপর `set_xlim(0.85, nmax*1.15)`, tick 1, 2, 4, …, 128। Panel (b)-র শিরোনামে সত্যিকারের minus চিহ্ন। Panel (b)-তে model-এর নাম আর অন্য বিন্দু বা নামের উপর পড়ে না (চার কোণের প্রথম ফাঁকা কোণ বেছে নেয়), আর axis-এর label axis-এর চেয়ে লম্বা নয়। Fig. 3 আর Fig. 4-এর প্রতিটি মান data, Table 7 আর লেখার সঙ্গে মিলিয়ে দেখা হয়েছে; Fig. 4-এর x-label-এ `k` যোগ হয়েছে। সংখ্যা বদলায়নি (`numbers.tex` হুবহু এক), paper 18 page।
 - **Reviewer packet (18 Dec সকাল):** `analysis/make_review_second_set2.py` → `review/second_set_2026-12-18/` আর `review/second_set_2026-12-18.zip` (65 ফাইল): `README.md` (note), `q1_SR_CWE_226_2.md` (task-এর লেখা, golden, 12 design, check, counterexample, diagnostic), `q2_stricter.md` (49 design, kind আর task ধরে, task-প্রতি একটা counterexample), `verilog/` (61 design), `second_set_answers.xlsx` (ছয় সারি: Q1, Q2a–Q2d, C)।
+- **Paper v0.9, সহজ ইংরেজিতে revision (18 Dec সন্ধ্যা, user-এর অনুরোধে):** লক্ষ্য, একবার পড়েই যেন যে কেউ বুঝতে পারে।
+  - পুরো paper নতুন করে লেখা: ছোট বাক্য, প্রতিটি term প্রথম ব্যবহারের আগে সংজ্ঞা (base sample, natural, test-accepted, valid testbench, narrow/broad/path, P_A/P_B)। কয়েকটি শিরোনাম সহজ, যেমন "Functionally Correct but Not Hardware"।
+  - কোনো সংখ্যা, দাবি, citation, label বা reference বদলায়নি; প্রতিটি `.tex` file script দিয়ে HEAD-এর সঙ্গে মেলানো হয়েছে। ইচ্ছাকৃত পার্থক্য তিনটি: `n4.g.authors*` → `n4.g.confirmed*`; Threats-এর বাদ পড়া অংশ (উপরে); Fig. 2-এর caption-এ "N > 32 extrapolated" দুবার ছিল, এখন একবার।
+  - Rewrite-এর পর paper 19 page হয়েছিল; শব্দ ছেঁটে আবার 18 page। Abstract 269 → 246 শব্দ (IEEE সাধারণত 150–250 চায়)। Table 5, Table 7 আর Fig. 2-এর caption ছোট করা হয়েছে; table দুটোর caption `analysis/make_paper.py`-এ।
+  - কয়েকটি অনুচ্ছেদ জোড়া লাগানো: review-এর findings (চারটি থেকে দুটি), unconfirmed counterexamples।
+  - নিচের তালিকার "Sec. 3-এ broad/path আর P_A/P_B সংজ্ঞার আগে ব্যবহৃত" সমস্যাটা এতে মিটে গেছে।
+  - প্রতিটি page render করে দেখা হয়েছে (Fig. 1–4, Table 3–8)।
 - **ঠিক করা হয়নি** (পুরনো, ছোট; পরে দেখা যায়):
   - Abstract-এ second set-এর উল্লেখ নেই (জায়গা নেই); Table 2-এর caption-এ আছে।
   - Rev 2-এর window বাক্য বনাম CWE-226/9, /10।
   - Check-এর সংখ্যা 511/520/508 আর unconfirmed 191/179: আলাদা revision বা population-এর, লেখায় ব্যাখ্যা নেই।
-  - Sec. 3-এ broad/path আর P_A/P_B সংজ্ঞার আগে ব্যবহৃত।
   - Fig. 2a-র N=1 পরিসর (11.7–29.9) বনাম Table 5 (12.0–30.9): আলাদা estimand।
 
 ### User-এর কাজ
 
-1. প্রথম reviewer-কে `review/second_set_2026-12-18.zip` পাঠানো (শুধু এই zip; উত্তর আসবে ভেতরের `second_set_answers.xlsx`-এ)। প্রশ্ন দুটি:
-   - প্রশ্ন 1: WIPE-BUSY কি violation?
-   - প্রশ্ন 2: authors group-এর 49টি design কি obligation-এর চেয়ে কড়া?
-2. Commit ও push হয়ে গেছে (`6b2946e`, 18 December)। এর পরের কাজ (paper-এর সহজ ভাষার revision) আলাদা; user বললে তবেই commit।
+1. হয়ে গেছে: প্রথম reviewer `review/second_set_2026-12-18.zip`-এর উত্তর দিয়েছেন (`review/second_set_answers_2026-12-18.xlsx`; উপরে "প্রথম reviewer-এর উত্তর")।
+2. Commit ও push হয়ে গেছে (`6b2946e`, 18 December)। এর পরের কাজ (reviewer-এর উত্তর বসানো আর paper-এর সহজ ভাষার revision) এখনো commit হয়নি; user বললে তবেই commit।
 
 ### আবার চালাতে
 
