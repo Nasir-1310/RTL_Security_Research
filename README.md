@@ -17,7 +17,7 @@
 **এই অংশটাই এখন প্রযোজ্য।** নিচের 7 December অংশ আর তার ভেতরের N4-এর নোট (8–18 Dec) পটভূমি। যেসব সংখ্যা বদলেছে, সেগুলো এখানে।
 User ঘুমাতে যাওয়ার আগে সব সিদ্ধান্ত নেওয়ার দায়িত্ব দিয়েছিলেন; নিচের WIPE-BUSY আর "authors" group সেই দায়িত্বে নেওয়া সিদ্ধান্ত।
 18 December দুপুরে প্রথম reviewer দুটোই সমর্থন করেছেন; "authors" group-এর নাম এখন "confirmed" (নিচে)।
-**Git:** এই সব কাজ commit `6b2946e`-এ: branch `n4-second-set-all-tasks`-এ push, তারপর main-এ fast-forward merge ও push (18 December)।
+**Git:** দ্বিতীয় set-এর কাজ commit `6b2946e`-এ: branch `n4-second-set-all-tasks`-এ push, তারপর main-এ fast-forward merge ও push (18 December)। Reviewer-এর উত্তর আর paper v0.9 commit `ac2c546`-এ: branch `paper-v0.9-plain-english`-এ push, তারপর main-এ fast-forward merge ও push (18 December সন্ধ্যা)।
 
 ### এক নজরে
 
@@ -132,7 +132,12 @@ User ঘুমাতে যাওয়ার আগে সব সিদ্ধ�
 ### User-এর কাজ
 
 1. হয়ে গেছে: প্রথম reviewer `review/second_set_2026-12-18.zip`-এর উত্তর দিয়েছেন (`review/second_set_answers_2026-12-18.xlsx`; উপরে "প্রথম reviewer-এর উত্তর")।
-2. Commit ও push হয়ে গেছে (`6b2946e`, 18 December)। এর পরের কাজ (reviewer-এর উত্তর বসানো আর paper-এর সহজ ভাষার revision) এখনো commit হয়নি; user বললে তবেই commit।
+2. Commit ও push হয়ে গেছে: `6b2946e` (দ্বিতীয় set) আর `ac2c546` (reviewer-এর উত্তর ও paper v0.9), দুটোই main-এ (18 December)।
+3. জমা দেওয়ার আগে বাকি:
+   - Author list ও affiliation (paper-এ এখন `\NOTE{author list to be decided}`), চূড়ান্ত venue, supervisor-এর পড়া।
+   - TDSC-র বর্তমান author guideline দেখা: page-এর সীমা (আমাদের হিসাব 18, 2018-এর নীতি) আর abstract-এর শব্দসীমা (এখন 246)।
+   - Repo public করা ও Zenodo DOI; তারপর Data Availability-র `\NOTE{repository is private until submission.}` সরিয়ে link বসানো।
+   - উপরের "ঠিক করা হয়নি" তালিকার চারটি ছোট বিষয় (ইচ্ছা হলে)।
 
 ### আবার চালাতে
 
